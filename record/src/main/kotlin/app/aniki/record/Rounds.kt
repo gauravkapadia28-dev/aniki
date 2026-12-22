@@ -33,9 +33,8 @@ object Rounds {
     }
 
     /** Sets the alarm anew, counted from now. */
-    fun next(context: Context) {
+    fun next(context: Context, wait: Long = context.host.recorder.next) {
         val alarms = context.getSystemService(AlarmManager::class.java)
-        val wait = context.host.recorder.next
         val go = PendingIntent.getBroadcast(
             context, 0, Intent(context, RoundsReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -47,6 +46,9 @@ object Rounds {
             alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + wait * 4 / 7, go)
         }
     }
+
+    /** Android has ended the recorder, and its owner didn't ask for that. In a minute the alarm starts it again, or says that it can't. */
+    fun soon(context: Context) = next(context, 60_000)
 
     /** One round. Holds the device awake for it, for two minutes at the most. */
     fun go(context: Context, reason: String, asked: Boolean = false, done: () -> Unit = {}) {

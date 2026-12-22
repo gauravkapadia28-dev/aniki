@@ -1,5 +1,6 @@
 package app.aniki
 
+import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -10,6 +11,7 @@ import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.net.Uri
 import android.os.Process
+import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Doors
 import app.aniki.core.Entry
@@ -17,6 +19,7 @@ import app.aniki.core.Json
 import app.aniki.record.Backup
 import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
+import app.aniki.record.PhoneService
 import app.aniki.record.State
 import app.aniki.record.Switchboard
 import app.aniki.record.Turn
@@ -29,6 +32,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -152,6 +156,20 @@ class AnikiTest {
         assertEquals("the log says that there was more", listOf(2L, 1L), listOf(log.sumOf { it.seen }, log.sumOf { it.kept }))
         app.prefs.leave(Part.APP, "com.example.private", false)
         assertEquals(emptySet<String>(), app.recorder.without(Part.APP))
+    }
+
+    /** R2: Android 10 may end a service again that it has just brought back. */
+    @Test
+    fun endedByAndroidItComesBackInAMinute() {
+        val alarms = shadowOf(app.getSystemService(AlarmManager::class.java))
+        fun rings() = alarms.scheduledAlarms.minOf { it.triggerAtTime } - SystemClock.elapsedRealtime()
+        val service = Robolectric.buildService(PhoneService::class.java, Intent()).create().startCommand(0, 1)
+        settle()
+        assertTrue("while it runs, the alarm is far off", rings() > 5 * 60_000)
+        service.destroy()
+        settle()
+        assertTrue("${rings()} ms", rings() in 1..60_000)
+        assertFalse(app.recorder.state.value.recording)
     }
 
     /** G9: a backup stays on the phone. */

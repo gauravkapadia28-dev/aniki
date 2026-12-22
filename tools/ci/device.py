@@ -623,7 +623,7 @@ def switched_from_outside() -> None:
 
 def androids_diary() -> None:
     """What Android noted while the app was down is read afterwards (R16)."""
-    other = "com.android.contacts" if "com.android.contacts" in sh("pm list packages com.android.contacts") else "com.google.android.contacts"
+    other = "com.android.settings"
     sh("dumpsys battery unplug")
     launch(3)
     tap("Recorder")
@@ -638,7 +638,7 @@ def androids_diary() -> None:
     sh(f"am force-stop {APP}")
     down = clock()
     time.sleep(5)
-    sh(f"monkey -p {other} -c android.intent.category.LAUNCHER 1")
+    sh("am start -a android.settings.SETTINGS")
     time.sleep(6)
     sh("input keyevent KEYCODE_HOME")
     time.sleep(3)
@@ -1053,7 +1053,8 @@ def without_battery_rights() -> None:
     expect("While it records, it says nothing (S2)", not told())
     runs = len(lives())
     end()
-    until(lambda: back(runs, 0) or told(), 90)
+    # Android 10 may end a service again that it has just brought back. Then the alarm has to do it.
+    until(lambda: back(runs, 0) or told(), 200)
     came, says = back(runs, 0), told()
     notes.append(f"Killed without battery rights: {'came back by itself' if came else 'stayed down'}, {'said so' if says else 'said nothing'}")
     expect("Without battery rights it comes back or says that it can't (S2)", came or says, sh(f"dumpsys activity services {APP}")[:400])
@@ -1091,7 +1092,21 @@ def restarted() -> None:
     expect("The restart lost nothing", records() >= before)
     look()
     works = states(standing()).get("working", [])
-    expect("With developer options off everything goes on (Q3)", set(worked_before) <= set(works), f"{sorted(set(worked_before) - set(works))}: {states(standing())}")
+    expect("With developer options off everything goes on (Q3)", set(worked_before) <= set(works), f"{sorted(set(worked_before) - set(works))}: {states(standing())} {failing()}")
+    quiet = [d for d, t0, *_ in reads() if t0 > now[-1][1] and d in ("health_connect", "calendar", "call_list", "usage_log")]
+    expect("What is kept elsewhere waits until the phone has started up", not quiet, quiet)
+    launch(3)
+    tap("Recorder")
+    scroll(-3)
+
+    def again() -> bool:
+        tap("Read everything now")
+        time.sleep(8)
+        return not failing()
+
+    settled = until(again, 240, 20)
+    notes.append(f"After the restart, what was tried and failed: {failing()}")
+    expect("Asked for, everything is read again", settled and any(d == "calendar" and t0 > now[-1][1] for d, t0, *_ in reads()), failing())
     expect("No crash in all of this", not crashes(), crashes()[:2500])
 
 

@@ -117,6 +117,13 @@ class DiaryTest {
         assertEquals(mapOf("com.example.home" to 0.117), diary.took)
     }
 
+    /** Early after a charge the report has no list of apps yet, and only the lines before it name them. */
+    @Test
+    fun knowsAnAppByTheTimeItWasInFront() {
+        val early = older.lines().filterNot { "Apk" in it }.joinToString("\n")
+        assertEquals(mapOf("com.example.reader" to 12.5, "1000" to 3.25), read(early)!!.took)
+    }
+
     @Test
     fun saysWhenItCannotReadIt() {
         assertNull(read("Permission Denial: can't dump BatteryStats from pid=1, uid=10146 due to missing android.permission.DUMP permission"))

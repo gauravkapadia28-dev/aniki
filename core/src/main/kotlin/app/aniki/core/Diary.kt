@@ -48,6 +48,7 @@ class Diary(
         private val PARTS = Regex("""(\d+)(ms|[dhms])""")
         private val SET = Regex("""TIME: (\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)-(\d\d)""")
         private val TOOK = Regex("""^\s+U(?:id|ID) (\S+): ([0-9.E-]+)""")
+        private val FRONT = Regex("""\btop=(u\d+a\d+):"([^"/]+)"""")
         private val OWNER = Regex("""^ {2}(u\d+[a-z]+\d+|\d+):$""")
         private val APK = Regex("""^\s+Apk (\S+):$""")
 
@@ -104,6 +105,7 @@ class Diary(
                     } else {
                         base + since
                     }
+                    FRONT.find(rest)?.let { (_, id, app) -> names.getOrPut(id) { LinkedHashSet() } += app }
                     val words = words(rest)
                     val here = words.firstOrNull()?.takeIf { it.length <= 3 }?.toIntOrNull()
                     val kept = words.filter { it in MARKS || it.trimStart('+', '-').substringBefore('=') in WANTED }

@@ -64,6 +64,8 @@ class Health : Errand(
                     throw e
                 } catch (e: Exception) {
                     failure = IllegalStateException("${type.name}: ${e.message ?: e.javaClass.simpleName}", e)
+                    // It lets an app ask only so often. Whatever is left comes with the next try.
+                    if (ENOUGH.containsMatchIn(e.message.orEmpty())) break
                 }
             }
             if (deep && worked > 0) ledger.mark(DEEP, "$now")
@@ -73,29 +75,23 @@ class Health : Errand(
         private suspend fun one(type: HealthType<*>, look: Look, deep: Boolean, history: Boolean) {
             val mark = "health.${type.name}.until"
             val until = ledger.mark(mark)?.toLongOrNull()
-            if (until == null) {
+            val from = when {
                 // The first time, as far back as there is anything: 30 days, or years where that is allowed.
-                var to = now
-                var empty = 0
-                repeat(if (history) 60 else 1) {
-                    if (empty < 6) empty = if (window(type, look, to - 30 * DAY, to) == 0) empty + 1 else 0
-                    to -= 30 * DAY
-                }
-            } else {
-                window(type, look, if (deep) minOf(until, now - 14 * DAY) else until - DAY, now)
+                until == null -> now - (if (history) 3_650 else 30) * DAY
+                deep -> minOf(until, now - 14 * DAY)
+                else -> until - DAY
             }
+            window(type, look, from, now)
             look.keep(emptyList(), mark, "$now")
         }
 
-        private suspend fun <T : Record> window(type: HealthType<T>, look: Look, from: Long, to: Long): Int {
+        private suspend fun <T : Record> window(type: HealthType<T>, look: Look, from: Long, to: Long) {
             var page: String? = null
-            var seen = 0
             do {
                 val answer = client.readRecords(
                     ReadRecordsRequest(type.kind, TimeRangeFilter.between(Instant.ofEpochMilli(from), Instant.ofEpochMilli(to)), pageToken = page),
                 )
                 look.saw(answer.records.size)
-                seen += answer.records.size
                 val known = ledger.known(Streams.HEALTH + type.name, answer.records.map(::key))
                 for ((app, records) in answer.records.filter { key(it) !in known }.groupBy { it.metadata.dataOrigin.packageName }) {
                     val stored = look.keep(records.map { entry(type, it) })
@@ -103,7 +99,6 @@ class Health : Errand(
                 }
                 page = answer.pageToken
             } while (page != null)
-            return seen
         }
 
         /** A corrected record comes with a new time of change and is stored beside the old one. */
@@ -131,6 +126,7 @@ class Health : Errand(
         private const val DAY = 24 * HOUR
         private const val DEEP = "health.deep"
         private const val WRITERS = "health.writers"
+        private val ENOUGH = Regex("quota|rate limit", RegexOption.IGNORE_CASE)
 
         /** Everything there is to ask for. Any of it can be left out. */
         val permissions: Set<String> get() = HEALTH_TYPES.map { it.permission }.toSet() + BACKGROUND + HISTORY

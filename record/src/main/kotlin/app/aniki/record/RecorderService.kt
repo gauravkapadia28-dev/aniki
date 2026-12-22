@@ -34,6 +34,7 @@ abstract class RecorderService : Service() {
     override fun onDestroy() {
         up = false
         host.recorder.stop(if (host.recording) "the service was ended" else "paused")
+        if (host.recording) Rounds.soon(this)
         super.onDestroy()
     }
 

@@ -380,6 +380,8 @@ class Recorder(
         return when {
             asked -> true
             pace == Pace.BARE && source.way != Way.ARRIVES -> false
+            // What is kept can wait until the phone has started up, and some of its stores don't answer before.
+            source.way == Way.KEPT && up < STARTED_UP -> false
             source.heavy && !battery.ample -> false
             last == null -> true
             source.atCharge -> last < connected || up - last >= source.every
@@ -611,6 +613,9 @@ class Recorder(
 
         /** How long a line of the log of reads goes on counting. */
         private const val HOUR = 60 * MINUTE
+
+        /** By then a phone that was switched on has got through its own work. */
+        private const val STARTED_UP = 5 * MINUTE
 
         /** After this long on the charger, long work may begin. */
         private const val SETTLED = 2 * MINUTE

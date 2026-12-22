@@ -382,6 +382,20 @@ class RecorderTest {
     }
 
     @Test
+    fun aPhoneThatHasJustStartedIsLeftToItself() {
+        val log = Clerk("log", way = Way.KEPT)
+        val ear = Clerk("ear")
+        time.since = minute
+        val r = recorder(log, ear)
+        r.start("test")
+        r.settle()
+        assertEquals(listOf(0, 1), listOf("log", "ear").map(::lines))
+        time.move(15 * minute)
+        r.round()
+        assertEquals(listOf(1, 2), listOf("log", "ear").map(::lines))
+    }
+
+    @Test
     fun longWorkWaitsForAChargerAndACoolBattery() {
         val work = Clerk("work", way = Way.KEPT, heavy = true)
         val r = recorder(work)
