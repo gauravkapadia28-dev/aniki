@@ -1,0 +1,2681 @@
+Battery History (0% used, 24KB used of 4096KB, 108 strings using 7757):
+                    0 (14) RESET:TIME: 2026-12-22-17-21-38
+                    0 (2) 100 status=charging health=good plug=none temp=250 volt=5000 charge=10 modemRailChargemAh=0 wifiRailChargemAh=0 +running +wake_lock +sensor +wifi_scan +wifi_radio +screen data_conn=hspa phone_signal_strength=great brightness=medium +wifi wifi_signal_strength=4 wifi_suppl=completed fg=u0a133:"com.google.android.inputmethod.latin"
+                    0 (2) 100 top=1000:"com.android.settings"
+                    0 (2) 100 job=u0a118:"com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService"
+                    0 (2) 100 job=u0a162:"com.google.android.providers.media.module/com.android.providers.media.MediaService"
+                    0 (2) 100 user=0:"0"
+                    0 (2) 100 userfg=0:"0"
+                    0 (2) 100 tmpwhitelist=1000:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+                    0 (2) 100 tmpwhitelist=1001:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+                    0 (2) 100 tmpwhitelist=u0a115:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+                    0 (2) 100 tmpwhitelist=u0a119:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+                    0 (2) 100 tmpwhitelist=u0a137:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+                    0 (2) 100 tmpwhitelist=u0a157:"broadcast:1000:android.bluetooth.adapter.action.STATE_CHANGED,reason:"
+                    0 (2) 100 tmpwhitelist=u0a77:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+                    0 (2) 100 tmpwhitelist=u0a112:"broadcast:1001:android.telephony.action.SHOW_VOICEMAIL_NOTIFICATION,reason:null"
+                    0 (1) 100
+             +2s646ms (2) 100 stats=0:"reset"
+             +2s672ms (1) 100 -wifi_scan
+             +2s673ms (2) 100 +job=u0a115:"com.google.android.apps.wellbeing/.powerstate.impl.PowerStateJobService"
+             +2s682ms (2) 100 -job=u0a115:"com.google.android.apps.wellbeing/.powerstate.impl.PowerStateJobService"
+             +2s724ms (2) 100 +tmpwhitelist=u0a108:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+             +3s018ms (1) 100 +ble_scan
+             +3s384ms (2) 100 +fg=u0a115:"com.google.android.apps.wellbeing"
+             +3s400ms (2) 100 -fg=u0a115:"com.google.android.apps.wellbeing"
+             +3s766ms (2) 100 +job=u0a112:"com.google.android.dialer/com.android.voicemail.impl.RefreshActivationStateJobService"
+             +3s770ms (2) 100 -job=u0a112:"com.google.android.dialer/com.android.voicemail.impl.RefreshActivationStateJobService"
+             +3s933ms (2) 100 +tmpwhitelist=u0a83:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+             +4s634ms (2) 100 +job=u0a144:"com.google.android.gm/.job.ProviderCreatedJob$ProviderCreatedJobService"
+             +4s655ms (2) 100 +job=u0a144:"com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService"
+             +4s698ms (2) 100 -job=u0a144:"com.google.android.gm/.job.ProviderCreatedJob$ProviderCreatedJobService"
+             +4s738ms (2) 100 -job=u0a144:"com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService"
+             +5s661ms (2) 100 +job=u0a112:"com.google.android.dialer/com.android.voicemail.impl.scheduling.TaskSchedulerJobService"
+             +6s208ms (2) 100 -fg=u0a133:"com.google.android.inputmethod.latin"
+             +6s223ms (2) 100 +job=u0a133:"com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService"
+             +6s429ms (2) 100 -top=1000:"com.android.settings"
+             +6s429ms (2) 100 +top=u0a153:"com.google.android.apps.nexuslauncher"
+             +6s940ms (2) 100 +tmpwhitelist=u0a69:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+             +7s132ms (2) 100 +job=u0a144:"com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService"
+             +7s166ms (2) 100 -job=u0a144:"com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService"
+             +7s169ms (2) 100 -job=u0a133:"com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService"
+             +7s211ms (2) 100 +tmpwhitelist=u0a85:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+             +7s891ms (2) 100 +tmpwhitelist=u0a120:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+             +8s010ms (2) 100 +tmpwhitelist=u0a162:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+             +8s132ms (2) 100 +tmpwhitelist=u0a102:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+             +8s383ms (2) 100 -job=u0a118:"com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService"
+             +8s740ms (2) 100 +job=u0a118:"com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService"
+             +9s174ms (1) 100 +wifi_scan
+             +9s185ms (2) 100 +job=u0a131:"com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+             +9s292ms (1) 100 -wifi_scan
+             +9s311ms (2) 100 -job=u0a131:"com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+             +9s490ms (2) 100 +job=u0a115:"com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService"
+             +9s569ms (2) 100 -screen
+             +9s693ms (2) 100 stats=0:"screen-state"
+             +9s793ms (2) 100 -tmpwhitelist=u0a77:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+             +9s819ms (2) 100 -job=u0a115:"com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService"
+            +10s201ms (2) 100 +tmpwhitelist=u0a124:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +10s471ms (2) 100 -job=u0a118:"com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService"
+            +10s831ms (2) 100 +job=u0a118:"com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService"
+            +10s884ms (2) 100 +tmpwhitelist=u0a143:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +11s320ms (2) 100 +tmpwhitelist=u0a106:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +11s330ms (2) 100 +tmpwhitelist=u0a77:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +11s369ms (2) 100 +job=u0a106:"com.android.imsserviceentitlement/.fcm.FcmRegistrationService"
+            +11s373ms (2) 100 +tmpwhitelist=u0a76:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +11s380ms (2) 100 +tmpwhitelist=1027:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +11s389ms (2) 100 -job=u0a106:"com.android.imsserviceentitlement/.fcm.FcmRegistrationService"
+            +12s376ms (2) 100 +tmpwhitelist=u0a151:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +12s403ms (2) 100 +job=u0a151:"com.android.remoteprovisioner/androidx.work.impl.background.systemjob.SystemJobService"
+            +12s473ms (2) 100 +tmpwhitelist=2000:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +12s488ms (2) 100 -job=u0a151:"com.android.remoteprovisioner/androidx.work.impl.background.systemjob.SystemJobService"
+            +12s538ms (2) 100 +job=u0a111:"com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService"
+            +12s561ms (2) 100 -job=u0a111:"com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService"
+            +12s665ms (2) 100 +tmpwhitelist=u0a131:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +12s671ms (2) 100 +job=u0a131:"com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +12s725ms (2) 100 -job=u0a131:"com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +12s902ms (2) 100 +job=u0a131:"com.google.android.apps.docs/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +12s905ms (2) 100 +tmpwhitelist=u0a138:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +12s973ms (2) 100 -job=u0a131:"com.google.android.apps.docs/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +13s381ms (2) 100 -sensor
+            +13s816ms (2) 100 +sensor
+            +14s211ms (2) 100 +job=u0a138:"com.google.android.apps.maps/com.google.android.apps.gmm.cloudmessage.chime.common.GmmChimeTaskService"
+            +14s457ms (2) 100 -job=u0a138:"com.google.android.apps.maps/com.google.android.apps.gmm.cloudmessage.chime.common.GmmChimeTaskService"
+            +14s589ms (2) 100 +tmpwhitelist=u0a111:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +14s602ms (2) 100 +job=u0a111:"com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +14s747ms (2) 100 -job=u0a111:"com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +14s753ms (2) 100 +job=u0a111:"com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +14s781ms (2) 100 -job=u0a111:"com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +14s808ms (2) 100 +job=u0a111:"com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService"
+            +14s895ms (2) 100 -job=u0a111:"com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService"
+            +15s224ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +15s297ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +15s406ms (2) 100 -sensor
+            +15s530ms (2) 100 +sensor
+            +15s621ms (2) 100 +job=u0a111:"com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService"
+            +15s738ms (2) 100 +tmpwhitelist=u0a142:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +15s785ms (2) 100 +job=u0a142:"com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService"
+            +15s802ms (2) 100 -job=u0a111:"com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService"
+            +15s804ms (2) 100 +job=u0a142:"com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService"
+            +15s959ms (2) 100 -job=u0a142:"com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService"
+            +15s973ms (2) 100 +job=u0a142:"com.google.android.apps.photos/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +15s982ms (2) 100 +job=u0a142:"com.google.android.apps.photos/.jobqueue.PhotosJobQueueJobsService"
+            +15s986ms (2) 100 +tmpwhitelist=u0a152:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +15s990ms (2) 100 -job=u0a142:"com.google.android.apps.photos/.jobqueue.PhotosJobQueueJobsService"
+            +15s994ms (2) 100 +job=u0a142:"com.google.android.apps.photos/.jobqueue.PhotosOfflineJobQueueJobsService"
+            +16s000ms (2) 100 -job=u0a142:"com.google.android.apps.photos/.jobqueue.PhotosOfflineJobQueueJobsService"
+            +16s081ms (2) 100 -job=u0a142:"com.google.android.apps.photos/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +16s452ms (2) 100 +job=u0a115:"com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService"
+            +16s530ms (2) 100 -job=u0a115:"com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService"
+            +16s636ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +16s644ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +16s821ms (2) 100 +job=u0a115:"com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService"
+            +16s885ms (2) 100 -job=u0a115:"com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService"
+            +16s906ms (2) 100 +tmpwhitelist=u0a121:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +16s914ms (2) 100 +tmpwhitelist=u0a118:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +16s935ms (2) 100 +job=u0a121:"com.google.android.apps.youtube.music/androidx.work.impl.background.systemjob.SystemJobService"
+            +16s948ms (2) 100 -job=u0a121:"com.google.android.apps.youtube.music/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s003ms (2) 100 +job=u0a124:"com.google.android.calendar/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +17s004ms (2) 100 +tmpwhitelist=u0a161:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +17s006ms (2) 100 +tmpwhitelist=u0a104:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +17s046ms (2) 100 -job=u0a124:"com.google.android.calendar/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +17s050ms (2) 100 +job=u0a142:"com.google.android.apps.photos/.account.full.SyncAccountsForLoginService"
+            +17s094ms (2) 100 -job=u0a162:"com.google.android.providers.media.module/com.android.providers.media.MediaService"
+            +17s105ms (2) 100 -job=u0a142:"com.google.android.apps.photos/.account.full.SyncAccountsForLoginService"
+            +17s227ms (2) 100 +tmpwhitelist=u0a122:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +17s246ms (2) 100 +job=u0a137:"com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService"
+            +17s278ms (2) 100 +job=u0a112:"com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s303ms (2) 100 +tmpwhitelist=u0a144:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +17s334ms (2) 100 -job=u0a112:"com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s342ms (2) 100 +job=u0a144:"com.google.android.gm/.job.GoogleMailWidgetAndShortcutSwitchJob$GoogleMailWidgetAndShortcutSwitchJobService"
+            +17s355ms (2) 100 -job=u0a144:"com.google.android.gm/.job.GoogleMailWidgetAndShortcutSwitchJob$GoogleMailWidgetAndShortcutSwitchJobService"
+            +17s358ms (2) 100 +job=u0a112:"com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s366ms (2) 100 +job=u0a83:"com.android.providers.calendar/.CalendarProviderJobService"
+            +17s366ms (2) 100 -job=u0a112:"com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s370ms (2) 100 +job=u0a144:"com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s378ms (2) 100 -job=u0a83:"com.android.providers.calendar/.CalendarProviderJobService"
+            +17s556ms (2) 100 -job=u0a137:"com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService"
+            +17s690ms (2) 100 +job=u0a144:"com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +17s696ms (2) 100 -job=u0a144:"com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s715ms (2) 100 +job=u0a144:"com.google.android.gm/.job.ProviderCreatedJob$ProviderCreatedJobService"
+            +17s755ms (2) 100 -job=u0a144:"com.google.android.gm/.job.ProviderCreatedJob$ProviderCreatedJobService"
+            +17s788ms (2) 100 -job=u0a144:"com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +17s792ms (2) 100 +job=u0a144:"com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService"
+            +17s821ms (2) 100 -job=u0a144:"com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService"
+            +17s825ms (2) 100 +job=u0a144:"com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +17s852ms (2) 100 -job=u0a144:"com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService"
+            +17s861ms (2) 100 +job=u0a144:"com.google.android.gm/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +17s889ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s901ms (2) 100 -job=u0a144:"com.google.android.gm/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +17s911ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s912ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s935ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService"
+            +17s938ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +17s944ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +17s946ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +17s994ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +17s996ms (2) 100 -sensor
+            +18s005ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +18s080ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService"
+            +18s090ms (2) 100 +sensor
+            +18s156ms (2) 100 +tmpwhitelist=u0a113:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +18s170ms (2) 100 +tmpwhitelist=u0a133:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +18s171ms (2) 100 +tmpwhitelist=u0a109:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +18s285ms (2) 100 +tmpwhitelist=u0a80:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +18s378ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +18s399ms (2) 100 +tmpwhitelist=u0a105:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +18s460ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +18s509ms (2) 100 +job=u0a105:"com.google.android.partnersetup/.PhenotypeJobService"
+            +18s702ms (2) 100 +tmpwhitelist=u0a171:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +18s705ms (2) 100 +job=u0a107:"com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService"
+            +19s222ms (2) 100 +tmpwhitelist=u0a107:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +19s352ms (2) 100 -job=u0a107:"com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService"
+            +19s354ms (2) 100 +job=u0a171:"com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService"
+            +19s410ms (2) 100 -job=u0a171:"com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService"
+            +19s412ms (2) 100 +job=u0a171:"com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService"
+            +19s424ms (2) 100 -job=u0a171:"com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService"
+            +19s479ms (2) 100 +tmpwhitelist=u0a116:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +19s483ms (2) 100 +tmpwhitelist=u0a140:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +19s507ms (2) 100 +job=u0a140:"com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService"
+            +19s518ms (2) 100 -job=u0a140:"com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService"
+            +20s863ms (2) 100 -job=u0a118:"com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService"
+            +20s876ms (2) 100 +job=u0a118:"com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService"
+            +21s830ms (2) 100 -job=u0a118:"com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService"
+            +21s839ms (2) 100 +job=u0a111:"com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService"
+            +21s854ms (2) 100 -job=u0a111:"com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService"
+            +22s112ms (2) 100 -sensor
+            +22s335ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +22s431ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +22s440ms (2) 100 +job=u0a120:"DownloadManager:com.android.providers.downloads"
+            +22s444ms (2) 100 +fg=u0a120:"com.google.android.googlequicksearchbox"
+            +22s744ms (2) 100 -job=u0a120:"DownloadManager:com.android.providers.downloads"
+            +22s746ms (2) 100 +job=u0a120:"DownloadManager:com.android.providers.downloads"
+            +22s788ms (2) 100 -fg=u0a120:"com.google.android.googlequicksearchbox"
+            +23s312ms (2) 100 -job=u0a120:"DownloadManager:com.android.providers.downloads"
+            +24s502ms (2) 100 +job=u0a144:"com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService"
+            +24s505ms (2) 100 +job=u0a144:"com.google.android.gm/com.android.email.job.MigrateDaJob$MigrateDaJobService"
+            +24s545ms (2) 100 -job=u0a144:"com.google.android.gm/com.android.email.job.MigrateDaJob$MigrateDaJobService"
+            +24s548ms (2) 100 +job=u0a144:"com.google.android.gm/com.android.email.job.BootCompletedJob$BootCompletedJobService"
+            +24s554ms (2) 100 -job=u0a144:"com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService"
+            +24s561ms (2) 100 -job=u0a144:"com.google.android.gm/com.android.email.job.BootCompletedJob$BootCompletedJobService"
+            +25s290ms (2) 100 +sensor
+            +25s679ms (1) 100 -ble_scan
+            +25s687ms (1) 100 +ble_scan
+            +25s887ms (2) 100 -job=u0a142:"com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService"
+            +25s942ms (2) 100 -job=u0a105:"com.google.android.partnersetup/.PhenotypeJobService"
+            +26s047ms (2) 100 +job=u0a105:"com.google.android.partnersetup/.PhenotypeJobService"
+            +26s427ms (2) 100 +job=u0a133:"com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService"
+            +26s630ms (2) 100 -sensor
+            +26s737ms (2) 100 -job=u0a133:"com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService"
+            +26s848ms (2) 100 +job=u0a122:"com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService"
+            +26s874ms (2) 100 -job=u0a122:"com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService"
+            +26s951ms (2) 100 -tmpwhitelist=u0a69:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+            +27s057ms (2) 100 +job=u0a133:"com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService"
+            +27s082ms (2) 100 +job=u0a142:"com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService"
+            +27s118ms (2) 100 -job=u0a142:"com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService"
+            +27s146ms (2) 100 +job=u0a133:"com.google.android.inputmethod.latin/com.google.android.libraries.inputmethod.taskscheduler.JobSchedulerImpl$TaskRunnerJobService"
+            +27s160ms (2) 100 -job=u0a133:"com.google.android.inputmethod.latin/com.google.android.libraries.inputmethod.taskscheduler.JobSchedulerImpl$TaskRunnerJobService"
+            +27s186ms (2) 100 -job=u0a105:"com.google.android.partnersetup/.PhenotypeJobService"
+            +27s215ms (2) 100 -tmpwhitelist=u0a85:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+            +27s577ms (2) 100 +fg=u0a133:"com.google.android.inputmethod.latin"
+            +27s700ms (2) 100 -job=u0a133:"com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService"
+            +28s134ms (2) 100 -tmpwhitelist=u0a102:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +28s344ms (2) 100 +job=u0a104:"com.google.android.configupdater/.MainJobService"
+            +28s354ms (2) 100 -job=u0a104:"com.google.android.configupdater/.MainJobService"
+            +28s606ms (2) 100 screenwake=1000:"android.policy:KEY"
+            +28s607ms (2) 100 +screen
+            +28s607ms (2) 100 brightness=dark
+            +28s621ms (2) 100 stats=0:"screen-state"
+            +28s632ms (2) 100 +sensor
+            +28s634ms (2) 100 brightness=medium
+            +28s798ms (2) 100 conn=1:"CONNECTED"
+            +29s169ms (1) 100 +wifi_scan
+            +29s225ms (1) 100 -wifi_scan
+            +30s184ms (2) 100 -tmpwhitelist=u0a157:"broadcast:1000:android.bluetooth.adapter.action.STATE_CHANGED,reason:"
+            +30s498ms (2) 100 -fg=u0a133:"com.google.android.inputmethod.latin"
+            +30s508ms (2) 100 +job=u0a133:"com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService"
+            +30s671ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +30s703ms (2) 100 -top=u0a153:"com.google.android.apps.nexuslauncher"
+            +30s703ms (2) 100 +top=1000:"com.android.settings"
+            +30s949ms (2) 100 -tmpwhitelist=u0a143:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +31s042ms (2) 100 +job=u0a107:"com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService"
+            +31s098ms (2) 100 +job=u0a107:"com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService"
+            +31s104ms (2) 100 +job=u0a107:"com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService"
+            +31s403ms (2) 100 -job=u0a107:"com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService"
+            +31s406ms (2) 100 -tmpwhitelist=u0a106:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +31s420ms (2) 100 -tmpwhitelist=u0a77:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +31s477ms (2) 100 -tmpwhitelist=1027:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +31s822ms (2) 100 -job=u0a107:"com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService"
+            +31s824ms (2) 100 -job=u0a107:"com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService"
+            +31s908ms (2) 100 -job=u0a133:"com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService"
+            +31s990ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +32s035ms (1) 100 +wifi_scan
+            +32s306ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +32s317ms (2) 100 -tmpwhitelist=u0a83:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+            +32s370ms (2) 100 -tmpwhitelist=u0a76:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +32s376ms (2) 100 -tmpwhitelist=u0a151:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +32s392ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +32s473ms (2) 100 -tmpwhitelist=1000:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+            +32s474ms (2) 100 -tmpwhitelist=2000:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +32s639ms (2) 100 -tmpwhitelist=1001:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+            +32s672ms (2) 100 -tmpwhitelist=u0a131:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +32s994ms (2) 100 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +33s007ms (2) 100 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +33s564ms (2) 100 +job=u0a142:"com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService"
+            +33s576ms (2) 100 +job=u0a105:"com.google.android.partnersetup/.PhenotypeJobService"
+            +33s678ms (2) 100 -job=u0a105:"com.google.android.partnersetup/.PhenotypeJobService"
+            +34s418ms (2) 100 -tmpwhitelist=u0a138:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +34s661ms (2) 100 -tmpwhitelist=u0a111:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +35s192ms (2) 072
+                 Details: cpu=8020u+6250s
+                          /proc/stat=8050 usr, 6140 sys, 210 io, 0 irq, 220 sirq, 650 idle (95.7% of 2m 32s 700ms), SubsystemPowerState SubsystemPowerState subsystem_0 name=DefaultEntity state_0 name=Active time=1 count=2 last entry=3 state_1 name=Sleep time=4 count=5 last entry=6
+            +35s193ms (2) 072 stats=0:"wakelock-change"
+            +35s862ms (1) 072 -wifi_scan
+            +35s978ms (2) 072 -tmpwhitelist=u0a142:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +36s314ms (2) 072 -tmpwhitelist=u0a152:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +36s853ms (2) 072 +job=u0a122:"com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService"
+            +36s869ms (2) 072 -job=u0a122:"com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService"
+            +36s903ms (2) 072 -tmpwhitelist=u0a115:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+            +36s909ms (2) 072 -tmpwhitelist=u0a121:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +36s921ms (2) 072 -tmpwhitelist=u0a118:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +36s949ms (2) 072 -tmpwhitelist=u0a124:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +37s006ms (2) 072 -tmpwhitelist=u0a161:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +37s226ms (2) 072 -tmpwhitelist=u0a104:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +37s240ms (2) 072 -tmpwhitelist=u0a137:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+            +37s240ms (2) 072 -tmpwhitelist=u0a122:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +37s290ms (2) 072 -tmpwhitelist=u0a112:"broadcast:1001:android.telephony.action.SHOW_VOICEMAIL_NOTIFICATION,reason:null"
+            +37s417ms (2) 072 +job=u0a105:"com.google.android.partnersetup/.PhenotypeJobService"
+            +37s492ms (2) 072 +job=u0a104:"DownloadManager:com.android.providers.downloads"
+            +37s585ms (2) 072 -job=u0a105:"com.google.android.partnersetup/.PhenotypeJobService"
+            +37s623ms (2) 072 -job=u0a104:"DownloadManager:com.android.providers.downloads"
+            +37s784ms (2) 072 -tmpwhitelist=u0a144:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +37s788ms (2) 072 -tmpwhitelist=u0a119:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+            +38s076ms (2) 072 -tmpwhitelist=u0a120:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+            +38s158ms (2) 072 -tmpwhitelist=u0a113:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +38s170ms (2) 072 -tmpwhitelist=u0a133:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +38s173ms (2) 072 -tmpwhitelist=u0a109:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +38s242ms (2) 071
+                 Details: cpu=41180u+32690s
+                          /proc/stat=43920 usr, 32060 sys, 2440 io, 0 irq, 1650 sirq, 15270 idle (84.0% of 15m 53s 400ms), SubsystemPowerState SubsystemPowerState subsystem_0 name=DefaultEntity state_0 name=Active time=1 count=2 last entry=3 state_1 name=Sleep time=4 count=5 last entry=6
+            +38s243ms (2) 071 stats=0:"wakelock-change"
+            +38s289ms (2) 071 -tmpwhitelist=u0a80:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +38s584ms (2) 071 -tmpwhitelist=u0a105:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +38s593ms (2) 071 +job=u0a111:"com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService"
+            +38s976ms (2) 071 -tmpwhitelist=u0a171:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +39s216ms (2) 071 -tmpwhitelist=u0a108:"broadcast:1000:android.intent.action.LOCKED_BOOT_COMPLETED,reason:"
+            +39s221ms (2) 071 -tmpwhitelist=u0a162:"broadcast:1000:android.intent.action.PRE_BOOT_COMPLETED,reason:"
+            +39s300ms (2) 071 -job=u0a111:"com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService"
+            +39s312ms (2) 071 +job=u0a104:"DownloadManager:com.android.providers.downloads"
+            +39s476ms (2) 071 -tmpwhitelist=u0a107:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +39s481ms (2) 071 -tmpwhitelist=u0a116:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +39s495ms (2) 071 -tmpwhitelist=u0a140:"broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:"
+            +39s582ms (2) 071 -job=u0a104:"DownloadManager:com.android.providers.downloads"
+            +39s701ms (2) 071 +job=u0a104:"DownloadManager:com.android.providers.downloads"
+            +39s806ms (2) 071 -job=u0a104:"DownloadManager:com.android.providers.downloads"
+            +39s821ms (1) 071 -ble_scan
+            +40s272ms (1) 071 +wifi_scan
+            +40s554ms (2) 071 +job=u0a115:"com.google.android.apps.wellbeing/.powerstate.impl.PowerStateJobService"
+            +40s558ms (2) 071 -job=u0a115:"com.google.android.apps.wellbeing/.powerstate.impl.PowerStateJobService"
+            +40s599ms (1) 071 +ble_scan
+            +41s070ms (1) 071 -wifi_scan
+            +42s061ms (1) 071 +wifi_scan
+            +44s566ms (2) 071 phone_signal_strength=good
+            +45s839ms (1) 071 -wifi_scan
+            +46s389ms (2) 071 -top=1000:"com.android.settings"
+            +46s389ms (2) 071 +top=u0a153:"com.google.android.apps.nexuslauncher"
+            +46s396ms (2) 071 +job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +46s851ms (2) 071 +job=u0a116:"com.google.android.setupwizard/.logging.ClearcutLogsUploaderService"
+            +46s885ms (2) 071 -job=u0a120:"com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService"
+            +47s032ms (2) 071 -job=u0a116:"com.google.android.setupwizard/.logging.ClearcutLogsUploaderService"
+            +47s339ms (2) 071 +job=u0a112:"com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService"
+            +47s341ms (2) 071 +job=u0a144:"com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService"
+            +47s480ms (2) 071 -job=u0a144:"com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService"
+            +47s514ms (2) 071 -job=u0a112:"com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService"
+            +48s430ms (2) 071 stats=0:"dump"
+
+Per-PID Stats:
+  PID 510 wake time: +20s195ms
+  PID 1062 wake time: +2ms
+  PID 1353 wake time: +256ms
+  PID 1062 wake time: +1m3s72ms
+  PID 1353 wake time: +1s447ms
+  PID 1353 wake time: +5ms
+  PID 1353 wake time: +87ms
+  PID 0 wake time: +3s40ms
+  PID 510 wake time: +23ms
+  PID 3773 wake time: +50ms
+  PID 1353 wake time: +12ms
+  PID 1353 wake time: +132ms
+  PID 510 wake time: +694ms
+  PID 510 wake time: +8s856ms
+  PID 1353 wake time: +2ms
+  PID 510 wake time: +63ms
+  PID 510 wake time: +1s473ms
+  PID 1353 wake time: +272ms
+  PID 1353 wake time: +8ms
+  PID 510 wake time: +1s331ms
+  PID 1353 wake time: +1s612ms
+  PID 2067 wake time: +5s115ms
+  PID 510 wake time: +42s807ms
+  PID 1353 wake time: +10ms
+  PID 510 wake time: +510ms
+  PID 1353 wake time: +86ms
+  PID 510 wake time: +359ms
+  PID 1353 wake time: +33ms
+  PID 510 wake time: +30s267ms
+  PID 1062 wake time: 0
+  PID 1141 wake time: +3s672ms
+  PID 1353 wake time: +1s518ms
+  PID 5952 wake time: +5s21ms
+  PID 510 wake time: +3s389ms
+  PID 5952 wake time: +8s466ms
+  PID 6006 wake time: +5s44ms
+  PID 510 wake time: +36s819ms
+  PID 1353 wake time: +8s265ms
+  PID 1870 wake time: +114ms
+  PID 6006 wake time: +1ms
+  PID 510 wake time: +19ms
+  PID 1353 wake time: +1ms
+  PID 1842 wake time: +10s316ms
+  PID 510 wake time: +49ms
+  PID 1353 wake time: +8ms
+  PID 510 wake time: +48ms
+  PID 1353 wake time: +130ms
+  PID 4342 wake time: +47ms
+  PID 1353 wake time: +13ms
+  PID 510 wake time: +952ms
+  PID 1353 wake time: +206ms
+  PID 4048 wake time: +228ms
+  PID 510 wake time: +3s316ms
+  PID 1353 wake time: +39ms
+  PID 1602 wake time: +10s165ms
+  PID 510 wake time: +316ms
+  PID 1353 wake time: +238ms
+  PID 3512 wake time: +7ms
+  PID 510 wake time: +656ms
+  PID 1353 wake time: +115ms
+  PID 510 wake time: +12ms
+  PID 1353 wake time: +1s523ms
+  PID 1907 wake time: +7s849ms
+  PID 510 wake time: +25s36ms
+  PID 1353 wake time: +29ms
+  PID 3870 wake time: +2s113ms
+  PID 1353 wake time: +67ms
+  PID 510 wake time: +895ms
+  PID 1353 wake time: +198ms
+  PID 2318 wake time: +5s728ms
+  PID 4884 wake time: +635ms
+  PID 6006 wake time: +5ms
+  PID 1353 wake time: +1s539ms
+  PID 510 wake time: +88ms
+  PID 1353 wake time: +128ms
+  PID 510 wake time: +1s529ms
+  PID 820 wake time: +866ms
+  PID 1353 wake time: +122ms
+  PID 1353 wake time: +29ms
+  PID 510 wake time: +24s50ms
+  PID 1353 wake time: +1s458ms
+  PID 510 wake time: +71ms
+  PID 1353 wake time: +165ms
+
+Discharge step durations:
+  #0: +3s50ms to 71 (screen-on, power-save-off, device-idle-off)
+  Estimated discharge time remaining: +3m36s550ms
+  Estimated screen on time: 5m 5s 0ms 
+
+Daily stats:
+  Current start time: 2026-12-22-17-21-05
+  Next min deadline: 2026-12-23-01-00-00
+  Next max deadline: 2026-12-23-03-00-00
+  Current daily discharge step durations:
+    #0: +3s50ms to 71 (screen-on, power-save-off, device-idle-off)
+      Discharge total time: 5m 5s 0ms  (from 1 steps)
+      Discharge screen on time: 5m 5s 0ms  (from 1 steps)
+
+Statistics since last charge:
+  System starts: 0, currently on battery: true
+  Estimated battery capacity: 10.0 mAh
+  Last learned battery capacity: 3000 mAh
+  Min learned battery capacity: 3000 mAh
+  Max learned battery capacity: 3000 mAh
+  Time on battery: 48s 455ms (100.0%) realtime, 48s 455ms (100.0%) uptime
+  Time on battery screen off: 19s 38ms (39.3%) realtime, 19s 38ms (39.3%) uptime
+  Time on battery screen doze: 0ms (0.0%)
+  Total run time: 48s 455ms realtime, 48s 455ms uptime
+  Battery time remaining: 3m 36s 550ms 
+  Discharge: 0 mAh
+  Screen off discharge: 0 mAh
+  Screen doze discharge: 0 mAh
+  Screen on discharge: 0 mAh
+  Device light doze discharge: 0 mAh
+  Device deep doze discharge: 0 mAh
+  Start clock time: 2026-12-22-17-21-37
+  Screen on: 29s 417ms (60.7%) 1x, Interactive: 28s 402ms (58.6%)
+  Screen brightnesses:
+    dark 27ms (0.1%)
+    medium 29s 390ms (99.9%)
+  Connectivity changes: 1
+  Total partial wakelock time: 19s 36ms
+
+  CONNECTIVITY POWER SUMMARY START
+  Logging duration for connectivity statistics: 48s 455ms 
+  Cellular Statistics:
+     Cellular kernel active time: 0ms (0.0%)
+     Cellular Sleep time:  0ms (0.0%)
+     Cellular Idle time:   0ms (0.0%)
+     Cellular Rx time:     0ms (0.0%)
+     Cellular Tx time:     
+       less than 0dBm:  0ms (0.0%)
+       0dBm to 8dBm:  0ms (0.0%)
+       8dBm to 15dBm:  0ms (0.0%)
+       15dBm to 20dBm:  0ms (0.0%)
+       above 20dBm:  0ms (0.0%)
+     Active Cellular Radio Access Technology Breakdown:
+       (no activity)
+     Cellular data received: 23.13KB
+     Cellular data sent: 9.35KB
+     Cellular packets received: 70
+     Cellular packets sent: 30
+     Cellular Radio Access Technology:
+       hspa 48s 455ms (100.0%) 
+     Cellular Rx signal strength (RSRP):
+       good (-108dBm to -98dBm):  3s 889ms (8.0%) 
+       great (greater than -98dBm):  44s 566ms (92.0%) 
+  Wifi Statistics:
+     Wifi kernel active time: 48s 455ms (100.0%)
+     WiFi Scan time:  0ms (0.0%)
+     WiFi Sleep time:  48s 456ms (100.0%)
+     WiFi Idle time:   0ms (0.0%)
+     WiFi Rx time:     0ms (0.0%)
+     WiFi Tx time:     0ms (0.0%)
+     Wifi data received: 0B
+     Wifi data sent: 0B
+     Wifi packets received: 0
+     Wifi packets sent: 0
+     Wifi states:
+       sta 48s 455ms (100.0%) 
+     Wifi supplicant states:
+       completed 48s 455ms (100.0%) 
+     Wifi Rx signal strength (RSSI):
+         great (greater than -55dBm): 48s 455ms (100.0%) 
+  GPS Statistics:
+     GPS signal quality (Top 4 Average CN0):
+      poor (less than 20 dBHz): 0ms (0.0%) 
+      good (greater than 20 dBHz): 0ms (0.0%) 
+  CONNECTIVITY POWER SUMMARY END
+
+  Bluetooth total received: 0B, sent: 0B
+  Bluetooth scan time: 44s 651ms 
+     Bluetooth Idle time:   0ms (0.0%)
+     Bluetooth Rx time:     0ms (0.0%)
+     Bluetooth Tx time:     0ms (0.0%)
+
+  Device battery use since last full charge
+    Amount discharged (lower bound): 28
+    Amount discharged (upper bound): 29
+    Amount discharged while screen on: 29
+    Amount discharged while screen off: 0
+    Amount discharged while screen doze: 0
+
+  Estimated power use (mAh):
+    Capacity: 3000, Computed drain: 855, actual drain: 840-870
+    Global
+      screen: 0.00123 apps: 0.00123 duration: 29s 418ms 
+      cpu: 0.00103 apps: 0.00103
+      mobile_radio: 0.00135 apps: 0
+      sensors: 0.172 apps: 0.172
+      wifi: 0.000312 apps: 0.000312
+      wakelock: 0.000529 apps: 0.000528 duration: 19s 38ms 
+      idle: 0.00135 apps: 0 duration: 48s 456ms 
+    UID u0a119: 0.150 bg: 0.000233 fgs: 0.000171 ( cpu=0.000404 (45s 564ms) cpu:bg=0.000233 (8s 384ms) cpu:fgs=0.000171 (6s 161ms) sensors=0.149 (44s 335ms) wakelock=0.000208 (7s 497ms) ) 
+    UID 1000: 0.0232 ( cpu=0.000234 (23s 544ms) sensors=0.0228 (27s 319ms) wifi=0.000211 wakelock=0.00000322 (116ms) ) 
+    UID u0a118: 0.000171 fgs: 0.0000431 ( cpu=0.0000431 (2s 307ms) cpu:fgs=0.0000431 (1s 550ms) wifi=0.0000964 wakelock=0.0000312 (1s 122ms) ) 
+    UID u0a120: 0.0000743 bg: 0.00000367 fgs: 0.0000167 ( cpu=0.0000204 (1s 890ms) cpu:bg=0.00000367 (132ms) cpu:fgs=0.0000167 (602ms) wakelock=0.0000539 (1s 940ms) ) 
+    UID 0: 0.0000733 ( cpu=0.0000727 (5s 320ms) wakelock=0.00000056 (20ms) ) 
+    UID 1001: 0.0000605 fg: 0.00000447 ( cpu=0.00000447 (6s 972ms) cpu:fg=0.00000447 (161ms) wakelock=0.0000561 (2s 18ms) ) 
+    UID u0a112: 0.0000603 bg: 0.00000411 ( cpu=0.00000411 (6s 926ms) cpu:bg=0.00000411 (148ms) wakelock=0.0000562 (2s 24ms) ) 
+    UID u0a133: 0.0000393 bg: 0.0000247 fgs: 0.00000733 ( cpu=0.0000320 (3s 321ms) cpu:bg=0.0000247 (888ms) cpu:fgs=0.00000733 (264ms) wakelock=0.00000731 (263ms) ) 
+    UID u0a142: 0.0000359 bg: 0.00000239 cached: 0.00000225 ( cpu=0.00000464 (587ms) cpu:bg=0.00000239 (86ms) cpu:cached=0.00000225 (81ms) wakelock=0.0000313 (1s 127ms) ) 
+    UID 1036: 0.0000329 ( cpu=0.0000329 (3s 200ms) ) 
+    UID u0a152: 0.0000317 fgs: 0.0000259 cached: 0.00000583 ( cpu=0.0000317 (3s 494ms) cpu:fgs=0.0000259 (932ms) cpu:cached=0.00000583 (210ms) ) 
+    UID u0a105: 0.0000288 bg: 0.00000022 cached: 0.00000058 ( cpu=0.00000081 (122ms) cpu:bg=0.00000022 (8ms) cpu:cached=0.00000058 (21ms) wakelock=0.0000280 (1s 7ms) ) 
+    UID u0a162: 0.0000234 fg: 0.00000467 ( cpu=0.00000467 (510ms) cpu:fg=0.00000467 (168ms) wakelock=0.0000188 (676ms) ) 
+    UID u0a111: 0.0000223 fg: 0.00000025 bg: 0.00000225 fgs: 0.0000103 cached: 0.00000169 ( cpu=0.0000145 (1s 564ms) cpu:fg=0.00000025 (9ms) cpu:bg=0.00000225 (81ms) cpu:fgs=0.0000103 (370ms) cpu:cached=0.00000169 (61ms) wakelock=0.00000786 (283ms) ) 
+    UID u0a107: 0.0000205 bg: 0.00000789 cached: 0.0000108 ( cpu=0.0000187 (1s 616ms) cpu:bg=0.00000789 (284ms) cpu:cached=0.0000108 (388ms) wakelock=0.00000181 (65ms) ) 
+    UID u0a153: 0.0000158 fg: 0.00000217 fgs: 0.0000136 ( cpu=0.0000158 (2s 494ms) cpu:fg=0.00000217 (78ms) cpu:fgs=0.0000136 (491ms) ) 
+    UID u0a114: 0.0000152 fgs: 0.0000152 ( cpu=0.0000152 (757ms) cpu:fgs=0.0000152 (546ms) ) 
+    UID u0a157: 0.0000134 fg: 0.0000105 ( cpu=0.0000105 (1s 128ms) cpu:fg=0.0000105 (377ms) wakelock=0.00000294 (106ms) ) 
+    UID u0a144: 0.0000108 bg: 0.00000022 fgs: 0.00000181 cached: 0.00000494 ( cpu=0.00000697 (542ms) cpu:bg=0.00000022 (8ms) cpu:fgs=0.00000181 (65ms) cpu:cached=0.00000494 (178ms) wakelock=0.00000383 (138ms) ) 
+    UID u0a171: 0.0000104 fg: 0.00000750 bg: 0.00000236 ( cpu=0.00000986 (974ms) cpu:fg=0.00000750 (270ms) cpu:bg=0.00000236 (85ms) wakelock=0.00000056 (20ms) ) 
+    UID u0a115: 0.00000942 bg: 0.00000172 fgs: 0.00000406 cached: 0.00000250 ( cpu=0.00000828 (911ms) cpu:bg=0.00000172 (62ms) cpu:fgs=0.00000406 (146ms) cpu:cached=0.00000250 (90ms) wakelock=0.00000114 (41ms) ) 
+    UID 1041: 0.00000789 ( cpu=0.00000031 (24ms) wakelock=0.00000758 (273ms) ) 
+    UID u0a76: 0.00000533 fgs: 0.00000356 cached: 0.00000178 ( cpu=0.00000533 (351ms) cpu:fgs=0.00000356 (128ms) cpu:cached=0.00000178 (64ms) ) 
+    UID 1010: 0.00000497 ( cpu=0.00000014 (18ms) wifi=0.00000483 ) 
+    UID 1066: 0.00000467 ( cpu=0.00000467 (755ms) ) 
+    UID u0a131: 0.00000444 bg: 0.00000003 cached: 0.00000206 ( cpu=0.00000208 (370ms) cpu:bg=0.00000003 (1ms) cpu:cached=0.00000206 (74ms) wakelock=0.00000236 (85ms) ) 
+    UID 1069: 0.00000400 ( cpu=0.00000400 (511ms) ) 
+    UID u0a138: 0.00000358 bg: 0.00000050 cached: 0.00000069 ( cpu=0.00000119 (533ms) cpu:bg=0.00000050 (18ms) cpu:cached=0.00000069 (25ms) wakelock=0.00000239 (86ms) ) 
+    UID 1013: 0.00000231 ( cpu=0.00000231 (286ms) ) 
+    UID u0a113: 0.00000194 fg: 0.00000194 ( cpu=0.00000194 (246ms) cpu:fg=0.00000194 (70ms) ) 
+    UID 2000: 0.00000189 cached: 0.00000181 ( cpu=0.00000189 (201ms) cpu:cached=0.00000181 (65ms) ) 
+    UID u0a121: 0.00000175 cached: 0.00000172 ( cpu=0.00000172 (179ms) cpu:cached=0.00000172 (62ms) wakelock=0.00000003 (1ms) ) 
+    UID u0a140: 0.00000172 cached: 0.00000153 ( cpu=0.00000153 (150ms) cpu:cached=0.00000153 (55ms) wakelock=0.00000019 (7ms) ) 
+    UID 1040: 0.00000161 ( cpu=0.00000161 (263ms) ) 
+    UID u0a124: 0.00000161 bg: 0.00000008 cached: 0.00000106 ( cpu=0.00000114 (270ms) cpu:bg=0.00000008 (3ms) cpu:cached=0.00000106 (38ms) wakelock=0.00000047 (17ms) ) 
+    UID u0a137: 0.00000150 cached: 0.00000033 ( cpu=0.00000033 (50ms) cpu:cached=0.00000033 (12ms) wakelock=0.00000117 (42ms) ) 
+    UID u0a151: 0.00000114 cached: 0.00000069 ( cpu=0.00000069 (73ms) cpu:cached=0.00000069 (25ms) wakelock=0.00000044 (16ms) ) 
+    UID 1047: 0.00000106 ( cpu=0.00000106 (158ms) ) 
+    UID u0a122: 0.00000106 cached: 0.00000092 ( cpu=0.00000092 (88ms) cpu:cached=0.00000092 (33ms) wakelock=0.00000014 (5ms) ) 
+    UID 1002: 0.00000100 fg: 0.00000100 ( cpu=0.00000100 (122ms) cpu:fg=0.00000100 (36ms) ) 
+    UID 1017: 0.00000075 ( cpu=0.00000075 (70ms) ) 
+    UID u0a85: 0.00000072 cached: 0.00000072 ( cpu=0.00000072 (97ms) cpu:cached=0.00000072 (26ms) ) 
+    UID u0a69: 0.00000061 fgs: 0.00000039 cached: 0.00000022 ( cpu=0.00000061 (78ms) cpu:fgs=0.00000039 (14ms) cpu:cached=0.00000022 (8ms) ) 
+    UID u0a108: 0.00000061 cached: 0.00000061 ( cpu=0.00000061 (84ms) cpu:cached=0.00000061 (22ms) ) 
+    UID 1073: 0.00000056 fg: 0.00000056 ( cpu=0.00000056 (91ms) cpu:fg=0.00000056 (20ms) ) 
+    UID u0a173: 0.00000053 fgs: 0.00000053 ( cpu=0.00000053 (50ms) cpu:fgs=0.00000053 (19ms) ) 
+    UID u0a104: 0.00000050 cached: 0.00000047 ( cpu=0.00000047 (79ms) cpu:cached=0.00000047 (17ms) wakelock=0.00000003 (1ms) ) 
+    UID u0a116: 0.00000050 cached: 0.00000039 ( cpu=0.00000039 (40ms) cpu:cached=0.00000039 (14ms) wakelock=0.00000011 (4ms) ) 
+    UID u0a145: 0.00000044 cached: 0.00000044 ( cpu=0.00000044 (75ms) cpu:cached=0.00000044 (16ms) ) 
+    UID 1019: 0.00000033 ( cpu=0.00000033 (34ms) ) 
+    UID u0a102: 0.00000031 cached: 0.00000006 ( cpu=0.00000006 (55ms) cpu:cached=0.00000006 (2ms) wakelock=0.00000025 (9ms) ) 
+    UID u0a126: 0.00000031 cached: 0.00000031 ( cpu=0.00000031 (29ms) cpu:cached=0.00000031 (11ms) ) 
+    UID u0a83: 0.00000025 cached: 0.00000008 ( cpu=0.00000008 (42ms) cpu:cached=0.00000008 (3ms) wakelock=0.00000017 (6ms) ) 
+    UID 1027: 0.00000022 ( cpu=0 (17ms) wakelock=0.00000022 (8ms) ) 
+    UID u0a106: 0.00000017 cached: 0.00000003 ( cpu=0.00000003 (7ms) cpu:cached=0.00000003 (1ms) wakelock=0.00000014 (5ms) ) 
+    UID u0a123: 0.00000017 cached: 0.00000017 ( cpu=0.00000017 (35ms) cpu:cached=0.00000017 (6ms) ) 
+    UID u0a143: 0.00000017 ( cpu=0 (18ms) wakelock=0.00000017 (6ms) ) 
+    UID 9999: 0.00000011 ( cpu=0.00000011 (16ms) ) 
+    UID 1020: 0.00000008 ( cpu=0.00000008 (5ms) ) 
+    UID u0a161: 0.00000008 ( cpu=0 (12ms) wakelock=0.00000008 (3ms) ) 
+    UID 1046: 0.00000006 ( cpu=0.00000006 (3ms) ) 
+    UID 1092: 0.00000006 ( cpu=0.00000006 (9ms) ) 
+    UID 1021: 0.00000003 ( cpu=0.00000003 (1ms) ) 
+    UID 1068: 0.00000003 fg: 0.00000003 ( cpu=0.00000003 (2ms) cpu:fg=0.00000003 (1ms) ) 
+    UID u0a73: 0.00000003 cached: 0.00000003 ( cpu=0.00000003 (33ms) cpu:cached=0.00000003 (1ms) ) 
+    UID u0a87: 0.00000003 ( wakelock=0.00000003 (1ms) ) 
+    UID u0a156: 0.00000003 cached: 0.00000003 ( cpu=0.00000003 (22ms) cpu:cached=0.00000003 (1ms) ) 
+
+  All kernel wake locks:
+  Kernel Wake lock PowerManagerService.WakeLocks: 19s 31ms (0 times) realtime
+  Kernel Wake lock emulator_wake_lock: 19s 28ms (0 times) realtime
+  Kernel Wake lock PowerManagerService.Display: 118ms (1 times) realtime
+  Kernel Wake lock PowerManager.SuspendLockout: 111ms (0 times) realtime
+  Kernel Wake lock : 22ms (52 times) realtime
+
+  All partial wake locks:
+  Wake lock 1001 *telephony-radio*: 2s 18ms (0 times) max=19038 actual=19038 (running for 19038ms) realtime
+  Wake lock u0a112 *job*/com.google.android.dialer/com.android.voicemail.impl.scheduling.TaskSchedulerJobService#200: 2s 18ms (0 times) max=19038 actual=19038 (running for 19038ms) realtime
+  Wake lock u0a119 *gms_scheduler*/com.google.android.gms/.phenotype.service.sync.PhenotypeConfigurator: 2s 16ms (1 times) max=13727 actual=19016 (running for 0ms) realtime
+  Wake lock u0a119 IntentOp:.chimera.container.InitConfigOperation: 1s 883ms (1 times) max=17573 actual=17573 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-151: 1s 721ms (0 times) max=16859 actual=16859 realtime
+  Wake lock u0a118 *job*/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService#8: 1s 115ms (2 times) max=10034 actual=11892 realtime
+  Wake lock u0a142 *job*/com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService#1043: 1s 83ms (1 times) max=10107 actual=10107 (running for 0ms) realtime
+  Wake lock u0a119 wake:com.google.android.gms/.chimera.GmsIntentOperationService - 913: 963ms (1 times) max=8878 actual=10482 realtime
+  Wake lock u0a119 Checkin Service: 955ms (2 times) max=5701 actual=10408 realtime
+  Wake lock u0a105 *job*/com.google.android.partnersetup/.PhenotypeJobService#1: 867ms (1 times) max=7437 actual=7437 realtime
+  Wake lock u0a119 NlpCollectorWakeLock: 681ms (2 times) max=3416 actual=6826 realtime
+  Wake lock u0a162 *job*/com.google.android.providers.media.module/com.android.providers.media.MediaService#-300: 677ms (0 times) max=7525 actual=7525 realtime
+  Wake lock u0a119 Icing: 426ms (10 times) max=2165 actual=3683 (running for 0ms) realtime
+  Wake lock 1041 AudioMix: 273ms (1 times) max=3040 actual=3040 realtime
+  Wake lock u0a133 superpacks:foreground_service: 150ms (1 times) max=1018 actual=1018 realtime
+  Wake lock u0a105 *job*/com.google.android.partnersetup/.PhenotypeJobService#2: 140ms (1 times) max=1144 actual=1144 realtime
+  Wake lock u0a119 *gms_scheduler*:internal: 137ms (41 times) max=178 actual=1515 realtime
+  Wake lock u0a119 *gms_scheduler*/com.google.android.gms/.gcm.gmsproc.GcmInGmsTaskService: 114ms (3 times) max=770 actual=1403 realtime
+  Wake lock u0a157 RingtonePlayer: 93ms (2 times) max=747 actual=865 realtime
+  Wake lock u0a111 fiid-sync: 87ms (1 times) max=1169 actual=1169 realtime
+  Wake lock u0a111 bugle_datamodel_executor_wakelock: 85ms (19 times) max=542 actual=1075 realtime
+  Wake lock u0a133 *job*/com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService#0: 78ms (1 times) max=650 actual=650 realtime
+  Wake lock u0a119 *gms_scheduler*/com.google.android.gms/.gass.chimera.SchedulePeriodicTasksService: 68ms (4 times) max=630 actual=802 realtime
+  Wake lock u0a107 *job*/com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService#15: 63ms (1 times) max=650 actual=650 realtime
+  Wake lock u0a120 *job*/DownloadManager:com.android.providers.downloads#1: 62ms (1 times) max=567 actual=567 realtime
+  Wake lock u0a119 IntentOp:.common.broadcast.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation: 58ms (19 times) max=213 actual=584 realtime
+  Wake lock u0a138 *job*/com.google.android.apps.maps/com.google.android.apps.gmm.cloudmessage.chime.common.GmmChimeTaskService#111007999: 55ms (1 times) max=628 actual=628 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-183: 51ms (1 times) max=479 actual=479 realtime
+  Wake lock u0a144 fiid-sync: 51ms (1 times) max=635 actual=635 realtime
+  Wake lock 1000 *alarm*: 44ms (3 times) max=309 actual=458 realtime
+  Wake lock u0a119 *gms_scheduler*/com.google.android.gms/.checkin.CheckinService: 41ms (2 times) max=424 actual=455 realtime
+  Wake lock 1000 NetworkStats: 40ms (11 times) max=96 actual=440 realtime
+  Wake lock u0a119 *gms_scheduler*/com.google.android.gms/.pay.gcmtask.PayGcmTaskService: 38ms (5 times) max=209 actual=391 (running for 0ms) realtime
+  Wake lock u0a131 *job*/com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857705: 37ms (1 times) max=359 actual=453 realtime
+  Wake lock u0a120 *job*/DownloadManager:com.android.providers.downloads#2: 33ms (1 times) max=306 actual=306 realtime
+  Wake lock u0a119 UlrDispSvcFastWL: 31ms (11 times) max=132 actual=306 realtime
+  Wake lock u0a133 *job*/com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService#8: 30ms (1 times) max=311 actual=311 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService#555000003: 26ms (1 times) max=326 actual=326 realtime
+  Wake lock u0a137 *job*/com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService#4369: 24ms (1 times) max=316 actual=316 realtime
+  Wake lock u0a111 PhoneBootAndPackageReplacedReceiver Receive broadcast -> ReceiverDoInBackground -> expire_wap_push_si_message -> WorkQueueImpl#queueWorkItemAndReturnFuture -> WorkQueueImpl#queueWorkItemAndReturnFuture -> executeInTransaction running transactionBlock -> expire_wap_push_si_message: 23ms (1 times) max=333 actual=333 realtime
+  Wake lock u0a138 *job*/com.google.android.apps.maps/com.google.android.apps.gmm.cloudmessage.chime.common.GmmChimeTaskService#111010999: 22ms (1 times) max=251 actual=251 realtime
+  Wake lock u0a115 *job*/com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService#4: 21ms (0 times) max=250 actual=250 realtime
+  Wake lock u0a111 *job*/com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService#1009: 19ms (1 times) max=286 actual=286 realtime
+  Wake lock u0a119 NlpWakeLock: 19ms (4 times) max=173 actual=217 realtime
+  Wake lock u0a119 IntentOp:.update.execution.InstallationIntentOperation: 19ms (3 times) max=275 actual=281 realtime
+  Wake lock u0a137 Icing: 18ms (3 times) max=165 actual=238 realtime
+  Wake lock u0a131 ChimeExecutorApi::com.google.android.apps.docs: 18ms (1 times) max=228 actual=228 realtime
+  Wake lock 1000 Icing: 17ms (2 times) max=129 actual=200 realtime
+  Wake lock u0a144 Icing: 17ms (4 times) max=151 actual=196 realtime
+  Wake lock u0a120 Icing: 17ms (5 times) max=72 actual=154 realtime
+  Wake lock u0a131 Icing: 16ms (2 times) max=124 actual=206 realtime
+  Wake lock u0a111 *job*/com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857705: 15ms (1 times) max=183 actual=183 realtime
+  Wake lock 1000 ActivityManager-Sleep: 15ms (1 times) max=187 actual=187 realtime
+  Wake lock u0a111 Icing: 15ms (2 times) max=75 actual=148 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857705: 14ms (1 times) max=189 actual=189 realtime
+  Wake lock u0a157 Icing: 14ms (3 times) max=61 actual=122 realtime
+  Wake lock u0a171 Icing: 14ms (2 times) max=152 actual=165 realtime
+  Wake lock u0a111 *job*/com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857707: 12ms (1 times) max=138 actual=138 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-17: 11ms (1 times) max=97 actual=97 realtime
+  Wake lock u0a102 Icing: 10ms (1 times) max=132 actual=132 realtime
+  Wake lock u0a142 ChimeExecutorApi::com.google.android.apps.photos: 10ms (1 times) max=158 actual=158 realtime
+  Wake lock u0a111 PhoneBootAndPackageReplacedReceiver Receive broadcast -> ReceiverDoInBackground -> refresh_incoming_message_notifications -> WorkQueueImpl#queueWorkItemAndReturnFuture -> WorkQueueImpl#queueWorkItemAndReturnFuture -> executeInTransaction running transactionBlock -> refresh_incoming_message_notifications: 10ms (1 times) max=120 actual=120 realtime
+  Wake lock u0a142 *job*/com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService#555000000: 10ms (1 times) max=156 actual=156 realtime
+  Wake lock u0a124 Icing: 10ms (1 times) max=130 actual=130 realtime
+  Wake lock u0a151 Icing: 9ms (1 times) max=128 actual=128 realtime
+  Wake lock u0a115 Icing: 9ms (4 times) max=38 actual=86 realtime
+  Wake lock u0a138 Icing: 9ms (2 times) max=81 actual=108 realtime
+  Wake lock u0a119 GCM_CONN_ALARM: 9ms (1 times) max=88 actual=88 realtime
+  Wake lock 1027 Icing: 9ms (1 times) max=87 actual=87 realtime
+  Wake lock u0a120 ChimeBroadcastReceiver: 8ms (1 times) max=114 actual=114 realtime
+  Wake lock u0a118 Icing: 8ms (1 times) max=71 actual=71 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-1000003: 8ms (1 times) max=85 actual=85 realtime
+  Wake lock u0a111 *job*/com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService#1008: 7ms (1 times) max=91 actual=91 realtime
+  Wake lock u0a119 IntentOp:.reminders.notification.ScheduleTimeRemindersIntentOperation: 7ms (1 times) max=66 actual=66 realtime
+  Wake lock u0a151 *job*/com.android.remoteprovisioner/androidx.work.impl.background.systemjob.SystemJobService#0: 7ms (1 times) max=88 actual=88 realtime
+  Wake lock u0a142 *job*/com.google.android.apps.photos/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#605007999: 7ms (1 times) max=109 actual=109 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-1000002: 7ms (1 times) max=75 actual=75 realtime
+  Wake lock u0a119 CMWakeLock: 7ms (6 times) max=44 actual=86 realtime
+  Wake lock u0a131 *job*/com.google.android.apps.docs/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#111007999: 7ms (1 times) max=79 actual=79 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#2000007999: 6ms (1 times) max=78 actual=78 realtime
+  Wake lock u0a115 *job*/com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService#6: 6ms (1 times) max=83 actual=83 realtime
+  Wake lock u0a143 Icing: 6ms (1 times) max=67 actual=67 realtime
+  Wake lock u0a140 Icing: 6ms (2 times) max=56 actual=58 realtime
+  Wake lock u0a119 *gms_scheduler*/com.google.android.gms/.udc.service.UdcContextInitService: 6ms (1 times) max=67 actual=67 realtime
+  Wake lock u0a171 *job*/com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService#2: 6ms (1 times) max=58 actual=58 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService#2000027: 6ms (1 times) max=54 actual=54 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-237: 5ms (1 times) max=75 actual=75 realtime
+  Wake lock u0a115 *job*/com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService#7: 5ms (1 times) max=66 actual=66 realtime
+  Wake lock u0a131 *job*/com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857707: 5ms (1 times) max=75 actual=75 realtime
+  Wake lock u0a106 *job*/com.android.imsserviceentitlement/.fcm.FcmRegistrationService#2: 5ms (1 times) max=63 actual=63 realtime
+  Wake lock u0a112 *job*/com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService#12: 5ms (1 times) max=58 actual=58 realtime
+  Wake lock u0a142 *job*/com.google.android.apps.photos/.account.full.SyncAccountsForLoginService#1028: 5ms (1 times) max=57 actual=57 realtime
+  Wake lock u0a119 IntentOp:.reminders.notification.RefreshNotificationsIntentOperation: 5ms (1 times) max=38 actual=38 realtime
+  Wake lock u0a122 *job*/com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService#7: 4ms (1 times) max=31 actual=31 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/com.android.email.job.MigrateDaJob$MigrateDaJobService#2000030: 4ms (1 times) max=43 actual=43 realtime
+  Wake lock u0a142 *job*/com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService#1034: 4ms (1 times) max=38 actual=38 realtime
+  Wake lock u0a133 Icing: 4ms (1 times) max=39 actual=39 realtime
+  Wake lock u0a116 Icing: 4ms (2 times) max=32 actual=33 realtime
+  Wake lock u0a83 CalendarReceiver_Provider: 4ms (1 times) max=50 actual=50 realtime
+  Wake lock u0a124 *job*/com.google.android.calendar/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#111007999: 4ms (1 times) max=48 actual=48 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/.job.ProviderCreatedJob$ProviderCreatedJobService#2000015: 4ms (1 times) max=53 actual=53 realtime
+  Wake lock u0a124 ChimeExecutorApi::com.google.android.calendar: 4ms (1 times) max=47 actual=47 realtime
+  Wake lock u0a142 Icing: 4ms (1 times) max=29 actual=29 realtime
+  Wake lock u0a142 BackgroundTaskService-SyncAcctsForLoginTask: 4ms (1 times) max=47 actual=47 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#1007999: 4ms (1 times) max=46 actual=46 realtime
+  Wake lock u0a131 *job*/com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857706: 4ms (1 times) max=53 actual=53 realtime
+  Wake lock u0a111 *job*/com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857706: 4ms (1 times) max=43 actual=43 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService#12: 3ms (1 times) max=49 actual=49 realtime
+  Wake lock u0a161 Icing: 3ms (1 times) max=29 actual=29 realtime
+  Wake lock u0a144 ChimeBroadcastReceiver: 3ms (1 times) max=45 actual=45 realtime
+  Wake lock u0a119 *gms_scheduler*/com.google.android.gms/.ads.social.GcmSchedulerWakeupService: 3ms (1 times) max=32 actual=32 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-353: 3ms (1 times) max=41 actual=41 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService#13: 3ms (1 times) max=39 actual=39 realtime
+  Wake lock u0a107 Icing: 3ms (4 times) max=13 actual=21 realtime
+  Wake lock u0a111 *job*/com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService#1010: 3ms (1 times) max=37 actual=37 realtime
+  Wake lock u0a119 *gms_scheduler*/com.google.android.gms/.icing.proxy.IcingInternalCorporaUpdateService: 3ms (1 times) max=23 actual=23 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService#2000005: 2ms (1 times) max=32 actual=32 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857707: 2ms (1 times) max=31 actual=31 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857706: 2ms (1 times) max=30 actual=30 realtime
+  Wake lock u0a111 *job*/com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService#302: 2ms (1 times) max=26 actual=26 realtime
+  Wake lock u0a119 wake:com.google.android.gms/.auth.account.be.accountstate.LoginAccountsChangedIntentService - 999: 2ms (1 times) max=28 actual=28 realtime
+  Wake lock u0a119 GmsDownloadIntentOp: 2ms (1 times) max=19 actual=19 realtime
+  Wake lock u0a133 *job*/com.google.android.inputmethod.latin/com.google.android.libraries.inputmethod.taskscheduler.JobSchedulerImpl$TaskRunnerJobService#-1811300920: 2ms (1 times) max=15 actual=15 realtime
+  Wake lock u0a104 *job*/com.google.android.configupdater/.MainJobService#1: 2ms (1 times) max=13 actual=13 realtime
+  Wake lock u0a87 Icing: 2ms (1 times) max=12 actual=12 realtime
+  Wake lock u0a111 *job*/com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService#124: 2ms (1 times) max=16 actual=16 realtime
+  Wake lock u0a121 *job*/com.google.android.apps.youtube.music/androidx.work.impl.background.systemjob.SystemJobService#4: 2ms (1 times) max=19 actual=19 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/com.android.email.job.BootCompletedJob$BootCompletedJobService#2000021: 2ms (1 times) max=15 actual=15 realtime
+  Wake lock u0a83 *alarm*: 1ms (1 times) max=23 actual=23 realtime
+  Wake lock u0a171 *job*/com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService#3: 1ms (1 times) max=13 actual=13 realtime
+  Wake lock u0a140 *job*/com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService#14: 1ms (1 times) max=12 actual=12 realtime
+  Wake lock u0a112 Icing: 1ms (1 times) max=10 actual=10 realtime
+  Wake lock u0a144 *job*/com.google.android.gm/.job.GoogleMailWidgetAndShortcutSwitchJob$GoogleMailWidgetAndShortcutSwitchJobService#2000018: 1ms (1 times) max=15 actual=15 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-45: 1ms (1 times) max=16 actual=16 realtime
+  Wake lock u0a119 nearby:ENWearableDeviceManager: 1ms (7 times) max=4 actual=10 realtime
+  Wake lock u0a119 wake:CollectionChimeraSvc: 1ms (1 times) max=10 actual=10 realtime
+  Wake lock u0a108 Icing: 1ms (1 times) max=8 actual=8 realtime
+  Wake lock u0a83 *job*/com.android.providers.calendar/.CalendarProviderJobService#159720954: 1ms (1 times) max=14 actual=14 realtime
+  Wake lock u0a122 Icing: 1ms (1 times) max=8 actual=8 realtime
+  Wake lock u0a119 IntentOp:com.google.android.gms/.chimera.GmsIntentOperationService: 1ms (1 times) max=8 actual=8 realtime
+  Wake lock u0a119 IntentOp:com.google.android.gms/.chimera.PersistentIntentOperationService: 1ms (1 times) max=8 actual=8 realtime
+  Wake lock u0a119 IntentOp:.mdm.receivers.GmsRegisteredChimeraReceiver: 1ms (1 times) max=8 actual=8 realtime
+  Wake lock u0a142 *job*/com.google.android.apps.photos/.jobqueue.PhotosJobQueueJobsService#1026: 1ms (1 times) max=10 actual=10 realtime
+  Wake lock 1002 Icing: 1ms (1 times) max=5 actual=5 realtime
+  Wake lock u0a112 *job*/com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService#13: 1ms (1 times) max=9 actual=9 realtime
+  Wake lock u0a137 com.google.android.deskclock:AlarmAsyncTask: 1ms (1 times) max=7 actual=7 realtime
+  Wake lock u0a142 *job*/com.google.android.apps.photos/.jobqueue.PhotosOfflineJobQueueJobsService#1046: 1ms (1 times) max=9 actual=9 realtime
+  Wake lock u0a119 GCM_WORK: 1ms (4 times) max=3 actual=6 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService#11 realtime
+  Wake lock u0a120 *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-369 realtime
+  Wake lock u0a119 IntentOp:.auth.frp.FrpUpdateIntentOperation realtime
+  Wake lock 1000 WifiSuspend realtime
+  Wake lock u0a119 messaging_service_start_wakelock realtime
+  Wake lock u0a105 Icing realtime
+  Wake lock u0a127 Icing realtime
+  Wake lock u0a119 IntentOp:.nearby.messages.GcmRegistrationChimeraReceiver realtime
+  Wake lock u0a119 messaging_service_work_wakelock realtime
+  Wake lock u0a119 *alarm* realtime
+  Wake lock u0a119 Wakeful StateMachine: GeofencerStateMachine realtime
+  Wake lock u0a121 Icing realtime
+  Wake lock u0a119 GCoreFlp realtime
+  Wake lock u0a119 GCM_READ realtime
+  Wake lock u0a111 *alarm* realtime
+
+  Resource Power Manager Stats
+
+  CPU freqs: 1 2 1 2 1 2 1 2
+
+  0:
+    Mobile network: 0B received, 152B sent (packets 0 received, 2 sent)
+    Mobile radio active: 0ms (--%) 1x @ 0 mspp
+    Total cpu time: u=115ms s=5s 205ms 
+    Total cpu time per freq: 979 0 2715 0 1009 0 6174 0
+    Total screen-off cpu time per freq: 428 0 1129 0 377 0 3911 0
+    Proc kworker/u8:2-loop10:
+      CPU: 0ms usr + 120ms krn ; 0ms fg
+    Proc kworker/0:2-events:
+      CPU: 0ms usr + 50ms krn ; 0ms fg
+    Proc kworker/2:2H-kblockd:
+      CPU: 0ms usr + 60ms krn ; 0ms fg
+    Proc kworker/0:1H-kblockd:
+      CPU: 0ms usr + 50ms krn ; 0ms fg
+    Proc ksoftirqd/3:
+      CPU: 0ms usr + 590ms krn ; 0ms fg
+    Proc ksoftirqd/2:
+      CPU: 0ms usr + 20ms krn ; 0ms fg
+    Proc ksoftirqd/1:
+      CPU: 0ms usr + 40ms krn ; 0ms fg
+    Proc ksoftirqd/0:
+      CPU: 0ms usr + 30ms krn ; 0ms fg
+    Proc kworker/1:2H-kblockd:
+      CPU: 0ms usr + 430ms krn ; 0ms fg
+    Proc kworker/3:1-virtio_vsock:
+      CPU: 0ms usr + 1s 980ms krn ; 0ms fg
+    Proc kworker/3:0H-kverityd:
+      CPU: 0ms usr + 250ms krn ; 0ms fg
+    Proc zygote64:
+      CPU: 20ms usr + 200ms krn ; 0ms fg
+    Proc kworker/u9:2-hci0:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+    Proc kworker/u9:1-hci0:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+    Proc installd:
+      CPU: 0ms usr + 30ms krn ; 0ms fg
+    Proc kworker/u8:1-ext4-rsv-conversion:
+      CPU: 0ms usr + 80ms krn ; 0ms fg
+    Proc jbd2/dm-34-8:
+      CPU: 0ms usr + 760ms krn ; 0ms fg
+    Proc rcu_preempt:
+      CPU: 0ms usr + 120ms krn ; 0ms fg
+    Proc netd:
+      CPU: 20ms usr + 80ms krn ; 0ms fg
+    Proc init:
+      CPU: 40ms usr + 100ms krn ; 0ms fg
+    Proc kworker/2:1-events:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+    Proc kswapd0:
+      CPU: 0ms usr + 660ms krn ; 0ms fg
+    Proc kworker/u9:0-blk_crypto_wq:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+    Proc iptables-restore:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+    Proc ip6tables-restore:
+      CPU: 10ms usr + 0ms krn ; 0ms fg
+    Proc dhcpclient:
+      CPU: 40ms usr + 460ms krn ; 0ms fg
+    Proc kworker/u8:0-loop14:
+      CPU: 0ms usr + 130ms krn ; 0ms fg
+    Proc kworker/1:1-virtio_vsock:
+      CPU: 0ms usr + 290ms krn ; 0ms fg
+  1000:
+    Wifi Running: 0ms (0.0%)
+    Full Wifi Lock: 0ms (0.0%)
+    Wifi Scan (blamed): 7s 605ms (15.7%) 2x
+    Wifi Scan (actual): 7s 605ms (15.7%) 2x
+    Background Wifi Scan: 7s 605ms (15.7%) 2x
+    User activity: 3 other, 3 button
+    Wake lock ActivityManager-Sleep: 15ms partial (1 times) max=187 actual=187, 187ms background partial (1 times) max=187 realtime
+    Wake lock WifiSuspend: 4ms background partial (1 times) max=4 realtime
+    Wake lock *alarm*: 44ms partial (3 times) max=309 actual=458, 458ms background partial (3 times) max=309 realtime
+    Wake lock *launch* realtime
+    Wake lock NetworkStats: 40ms partial (11 times) max=96 actual=440, 440ms background partial (11 times) max=96 realtime
+    Wake lock Icing: 17ms partial (2 times) max=129 actual=200, 200ms background partial (2 times) max=129 realtime
+    Wake lock *telephony-radio* realtime
+    TOTAL wake: 116ms blamed partial, 1s 238ms actual partial, 1s 238ms actual background partial realtime
+    Sensor 0: 27s 318ms blamed realtime, 29s 542ms realtime (1 times), 29s 542ms background (1 times)
+    Foreground activities: 22s 102ms realtime (3 times)
+    Total cpu time: u=11s 633ms s=11s 911ms 
+    Total cpu time per freq: 10273 0 7728 0 10332 0 7425 0
+    Total screen-off cpu time per freq: 2307 0 2096 0 2789 0 2019 0
+    Proc servicemanager:
+      CPU: 40ms usr + 90ms krn ; 0ms fg
+    Proc com.android.settings:
+      CPU: 780ms usr + 1s 400ms krn ; 1s 680ms fg
+    Proc android.system.suspend@1.0-service:
+      CPU: 0ms usr + 20ms krn ; 0ms fg
+    Proc com.android.emulator.multidisplay:
+      CPU: 10ms usr + 0ms krn ; 0ms fg
+    Proc com.android.dynsystem:dynsystem:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Proc surfaceflinger:
+      CPU: 150ms usr + 1s 180ms krn ; 0ms fg
+    Proc android.hardware.graphics.composer@2.4-service:
+      CPU: 60ms usr + 2s 130ms krn ; 0ms fg
+    Proc system:
+      CPU: 9s 250ms usr + 5s 730ms krn ; 0ms fg
+    Proc android.hardware.health@2.1-service:
+      CPU: 0ms usr + 20ms krn ; 0ms fg
+    Proc android.hardware.sensors@2.1-service.multihal:
+      CPU: 170ms usr + 180ms krn ; 0ms fg
+    Proc hwservicemanager:
+      CPU: 10ms usr + 0ms krn ; 0ms fg
+    Proc android.hardware.graphics.allocator@3.0-service:
+      CPU: 0ms usr + 220ms krn ; 0ms fg
+    Proc com.android.dynsystem:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Apk com.android.emulator.multidisplay:
+      Service com.android.emulator.multidisplay.MultiDisplayService:
+        Created for: 48s 449ms uptime
+        Starts: 1, launches: 1
+    Apk android:
+      Wakeup alarm *walarm*:WifiHealthMonitor Schedule Post-Boot Detection Timer: 1 times
+    Apk com.android.dynsystem:
+      Service com.android.dynsystem.DynamicSystemInstallationService:
+        Created for: 0ms uptime
+        Starts: 1, launches: 1
+  1001:
+    Wake lock Icing realtime
+    Wake lock *telephony-radio*: 2s 18ms partial (0 times) max=19038 actual=19038 (running for 19038ms) realtime
+    TOTAL wake: 2s 18ms blamed partial, 19s 38ms actual partial realtime
+    Foreground for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=4s 131ms s=2s 841ms 
+    Total cpu time per freq: 152 0 193 0 278 0 161 0
+    Total screen-off cpu time per freq: 79 0 59 0 91 0 84 0
+    Cpu times per freq at state Foreground: 150 0 186 0 223 0 151 0
+   Screen-off cpu times per freq at state Foreground: 78 0 60 0 91 0 83 0
+    Proc com.android.phone:
+      CPU: 420ms usr + 240ms krn ; 0ms fg
+    Proc libgoldfish-rild:
+      CPU: 0ms usr + 20ms krn ; 0ms fg
+    Proc *wakelock*:
+      CPU: 3s 824ms usr + 2s 657ms krn ; 0ms fg
+    Apk com.android.phone:
+      Service com.android.phone.vvm.RemoteVvmTaskManager:
+        Created for: 48s 444ms uptime
+        Starts: 1, launches: 0
+    Apk com.android.stk:
+      Service com.android.stk.StkAppService:
+        Created for: 48s 442ms uptime
+        Starts: 1, launches: 0
+    Apk com.android.ons:
+      Service com.android.ons.OpportunisticNetworkService:
+        Created for: 48s 444ms uptime
+        Starts: 1, launches: 0
+  1002:
+    Wake lock Icing: 1ms partial (1 times) max=5 actual=5 realtime
+    Foreground for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=83ms s=39ms 
+    Total cpu time per freq: 61 0 54 0 48 0 29 0
+    Total screen-off cpu time per freq: 19 0 16 0 13 0 4 0
+    Cpu times per freq at state Foreground: 60 0 54 0 48 0 29 0
+   Screen-off cpu times per freq at state Foreground: 19 0 15 0 12 0 3 0
+    Proc com.android.bluetooth:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+    Proc com.google.android.bluetooth:
+      CPU: 50ms usr + 40ms krn ; 0ms fg
+    Proc bt_vhci_forwarder:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+  1010:
+    Wifi Running: 0ms (0.0%)
+    Full Wifi Lock: 0ms (0.0%)
+    Wifi Scan (blamed): 174ms (0.4%) 2x
+    Wifi Scan (actual): 174ms (0.4%) 2x
+    Background Wifi Scan: 0ms (0.0%) 0x
+    Total cpu time: u=8ms s=9ms 
+    Total cpu time per freq: 0 0 12 0 7 0 5 0
+    Proc wpa_supplicant:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+  1013:
+    Total cpu time: u=98ms s=188ms 
+    Total cpu time per freq: 87 0 186 0 103 0 168 0
+    Total screen-off cpu time per freq: 47 0 119 0 72 0 78 0
+    Proc mediaserver:
+      CPU: 140ms usr + 250ms krn ; 0ms fg
+    Proc media.metrics:
+      CPU: 0ms usr + 20ms krn ; 0ms fg
+    Proc android.hardware.drm-service.widevine:
+      CPU: 10ms usr + 0ms krn ; 0ms fg
+  1017:
+    Total cpu time: u=47ms s=23ms 
+    Total cpu time per freq: 31 0 34 0 34 0 32 0
+    Total screen-off cpu time per freq: 18 0 24 0 20 0 18 0
+    Proc keystore2:
+      CPU: 50ms usr + 50ms krn ; 0ms fg
+  1019:
+    Total cpu time: u=10ms s=24ms 
+    Total cpu time per freq: 9 0 41 0 7 0 19 0
+    Total screen-off cpu time per freq: 5 0 23 0 5 0 9 0
+    Proc drmserver:
+      CPU: 10ms usr + 40ms krn ; 0ms fg
+  1020:
+    Mobile network: 23.13KB received, 9.20KB sent (packets 70 received, 28 sent)
+    Mobile radio active: 0ms (--%) 1x @ 0 mspp
+    Total cpu time: u=1ms s=4ms 
+    Total cpu time per freq: 5 0 2 0 0 0 5 0
+    Total screen-off cpu time per freq: 5 0 0 0 0 0 2 0
+    Proc mdnsd:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+  1021:
+    Total cpu time: u=0ms s=1ms 
+    (nothing executed)
+  1027:
+    Wake lock Icing: 9ms partial (1 times) max=87 actual=87, 87ms background partial (1 times) max=87 realtime
+    Background for: 872ms 
+    Cached for: 52ms 
+    Total running: 924ms 
+    Total cpu time: u=3ms s=13ms 
+    Total cpu time per freq: 5 0 29 0 6 0 6 0
+    Total screen-off cpu time per freq: 5 0 29 0 6 0 6 0
+    Cpu times per freq at state Background: 4 0 19 0 3 0 6 0
+   Screen-off cpu times per freq at state Background: 4 0 19 0 3 0 6 0
+    Cpu times per freq at state Cached: 1 0 4 0 3 0 0 0
+   Screen-off cpu times per freq at state Cached: 1 0 4 0 3 0 0 0
+    Proc com.android.nfc:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  1036:
+    Total cpu time: u=423ms s=2s 776ms 
+    Total cpu time per freq: 1870 0 725 0 1478 0 882 0
+    Total screen-off cpu time per freq: 586 0 306 0 815 0 269 0
+    Proc logd:
+      CPU: 250ms usr + 470ms krn ; 0ms fg
+    Proc logcat:
+      CPU: 140ms usr + 2s 90ms krn ; 0ms fg
+  1040:
+    Total cpu time: u=183ms s=80ms 
+    Total cpu time per freq: 75 0 144 0 72 0 155 0
+    Total screen-off cpu time per freq: 38 0 85 0 40 0 59 0
+    Proc media.extractor:
+      CPU: 260ms usr + 120ms krn ; 0ms fg
+  1041:
+    Wake lock AudioMix: 273ms partial (1 times) max=3040 actual=3040, 3s 40ms background partial (1 times) max=3040 realtime
+    Total cpu time: u=14ms s=9ms 
+    Total cpu time per freq: 16 0 11 0 6 0 11 0
+    Total screen-off cpu time per freq: 13 0 8 0 4 0 9 0
+    Proc audioserver:
+      CPU: 20ms usr + 20ms krn ; 0ms fg
+  1046:
+    Total cpu time: u=0ms s=2ms 
+    Total cpu time per freq: 4 0 2 0 1 0 1 0
+    Total screen-off cpu time per freq: 4 0 2 0 1 0 1 0
+    Proc media.swcodec:
+      CPU: 10ms usr + 0ms krn ; 0ms fg
+  1047:
+    Total cpu time: u=43ms s=115ms 
+    Total cpu time per freq: 41 0 52 0 36 0 43 0
+    Total screen-off cpu time per freq: 10 0 15 0 11 0 10 0
+    Proc cameraserver:
+      CPU: 30ms usr + 90ms krn ; 0ms fg
+  1053:
+    Total cpu time: u=1ms s=0ms 
+    Total cpu time per freq: 4 0 0 0 0 0 0 0
+    Proc webview_zygote:
+      CPU: 0ms usr + 10ms krn ; 0ms fg
+  1066:
+    Total cpu time: u=191ms s=564ms 
+    Total cpu time per freq: 153 0 232 0 160 0 176 0
+    Total screen-off cpu time per freq: 46 0 96 0 61 0 59 0
+    Proc statsd:
+      CPU: 160ms usr + 450ms krn ; 0ms fg
+  1068:
+    Foreground for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=2ms s=0ms 
+    Total cpu time per freq: 0 0 0 0 6 0 0 0
+    Total screen-off cpu time per freq: 0 0 0 0 6 0 0 0
+    Cpu times per freq at state Foreground: 0 0 0 0 6 0 0 0
+   Screen-off cpu times per freq at state Foreground: 0 0 0 0 5 0 0 0
+    Proc com.android.se:
+      CPU: 10ms usr + 0ms krn ; 0ms fg
+  1069:
+    Total cpu time: u=76ms s=434ms 
+    Total cpu time per freq: 160 0 83 0 250 0 90 0
+    Total screen-off cpu time per freq: 2 0 0 0 163 0 0 0
+    Proc lmkd:
+      CPU: 80ms usr + 370ms krn ; 0ms fg
+  1072:
+    (nothing executed)
+  1073:
+    Foreground for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=48ms s=42ms 
+    Total cpu time per freq: 27 0 37 0 58 0 24 0
+    Total screen-off cpu time per freq: 2 0 10 0 13 0 0 0
+    Cpu times per freq at state Foreground: 27 0 37 0 58 0 24 0
+   Screen-off cpu times per freq at state Foreground: 1 0 9 0 12 0 0 0
+    Proc com.android.networkstack.process:
+      CPU: 50ms usr + 40ms krn ; 0ms fg
+  1092:
+    Total cpu time: u=0ms s=9ms 
+    Total cpu time per freq: 3 0 3 0 3 0 4 0
+    Total screen-off cpu time per freq: 1 0 0 0 2 0 1 0
+    (nothing executed)
+  2000:
+    Background for: 85ms 
+    Cached for: 35s 898ms 
+    Total running: 35s 983ms 
+    Total cpu time: u=86ms s=114ms 
+    Total cpu time per freq: 80 0 56 0 68 0 103 0
+    Total screen-off cpu time per freq: 29 0 20 0 6 0 22 0
+    Cpu times per freq at state Background: 4 0 9 0 2 0 0 0
+   Screen-off cpu times per freq at state Background: 4 0 9 0 2 0 0 0
+    Cpu times per freq at state Cached: 60 0 29 0 53 0 72 0
+   Screen-off cpu times per freq at state Cached: 20 0 10 0 2 0 34 0
+    Proc com.android.shell:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Proc adbd:
+      CPU: 20ms usr + 40ms krn ; 0ms fg
+  9999:
+    Total cpu time: u=13ms s=3ms 
+    Total cpu time per freq: 10 0 5 0 8 0 8 0
+    Total screen-off cpu time per freq: 2 0 4 0 2 0 4 0
+    Proc android.hardware.security.keymint-service:
+      CPU: 10ms usr + 0ms krn ; 0ms fg
+  u0a69:
+    Fg Service for: 34s 867ms 
+    Cached for: 13s 588ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=39ms s=39ms 
+    Total cpu time per freq: 22 0 20 0 44 0 52 0
+    Total screen-off cpu time per freq: 17 0 7 0 8 0 20 0
+    Cpu times per freq at state Fg Service: 20 0 16 0 39 0 47 0
+   Screen-off cpu times per freq at state Fg Service: 14 0 3 0 6 0 17 0
+    Cpu times per freq at state Cached: 2 0 4 0 5 0 5 0
+   Screen-off cpu times per freq at state Cached: 2 0 3 0 1 0 2 0
+    Proc android.process.acore:
+      CPU: 30ms usr + 50ms krn ; 0ms fg
+  u0a71:
+    Cached for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=0ms s=0ms 
+  u0a73:
+    Background for: 433ms 
+    Cached for: 43s 335ms 
+    Total running: 43s 768ms 
+    Total cpu time: u=5ms s=27ms 
+    Total cpu time per freq: 6 0 7 0 31 0 0 0
+    Total screen-off cpu time per freq: 0 0 2 0 1 0 0 0
+    Cpu times per freq at state Background: 0 0 3 0 28 0 0 0
+    Cpu times per freq at state Cached: 6 0 4 0 3 0 0 0
+    Proc com.android.externalstorage:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a76:
+    Fg Service for: 33s 372ms 
+    Cached for: 15s 83ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=161ms s=190ms 
+    Total cpu time per freq: 159 0 151 0 179 0 104 0
+    Total screen-off cpu time per freq: 66 0 108 0 130 0 31 0
+    Cpu times per freq at state Fg Service: 159 0 151 0 179 0 104 0
+   Screen-off cpu times per freq at state Fg Service: 65 0 106 0 128 0 30 0
+    Proc android.process.media:
+      CPU: 110ms usr + 150ms krn ; 0ms fg
+    Apk com.android.providers.downloads:
+      Service com.android.providers.downloads.DownloadJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 4
+  u0a77:
+    Background for: 46ms 
+    Cached for: 48s 409ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=0ms s=0ms 
+    Total cpu time per freq: 0 0 1 0 0 0 0 0
+    Total screen-off cpu time per freq: 0 0 1 0 0 0 0 0
+    Cpu times per freq at state Background: 0 0 1 0 0 0 0 0
+   Screen-off cpu times per freq at state Background: 0 0 1 0 0 0 0 0
+  u0a80:
+    Background for: 76ms 
+    Cached for: 30s 104ms 
+    Total running: 30s 180ms 
+    Total cpu time: u=9ms s=4ms 
+    Total cpu time per freq: 1 0 12 0 3 0 4 0
+    Total screen-off cpu time per freq: 1 0 12 0 3 0 4 0
+    Cpu times per freq at state Background: 0 0 7 0 0 0 4 0
+   Screen-off cpu times per freq at state Background: 0 0 7 0 0 0 4 0
+    Cpu times per freq at state Cached: 1 0 5 0 3 0 0 0
+   Screen-off cpu times per freq at state Cached: 0 0 5 0 2 0 0 0
+    Proc com.google.android.packageinstaller:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a83:
+    Wake lock *alarm*: 1ms partial (1 times) max=23 actual=23, 23ms background partial (1 times) max=23 realtime
+    Wake lock CalendarReceiver_Provider: 4ms partial (1 times) max=50 actual=50, 50ms background partial (1 times) max=50 realtime
+    Wake lock *job*/com.android.providers.calendar/.CalendarProviderJobService#159720954: 1ms partial (1 times) max=14 actual=14, 14ms background partial (1 times) max=14 realtime
+    TOTAL wake: 6ms blamed partial, 73ms actual partial, 73ms actual background partial realtime
+    Job com.android.providers.calendar/.CalendarProviderJobService: 12ms realtime (1 times), 12ms background (1 times)
+    Job Completions com.android.providers.calendar/.CalendarProviderJobService: successful_finish(1x)
+    Background for: 2s 462ms 
+    Cached for: 42s 61ms 
+    Total running: 44s 523ms 
+    Total cpu time: u=18ms s=24ms 
+    Total cpu time per freq: 5 0 21 0 13 0 15 0
+    Total screen-off cpu time per freq: 4 0 3 0 3 0 4 0
+    Cpu times per freq at state Background: 4 0 20 0 3 0 9 0
+   Screen-off cpu times per freq at state Background: 4 0 3 0 3 0 4 0
+    Cpu times per freq at state Cached: 1 0 1 0 10 0 6 0
+    Proc com.android.providers.calendar:
+      CPU: 10ms usr + 10ms krn ; 0ms fg
+      1 starts
+    Apk com.android.providers.calendar:
+      Wakeup alarm *walarm*:com.android.providers.calendar.intent.CalendarProvider2: 1 times
+      Service com.android.providers.calendar.CalendarProviderJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a85:
+    Background for: 390ms 
+    Cached for: 40s 855ms 
+    Total running: 41s 245ms 
+    Total cpu time: u=79ms s=18ms 
+    Total cpu time per freq: 29 0 49 0 55 0 31 0
+    Total screen-off cpu time per freq: 16 0 24 0 24 0 6 0
+    Cpu times per freq at state Background: 0 0 9 0 12 0 12 0
+    Cpu times per freq at state Cached: 29 0 40 0 43 0 19 0
+   Screen-off cpu times per freq at state Cached: 15 0 23 0 23 0 5 0
+    Proc com.google.android.documentsui:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a87:
+    Wake lock Icing: 2ms partial (1 times) max=12 actual=12, 12ms background partial (1 times) max=12 realtime
+    Cached for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=0ms s=0ms 
+    Total cpu time per freq: 0 0 1 0 0 0 0 0
+    Total screen-off cpu time per freq: 0 0 1 0 0 0 0 0
+    Cpu times per freq at state Cached: 0 0 1 0 0 0 0 0
+  u0a94:
+    Cached for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=3ms s=0ms 
+    Total cpu time per freq: 5 0 0 0 0 0 0 0
+    Cpu times per freq at state Cached: 5 0 0 0 0 0 0 0
+  u0a102:
+    Wake lock Icing: 10ms partial (1 times) max=132 actual=132, 132ms background partial (1 times) max=132 realtime
+    Fg Service for: 6s 10ms 
+    Background for: 301ms 
+    Cached for: 34s 99ms 
+    Total running: 40s 410ms 
+    Total cpu time: u=22ms s=32ms 
+    Total cpu time per freq: 21 0 19 0 4 0 44 0
+    Total screen-off cpu time per freq: 6 0 4 0 0 0 0 0
+    Cpu times per freq at state Fg Service: 0 0 0 0 0 0 2 0
+    Cpu times per freq at state Background: 12 0 3 0 3 0 32 0
+    Cpu times per freq at state Cached: 9 0 16 0 1 0 10 0
+   Screen-off cpu times per freq at state Cached: 5 0 3 0 0 0 0 0
+    Proc com.android.traceur:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a104:
+    Wake lock *job*/DownloadManager:com.android.providers.downloads#9 realtime
+    Wake lock *job*/DownloadManager:com.android.providers.downloads#8 realtime
+    Wake lock *job*/DownloadManager:com.android.providers.downloads#7 realtime
+    Wake lock *job*/DownloadManager:com.android.providers.downloads#6 realtime
+    Wake lock *job*/DownloadManager:com.android.providers.downloads#5 realtime
+    Wake lock *job*/DownloadManager:com.android.providers.downloads#4 realtime
+    Wake lock *job*/DownloadManager:com.android.providers.downloads#3 realtime
+    Wake lock *job*/com.google.android.configupdater/.MainJobService#1: 2ms partial (1 times) max=13 actual=13, 13ms background partial (1 times) max=13 realtime
+    TOTAL wake: 2ms blamed partial, 13ms actual partial, 13ms actual background partial realtime
+    Job DownloadManager:com.android.providers.downloads: 677ms realtime (2 times), 677ms background (2 times)
+    Job com.google.android.configupdater/.MainJobService: 10ms realtime (1 times), 10ms background (1 times)
+    Job Completions DownloadManager:com.android.providers.downloads: successful_finish(7x)
+    Job Completions com.google.android.configupdater/.MainJobService: canceled(1x)
+    Background for: 704ms 
+    Cached for: 30s 747ms 
+    Total running: 31s 451ms 
+    Total cpu time: u=48ms s=31ms 
+    Total cpu time per freq: 22 0 17 0 18 0 40 0
+    Total screen-off cpu time per freq: 12 0 4 0 3 0 17 0
+    Cpu times per freq at state Background: 18 0 12 0 16 0 30 0
+   Screen-off cpu times per freq at state Background: 12 0 1 0 3 0 10 0
+    Cpu times per freq at state Cached: 4 0 5 0 2 0 10 0
+   Screen-off cpu times per freq at state Cached: 0 0 3 0 0 0 7 0
+    Proc com.google.android.configupdater:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Apk com.google.android.configupdater:
+      Service com.google.android.configupdater.MainJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a105:
+    Wake lock *alarm* realtime
+    Wake lock Icing: 2ms background partial (1 times) max=2 realtime
+    Wake lock *job*/com.google.android.partnersetup/.PhenotypeJobService#2: 140ms partial (1 times) max=1144 actual=1144, 1s 144ms background partial (1 times) max=1144 realtime
+    Wake lock *job*/com.google.android.partnersetup/.PhenotypeJobService#1: 867ms partial (1 times) max=7437 actual=7437, 7s 437ms background partial (1 times) max=7437 realtime
+    TOTAL wake: 1s 7ms blamed partial, 8s 583ms actual partial, 8s 583ms actual background partial realtime
+    Job com.google.android.partnersetup/.PhenotypeJobService: 8s 842ms realtime (4 times), 8s 842ms background (4 times)
+    Job Completions com.google.android.partnersetup/.PhenotypeJobService: successful_finish(4x)
+    Background for: 10s 343ms 
+    Cached for: 35s 401ms 
+    Total running: 45s 744ms 
+    Total cpu time: u=87ms s=35ms 
+    Total cpu time per freq: 50 0 48 0 33 0 33 0
+    Total screen-off cpu time per freq: 20 0 23 0 8 0 13 0
+    Cpu times per freq at state Background: 48 0 43 0 28 0 27 0
+   Screen-off cpu times per freq at state Background: 20 0 23 0 8 0 13 0
+    Cpu times per freq at state Cached: 2 0 5 0 5 0 6 0
+    Proc com.google.android.partnersetup:
+      CPU: 80ms usr + 20ms krn ; 0ms fg
+      1 starts
+    Apk com.google.android.partnersetup:
+      Wakeup alarm *walarm*:*job.deadline*: 2 times
+      Service com.google.android.partnersetup.PhenotypeJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 4
+  u0a106:
+    Wake lock *job*/com.android.imsserviceentitlement/.fcm.FcmRegistrationService#2: 5ms partial (1 times) max=63 actual=63, 63ms background partial (1 times) max=63 realtime
+    Job com.android.imsserviceentitlement/.fcm.FcmRegistrationService: 20ms realtime (1 times), 20ms background (1 times)
+    Job Completions com.android.imsserviceentitlement/.fcm.FcmRegistrationService: successful_finish(1x)
+    Background for: 46ms 
+    Cached for: 48s 409ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=5ms s=1ms 
+    Total cpu time per freq: 5 0 2 0 4 0 0 0
+    Total screen-off cpu time per freq: 1 0 2 0 3 0 0 0
+    Cpu times per freq at state Background: 1 0 1 0 3 0 0 0
+   Screen-off cpu times per freq at state Background: 1 0 1 0 3 0 0 0
+    Cpu times per freq at state Cached: 4 0 1 0 1 0 0 0
+   Screen-off cpu times per freq at state Cached: 0 0 1 0 0 0 0 0
+    Proc com.android.imsserviceentitlement:
+      CPU: 10ms usr + 10ms krn ; 0ms fg
+    Apk com.android.imsserviceentitlement:
+      Service com.android.imsserviceentitlement.fcm.FcmRegistrationService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a107:
+    Wake lock *job*/com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService#1728 realtime
+    Wake lock *job*/com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService#15: 63ms partial (1 times) max=650 actual=650, 650ms background partial (1 times) max=650 realtime
+    Wake lock *job*/com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService#1981 realtime
+    Wake lock Icing: 3ms partial (4 times) max=13 actual=21, 21ms background partial (4 times) max=13 realtime
+    Wake lock *job*/com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService#1976 realtime
+    TOTAL wake: 66ms blamed partial, 671ms actual partial, 671ms actual background partial realtime
+    Job com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService: 720ms realtime (1 times), 720ms background (1 times)
+    Job com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService: 724ms realtime (1 times), 724ms background (1 times)
+    Job com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService: 647ms realtime (1 times), 647ms background (1 times)
+    Job com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService: 361ms realtime (1 times), 361ms background (1 times)
+    Job Completions com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService: successful_finish(1x)
+    Job Completions com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService: successful_finish(1x)
+    Job Completions com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService: unknown:-1(1x)
+    Job Completions com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService: unknown:-1(1x)
+    Background for: 23s 935ms 
+    Cached for: 24s 364ms 
+    Total running: 48s 299ms 
+    Total cpu time: u=1s 284ms s=331ms 
+    Total cpu time per freq: 948 0 315 0 618 0 637 0
+    Total screen-off cpu time per freq: 658 0 157 0 283 0 324 0
+    Cpu times per freq at state Background: 301 0 157 0 367 0 325 0
+   Screen-off cpu times per freq at state Background: 52 0 10 0 61 0 37 0
+    Cpu times per freq at state Cached: 642 0 157 0 248 0 306 0
+   Screen-off cpu times per freq at state Cached: 605 0 146 0 223 0 287 0
+    Proc com.google.android.settings.intelligence:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      2 starts
+    Apk com.google.android.settings.intelligence:
+      Service com.google.android.settings.intelligence.modules.routines.impl.PruneDatabaseJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.settings.intelligence.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.settings.intelligence.modules.routines.impl.ComputeNewInferencesJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.settings.intelligence.modules.routines.impl.RoutinesJobIntentService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.settings.intelligence.modules.suggestions.SuggestionService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+  u0a108:
+    Wake lock Icing: 1ms partial (1 times) max=8 actual=8, 8ms background partial (1 times) max=8 realtime
+    Background for: 810ms 
+    Cached for: 44s 922ms 
+    Total running: 45s 732ms 
+    Total cpu time: u=63ms s=21ms 
+    Total cpu time per freq: 44 0 20 0 40 0 41 0
+    Total screen-off cpu time per freq: 32 0 7 0 13 0 3 0
+    Cpu times per freq at state Background: 32 0 9 0 35 0 19 0
+   Screen-off cpu times per freq at state Background: 24 0 0 0 12 0 1 0
+    Cpu times per freq at state Cached: 12 0 11 0 5 0 22 0
+   Screen-off cpu times per freq at state Cached: 7 0 6 0 0 0 1 0
+    Proc com.google.android.projection.gearhead:shared:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Proc com.google.android.projection.gearhead:car:
+      CPU: 10ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a109:
+    Background for: 70ms 
+    Cached for: 30s 214ms 
+    Total running: 30s 284ms 
+    Total cpu time: u=6ms s=7ms 
+    Total cpu time per freq: 5 0 3 0 0 0 25 0
+    Total screen-off cpu time per freq: 5 0 3 0 0 0 25 0
+    Cpu times per freq at state Background: 0 0 0 0 0 0 12 0
+   Screen-off cpu times per freq at state Background: 0 0 0 0 0 0 12 0
+    Cpu times per freq at state Cached: 5 0 3 0 0 0 13 0
+   Screen-off cpu times per freq at state Cached: 4 0 2 0 0 0 13 0
+    Proc com.google.android.onetimeinitializer:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a111:
+    Wake lock bugle_datamodel_executor_wakelock: 85ms partial (19 times) max=542 actual=1075, 188ms background partial (9 times) max=50 realtime
+    Wake lock *job*/com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService#302: 2ms partial (1 times) max=26 actual=26 realtime
+    Wake lock *job*/com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService#124: 2ms partial (1 times) max=16 actual=16, 16ms background partial (1 times) max=16 realtime
+    Wake lock *alarm* realtime
+    Wake lock PhoneBootAndPackageReplacedReceiver Receive broadcast -> ReceiverDoInBackground -> expire_wap_push_si_message -> WorkQueueImpl#queueWorkItemAndReturnFuture -> WorkQueueImpl#queueWorkItemAndReturnFuture -> executeInTransaction running transactionBlock -> expire_wap_push_si_message: 23ms partial (1 times) max=333 actual=333 realtime
+    Wake lock fiid-sync: 87ms partial (1 times) max=1169 actual=1169 realtime
+    Wake lock Icing: 15ms partial (2 times) max=75 actual=148 realtime
+    Wake lock *job*/com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857707: 12ms partial (1 times) max=138 actual=138, 51ms background partial (0 times) max=51 realtime
+    Wake lock *job*/com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857706: 4ms partial (1 times) max=43 actual=43, 43ms background partial (1 times) max=43 realtime
+    Wake lock *job*/com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857705: 15ms partial (1 times) max=183 actual=183, 85ms background partial (0 times) max=85 realtime
+    Wake lock PhoneBootAndPackageReplacedReceiver Receive broadcast -> ReceiverDoInBackground -> refresh_incoming_message_notifications -> WorkQueueImpl#queueWorkItemAndReturnFuture -> WorkQueueImpl#queueWorkItemAndReturnFuture -> executeInTransaction running transactionBlock -> refresh_incoming_message_notifications: 10ms partial (1 times) max=120 actual=120, 120ms background partial (1 times) max=120 realtime
+    Wake lock *job*/com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService#1011 realtime
+    Wake lock *job*/com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService#1010: 3ms partial (1 times) max=37 actual=37 realtime
+    Wake lock *job*/com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService#1009: 19ms partial (1 times) max=286 actual=286 realtime
+    Wake lock *job*/com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService#1008: 7ms partial (1 times) max=91 actual=91, 91ms background partial (1 times) max=91 realtime
+    TOTAL wake: 284ms blamed partial, 2s 193ms actual partial, 340ms actual background partial realtime
+    Job com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService: 193ms realtime (1 times), 99ms background (0 times)
+    Job com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService: 1s 78ms realtime (3 times), 87ms background (1 times)
+    Job com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService: 38ms realtime (2 times), 15ms background (1 times)
+    Job Completions com.google.android.apps.messaging/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService: successful_finish(3x)
+    Job Completions com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService: successful_finish(4x)
+    Job Completions com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService: successful_finish(2x)
+    Fg Service for: 38s 768ms 
+    Foreground for: 572ms 
+    Background for: 5s 35ms 
+    Cached for: 4s 80ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=1s 188ms s=376ms 
+    Total cpu time per freq: 836 0 582 0 581 0 524 0
+    Total screen-off cpu time per freq: 451 0 213 0 236 0 209 0
+    Cpu times per freq at state Fg Service: 647 0 485 0 464 0 341 0
+   Screen-off cpu times per freq at state Fg Service: 292 0 150 0 151 0 82 0
+    Cpu times per freq at state Foreground: 18 0 7 0 21 0 1 0
+   Screen-off cpu times per freq at state Foreground: 18 0 7 0 21 0 1 0
+    Cpu times per freq at state Background: 133 0 55 0 59 0 70 0
+   Screen-off cpu times per freq at state Background: 122 0 46 0 55 0 62 0
+    Cpu times per freq at state Cached: 21 0 12 0 29 0 68 0
+   Screen-off cpu times per freq at state Cached: 18 0 9 0 8 0 63 0
+    Proc com.google.android.apps.messaging:rcs:
+      CPU: 130ms usr + 40ms krn ; 0ms fg
+    Proc com.google.android.apps.messaging:
+      CPU: 1s 330ms usr + 430ms krn ; 0ms fg
+    Apk com.google.android.apps.messaging:
+      Wakeup alarm *walarm*:*job.deadline*: 1 times
+      Service androidx.work.impl.background.systemjob.SystemJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.google.android.apps.messaging.rcsmigration.RcsMigrationService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 5
+      Service com.google.android.apps.messaging.shared.datamodel.action.execution.ActionJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.ims.binding.SystemBindingService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.apps.tiktok.concurrent.AndroidFuturesService:
+        Created for: 0ms uptime
+        Starts: 2, launches: 2
+      Service com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.apps.messaging.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService:
+        Created for: 3ms uptime
+        Starts: 22, launches: 22
+      Service com.google.android.apps.messaging.shared.fcm.impl.BugleFirebaseMessagingService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a112:
+    Wake lock *job*/com.google.android.dialer/com.android.voicemail.impl.scheduling.TaskSchedulerJobService#200: 2s 18ms partial (0 times) max=19038 actual=19038 (running for 19038ms), 18s 943ms background partial (0 times) max=18943 (running for 18943ms) realtime
+    Wake lock Icing: 1ms partial (1 times) max=10 actual=10, 10ms background partial (1 times) max=10 realtime
+    Wake lock *job*/com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService#14 realtime
+    Wake lock *job*/com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService#13: 1ms partial (1 times) max=9 actual=9, 9ms background partial (1 times) max=9 realtime
+    Wake lock *job*/com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService#12: 5ms partial (1 times) max=58 actual=58, 58ms background partial (1 times) max=58 realtime
+    Wake lock *job*/com.google.android.dialer/com.android.voicemail.impl.RefreshActivationStateJobService#207 realtime
+    TOTAL wake: 2s 25ms blamed partial, 19s 38ms actual partial, 18s 943ms actual background partial realtime
+    Job com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService: 239ms realtime (3 times), 239ms background (3 times)
+    Job com.google.android.dialer/com.android.voicemail.impl.scheduling.TaskSchedulerJobService: 42s 794ms realtime (1 times), 42s 699ms background (1 times)
+    Job com.google.android.dialer/com.android.voicemail.impl.RefreshActivationStateJobService: 4ms realtime (1 times), 4ms background (1 times)
+    Job Completions com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService: successful_finish(3x)
+    Job Completions com.google.android.dialer/com.android.voicemail.impl.RefreshActivationStateJobService: unknown:-1(1x)
+    Foreground for: 244ms 
+    Background for: 45s 229ms 
+    Cached for: 2s 982ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=4s 156ms s=2s 770ms 
+    Total cpu time per freq: 116 0 159 0 200 0 222 0
+    Total screen-off cpu time per freq: 43 0 40 0 72 0 50 0
+    Cpu times per freq at state Foreground: 21 0 15 0 6 0 3 0
+   Screen-off cpu times per freq at state Foreground: 21 0 15 0 6 0 3 0
+    Cpu times per freq at state Background: 80 0 133 0 178 0 214 0
+   Screen-off cpu times per freq at state Background: 21 0 24 0 66 0 47 0
+    Cpu times per freq at state Cached: 5 0 3 0 0 0 4 0
+    Proc *wakelock*:
+      CPU: 3s 824ms usr + 2s 657ms krn ; 0ms fg
+    Proc com.google.android.dialer:
+      CPU: 310ms usr + 100ms krn ; 0ms fg
+    Apk com.google.android.dialer:
+      Service androidx.work.impl.background.systemjob.SystemJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.android.voicemail.impl.DialerVisualVoicemailService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.android.voicemail.impl.scheduling.TaskSchedulerJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.apps.tiktok.concurrent.AndroidFuturesService:
+        Created for: 0ms uptime
+        Starts: 5, launches: 5
+      Service com.android.voicemail.impl.RefreshActivationStateJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a113:
+    Foreground for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=176ms s=70ms 
+    Total cpu time per freq: 90 0 122 0 77 0 82 0
+    Total screen-off cpu time per freq: 47 0 53 0 31 0 33 0
+    Cpu times per freq at state Foreground: 89 0 117 0 71 0 76 0
+   Screen-off cpu times per freq at state Foreground: 46 0 52 0 30 0 32 0
+    Proc com.google.android.ims:
+      CPU: 310ms usr + 110ms krn ; 0ms fg
+    Apk com.google.android.ims:
+      Service com.google.android.ims.services.MessagingService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.ims.services.RcsService:
+        Created for: 48s 450ms uptime
+        Starts: 1, launches: 0
+  u0a114:
+    Fg Service for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=378ms s=379ms 
+    Total cpu time per freq: 415 0 538 0 225 0 867 0
+    Total screen-off cpu time per freq: 399 0 536 0 218 0 810 0
+    Cpu times per freq at state Fg Service: 413 0 538 0 225 0 867 0
+   Screen-off cpu times per freq at state Fg Service: 397 0 534 0 217 0 807 0
+    Proc com.google.android.as.oss:
+      CPU: 740ms usr + 740ms krn ; 0ms fg
+  u0a115:
+    Wake lock Icing: 9ms partial (4 times) max=38 actual=86 realtime
+    Wake lock *job*/com.google.android.apps.wellbeing/.powerstate.impl.PowerStateJobService#3 realtime
+    Wake lock *job*/com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService#7: 5ms partial (1 times) max=66 actual=66 realtime
+    Wake lock *job*/com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService#6: 6ms partial (1 times) max=83 actual=83 realtime
+    Wake lock *job*/com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService#4: 21ms partial (0 times) max=250 actual=250, 19ms background partial (0 times) max=19 realtime
+    TOTAL wake: 41ms blamed partial, 485ms actual partial, 19ms actual background partial realtime
+    Job com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService: 471ms realtime (3 times), 98ms background (1 times)
+    Job com.google.android.apps.wellbeing/.powerstate.impl.PowerStateJobService: 13ms realtime (2 times), 13ms background (2 times)
+    Job Completions com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService: successful_finish(3x)
+    Job Completions com.google.android.apps.wellbeing/.powerstate.impl.PowerStateJobService: successful_finish(2x)
+    Fg Service for: 11s 861ms 
+    Background for: 27s 845ms 
+    Cached for: 8s 749ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=670ms s=240ms 
+    Total cpu time per freq: 298 0 411 0 517 0 281 0
+    Total screen-off cpu time per freq: 195 0 219 0 300 0 148 0
+    Cpu times per freq at state Fg Service: 193 0 215 0 299 0 147 0
+   Screen-off cpu times per freq at state Fg Service: 192 0 214 0 298 0 146 0
+    Cpu times per freq at state Background: 102 0 191 0 201 0 129 0
+    Cpu times per freq at state Cached: 2 0 4 0 1 0 1 0
+   Screen-off cpu times per freq at state Cached: 2 0 4 0 1 0 1 0
+    Proc com.google.android.apps.wellbeing:
+      CPU: 850ms usr + 330ms krn ; 0ms fg
+    Apk com.google.android.apps.wellbeing:
+      Service androidx.work.impl.background.systemjob.SystemJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.google.apps.tiktok.concurrent.InternalForegroundService:
+        Created for: 0ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.apps.wellbeing.powerstate.impl.PowerStateJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+  u0a116:
+    Wake lock Icing: 4ms partial (2 times) max=32 actual=33, 33ms background partial (2 times) max=32 realtime
+    Wake lock *job*/com.google.android.setupwizard/.logging.ClearcutLogsUploaderService#1753542559 realtime
+    TOTAL wake: 4ms blamed partial, 33ms actual partial, 33ms actual background partial realtime
+    Job com.google.android.setupwizard/.logging.ClearcutLogsUploaderService: 181ms realtime (1 times), 181ms background (1 times)
+    Job Completions com.google.android.setupwizard/.logging.ClearcutLogsUploaderService: successful_finish(1x)
+    Background for: 917ms 
+    Cached for: 47s 538ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=21ms s=18ms 
+    Total cpu time per freq: 20 0 11 0 32 0 9 0
+    Total screen-off cpu time per freq: 3 0 4 0 2 0 5 0
+    Cpu times per freq at state Background: 15 0 11 0 25 0 4 0
+   Screen-off cpu times per freq at state Background: 0 0 1 0 1 0 1 0
+    Cpu times per freq at state Cached: 5 0 0 0 7 0 4 0
+   Screen-off cpu times per freq at state Cached: 2 0 0 0 1 0 4 0
+    Proc com.google.android.setupwizard:
+      CPU: 20ms usr + 10ms krn ; 0ms fg
+    Apk com.google.android.setupwizard:
+      Service com.google.android.setupwizard.logging.ClearcutLogsUploaderService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a118:
+    Wifi Running: 0ms (0.0%)
+    Full Wifi Lock: 0ms (0.0%)
+    Wifi Scan (blamed): 3s 470ms (7.2%) 1x
+    Wifi Scan (actual): 3s 470ms (7.2%) 1x
+    Background Wifi Scan: 0ms (0.0%) 0x
+    Wake lock NlpWakeLock realtime
+    Wake lock Icing: 8ms partial (1 times) max=71 actual=71 realtime
+    Wake lock *telephony-radio* realtime
+    Wake lock *job*/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService#8: 1s 115ms partial (2 times) max=10034 actual=11892 realtime
+    TOTAL wake: 1s 123ms blamed partial, 11s 963ms actual partial realtime
+    Job com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService: 21s 100ms realtime (3 times)
+    Job Completions com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService: successful_finish(4x)
+    Fg Service for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=1s 422ms s=885ms 
+    Total cpu time per freq: 1464 0 975 0 1160 0 1134 0
+    Total screen-off cpu time per freq: 1321 0 837 0 1054 0 1014 0
+    Cpu times per freq at state Fg Service: 1451 0 956 0 1140 0 1133 0
+   Screen-off cpu times per freq at state Fg Service: 1317 0 836 0 1052 0 1010 0
+    Proc com.google.android.as:
+      CPU: 2s 630ms usr + 1s 670ms krn ; 0ms fg
+    Apk com.google.android.as:
+      Wakeup alarm *walarm*:NetworkLocationLocator: 0 times
+      Service com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+  u0a119:
+    Bluetooth Scan (total actual realtime): 44s 651ms  (3 times) (currently running)
+    Bluetooth Scan (background realtime): 25s 586ms  (2 times) (currently running in background)
+    Bluetooth Scan Results: 0 (0 in background)
+    Wake lock *gms_scheduler*/com.google.android.gms/.icing.proxy.IcingInternalCorporaUpdateService: 3ms partial (1 times) max=23 actual=23 realtime
+    Wake lock IntentOp:com.google.android.gms/.chimera.PersistentIntentOperationService: 1ms partial (1 times) max=8 actual=8 realtime
+    Wake lock IntentOp:.auth.frp.FrpUpdateIntentOperation realtime
+    Wake lock IntentOp:.mdm.receivers.GmsRegisteredChimeraReceiver: 1ms partial (1 times) max=8 actual=8 realtime
+    Wake lock GOOGLE_C2DM realtime
+    Wake lock GCoreFlp realtime
+    Wake lock IntentOp:com.google.android.gms/.chimera.GmsIntentOperationService: 1ms partial (1 times) max=8 actual=8 realtime
+    Wake lock NlpWakeLock: 19ms partial (4 times) max=173 actual=217 realtime
+    Wake lock *gms_scheduler*:internal: 137ms partial (41 times) max=178 actual=1515 realtime
+    Wake lock *alarm* realtime
+    Wake lock Checkin Service: 955ms partial (2 times) max=5701 actual=10408, 19ms background partial (0 times) max=19 realtime
+    Wake lock IntentOp:.update.execution.InstallationIntentOperation: 19ms partial (3 times) max=275 actual=281 realtime
+    Wake lock Wakeful StateMachine: GeofencerStateMachine realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.checkin.CheckinService: 41ms partial (2 times) max=424 actual=455 realtime
+    Wake lock IntentOp:.reminders.notification.ScheduleTimeRemindersIntentOperation: 7ms partial (1 times) max=66 actual=66 realtime
+    Wake lock IntentOp:.common.broadcast.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation: 58ms partial (19 times) max=213 actual=584 realtime
+    Wake lock GCM_WORK: 1ms partial (4 times) max=3 actual=6 realtime
+    Wake lock GCM_READ realtime
+    Wake lock messaging_service_work_wakelock realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.gass.chimera.SchedulePeriodicTasksService: 68ms partial (4 times) max=630 actual=802 realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.phenotype.service.sync.PhenotypeConfigurator: 2s 16ms partial (1 times) max=13727 actual=19016 (running for 0ms), 19ms background partial (0 times) max=19 (running for 0ms) realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.pay.gcmtask.PayGcmTaskService: 38ms partial (5 times) max=209 actual=391 (running for 0ms) realtime
+    Wake lock IntentOp:.chimera.container.InitConfigOperation: 1s 883ms partial (1 times) max=17573 actual=17573 realtime
+    Wake lock NlpCollectorWakeLock: 681ms partial (2 times) max=3416 actual=6826 realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.languageprofile.GcmTaskService realtime
+    Wake lock Icing: 426ms partial (10 times) max=2165 actual=3683 (running for 0ms), 19ms background partial (0 times) max=19 (running for 0ms) realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService realtime
+    Wake lock messaging_service_start_wakelock realtime
+    Wake lock IntentOp:.nearby.messages.GcmRegistrationChimeraReceiver realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.gcm.gmsproc.GcmInGmsTaskService: 114ms partial (3 times) max=770 actual=1403 realtime
+    Wake lock wake:CollectionChimeraSvc: 1ms partial (1 times) max=10 actual=10 realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.auth.account.be.legacy.AuthCronService realtime
+    Wake lock wake:com.google.android.gms/.auth.account.be.accountstate.LoginAccountsChangedIntentService - 999: 2ms partial (1 times) max=28 actual=28 realtime
+    Wake lock IntentOp:.common.appdoctor.AppDoctorConfigChangedIntentOperation realtime
+    Wake lock nearby:ENWearableDeviceManager: 1ms partial (7 times) max=4 actual=10 realtime
+    Wake lock GmsDownloadIntentOp: 2ms partial (1 times) max=19 actual=19 realtime
+    Wake lock wake:com.google.android.gms/.chimera.GmsIntentOperationService - 913: 963ms partial (1 times) max=8878 actual=10482, 19ms background partial (0 times) max=19 realtime
+    Wake lock GCM_CONN_ALARM: 9ms partial (1 times) max=88 actual=88 realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.udc.service.UdcContextInitService: 6ms partial (1 times) max=67 actual=67 realtime
+    Wake lock IntentOp:.reminders.notification.RefreshNotificationsIntentOperation: 5ms partial (1 times) max=38 actual=38 realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.clearcut.uploader.QosUploaderService realtime
+    Wake lock CMWakeLock: 7ms partial (6 times) max=44 actual=86 realtime
+    Wake lock *gms_scheduler*/com.google.android.gms/.ads.social.GcmSchedulerWakeupService: 3ms partial (1 times) max=32 actual=32 realtime
+    Wake lock UlrDispSvcFastWL: 31ms partial (11 times) max=132 actual=306 realtime
+    TOTAL wake: 7s 499ms blamed partial, 19s 38ms actual partial, 19ms actual background partial realtime
+    Sensor 0: 9s 37ms blamed realtime, 11s 261ms realtime (2 times), 4s 448ms background (0 times)
+    Sensor 7: 8s 304ms realtime (3 times), 8s 304ms background (3 times)
+    Sensor 1600940398: 13s 542ms realtime (9 times), 3s 606ms background (4 times)
+    Sensor 1601335158: 13s 452ms realtime (9 times), 3s 547ms background (4 times)
+    Foreground services: 1s 390ms realtime (2 times)
+    Fg Service for: 19s 95ms 
+    Background for: 29s 360ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=29s 652ms s=15s 911ms 
+    Total cpu time per freq: 12084 0 11998 0 13064 0 11096 0
+    Total screen-off cpu time per freq: 5115 0 5118 0 5331 0 3961 0
+    Cpu times per freq at state Fg Service: 5116 0 5126 0 5338 0 3965 0
+   Screen-off cpu times per freq at state Fg Service: 5110 0 5116 0 5327 0 3960 0
+    Cpu times per freq at state Background: 6865 0 6785 0 7645 0 7075 0
+    Proc com.google.process.gapps:
+      CPU: 40ms usr + 80ms krn ; 0ms fg
+    Proc *wakelock*:
+      CPU: 7s 648ms usr + 5s 314ms krn ; 0ms fg
+    Proc com.google.android.gms:
+      CPU: 3s 380ms usr + 1s 580ms krn ; 0ms fg
+      1 starts
+    Proc com.google.process.gservices:
+      CPU: 380ms usr + 240ms krn ; 0ms fg
+    Proc com.google.android.gms.ui:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      2 starts
+    Proc com.google.android.gms.unstable:
+      CPU: 3s 320ms usr + 1s 730ms krn ; 0ms fg
+    Proc com.google.android.gms.persistent:
+      CPU: 9s 870ms usr + 4s 830ms krn ; 0ms fg
+      1 starts
+    Apk com.google.android.gms:
+      Wakeup alarm *walarm*:com.google.android.location.ALARM_WAKEUP_ACTIVITY_DETECTION: 2 times
+      Wakeup alarm *walarm*:com.google.android.intent.action.GCM_RECONNECT: 1 times
+      Service com.google.android.gms.nearby.exposurenotification.service.ExposureNotificationInternalService:
+        Created for: 14ms uptime
+        Starts: 79, launches: 79
+      Service com.google.android.gms.wearable.service.WearableControlService:
+        Created for: 1ms uptime
+        Starts: 28, launches: 28
+      Service com.google.android.gms.chimera.PersistentInternalBoundBrokerService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gms.checkin.CheckinApiService:
+        Created for: 0ms uptime
+        Starts: 4, launches: 2
+      Service com.google.android.gms.auth.proximity.firstparty.FirstPartyDeviceRegistrationService:
+        Created for: 0ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.icing.service.IndexService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.gcm.PushMessagingRegistrarProxy:
+        Created for: 0ms uptime
+        Starts: 0, launches: 12
+      Service com.google.android.gms.chimera.container.FileApkService:
+        Created for: 3ms uptime
+        Starts: 3, launches: 3
+      Service com.google.android.gms.backup.component.D2dTransportService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.wearable.service.WearableService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gms.pay.gcmtask.PayGcmTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 9
+      Service com.google.android.gms.auth.proximity.phonehub.PhoneHubService:
+        Created for: 0ms uptime
+        Starts: 4, launches: 4
+      Service com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 6
+      Service com.google.android.gms.rcs.binding.RcsBindingPersistentService:
+        Created for: 0ms uptime
+        Starts: 2, launches: 2
+      Service com.google.android.gms.backup.BackupAccountManagerService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 5
+      Service com.google.android.gms.chimera.GmsInternalBoundBrokerService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 28
+      Service com.google.android.location.internal.server.HardwareArProviderService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.auth.account.authenticator.GoogleAccountAuthenticatorService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 15
+      Service com.google.android.gms.nearby.exposurenotification.WakeUpService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gms.common.stats.GmsCoreStatsService:
+        Created for: 48s 449ms uptime
+        Starts: 1, launches: 2
+      Service com.google.android.gms.gass.GassService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gms.auth.be.appcert.AppCertService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 4
+      Service com.google.android.gms.lockbox.service.LockboxBrokerService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.google.android.location.settings.DrivingConditionProvider:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.tapandpay.security.StorageKeyCacheService:
+        Created for: 0ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.nearby.sharing.SharingTileService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.auth.easyunlock.authorization.InitializerIntentService:
+        Created for: 0ms uptime
+        Starts: 3, launches: 3
+      Service com.google.android.gms.backup.GmsBackupAccountManagerService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 5
+      Service com.google.android.gms.wallet.service.PaymentService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.google.android.gms.stats.service.DropBoxEntryAddedService:
+        Created for: 1ms uptime
+        Starts: 12, launches: 12
+      Service com.google.android.location.internal.GoogleLocationManagerService:
+        Created for: 48s 428ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.location.network.NetworkLocationService:
+        Created for: 0ms uptime
+        Starts: 2, launches: 1
+      Service com.google.android.contextmanager.service.ContextManagerService:
+        Created for: 48s 415ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.location.internal.server.GoogleLocationService:
+        Created for: 48s 451ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.fido.authenticator.service.AuthenticatorService:
+        Created for: 0ms uptime
+        Starts: 2, launches: 2
+      Service com.google.android.gms.chimera.UiIntentOperationService:
+        Created for: 26ms uptime
+        Starts: 3, launches: 4
+      Service com.google.android.gms.auth.GetToken:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gms.nearby.messages.service.NearbyMessagesService:
+        Created for: 48s 450ms uptime
+        Starts: 2, launches: 2
+      Service com.google.android.location.reporting.service.ReportingAndroidService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.location.internal.PendingIntentCallbackService:
+        Created for: 48s 449ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.nearby.discovery.service.DiscoveryService:
+        Created for: 48s 451ms uptime
+        Starts: 1, launches: 2
+      Service com.google.android.gms.location.persistent.LocationPersistentService:
+        Created for: 48s 428ms uptime
+        Starts: 1, launches: 2
+      Service com.google.android.gms.geotimezone.GeoTimeZoneService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.chimera.container.ExternalFileApkService:
+        Created for: 0ms uptime
+        Starts: 23, launches: 24
+      Service com.google.android.location.reporting.service.DispatchingService:
+        Created for: 1ms uptime
+        Starts: 7, launches: 6
+      Service com.google.android.gms.icing.service.IndexWorkerService:
+        Created for: 48s 423ms uptime
+        Starts: 19, launches: 19
+      Service com.google.android.gms.chimera.PersistentIntentOperationService:
+        Created for: 48s 452ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.chimera.PersistentDirectBootAwareApiService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.chimera.GmsIntentOperationService:
+        Created for: 48s 452ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.security.verifier.InternalApkUploadService:
+        Created for: 0ms uptime
+        Starts: 2, launches: 2
+      Service com.google.android.gms.nearby.exposurenotification.service.ExposureMatchingService:
+        Created for: 48s 429ms uptime
+        Starts: 1, launches: 2
+      Service com.google.android.gms.clearcut.uploader.QosUploaderService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.thunderbird.EmergencyPersistentService:
+        Created for: 48s 428ms uptime
+        Starts: 1, launches: 2
+      Service com.google.android.gms.gcm.http.GoogleHttpService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 8
+      Service com.google.android.gms.auth.account.be.legacy.AuthCronService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.google.android.gms.auth.api.proxy.AuthService:
+        Created for: 1ms uptime
+        Starts: 2, launches: 1
+      Service com.google.android.gms.checkin.CheckinService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.google.android.gms.ads.social.GcmSchedulerWakeupService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.google.android.gms.gcm.nts.SchedulerService:
+        Created for: 48s 451ms uptime
+        Starts: 1, launches: 2
+      Service com.google.android.gms.semanticlocation.service.SemanticLocationService:
+        Created for: 14ms uptime
+        Starts: 3, launches: 3
+      Service com.google.android.gms.phenotype.service.sync.PhenotypeConfigurator:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.google.android.location.fused.FusedLocationService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.tron.CollectionService:
+        Created for: 1ms uptime
+        Starts: 5, launches: 5
+      Service com.google.android.gms.chimera.GmsApiService:
+        Created for: 0ms uptime
+        Starts: 7, launches: 1
+      Service com.google.android.gms.chimera.GmsBoundBrokerService:
+        Created for: 0ms uptime
+        Starts: 11, launches: 1
+      Service com.google.android.gms.statementservice.OperationService:
+        Created for: 21ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.chimera.PersistentBoundBrokerService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.instantapps.routing.DomainFilterUpdateService:
+        Created for: 0ms uptime
+        Starts: 2, launches: 2
+      Service com.google.location.nearby.direct.service.NearbyDirectService:
+        Created for: 48s 450ms uptime
+        Starts: 1, launches: 2
+      Service com.google.android.gms.auth.authzen.GcmReceiverService:
+        Created for: 0ms uptime
+        Starts: 4, launches: 4
+      Service com.google.android.gms.location.geocode.GeocodeService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.chimera.PersistentApiService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.clearcut.debug.ClearcutDebugDumpService:
+        Created for: 48s 451ms uptime
+        Starts: 1, launches: 2
+      Service com.google.android.gms.chimera.PersistentApiServiceNoInstantApps:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.auth.proximity.firstparty.SystemMemoryCacheService:
+        Created for: 48s 450ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.gcm.GcmService:
+        Created for: 48s 451ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.auth.setup.devicesignals.LockScreenService:
+        Created for: 48s 429ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.fitness.service.recording.FitRecordingBroker:
+        Created for: 3ms uptime
+        Starts: 56, launches: 56
+      Service com.google.android.gms.update.SystemUpdatePersistentListenerService:
+        Created for: 0ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.instantapps.service.InstantAppsService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gms.languageprofile.GcmTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gms.droidguard.DroidGuardService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gms.gcm.gmsproc.GcmInGmsTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 4
+      Service com.google.android.gms.deviceconnection.service.DeviceConnectionWatcherService:
+        Created for: 48s 449ms uptime
+        Starts: 1, launches: 2
+      Service com.google.android.gms.udc.service.UdcContextInitService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gms.magictether.host.TetherListenerService:
+        Created for: 0ms uptime
+        Starts: 2, launches: 2
+      Service com.google.android.gms.icing.service.AppIndexingService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.auth.account.be.accountstate.LoginAccountsChangedIntentService:
+        Created for: 0ms uptime
+        Starts: 2, launches: 2
+      Service com.google.android.gms.chimera.GmsInternalApiService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gms.matchstick.net.MessagingService:
+        Created for: 0ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.gms.gass.chimera.SchedulePeriodicTasksService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 6
+      Service com.google.android.gms.nearby.sharing.ReceiveSurfaceService:
+        Created for: 48s 451ms uptime
+        Starts: 1, launches: 2
+  u0a120:
+    Wake lock *job*/DownloadManager:com.android.providers.downloads#2: 33ms partial (1 times) max=306 actual=306 realtime
+    Wake lock *job*/DownloadManager:com.android.providers.downloads#1: 62ms partial (1 times) max=567 actual=567 realtime
+    Wake lock *alarm* realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-45: 1ms partial (1 times) max=16 actual=16 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-43 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-17: 11ms partial (1 times) max=97 actual=97 realtime
+    Wake lock Icing: 17ms partial (5 times) max=72 actual=154 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#2000007999: 6ms partial (1 times) max=78 actual=78 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-369 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-353: 3ms partial (1 times) max=41 actual=41 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-237: 5ms partial (1 times) max=75 actual=75 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-183: 51ms partial (1 times) max=479 actual=479 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-151: 1s 721ms partial (0 times) max=16859 actual=16859, 19ms background partial (0 times) max=19 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-1000005 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-1000004 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-1000003: 8ms partial (1 times) max=85 actual=85 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService#-1000002: 7ms partial (1 times) max=75 actual=75 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService#13: 3ms partial (1 times) max=39 actual=39 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService#12: 3ms partial (1 times) max=49 actual=49 realtime
+    Wake lock *job*/com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService#11 realtime
+    Wake lock ChimeBroadcastReceiver: 8ms partial (1 times) max=114 actual=114 realtime
+    TOTAL wake: 1s 939ms blamed partial, 16s 999ms actual partial, 19ms actual background partial realtime
+    Job com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService: 62ms realtime (1 times)
+    Job DownloadManager:com.android.providers.downloads: 870ms realtime (2 times)
+    Job com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService: 29s 905ms realtime (4 times), 8s 518ms background (2 times)
+    Job com.google.android.googlequicksearchbox/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: 75ms realtime (1 times)
+    Job Completions com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService: successful_finish(3x)
+    Job Completions DownloadManager:com.android.providers.downloads: successful_finish(2x)
+    Job Completions com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService: canceled(12x) successful_finish(2x)
+    Job Completions com.google.android.googlequicksearchbox/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: successful_finish(1x)
+    Foreground services: 344ms realtime (1 times)
+    Fg Service for: 37s 887ms 
+    Background for: 10s 568ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=1s 377ms s=512ms 
+    Total cpu time per freq: 812 0 469 0 946 0 611 0
+    Total screen-off cpu time per freq: 318 0 126 0 316 0 198 0
+    Cpu times per freq at state Fg Service: 613 0 276 0 662 0 369 0
+   Screen-off cpu times per freq at state Fg Service: 318 0 126 0 323 0 197 0
+    Cpu times per freq at state Background: 194 0 189 0 255 0 236 0
+    Proc com.google.android.googlequicksearchbox:interactor:
+      CPU: 140ms usr + 60ms krn ; 0ms fg
+    Proc com.google.android.googlequicksearchbox:search:
+      CPU: 1s 350ms usr + 530ms krn ; 0ms fg
+    Proc com.google.android.googlequicksearchbox:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Apk com.google.android.googlequicksearchbox:
+      Wakeup alarm *walarm*:*job.deadline*: 1 times
+      Service androidx.work.impl.background.systemjob.SystemJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.libraries.mdi.download.foreground.sting.ForegroundDownloadService:
+        Created for: 0ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.hotword.service.HotwordService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.apps.gsa.tasks.BackgroundTasksJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 4
+      Service com.google.android.apps.gsa.publicsearch.PublicSearchService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.apps.gsa.search.core.BroadcastListenerService:
+        Created for: 0ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.apps.gsa.search.core.service.SearchService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+  u0a121:
+    Wake lock fiid-sync realtime
+    Wake lock Icing: 1ms background partial (1 times) max=1 realtime
+    Wake lock *job*/com.google.android.apps.youtube.music/androidx.work.impl.background.systemjob.SystemJobService#4: 2ms partial (1 times) max=19 actual=19, 19ms background partial (1 times) max=19 realtime
+    TOTAL wake: 2ms blamed partial, 20ms actual partial, 20ms actual background partial realtime
+    Job com.google.android.apps.youtube.music/androidx.work.impl.background.systemjob.SystemJobService: 13ms realtime (1 times), 13ms background (1 times)
+    Job Completions com.google.android.apps.youtube.music/androidx.work.impl.background.systemjob.SystemJobService: canceled(1x)
+    Background for: 311ms 
+    Cached for: 48s 144ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=99ms s=79ms 
+    Total cpu time per freq: 102 0 83 0 65 0 70 0
+    Total screen-off cpu time per freq: 34 0 34 0 40 0 40 0
+    Cpu times per freq at state Background: 14 0 16 0 15 0 18 0
+   Screen-off cpu times per freq at state Background: 10 0 12 0 12 0 16 0
+    Cpu times per freq at state Cached: 88 0 67 0 49 0 52 0
+   Screen-off cpu times per freq at state Cached: 24 0 22 0 28 0 24 0
+    Proc com.google.android.apps.youtube.music:
+      CPU: 560ms usr + 190ms krn ; 0ms fg
+    Apk com.google.android.apps.youtube.music:
+      Service androidx.work.impl.background.systemjob.SystemJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.apps.youtube.music.notifications.FcmMessageListenerService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a122:
+    Wake lock Icing: 1ms partial (1 times) max=8 actual=8, 8ms background partial (1 times) max=8 realtime
+    Wake lock *job*/com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService#7: 4ms partial (1 times) max=31 actual=31, 31ms background partial (1 times) max=31 realtime
+    TOTAL wake: 5ms blamed partial, 39ms actual partial, 39ms actual background partial realtime
+    Job com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService: 42ms realtime (2 times), 42ms background (2 times)
+    Job Completions com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService: canceled(1x) successful_finish(1x)
+    Fg Service for: 3s 566ms 
+    Background for: 152ms 
+    Cached for: 44s 737ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=59ms s=29ms 
+    Total cpu time per freq: 28 0 38 0 22 0 45 0
+    Total screen-off cpu time per freq: 14 0 7 0 15 0 22 0
+    Cpu times per freq at state Background: 13 0 12 0 9 0 18 0
+   Screen-off cpu times per freq at state Background: 1 0 0 0 4 0 1 0
+    Cpu times per freq at state Cached: 15 0 26 0 13 0 27 0
+   Screen-off cpu times per freq at state Cached: 12 0 7 0 10 0 20 0
+    Proc com.google.android.contacts:
+      CPU: 60ms usr + 30ms krn ; 0ms fg
+    Apk com.google.android.contacts:
+      Service com.google.android.apps.contacts.shortcut.ShortcutJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+  u0a123:
+    Background for: 39ms 
+    Cached for: 48s 416ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=22ms s=12ms 
+    Total cpu time per freq: 9 0 3 0 21 0 9 0
+    Cpu times per freq at state Background: 7 0 0 0 6 0 0 0
+    Cpu times per freq at state Cached: 2 0 3 0 15 0 9 0
+    Proc com.google.android.webview:webview_service:
+      CPU: 30ms usr + 10ms krn ; 0ms fg
+    Proc com.google.android.webview:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a124:
+    Wake lock ChimeExecutorApi::com.google.android.calendar: 4ms partial (1 times) max=47 actual=47, 47ms background partial (1 times) max=47 realtime
+    Wake lock Icing: 10ms partial (1 times) max=130 actual=130, 130ms background partial (1 times) max=130 realtime
+    Wake lock *job*/com.google.android.calendar/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#111007999: 4ms partial (1 times) max=48 actual=48, 48ms background partial (1 times) max=48 realtime
+    TOTAL wake: 18ms blamed partial, 225ms actual partial, 225ms actual background partial realtime
+    Job com.google.android.calendar/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: 43ms realtime (1 times), 43ms background (1 times)
+    Job Completions com.google.android.calendar/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: successful_finish(1x)
+    Background for: 3s 183ms 
+    Cached for: 35s 72ms 
+    Total running: 38s 255ms 
+    Total cpu time: u=197ms s=72ms 
+    Total cpu time per freq: 110 0 91 0 160 0 108 0
+    Total screen-off cpu time per freq: 95 0 64 0 133 0 68 0
+    Cpu times per freq at state Background: 99 0 76 0 118 0 95 0
+   Screen-off cpu times per freq at state Background: 84 0 50 0 92 0 57 0
+    Cpu times per freq at state Cached: 11 0 15 0 42 0 13 0
+   Screen-off cpu times per freq at state Cached: 10 0 13 0 40 0 10 0
+    Proc com.google.android.calendar:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Apk com.google.android.calendar:
+      Service com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a126:
+    Background for: 26ms 
+    Cached for: 48s 429ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=25ms s=3ms 
+    Total cpu time per freq: 4 0 4 0 6 0 16 0
+    Total screen-off cpu time per freq: 1 0 0 0 0 0 1 0
+    Cpu times per freq at state Background: 3 0 3 0 3 0 6 0
+    Cpu times per freq at state Cached: 1 0 1 0 3 0 10 0
+    Proc com.android.chrome:
+      CPU: 20ms usr + 0ms krn ; 0ms fg
+  u0a127:
+    Wake lock Icing realtime
+  u0a131:
+    Wake lock Icing: 16ms partial (2 times) max=124 actual=206, 206ms background partial (2 times) max=124 realtime
+    Wake lock *job*/com.google.android.apps.docs/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#111007999: 7ms partial (1 times) max=79 actual=79, 79ms background partial (1 times) max=79 realtime
+    Wake lock ChimeExecutorApi::com.google.android.apps.docs: 18ms partial (1 times) max=228 actual=228, 228ms background partial (1 times) max=228 realtime
+    Wake lock *job*/com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857707: 5ms partial (1 times) max=75 actual=75, 75ms background partial (1 times) max=75 realtime
+    Wake lock *job*/com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857706: 4ms partial (1 times) max=53 actual=53, 53ms background partial (1 times) max=53 realtime
+    Wake lock *job*/com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857705: 37ms partial (1 times) max=359 actual=453, 453ms background partial (1 times) max=359 realtime
+    TOTAL wake: 87ms blamed partial, 818ms actual partial, 818ms actual background partial realtime
+    Job com.google.android.apps.docs/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: 71ms realtime (1 times), 71ms background (1 times)
+    Job com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService: 836ms realtime (2 times), 836ms background (2 times)
+    Job Completions com.google.android.apps.docs/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: successful_finish(1x)
+    Job Completions com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService: successful_finish(6x)
+    Background for: 1s 262ms 
+    Cached for: 39s 182ms 
+    Total running: 40s 444ms 
+    Total cpu time: u=205ms s=164ms 
+    Total cpu time per freq: 154 0 126 0 227 0 109 0
+    Total screen-off cpu time per freq: 52 0 45 0 87 0 28 0
+    Cpu times per freq at state Background: 44 0 18 0 76 0 39 0
+   Screen-off cpu times per freq at state Background: 13 0 8 0 44 0 14 0
+    Cpu times per freq at state Cached: 110 0 108 0 151 0 70 0
+   Screen-off cpu times per freq at state Cached: 46 0 39 0 51 0 14 0
+    Proc com.google.android.apps.docs:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Apk com.google.android.apps.docs:
+      Service com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a133:
+    Wake lock *job*/com.google.android.inputmethod.latin/com.google.android.libraries.inputmethod.taskscheduler.JobSchedulerImpl$TaskRunnerJobService#-1811300920: 2ms partial (1 times) max=15 actual=15, 15ms background partial (1 times) max=15 realtime
+    Wake lock superpacks:foreground_service: 150ms partial (1 times) max=1018 actual=1018 realtime
+    Wake lock Icing: 4ms partial (1 times) max=39 actual=39, 39ms background partial (1 times) max=39 realtime
+    Wake lock *job*/com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService#8: 30ms partial (1 times) max=311 actual=311, 311ms background partial (1 times) max=311 realtime
+    Wake lock *job*/com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService#0: 78ms partial (1 times) max=650 actual=650, 527ms background partial (1 times) max=527 realtime
+    TOTAL wake: 264ms blamed partial, 1s 868ms actual partial, 838ms actual background partial realtime
+    Job com.google.android.inputmethod.latin/com.google.android.libraries.inputmethod.taskscheduler.JobSchedulerImpl$TaskRunnerJobService: 14ms realtime (1 times), 14ms background (1 times)
+    Job com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService: 3s 299ms realtime (4 times), 3s 176ms background (4 times)
+    Job Completions com.google.android.inputmethod.latin/com.google.android.libraries.inputmethod.taskscheduler.JobSchedulerImpl$TaskRunnerJobService: successful_finish(1x)
+    Job Completions com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService: successful_finish(4x)
+    Foreground services: 9s 134ms realtime (1 times)
+    Fg Service for: 15s 204ms 
+    Background for: 33s 251ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=2s 521ms s=800ms 
+    Total cpu time per freq: 748 0 1664 0 1063 0 1357 0
+    Total screen-off cpu time per freq: 238 0 234 0 281 0 211 0
+    Cpu times per freq at state Fg Service: 235 0 346 0 312 0 303 0
+   Screen-off cpu times per freq at state Fg Service: 101 0 87 0 175 0 62 0
+    Cpu times per freq at state Background: 509 0 1301 0 750 0 1051 0
+   Screen-off cpu times per freq at state Background: 137 0 161 0 98 0 159 0
+    Proc com.google.android.inputmethod.latin:
+      CPU: 2s 820ms usr + 920ms krn ; 0ms fg
+    Apk com.google.android.inputmethod.latin:
+      Service com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService:
+        Created for: 2ms uptime
+        Starts: 1, launches: 1
+      Service com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksBackgroundJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 4
+      Service com.google.android.libraries.inputmethod.taskscheduler.JobSchedulerImpl$TaskRunnerJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a137:
+    Wake lock Icing: 18ms partial (3 times) max=165 actual=238, 238ms background partial (3 times) max=165 realtime
+    Wake lock com.google.android.deskclock:AlarmAsyncTask: 1ms partial (1 times) max=7 actual=7, 7ms background partial (1 times) max=7 realtime
+    Wake lock *job*/com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService#4369: 24ms partial (1 times) max=316 actual=316, 316ms background partial (1 times) max=316 realtime
+    TOTAL wake: 43ms blamed partial, 329ms actual partial, 329ms actual background partial realtime
+    Job com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService: 310ms realtime (1 times), 310ms background (1 times)
+    Job Completions com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService: successful_finish(1x)
+    Background for: 354ms 
+    Cached for: 48s 101ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=27ms s=22ms 
+    Total cpu time per freq: 13 0 12 0 18 0 26 0
+    Total screen-off cpu time per freq: 8 0 5 0 6 0 9 0
+    Cpu times per freq at state Background: 7 0 7 0 9 0 13 0
+   Screen-off cpu times per freq at state Background: 3 0 2 0 5 0 8 0
+    Cpu times per freq at state Cached: 6 0 5 0 6 0 12 0
+   Screen-off cpu times per freq at state Cached: 4 0 2 0 0 0 1 0
+    Proc com.google.android.deskclock:
+      CPU: 30ms usr + 20ms krn ; 0ms fg
+    Apk com.google.android.deskclock:
+      Service com.android.deskclock.indexing.IndexingJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a138:
+    Wake lock *job*/com.google.android.apps.maps/com.google.android.apps.gmm.cloudmessage.chime.common.GmmChimeTaskService#111010999: 22ms partial (1 times) max=251 actual=251, 251ms background partial (1 times) max=251 realtime
+    Wake lock *job*/com.google.android.apps.maps/com.google.android.apps.gmm.cloudmessage.chime.common.GmmChimeTaskService#111007999: 55ms partial (1 times) max=628 actual=628, 628ms background partial (1 times) max=628 realtime
+    Wake lock Icing: 9ms partial (2 times) max=81 actual=108, 108ms background partial (2 times) max=81 realtime
+    TOTAL wake: 86ms blamed partial, 764ms actual partial, 764ms actual background partial realtime
+    Job com.google.android.apps.maps/com.google.android.apps.gmm.cloudmessage.chime.common.GmmChimeTaskService: 651ms realtime (1 times), 651ms background (1 times)
+    Job Completions com.google.android.apps.maps/com.google.android.apps.gmm.cloudmessage.chime.common.GmmChimeTaskService: successful_finish(2x)
+    Background for: 15s 656ms 
+    Cached for: 19s 895ms 
+    Total running: 35s 551ms 
+    Total cpu time: u=317ms s=215ms 
+    Total cpu time per freq: 335 0 221 0 453 0 161 0
+    Total screen-off cpu time per freq: 307 0 174 0 420 0 112 0
+    Cpu times per freq at state Background: 282 0 207 0 443 0 128 0
+   Screen-off cpu times per freq at state Background: 260 0 169 0 412 0 107 0
+    Cpu times per freq at state Cached: 53 0 14 0 10 0 33 0
+   Screen-off cpu times per freq at state Cached: 47 0 4 0 7 0 4 0
+    Proc com.google.android.apps.maps:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Proc com.google.android.apps.maps:server_recovery_process:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      5 starts
+    Apk com.google.android.apps.maps:
+      Service com.google.android.apps.gmm.cloudmessage.chime.common.GmmChimeTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a140:
+    Wake lock *job*/com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService#14: 1ms partial (1 times) max=12 actual=12, 12ms background partial (1 times) max=12 realtime
+    Wake lock fiid-sync realtime
+    Wake lock Icing: 6ms partial (2 times) max=56 actual=58, 58ms background partial (2 times) max=56 realtime
+    TOTAL wake: 7ms blamed partial, 70ms actual partial, 70ms actual background partial realtime
+    Job com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService: 11ms realtime (1 times), 11ms background (1 times)
+    Job Completions com.google.android.youtube/androidx.work.impl.background.systemjob.SystemJobService: successful_finish(1x)
+    Background for: 206ms 
+    Cached for: 48s 249ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=112ms s=38ms 
+    Total cpu time per freq: 63 0 81 0 30 0 19 0
+    Total screen-off cpu time per freq: 34 0 28 0 6 0 7 0
+    Cpu times per freq at state Background: 21 0 44 0 23 0 16 0
+   Screen-off cpu times per freq at state Background: 6 0 7 0 2 0 5 0
+    Cpu times per freq at state Cached: 42 0 37 0 7 0 3 0
+   Screen-off cpu times per freq at state Cached: 27 0 20 0 3 0 1 0
+    Proc com.google.android.youtube:
+      CPU: 140ms usr + 40ms krn ; 0ms fg
+    Apk com.google.android.youtube:
+      Service androidx.work.impl.background.systemjob.SystemJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a142:
+    Wake lock *job*/com.google.android.apps.photos/.jobqueue.PhotosOfflineJobQueueJobsService#1046: 1ms partial (1 times) max=9 actual=9, 9ms background partial (1 times) max=9 realtime
+    Wake lock BackgroundTaskService-UpdateFlagsTask realtime
+    Wake lock *job*/com.google.android.apps.photos/.jobqueue.PhotosJobQueueJobsService#1026: 1ms partial (1 times) max=10 actual=10, 10ms background partial (1 times) max=10 realtime
+    Wake lock Icing: 4ms partial (1 times) max=29 actual=29, 29ms background partial (1 times) max=29 realtime
+    Wake lock BackgroundTaskService-SyncAcctsForLoginTask: 4ms partial (1 times) max=47 actual=47, 47ms background partial (1 times) max=47 realtime
+    Wake lock *job*/com.google.android.apps.photos/.account.full.SyncAccountsForLoginService#1028: 5ms partial (1 times) max=57 actual=57, 57ms background partial (1 times) max=57 realtime
+    Wake lock *job*/com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService#555000000: 10ms partial (1 times) max=156 actual=156, 156ms background partial (1 times) max=156 realtime
+    Wake lock *job*/com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService#1034: 4ms partial (1 times) max=38 actual=38, 38ms background partial (1 times) max=38 realtime
+    Wake lock *job*/com.google.android.apps.photos/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#605007999: 7ms partial (1 times) max=109 actual=109, 109ms background partial (1 times) max=109 realtime
+    Wake lock *job*/com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService#1043: 1s 83ms partial (1 times) max=10107 actual=10107 (running for 0ms), 10s 107ms background partial (1 times) max=10107 (running for 0ms) realtime
+    Wake lock ChimeExecutorApi::com.google.android.apps.photos: 10ms partial (1 times) max=158 actual=158, 158ms background partial (1 times) max=158 realtime
+    TOTAL wake: 1s 129ms blamed partial, 10s 174ms actual partial, 10s 174ms actual background partial realtime
+    Job com.google.android.apps.photos/.jobqueue.PhotosJobQueueJobsService: 8ms realtime (1 times), 8ms background (1 times)
+    Job com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService: 24s 993ms realtime (2 times), 24s 993ms background (2 times)
+    Job com.google.android.apps.photos/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: 108ms realtime (1 times), 108ms background (1 times)
+    Job com.google.android.apps.photos/.account.full.SyncAccountsForLoginService: 55ms realtime (1 times), 55ms background (1 times)
+    Job com.google.android.apps.photos/.jobqueue.PhotosOfflineJobQueueJobsService: 6ms realtime (1 times), 6ms background (1 times)
+    Job com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService: 36ms realtime (1 times), 36ms background (1 times)
+    Job com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService: 155ms realtime (1 times), 155ms background (1 times)
+    Job Completions com.google.android.apps.photos/.jobqueue.PhotosJobQueueJobsService: successful_finish(1x)
+    Job Completions com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService: successful_finish(1x)
+    Job Completions com.google.android.apps.photos/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: successful_finish(1x)
+    Job Completions com.google.android.apps.photos/.account.full.SyncAccountsForLoginService: successful_finish(1x)
+    Job Completions com.google.android.apps.photos/.jobqueue.PhotosOfflineJobQueueJobsService: successful_finish(1x)
+    Job Completions com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService: canceled(1x)
+    Job Completions com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService: successful_finish(1x)
+    Background for: 25s 384ms 
+    Cached for: 17s 749ms 
+    Total running: 43s 133ms 
+    Total cpu time: u=404ms s=183ms 
+    Total cpu time per freq: 229 0 165 0 204 0 200 0
+    Total screen-off cpu time per freq: 89 0 56 0 61 0 73 0
+    Cpu times per freq at state Background: 159 0 133 0 115 0 146 0
+   Screen-off cpu times per freq at state Background: 52 0 35 0 38 0 41 0
+    Cpu times per freq at state Cached: 70 0 32 0 89 0 54 0
+   Screen-off cpu times per freq at state Cached: 37 0 20 0 25 0 31 0
+    Proc com.google.android.apps.photos:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Apk com.google.android.apps.photos:
+      Service androidx.work.impl.background.systemjob.SystemJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.apps.photos.jobqueue.PhotosOfflineJobQueueJobsService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.apps.photos.account.full.SyncAccountsForLoginService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.libraries.social.async.BackgroundTaskJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.apps.photos.jobqueue.PhotosJobQueueJobsService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a143:
+    Wake lock Icing: 6ms partial (1 times) max=67 actual=67, 67ms background partial (1 times) max=67 realtime
+    Background for: 277ms 
+    Cached for: 37s 294ms 
+    Total running: 37s 571ms 
+    Total cpu time: u=9ms s=9ms 
+    Total cpu time per freq: 21 0 4 0 0 0 13 0
+    Total screen-off cpu time per freq: 21 0 4 0 0 0 13 0
+    Cpu times per freq at state Background: 17 0 3 0 0 0 5 0
+   Screen-off cpu times per freq at state Background: 17 0 3 0 0 0 5 0
+    Cpu times per freq at state Cached: 4 0 1 0 0 0 8 0
+   Screen-off cpu times per freq at state Cached: 4 0 0 0 0 0 7 0
+    Proc com.android.camera2:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a144:
+    Wake lock *job*/com.google.android.gm/.job.ProviderCreatedJob$ProviderCreatedJobService#2000015: 4ms partial (1 times) max=53 actual=53, 53ms background partial (1 times) max=53 realtime
+    Wake lock *job*/com.google.android.gm/com.android.email.job.MigrateDaJob$MigrateDaJobService#2000030: 4ms partial (1 times) max=43 actual=43, 43ms background partial (1 times) max=43 realtime
+    Wake lock *job*/com.google.android.gm/.job.GoogleMailWidgetAndShortcutSwitchJob$GoogleMailWidgetAndShortcutSwitchJobService#2000018: 1ms partial (1 times) max=15 actual=15, 15ms background partial (1 times) max=15 realtime
+    Wake lock fiid-sync: 51ms partial (1 times) max=635 actual=635, 635ms background partial (1 times) max=635 realtime
+    Wake lock *job*/com.google.android.gm/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService#1007999: 4ms partial (1 times) max=46 actual=46, 46ms background partial (1 times) max=46 realtime
+    Wake lock Icing: 17ms partial (4 times) max=151 actual=196 realtime
+    Wake lock *job*/com.google.android.gm/com.android.email.job.BootCompletedJob$BootCompletedJobService#2000021: 2ms partial (1 times) max=15 actual=15, 15ms background partial (1 times) max=15 realtime
+    Wake lock *job*/com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService#2000005: 2ms partial (1 times) max=32 actual=32, 32ms background partial (1 times) max=32 realtime
+    Wake lock *job*/com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService#2000027: 6ms partial (1 times) max=54 actual=54, 54ms background partial (1 times) max=54 realtime
+    Wake lock *job*/com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857707: 2ms partial (1 times) max=31 actual=31, 31ms background partial (1 times) max=31 realtime
+    Wake lock *job*/com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857706: 2ms partial (1 times) max=30 actual=30, 30ms background partial (1 times) max=30 realtime
+    Wake lock *job*/com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService#1573857705: 14ms partial (1 times) max=189 actual=189, 189ms background partial (1 times) max=189 realtime
+    Wake lock ChimeBroadcastReceiver: 3ms partial (1 times) max=45 actual=45, 45ms background partial (1 times) max=45 realtime
+    Wake lock *job*/com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService#555000004 realtime
+    Wake lock *job*/com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService#555000003: 26ms partial (1 times) max=326 actual=326, 326ms background partial (1 times) max=326 realtime
+    TOTAL wake: 138ms blamed partial, 1s 171ms actual partial, 975ms actual background partial realtime
+    Job com.google.android.gm/.job.GoogleMailWidgetAndShortcutSwitchJob$GoogleMailWidgetAndShortcutSwitchJobService: 13ms realtime (1 times), 13ms background (1 times)
+    Job com.google.android.gm/.job.ProviderCreatedJob$ProviderCreatedJobService: 104ms realtime (2 times), 40ms background (1 times)
+    Job com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService: 187ms realtime (1 times), 187ms background (1 times)
+    Job com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService: 146ms realtime (3 times), 29ms background (1 times)
+    Job com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService: 52ms realtime (1 times), 52ms background (1 times)
+    Job com.google.android.gm/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: 40ms realtime (1 times), 40ms background (1 times)
+    Job com.google.android.gm/com.android.email.job.BootCompletedJob$BootCompletedJobService: 13ms realtime (1 times), 13ms background (1 times)
+    Job com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService: 465ms realtime (2 times), 465ms background (2 times)
+    Job com.google.android.gm/com.android.email.job.MigrateDaJob$MigrateDaJobService: 40ms realtime (1 times), 40ms background (1 times)
+    Job Completions com.google.android.gm/.job.GoogleMailWidgetAndShortcutSwitchJob$GoogleMailWidgetAndShortcutSwitchJobService: successful_finish(1x)
+    Job Completions com.google.android.gm/.job.ProviderCreatedJob$ProviderCreatedJobService: successful_finish(2x)
+    Job Completions com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService: successful_finish(3x)
+    Job Completions com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService: successful_finish(3x)
+    Job Completions com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService: successful_finish(1x)
+    Job Completions com.google.android.gm/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService: successful_finish(1x)
+    Job Completions com.google.android.gm/com.android.email.job.BootCompletedJob$BootCompletedJobService: successful_finish(1x)
+    Job Completions com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService: canceled(1x) successful_finish(1x)
+    Job Completions com.google.android.gm/com.android.email.job.MigrateDaJob$MigrateDaJobService: successful_finish(1x)
+    Fg Service for: 19s 795ms 
+    Background for: 1s 518ms 
+    Cached for: 27s 139ms 
+    Total running: 48s 452ms 
+    Total cpu time: u=383ms s=158ms 
+    Total cpu time per freq: 225 0 262 0 217 0 240 0
+    Total screen-off cpu time per freq: 147 0 201 0 133 0 127 0
+    Cpu times per freq at state Fg Service: 73 0 49 0 44 0 96 0
+   Screen-off cpu times per freq at state Fg Service: 23 0 22 0 17 0 35 0
+    Cpu times per freq at state Background: 117 0 151 0 136 0 121 0
+   Screen-off cpu times per freq at state Background: 99 0 118 0 94 0 81 0
+    Cpu times per freq at state Cached: 23 0 61 0 32 0 22 0
+   Screen-off cpu times per freq at state Cached: 22 0 60 0 20 0 10 0
+    Proc com.google.android.gm:
+      CPU: 170ms usr + 50ms krn ; 0ms fg
+      1 starts
+    Apk com.google.android.gm:
+      Service androidx.work.impl.background.systemjob.SystemJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+      Service com.google.android.gm.job.GoogleMailWidgetAndShortcutSwitchJob$GoogleMailWidgetAndShortcutSwitchJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.android.email.job.BootCompletedJob$BootCompletedJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.libraries.hub.firebase.FirebaseMessagingServiceImpl:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.android.email.job.UpgradeJob$UpgradeJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 3
+      Service com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.android.email.job.MigrateDaJob$MigrateDaJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.google.android.gm.job.ProviderCreatedJob$ProviderCreatedJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 2
+  u0a145:
+    Fg Service for: 6s 38ms 
+    Background for: 48ms 
+    Cached for: 33s 497ms 
+    Total running: 39s 583ms 
+    Total cpu time: u=41ms s=34ms 
+    Total cpu time per freq: 45 0 20 0 23 0 18 0
+    Total screen-off cpu time per freq: 4 0 3 0 4 0 0 0
+    Cpu times per freq at state Fg Service: 0 0 1 0 1 0 4 0
+    Cpu times per freq at state Background: 6 0 11 0 3 0 8 0
+    Cpu times per freq at state Cached: 39 0 8 0 19 0 6 0
+   Screen-off cpu times per freq at state Cached: 9 0 2 0 5 0 1 0
+    Proc com.google.android.marvin.talkback:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a148:
+    Cached for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=0ms s=0ms 
+  u0a149:
+    Wake lock Icing realtime
+    Foreground activities: 48s 455ms realtime (0 times) (running)
+  u0a151:
+    Wake lock *job*/com.android.remoteprovisioner/androidx.work.impl.background.systemjob.SystemJobService#0: 7ms partial (1 times) max=88 actual=88, 88ms background partial (1 times) max=88 realtime
+    Wake lock Icing: 9ms partial (1 times) max=128 actual=128, 128ms background partial (1 times) max=128 realtime
+    TOTAL wake: 16ms blamed partial, 216ms actual partial, 216ms actual background partial realtime
+    Job com.android.remoteprovisioner/androidx.work.impl.background.systemjob.SystemJobService: 85ms realtime (1 times), 85ms background (1 times)
+    Job Completions com.android.remoteprovisioner/androidx.work.impl.background.systemjob.SystemJobService: successful_finish(1x)
+    Fg Service for: 219ms 
+    Background for: 934ms 
+    Cached for: 38s 604ms 
+    Total running: 39s 757ms 
+    Total cpu time: u=48ms s=25ms 
+    Total cpu time per freq: 41 0 36 0 55 0 14 0
+    Total screen-off cpu time per freq: 9 0 24 0 40 0 12 0
+    Cpu times per freq at state Fg Service: 5 0 6 0 4 0 0 0
+   Screen-off cpu times per freq at state Fg Service: 5 0 6 0 4 0 0 0
+    Cpu times per freq at state Background: 26 0 17 0 24 0 7 0
+   Screen-off cpu times per freq at state Background: 0 0 7 0 9 0 5 0
+    Cpu times per freq at state Cached: 10 0 13 0 27 0 7 0
+   Screen-off cpu times per freq at state Cached: 4 0 11 0 27 0 7 0
+    Proc com.android.remoteprovisioner:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+    Apk com.android.remoteprovisioner:
+      Service androidx.work.impl.background.systemjob.SystemJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.android.remoteprovisioner.service.GenerateRkpKeyService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 15
+  u0a152:
+    Fg Service for: 19s 624ms 
+    Background for: 5s 580ms 
+    Cached for: 23s 251ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=2s 976ms s=517ms 
+    Total cpu time per freq: 2157 0 1548 0 1999 0 959 0
+    Total screen-off cpu time per freq: 1739 0 803 0 1171 0 615 0
+    Cpu times per freq at state Fg Service: 1991 0 1184 0 1483 0 676 0
+   Screen-off cpu times per freq at state Fg Service: 1739 0 817 0 1171 0 615 0
+    Cpu times per freq at state Background: 160 0 319 0 448 0 283 0
+   Screen-off cpu times per freq at state Background: 0 0 1 0 2 0 1 0
+    Cpu times per freq at state Cached: 6 0 4 0 0 0 0 0
+    Proc com.google.android.apps.wallpaper:
+      CPU: 4s 670ms usr + 840ms krn ; 0ms fg
+  u0a153:
+    Wake lock *launch* realtime
+    Foreground activities: 7s 321ms realtime (3 times) (running)
+    Top for: 10s 570ms 
+    Fg Service for: 37s 885ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=1s 439ms s=1s 55ms 
+    Total cpu time per freq: 1451 0 1111 0 729 0 667 0
+    Total screen-off cpu time per freq: 312 0 368 0 319 0 200 0
+    Cpu times per freq at state Top: 891 0 422 0 137 0 246 0
+   Screen-off cpu times per freq at state Top: 4 0 1 0 0 0 0 0
+    Cpu times per freq at state Fg Service: 505 0 659 0 588 0 416 0
+   Screen-off cpu times per freq at state Fg Service: 328 0 376 0 325 0 199 0
+    Proc com.google.android.apps.nexuslauncher:
+      CPU: 2s 50ms usr + 1s 170ms krn ; 1s 720ms fg
+  u0a156:
+    Fg Service for: 6s 7ms 
+    Cached for: 33s 559ms 
+    Total running: 39s 566ms 
+    Total cpu time: u=10ms s=12ms 
+    Total cpu time per freq: 13 0 1 0 25 0 1 0
+    Total screen-off cpu time per freq: 5 0 0 0 0 0 0 0
+    Cpu times per freq at state Fg Service: 0 0 1 0 0 0 0 0
+    Cpu times per freq at state Cached: 13 0 0 0 25 0 1 0
+   Screen-off cpu times per freq at state Cached: 5 0 0 0 5 0 0 0
+    Proc com.android.emergency:
+      CPU: 0ms usr + 0ms krn ; 0ms fg
+      1 starts
+  u0a157:
+    User activity: 1 other
+    Wake lock SysUI:BroadcastSender realtime
+    Wake lock RingtonePlayer: 93ms partial (2 times) max=747 actual=865 realtime
+    Wake lock Icing: 14ms partial (3 times) max=61 actual=122 realtime
+    TOTAL wake: 107ms blamed partial, 987ms actual partial realtime
+    Foreground for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=438ms s=689ms 
+    Total cpu time per freq: 381 0 637 0 546 0 336 0
+    Total screen-off cpu time per freq: 72 0 94 0 108 0 111 0
+    Cpu times per freq at state Foreground: 364 0 454 0 545 0 334 0
+   Screen-off cpu times per freq at state Foreground: 72 0 95 0 116 0 110 0
+    Proc com.android.systemui:
+      CPU: 590ms usr + 640ms krn ; 0ms fg
+  u0a161:
+    Wake lock Icing: 3ms partial (1 times) max=29 actual=29, 29ms background partial (1 times) max=29 realtime
+    Fg Service for: 6s 45ms 
+    Background for: 2s 724ms 
+    Cached for: 39s 686ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=9ms s=2ms 
+    Total cpu time per freq: 2 0 2 0 7 0 5 0
+    Total screen-off cpu time per freq: 0 0 0 0 1 0 1 0
+    Cpu times per freq at state Fg Service: 0 0 0 0 0 0 1 0
+    Cpu times per freq at state Background: 1 0 1 0 3 0 1 0
+   Screen-off cpu times per freq at state Background: 0 0 0 0 1 0 1 0
+    Cpu times per freq at state Cached: 0 0 0 0 2 0 0 0
+    Proc com.google.android.cellbroadcastreceiver:
+      CPU: 10ms usr + 10ms krn ; 0ms fg
+    Apk com.google.android.cellbroadcastreceiver:
+      Service com.android.cellbroadcastreceiver.CellBroadcastConfigService:
+        Created for: 0ms uptime
+        Starts: 1, launches: 1
+  u0a162:
+    Wake lock *job*/com.google.android.providers.media.module/com.android.providers.media.MediaService#-300: 677ms partial (0 times) max=7525 actual=7525 realtime
+    Wake lock Icing realtime
+    TOTAL wake: 677ms blamed partial, 7s 525ms actual partial realtime
+    Job com.google.android.providers.media.module/com.android.providers.media.MediaService: 17s 94ms realtime (0 times)
+    Job Completions com.google.android.providers.media.module/com.android.providers.media.MediaService: successful_finish(1x)
+    Foreground for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=329ms s=181ms 
+    Total cpu time per freq: 155 0 360 0 210 0 221 0
+    Total screen-off cpu time per freq: 68 0 263 0 160 0 115 0
+    Cpu times per freq at state Foreground: 154 0 359 0 208 0 221 0
+   Screen-off cpu times per freq at state Foreground: 67 0 262 0 159 0 114 0
+    Proc com.google.android.providers.media.module:
+      CPU: 490ms usr + 260ms krn ; 0ms fg
+    Apk com.google.android.providers.media.module:
+      (nothing executed)
+  u0a171:
+    Wake lock *job*/com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService#3: 1ms partial (1 times) max=13 actual=13 realtime
+    Wake lock Icing: 14ms partial (2 times) max=152 actual=165 realtime
+    Wake lock *job*/com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService#2: 6ms partial (1 times) max=58 actual=58 realtime
+    TOTAL wake: 21ms blamed partial, 236ms actual partial realtime
+    Job com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService: 12ms realtime (1 times)
+    Job com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService: 56ms realtime (1 times)
+    Job Completions com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService: successful_finish(1x)
+    Job Completions com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService: successful_finish(1x)
+    Foreground for: 30s 188ms 
+    Background for: 18s 199ms 
+    Cached for: 65ms 
+    Total running: 48s 452ms 
+    Total cpu time: u=658ms s=315ms 
+    Total cpu time per freq: 403 0 384 0 427 0 334 0
+    Total screen-off cpu time per freq: 137 0 154 0 207 0 120 0
+    Cpu times per freq at state Foreground: 201 0 222 0 257 0 177 0
+   Screen-off cpu times per freq at state Foreground: 125 0 153 0 205 0 119 0
+    Cpu times per freq at state Background: 182 0 148 0 159 0 156 0
+    Cpu times per freq at state Cached: 12 0 0 0 0 0 0 0
+   Screen-off cpu times per freq at state Cached: 12 0 0 0 0 0 0 0
+    Proc com.google.android.permissioncontroller:
+      CPU: 170ms usr + 70ms krn ; 0ms fg
+      1 starts
+    Apk com.google.android.permissioncontroller:
+      Service com.android.permissioncontroller.role.service.RoleControllerServiceImpl:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.android.permissioncontroller.hibernation.HibernationJobService:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+      Service com.android.permissioncontroller.permission.service.PermissionControllerServiceImpl:
+        Created for: 0ms uptime
+        Starts: 0, launches: 1
+  u0a173:
+    Fg Service for: 48s 455ms 
+    Total running: 48s 455ms 
+    Total cpu time: u=17ms s=32ms 
+    Total cpu time per freq: 19 0 11 0 21 0 10 0
+    Total screen-off cpu time per freq: 1 0 0 0 4 0 0 0
+    Cpu times per freq at state Fg Service: 19 0 11 0 21 0 10 0
+   Screen-off cpu times per freq at state Fg Service: 0 0 0 0 3 0 0 0
+    Proc com.google.android.ext.services:
+      CPU: 20ms usr + 20ms krn ; 0ms fg
+    Apk com.google.android.ext.services:
+      Service android.ext.services.watchdog.ExplicitHealthCheckServiceImpl:
+        Created for: 0ms uptime
+        Starts: 0, launches: 38
+  u0a40111:
+    (nothing executed)
+  u0a40123:
+    (nothing executed)
+  u0a40126:
+    (nothing executed)
+  u0a40159:
+    (nothing executed)
+  u0a40160:
+    (nothing executed)
+  u0a40161:
+    (nothing executed)
+  u0a40162:
+    (nothing executed)
+  u0a40167:
+    (nothing executed)
+  u0a40168:
+    (nothing executed)
+  u0a40169:
+    (nothing executed)
+  u0a40171:
+    (nothing executed)
+  u0a40172:
+    (nothing executed)
+  u0a40173:
+    (nothing executed)
+
+Per process state tracking available: true
+Total cpu time reads: 541
+Batching Duration (min): 1
+All UID cpu time reads since the later of device start or stats reset: 24
+UIDs removed since the later of device start or stats reset: 0
+Currently mapped isolated uids:
+  1037->1000 (ref count = 1)
+
+BatteryStats constants:
+    track_cpu_active_cluster_time=true
+    kernel_uid_readers_throttle_time=1000
+    external_stats_collection_rate_limit_ms=600000
+    battery_level_collection_delay_ms=300000
+    procstate_change_collection_delay_ms=60000
+    max_history_files=32
+    max_history_buffer_kb=128
+    battery_charged_delay_ms=900000
+    phone_on_external_stats_collection=true
+
+On battery measured charge stats (microcoulombs) 
+    Not supported on this device.

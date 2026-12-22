@@ -1,0 +1,20 @@
+Permissions:
+  Permission [android.permission.DUMP] (1a026b7):
+    sourcePackage=android
+    uid=1000 gids=[] type=0 prot=signature|privileged|development
+    perm=PermissionInfo{5866e24 android.permission.DUMP}
+
+Packages:
+  Package [com.android.providers.telephony] (111c37b):
+    userId=1001
+    sharedUser=SharedUserSetting{3a40d8d android.uid.phone/1001}
+    pkg=Package{108eb42 com.android.providers.telephony}
+    codePath=/system/priv-app/TelephonyProvider
+    versionCode=33 minSdk=33 targetSdk=33
+    minExtensionVersions=[]
+    versionName=13
+    usesNonSdkApi=true
+    splits=[base]
+    apkSigningVersion=3
+    flags=[ SYSTEM HAS_CODE ALLOW_BACKUP KILL_AFTER_RESTORE RESTORE_ANY_VERSION ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE BACKUP_IN_FOREGROUND DEFAULT_TO_DEVICE_PROTECTED_STORAGE DIRECT_BOOT_AWARE PRIVILEGED PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]

@@ -1,0 +1,185 @@
+Current AppOps Service state:
+  Settings:
+    top_state_settle_time=+5s0ms
+    fg_service_state_settle_time=+5s0ms
+    bg_state_settle_time=+1s0ms
+
+
+  Uid u0a119:
+    state=fg
+    capability=LCMN
+    appWidgetVisible=false
+    foregroundOps:
+      CAMERA: WATCHER
+      RECORD_AUDIO: WATCHER
+      BODY_SENSORS: SILENT
+    hasForegroundWatchers=true
+      CAMERA: mode=foreground
+      RECORD_AUDIO: mode=foreground
+      BODY_SENSORS: mode=foreground
+    Package com.google.android.gms:
+      COARSE_LOCATION (allow): 
+      FINE_LOCATION (allow): 
+        location_nlp_network=[
+          Access: [fg-s] 2026-12-22 17:22:16.498 (-13s189ms)
+        ]
+        com.google.android.gms.gcm=[
+          Access: [fg-s] 2026-12-22 17:22:15.723 (-13s964ms)
+        ]
+      READ_CONTACTS (allow): 
+        gms_broadcast_receiver=[
+          Access: [fg-s] 2026-12-22 17:21:25.521 (-1m4s166ms)
+        ]
+        com.google.android.gms.people=[
+          Access: [fgsvc-s] 2026-12-22 17:22:01.251 (-28s436ms)
+          Access: [fg-s] 2026-12-22 17:22:22.960 (-6s727ms)
+        ]
+        nearby_sharing=[
+          Access: [fg-s] 2026-12-22 17:22:15.773 (-13s914ms)
+        ]
+        com.google.android.gms.icing=[
+          Access: [fgsvc-s] 2026-12-22 17:22:04.432 (-25s255ms)
+          Access: [fg-s] 2026-12-22 17:22:25.979 (-3s708ms)
+        ]
+      WRITE_CONTACTS (allow): 
+        com.google.android.gms.people=[
+          Access: [fgsvc-s] 2026-12-22 17:22:01.266 (-28s421ms)
+          Access: [fg-s] 2026-12-22 17:22:22.969 (-6s718ms)
+        ]
+      WIFI_SCAN (allow / switch COARSE_LOCATION=allow): 
+        network_location_provider=[
+          Access: [fg-s] 2026-12-22 17:22:15.690 (-13s997ms)
+        ]
+        network_location_calibration=[
+          Access: [fg-s] 2026-12-22 17:22:15.708 (-13s979ms)
+        ]
+        com.google.android.gms.gcm=[
+          Access: [fg-s] 2026-12-22 17:22:15.723 (-13s964ms)
+        ]
+        geofencer_provider=[
+          Access: [fg-s] 2026-12-22 17:22:15.666 (-14s21ms)
+        ]
+      WAKE_LOCK (allow): 
+        null=[
+          Access: [fgsvc-s] 2026-12-22 17:22:02.531 (-27s156ms) duration=+2ms
+          Access: [fg-s] 2026-12-22 17:22:29.041 (-646ms) duration=+647ms
+          Running start at: +646ms
+        ]
+      GET_USAGE_STATS (default): 
+        null=[
+          Reject: [fgsvc-s]2026-12-22 17:22:08.013 (-21s674ms)
+          Reject: [fg-s]2026-12-22 17:22:27.973 (-1s714ms)
+        ]
+        com.google.android.gms.stats=[
+          Reject: [fgsvc-s]2026-12-22 17:22:08.580 (-21s107ms)
+          Reject: [fg-s]2026-12-22 17:22:13.742 (-15s945ms)
+        ]
+      BLUETOOTH_SCAN (allow): 
+        nearby_messages=[
+          Access: [fgsvc-s] 2026-12-22 17:22:07.160 (-22s527ms)
+          Access: [fg-s] 2026-12-22 17:22:22.249 (-7s438ms)
+        ]
+        nearby_sharing=[
+          Access: [fgsvc-s] 2026-12-22 17:22:04.374 (-25s313ms)
+          Access: [fg-s] 2026-12-22 17:22:16.018 (-13s669ms)
+        ]
+        nearby_fast_pair=[
+          Access: [fg-s] 2026-12-22 17:22:22.157 (-7s530ms)
+        ]
+      USE_BIOMETRIC (allow): 
+        com.google.android.gms.fido=[
+          Access: [fg-s] 2026-12-22 17:22:28.318 (-1s369ms)
+        ]
+      ACTIVITY_RECOGNITION (allow): 
+        com.google.android.gms.location_base=[
+          Access: [fg-s] 2026-12-22 17:21:57.544 (-32s143ms)
+        ]
+      READ_MEDIA_AUDIO (allow): 
+        null=[
+          Access: [fg-s] 2026-12-22 17:21:45.532 (-44s155ms)
+        ]
+      WRITE_MEDIA_AUDIO (deny): 
+        null=[
+          Reject: [fg-s]2026-12-22 17:21:45.542 (-44s145ms)
+        ]
+      READ_MEDIA_VIDEO (allow): 
+        null=[
+          Access: [fg-s] 2026-12-22 17:21:45.535 (-44s152ms)
+        ]
+      WRITE_MEDIA_VIDEO (deny): 
+        null=[
+          Reject: [fg-s]2026-12-22 17:21:45.555 (-44s132ms)
+        ]
+      READ_MEDIA_IMAGES (allow): 
+        null=[
+          Access: [fg-s] 2026-12-22 17:21:45.537 (-44s150ms)
+        ]
+      WRITE_MEDIA_IMAGES (deny): 
+        null=[
+          Reject: [fg-s]2026-12-22 17:21:45.556 (-44s131ms)
+        ]
+      MANAGE_EXTERNAL_STORAGE (default): 
+        null=[
+          Reject: [fg-s]2026-12-22 17:21:45.527 (-44s160ms)
+        ]
+      NO_ISOLATED_STORAGE (deny): 
+        null=[
+          Reject: [fg-s]2026-12-22 17:21:45.527 (-44s160ms)
+        ]
+      USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER (default): 
+        com.google.android.gms.checkinbase=[
+          Reject: [fgsvc-s]2026-12-22 17:22:01.419 (-28s268ms)
+          Reject: [fg-s]2026-12-22 17:22:22.973 (-6s714ms)
+        ]
+        com.google.android.gms.constellation=[
+          Reject: [fg-s]2026-12-22 17:22:11.920 (-17s767ms)
+        ]
+        null=[
+          Reject: [fgsvc-s]2026-12-22 17:22:01.730 (-27s957ms)
+          Reject: [fg-s]2026-12-22 17:22:22.975 (-6s712ms)
+        ]
+        com.google.android.gms.droidguard=[
+          Reject: [fgsvc-s]2026-12-22 17:22:01.737 (-27s950ms)
+          Reject: [fg-s]2026-12-22 17:22:22.889 (-6s798ms)
+        ]
+      FINE_LOCATION_SOURCE (allow / switch FINE_LOCATION=allow): 
+        network_location_provider=[
+          Access: [fg-s] 2026-12-22 17:22:15.706 (-13s981ms)
+        ]
+        network_location_calibration=[
+          Access: [fg-s] 2026-12-22 17:22:15.708 (-13s979ms)
+        ]
+        fused_location_provider=[
+          Access: [fg-s] 2026-12-22 17:22:15.433 (-14s254ms)
+        ]
+        geofencer_provider=[
+          Access: [fg-s] 2026-12-22 17:22:15.666 (-14s21ms)
+        ]
+      BLUETOOTH_CONNECT (allow): 
+        nearby_fast_pair=[
+          Access: [fg-s] 2026-12-22 17:22:16.127 (-13s560ms)
+        ]
+        nearby_connections=[
+          Access: [fgsvc-s] 2026-12-22 17:22:04.449 (-25s238ms)
+          Access: [fg-s] 2026-12-22 17:22:16.005 (-13s682ms)
+        ]
+        com.google.android.gms.droidguard=[
+          Access: [fgsvc-s] 2026-12-22 17:22:01.512 (-28s175ms)
+          Access: [fg-s] 2026-12-22 17:22:21.570 (-8s117ms)
+        ]
+      ACTIVITY_RECOGNITION_SOURCE (allow / switch ACTIVITY_RECOGNITION=allow): 
+        fused_location_provider=[
+          Access: [fgsvc-s] 2026-12-22 17:22:03.001 (-26s686ms) duration=+1s47ms
+          Access: [fg-s] 2026-12-22 17:22:15.645 (-14s42ms) duration=+14s44ms
+          Running start at: +14s42ms
+          startNesting=2
+        ]
+
+
+  AppOps policy location tags:
+    #0: 10119=com.google.android.gms[awareness_provider, activity_recognition_provider, network_location_provider, network_location_calibration, current_semantic_location, fused_location_provider, wearable_flp_shim, geofencer_provider]
+    #1: 1000=android[LocationService, GnssService]
+
+  AppOps policy activity recognition tags:
+    #0: 10119=com.google.android.gms[awareness_provider, activity_recognition_provider, current_semantic_location, fused_location_provider, geofencer_provider]
+

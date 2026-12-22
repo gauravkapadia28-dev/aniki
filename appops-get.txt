@@ -1,0 +1,25 @@
+Uid mode: CAMERA: foreground
+RECORD_AUDIO: foreground
+BODY_SENSORS: foreground
+COARSE_LOCATION: allow
+FINE_LOCATION: allow; time=+13s158ms ago
+READ_CONTACTS: allow; time=+3s677ms ago
+WRITE_CONTACTS: allow; time=+6s687ms ago
+WIFI_SCAN: allow; time=+13s933ms ago
+WAKE_LOCK: allow; time=+615ms ago (running)
+GET_USAGE_STATS: default; rejectTime=+1s683ms ago
+BLUETOOTH_SCAN: allow; time=+7s407ms ago
+USE_BIOMETRIC: allow; time=+1s338ms ago
+ACTIVITY_RECOGNITION: allow; time=+32s112ms ago
+READ_MEDIA_AUDIO: allow; time=+44s124ms ago
+WRITE_MEDIA_AUDIO: deny; rejectTime=+44s114ms ago
+READ_MEDIA_VIDEO: allow; time=+44s121ms ago
+WRITE_MEDIA_VIDEO: deny; rejectTime=+44s101ms ago
+READ_MEDIA_IMAGES: allow; time=+44s119ms ago
+WRITE_MEDIA_IMAGES: deny; rejectTime=+44s100ms ago
+MANAGE_EXTERNAL_STORAGE: default; rejectTime=+44s129ms ago
+NO_ISOLATED_STORAGE: deny; rejectTime=+44s129ms ago
+USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER: default; rejectTime=+6s681ms ago
+FINE_LOCATION_SOURCE: allow; time=+13s948ms ago
+BLUETOOTH_CONNECT: allow; time=+8s86ms ago
+ACTIVITY_RECOGNITION_SOURCE: allow; time=+14s11ms ago (running)
