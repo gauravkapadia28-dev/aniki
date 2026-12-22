@@ -9,6 +9,7 @@ import android.location.LocationManager
 import android.location.LocationRequest
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.telephony.CellInfo
 import android.telephony.CellInfoGsm
 import android.telephony.CellInfoLte
@@ -37,48 +38,80 @@ class Places : Source("places", "Places", "Where the phone is, every few minutes
 
     private var recording: Recording? = null
     private val buffer = SeriesBuffer(Streams["phone.location"], { recording?.zone(it) ?: 0 }, maxSpanMs = 6 * 60 * 60_000L)
-    private var last: Location? = null
+    private var asked: String? = null
+    private var newest = 0L
 
     override fun missing(context: Context): String? =
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION)) null else "This device has no location service"
 
     override fun start(r: Recording) {
         recording = r
-        val locations = r.context.getSystemService(LocationManager::class.java)
-        val known = locations.allProviders
-        val main = listOfNotNull(
-            LocationManager.FUSED_PROVIDER.takeIf { Build.VERSION.SDK_INT >= 31 },
-            LocationManager.NETWORK_PROVIDER,
-            LocationManager.GPS_PROVIDER,
-        ).firstOrNull { it in known } ?: error("the phone names no location provider")
-        if (Build.VERSION.SDK_INT >= 31) {
-            val request = LocationRequest.Builder(EVERY).setQuality(LocationRequest.QUALITY_BALANCED_POWER_ACCURACY)
-                .setMinUpdateIntervalMillis(EVERY / 3).setMaxUpdateDelayMillis(BATCH).build()
-            locations.requestLocationUpdates(main, request, { r.handler.post(it) }, this)
-        } else {
-            locations.requestLocationUpdates(main, EVERY, 0f, this, r.handler.looper)
+        newest = r.ledger.newest("phone.location")?.entry?.t1 ?: 0
+        ask(r)
+    }
+
+    /**
+     * Takes the last fix that any app asked for, and asks the phone for those it is still holding back. When the
+     * owner has switched off the way it was asking, it changes to the next best one.
+     */
+    override fun visit(r: Recording) {
+        val locations = r.context.locations
+        val fresh = SystemClock.elapsedRealtimeNanos() - OLD * 1_000_000
+        locations.getProviders(true).mapNotNull(locations::getLastKnownLocation)
+            .filter { it.elapsedRealtimeNanos > fresh }.sortedBy { it.elapsedRealtimeNanos }.forEach(::onLocationChanged)
+        if (best(locations) != asked) {
+            locations.removeUpdates(this)
+            ask(r)
+        } else if (Build.VERSION.SDK_INT >= 31) {
+            asked?.takeIf(locations::isProviderEnabled)?.let { locations.requestFlush(it, this, 0) }
         }
-        if (LocationManager.PASSIVE_PROVIDER in known) {
+    }
+
+    private fun ask(r: Recording) {
+        val locations = r.context.locations
+        val provider = best(locations) ?: error("the phone names no location provider")
+        asked = provider
+        // Satellites cost far more than the network, so where they are all there is, they are asked less often.
+        val every = if (provider == LocationManager.GPS_PROVIDER) SATELLITES else EVERY
+        if (Build.VERSION.SDK_INT >= 31) {
+            val request = LocationRequest.Builder(every).setQuality(LocationRequest.QUALITY_BALANCED_POWER_ACCURACY)
+                .setMinUpdateIntervalMillis(EVERY / 3).setMaxUpdateDelayMillis(BATCH).build()
+            locations.requestLocationUpdates(provider, request, { r.handler.post(it) }, this)
+        } else {
+            locations.requestLocationUpdates(provider, every, 0f, this, r.handler.looper)
+        }
+        if (LocationManager.PASSIVE_PROVIDER in locations.allProviders) {
             locations.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 30_000L, 20f, this, r.handler.looper)
         }
     }
 
+    /** The cheapest way to a fix that is switched on, or else the cheapest there is. */
+    private fun best(locations: LocationManager): String? {
+        val known = listOfNotNull(
+            LocationManager.FUSED_PROVIDER.takeIf { Build.VERSION.SDK_INT >= 31 },
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.GPS_PROVIDER,
+        ).filter { it in locations.allProviders }
+        return known.firstOrNull(locations::isProviderEnabled) ?: known.firstOrNull()
+    }
+
     override fun stop(r: Recording) {
-        r.context.getSystemService(LocationManager::class.java).removeUpdates(this)
+        r.context.locations.removeUpdates(this)
         flush(r)
         recording = null
     }
 
     override fun onLocationChanged(location: Location) {
         val r = recording ?: return
-        val before = last
-        // Both requests deliver the same fix; a repeat of the last one says nothing new.
-        if (before != null && location.time <= before.time) return
-        last = location
-        r.rates.seen(title, location.time)
+        // By the phone's own clock, like everything else here: a satellite's clock can be years out.
+        val t = r.time(location.elapsedRealtimeNanos)
+        // The same fix can come in several ways; a repeat of the last one says nothing new.
+        if (t < newest + 1_000) return
+        newest = t
+        r.rates.seen(title, t)
         r.write(
             buffer.add(
-                location.time, location.latitude, location.longitude,
+                t, location.latitude, location.longitude,
                 if (location.hasAccuracy()) location.accuracy.toDouble() else Double.NaN,
                 if (location.hasAltitude()) location.altitude else Double.NaN,
                 if (location.hasSpeed()) location.speed.toDouble() else Double.NaN,
@@ -102,8 +135,11 @@ class Places : Source("places", "Places", "Where the phone is, every few minutes
     override fun flush(r: Recording) = r.write(buffer.flush())
 
     private companion object {
+        val Context.locations: LocationManager get() = getSystemService(LocationManager::class.java)
         const val EVERY = 3 * 60_000L
+        const val SATELLITES = 15 * 60_000L
         const val BATCH = 10 * 60_000L
+        const val OLD = 60 * 60_000L
     }
 }
 

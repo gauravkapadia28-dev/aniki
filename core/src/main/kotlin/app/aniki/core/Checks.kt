@@ -84,12 +84,11 @@ object Checks {
     /** [bytesPerDay] is per stream. */
     fun cost(quiet: Drain, all: Drain, bytesPerDay: Map<String, Double>): Check {
         val question = "What does a day cost?"
-        val mb = bytesPerDay.values.sum() / 1e6
         val off = quiet.perHour
         if (off == null && bytesPerDay.isEmpty()) return Check(question, Verdict.WAITING, "Not enough time yet")
         val finding = listOfNotNull(
             off?.let { "Battery falls ${one(it)}% an hour with the screen off" },
-            if (bytesPerDay.isNotEmpty()) "${one(mb)} MB a day" else null,
+            if (bytesPerDay.isNotEmpty()) "${size(bytesPerDay.values.sum())} a day" else null,
         ).joinToString(", ")
         val details = listOfNotNull(all.perHour?.let { "Battery off the charger, screen on or off: ${one(it)}% an hour over ${one(all.hours)} h" }) +
             bytesPerDay.entries.sortedByDescending { it.value }.take(10).map { "${it.key}: ${size(it.value)} a day" }

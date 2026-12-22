@@ -18,7 +18,7 @@ import app.aniki.record.Source
  * The kit only delivers while the watch is awake, so this holds it awake, which is why it runs in chosen
  * hours. When the kit is absent or refuses, [status] says why in words the phone can show.
  */
-class Beats(private val mode: () -> Beating, private val open: (Context) -> Kit? = Kit::open) :
+class Beats(private val mode: () -> Beating, private val present: (Context) -> Boolean = Kit::present, private val open: (Context) -> Kit? = Kit::open) :
     Source("beats", "Every heartbeat", "With sweat response and skin temperature, in the hours you choose.", Group.BODY) {
     override val needs: List<Need> get() = listOf(WatchNeed.BODY)
     override val helps: List<Need> get() = listOf(WatchNeed.BODY_ALWAYS)
@@ -33,6 +33,7 @@ class Beats(private val mode: () -> Beating, private val open: (Context) -> Kit?
 
     private var kit: Kit? = null
     private var failed = false
+    private var tried = false
     private var awake: PowerManager.WakeLock? = null
     private var recording: Recording? = null
     private val beats = buffer("watch.beats")
@@ -45,12 +46,19 @@ class Beats(private val mode: () -> Beating, private val open: (Context) -> Kit?
         recording = r
     }
 
-    /** Looks at the clock every quarter of an hour. A kit that failed gets another chance each time. */
+    /**
+     * Looks at the clock every quarter of an hour. A kit that failed gets another chance each time, and one that
+     * is new to this run is tried at once, by day too, so that nobody has to wait for the night to see whether it works.
+     */
     override fun visit(r: Recording) {
-        val wanted = mode().now(r.now()) && !charging(r.context)
+        val there = present(r.context)
+        val wanted = there && mode() != Beating.OFF && (!tried || (mode().now(r.now()) && !charging(r.context)))
         if (kit != null && (!wanted || failed)) close(r)
-        if (wanted && kit == null) attach(r)
-        if (mode() == Beating.OFF) status = "switched off on the watch"
+        when {
+            mode() == Beating.OFF -> status = "switched off on the watch"
+            !there -> status = "Samsung's sensor kit is not on the watch yet"
+            wanted && kit == null -> attach(r)
+        }
     }
 
     override fun stop(r: Recording) {
@@ -67,15 +75,13 @@ class Beats(private val mode: () -> Beating, private val open: (Context) -> Kit?
 
     private fun attach(r: Recording) {
         failed = false
+        tried = true
         val opened = try {
             open(r.context)
         } catch (e: Exception) {
             return fail(r, "it can't be loaded: ${e.message ?: e.javaClass.simpleName}")
         }
-        if (opened == null) {
-            status = "Samsung's sensor kit is not on the watch yet"
-            return
-        }
+        if (opened == null) return
         kit = opened
         awake = r.context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aniki:beats").apply { acquire(MOST) }
         try {

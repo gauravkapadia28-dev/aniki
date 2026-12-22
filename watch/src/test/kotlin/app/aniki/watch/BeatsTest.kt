@@ -113,6 +113,7 @@ class BeatsTest {
         assertTrue("one connection lasts the night", Script.service!!.connected && Script.connections == 1)
         r.later(15 * minute)
         assertFalse("nine in the morning", Script.service!!.connected)
+        assertEquals("", beats.status)
         r.later(4 * 60 * minute)
         assertEquals(1, Script.connections)
         mode = Beating.ALWAYS
@@ -157,8 +158,25 @@ class BeatsTest {
     }
 
     @Test
+    fun aNewKitIsTriedAtOnceEvenByDay() {
+        time.wall += 15 * 60 * minute // two in the afternoon
+        var there = false
+        val beats = Beats({ mode }, { there })
+        val r = Recorder(context, ledger, listOf(beats), "0.1", time = time).also { it.start("test") }.settle()
+        assertEquals("Samsung's sensor kit is not on the watch yet", beats.status)
+        there = true
+        r.later(minute)
+        assertEquals("", beats.status)
+        assertTrue(Script.service!!.connected)
+        assertEquals(3, beats.kinds.size)
+        r.later(15 * minute)
+        assertFalse("then it waits for the night", Script.service!!.connected)
+        assertEquals("", beats.status)
+    }
+
+    @Test
     fun withoutTheKitTheWatchSaysSo() {
-        val beats = Beats({ mode }) { null }
+        val beats = Beats({ mode }, { false })
         val r = Recorder(context, ledger, listOf(beats), "0.1", time = time).also { it.start("test") }.settle()
         assertEquals("Samsung's sensor kit is not on the watch yet", beats.status)
         assertEquals(State.WORKING, r.state.value.sources.single().state)
@@ -167,7 +185,7 @@ class BeatsTest {
 
     @Test
     fun aKitThatCannotBeLoadedDoesNoHarm() {
-        val beats = Beats({ mode }) { error("bad file") }
+        val beats = Beats({ mode }, { true }) { error("bad file") }
         Recorder(context, ledger, listOf(beats), "0.1", time = time).also { it.start("test") }.settle()
         assertEquals("it can't be loaded: bad file", beats.status)
     }

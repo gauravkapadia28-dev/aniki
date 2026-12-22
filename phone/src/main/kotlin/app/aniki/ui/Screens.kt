@@ -2,6 +2,7 @@ package app.aniki.ui
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.aniki.core.Check
 import app.aniki.core.Checks
@@ -99,7 +102,7 @@ private fun Status(board: Board, numbers: Numbers, actions: Actions) = Column(Mo
     Spacer(Modifier.height(6.dp))
     val since = board.since
     if (since != null) Text("Without a break since ${moment(since)}", style = MaterialTheme.typography.bodyLarge)
-    if (coverage != null) {
+    if (coverage != null && coverage.to - coverage.from > 60 * 60_000L) {
         val longest = coverage.longest
         Quiet(
             "${Checks.percent(coverage.share)} of the last ${Checks.span(coverage.to - coverage.from)} covered" +
@@ -239,7 +242,12 @@ private fun CheckCard(check: Check) {
                 )
             }
             if (check.details.isNotEmpty()) {
-                TextButton(onClick = { open = !open }, contentPadding = PaddingValues(0.dp)) { Text(if (open) "Hide details" else "Details") }
+                Text(
+                    if (open) "Hide details" else "Details",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { open = !open }.padding(top = 10.dp, bottom = 4.dp),
+                )
                 if (open) check.details.forEach { Quiet(it, Modifier.padding(vertical = 2.dp)) }
             }
         }
@@ -250,7 +258,7 @@ private fun CheckCard(check: Check) {
 
 @Composable
 private fun Page(inset: PaddingValues, content: LazyListScope.() -> Unit) =
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = inset.calculateTopPadding() + 12.dp, bottom = inset.calculateBottomPadding() + 24.dp), content = content)
+    LazyColumn(Modifier.fillMaxSize().padding(inset), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), content = content)
 
 @Composable
 private fun Heading(title: String, about: String) = Column(Modifier.padding(horizontal = EDGE, vertical = 8.dp)) {
@@ -287,7 +295,10 @@ private fun Amount(tally: Tally) = Row(Modifier.fillMaxWidth().padding(horizonta
         time(tally.last),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.width(64.dp).padding(start = 14.dp).align(Alignment.CenterVertically),
+        textAlign = TextAlign.End,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.widthIn(min = 76.dp).padding(start = 12.dp).align(Alignment.CenterVertically),
     )
 }
 

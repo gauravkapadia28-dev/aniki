@@ -141,13 +141,14 @@ class Recorder(
 
     /** Asks Android how the run before this one ended. This is what tells a recorder that was killed from one that was paused. */
     private fun explain(last: Long): String {
-        val alive = ledger.life(last)?.alive ?: 0
+        val run = ledger.life(last)
+        val alive = run?.alive ?: 0
         val booted = time.now() - time.up()
         val why = when {
             booted > alive -> "the device restarted"
             Build.VERSION.SDK_INT >= 30 -> context.getSystemService(ActivityManager::class.java)
                 .getHistoricalProcessExitReasons(null, 0, 8)
-                .filter { it.timestamp >= alive - 60_000 }
+                .filter { it.timestamp >= (run?.started ?: 0) }
                 .minByOrNull { it.timestamp }
                 ?.let { words(it) }
             else -> null

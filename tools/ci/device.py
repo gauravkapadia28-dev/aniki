@@ -8,7 +8,9 @@ again one by one, kills it, updates it, fills a backup folder and restarts the d
 into the ledger with tools/ledger.py, the reader that knows nothing of the app. The numbers in brackets are those
 of the requirements list.
 """
+import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -17,7 +19,8 @@ import traceback
 from pathlib import Path
 from xml.etree import ElementTree
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
 import ledger  # noqa: E402
 
 APP = "app.aniki"
@@ -67,6 +70,26 @@ def pid() -> str:
 
 def recording() -> bool:
     return "isForeground=true" in sh(f"dumpsys activity services {APP}")
+
+
+def clock() -> int:
+    """The device's own time, in the ledger's milliseconds."""
+    return int(sh("date +%s")) * 1000
+
+
+def script(*args) -> str:
+    """The installer the owner uses, on this device and without its questions."""
+    done = subprocess.run(
+        [str(TOOLS / "install.sh"), *args], capture_output=True, text=True, timeout=600,
+        env={**os.environ, "ANIKI_DEVICE": adb("get-serialno").strip(), "ANIKI_YES": "1"},
+    )
+    print(done.stdout + done.stderr, flush=True)
+    expect(f"The installer does its part: {args[0]} (Q4)", done.returncode == 0, (done.stdout + done.stderr)[-600:])
+    return done.stdout
+
+
+def api() -> int:
+    return int(sh("getprop ro.build.version.sdk"))
 
 
 def root() -> None:
@@ -221,29 +244,28 @@ def nothing_allowed() -> None:
     expect("What needs a yes waits for it (G3)", len(waiting) >= (4 if PHONE else 2), states(now))
 
 
-def grants() -> list:
-    common = ["ACTIVITY_RECOGNITION", "BLUETOOTH_CONNECT", "POST_NOTIFICATIONS"]
-    if PHONE:
-        return common + ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "READ_CALL_LOG", "READ_CALENDAR"]
-    return common + ["BODY_SENSORS", "BODY_SENSORS_BACKGROUND", "health.READ_HEART_RATE", "health.READ_HEALTH_DATA_IN_BACKGROUND"]
-
-
 def everything_allowed() -> None:
-    refused = [p for p in grants() if sh(f"pm grant {APP} android.permission.{p}")]
-    notes.append(f"Permissions this Android doesn't know: {refused or 'none'}")
+    shutil.copy(APK, TOOLS / f"aniki-{KIND}.apk")
+    script(KIND)
     if PHONE:
-        sh(f"appops set {APP} GET_USAGE_STATS allow")
         for kind in ("SLEEP", "HEART_RATE", "STEPS", "WEIGHT", "HEALTH_DATA_HISTORY", "HEALTH_DATA_IN_BACKGROUND"):
             sh(f"pm grant {APP} android.permission.health.READ_{kind}")
         sh("cmd location set-location-enabled true")
-        adb("emu", "geo", "fix", "0.0", "51.4779")
         sh("svc wifi enable")
-    sh(f"dumpsys deviceidle whitelist +{APP}")
+        # A pretended place, at Greenwich. Older versions only take one for the satellites, so there the network is off.
+        if api() >= 31:
+            for who in ("0", "2000", "com.android.shell"):
+                sh(f"appops set {who} android:mock_location allow")
+            for provider in ("network", "fused"):
+                said = [sh(f"cmd location providers {order}") for order in (
+                    f"add-test-provider {provider}", f"set-test-provider-enabled {provider} true",
+                    f"set-test-provider-location {provider} --location 51.4779,0.0 --accuracy 20")]
+                print(provider, said, flush=True)
+        else:
+            sh("settings put secure location_providers_allowed -network")
+            adb("emu", "geo", "fix", "0.0", "51.4779")
     launch(8)
     if PHONE:
-        for _ in range(4):
-            adb("emu", "geo", "fix", "0.0005", "51.4781")
-            time.sleep(3)
         sh("input keyevent KEYCODE_SLEEP")
         time.sleep(3)
         launch(3)
@@ -272,7 +294,8 @@ def everything_allowed() -> None:
         picture("6-checks")
         scroll(2)
         picture("7-checks-further-down")
-        for stream in ("phone.apps", "phone.location", "phone.screen", "phone.battery", "phone.network", "phone.installed", "phone.sensors", "phone.device"):
+        expect("The ledger has phone.location", len(events("phone.location")) > 0, sh("dumpsys location")[:3000])
+        for stream in ("phone.apps", "phone.screen", "phone.battery", "phone.network", "phone.installed", "phone.sensors", "phone.device"):
             expect(f"The ledger has {stream}", len(events(stream)) > 0)
     else:
         scroll(2)
@@ -283,8 +306,9 @@ def everything_allowed() -> None:
         expect("Without Samsung's kit the watch says so and goes on (W3)", kit and "not on the watch" in kit, kit)
 
 
-def back(seconds=90) -> bool:
-    return bool(until(lambda: pid() and recording(), seconds))
+def back(since: int, seconds=400) -> bool:
+    """Whether the recorder has begun a new run by itself. Android waits longer after each kill, so this takes a while."""
+    return bool(until(lambda: any(run[1] >= since for run in lives()), seconds, 4))
 
 
 def withdrawn_one_by_one() -> None:
@@ -293,10 +317,10 @@ def withdrawn_one_by_one() -> None:
     for permission, source in needs.items():
         if "granted=true" not in "".join(line for line in sh(f"dumpsys package {APP}").splitlines() if f".{permission}:" in line):
             continue
-        before = records()
+        before, since = records(), clock()
         sh(f"pm revoke {APP} android.permission.{permission}")
-        came = back()
-        time.sleep(6)
+        came = back(since)
+        until(lambda: not source or standing().get(source, {}).get("state") in ("waiting", "missing"), 60)
         now = standing()
         others = {s: e.get("detail") for s, e in now.items() if e["state"] == "failing"}
         fine = came and not others and records() >= before and not crashes()
@@ -308,20 +332,23 @@ def withdrawn_one_by_one() -> None:
 
 
 def killed() -> None:
-    before, runs = records(), len(lives())
+    before, runs, since = records(), len(lives()), clock()
     sh(f"kill -9 {pid()}")
-    expect("Killed, it comes back by itself (R2)", back(), sh(f"dumpsys activity services {APP}")[:400])
+    expect("Killed, it comes back by itself (R2)", back(since), sh(f"dumpsys activity services {APP}")[:400])
+    notes.append(f"It took {(clock() - since) // 1000} s to come back after the kill")
     time.sleep(8)
     now = lives()
-    expect("The gap has a cause (R1)", len(now) > runs and now[runs - 1][4], now[-3:])
+    cause = now[runs - 1][4] if len(now) > runs else None
+    # Android tells an app how it ended only since version 11.
+    expect("The gap has a cause (R1)", cause and (api() < 30 or "signal" in cause), now[-3:])
     notes.append(f"After the kill: {[(r[3], r[4]) for r in now[-3:]]}")
     expect("Nothing stored was lost", records() >= before)
 
 
 def updated() -> None:
-    before = records()
+    before, since = records(), clock()
     adb("install", "-r", APK, check=True, wait=300)
-    expect("Updated, it goes on by itself (Q2)", back(), sh(f"dumpsys activity services {APP}")[:400])
+    expect("Updated, it goes on by itself (Q2)", back(since), sh(f"dumpsys activity services {APP}")[:400])
     time.sleep(8)
     expect("The update kept the ledger (Q2)", records() >= before, f"{before} before, {records()} after")
     notes.append(f"After the update: {[(r[3], r[4]) for r in lives()[-2:]]}")
@@ -343,17 +370,16 @@ def backed_up() -> None:
     tap("OK", 8)
     time.sleep(3)
     picture("9-folder-made")
-    chosen = tap("Use this folder", 10) or tap("Allow access to \u201cAniki\u201d", 5) or tap("Select", 5)
+    chosen = tap("Use this folder", 10) or tap('Allow access to "Aniki"', 5) or tap("Select", 5)
     tap("Allow", 10)
     time.sleep(8)
     picture("10-backup")
     expect("A folder can be picked", chosen, f"new folder: {made}")
-    found = sh("find /sdcard -name 'aniki-*.db.gz' 2>/dev/null").split()
-    if not expect("The first backup file is there (L10)", found, sh("ls -R /sdcard | head -60")):
+    found = sh("find /sdcard/ -name 'aniki-*.db.gz' 2>/dev/null").split()
+    if not expect("The first backup file is there (L10)", found, sh("ls -R /sdcard/ | head -60")):
         return
     folder = OUT / "backup"
-    folder.mkdir(exist_ok=True)
-    adb("pull", found[0], str(folder))
+    script("backup", str(folder))
     piece = next(folder.glob("*.db.gz"))
     joined = OUT / "joined.db"
     joined.unlink(missing_ok=True)
@@ -379,8 +405,37 @@ def refused_by_the_ledger() -> None:
     db.close()
 
 
+def kit() -> None:
+    """Brings a stand-in for Samsung's kit to the watch with the owner's script. It is loaded as the real one would be."""
+    script("kit", str(Path(APK).with_name("stand-in-kit.aar")))
+    launch(3)
+    scroll(2)
+    expect("There is a button for a round at once", tap("Hand over now"))
+    found = until(lambda: (events("watch.sensors") or [{}])[-1].get("kit") == "", 40)
+    last = (events("watch.sensors") or [{}])[-1]
+    expect("A kit that arrives later is loaded and answers (W2)", found and "HEART_RATE_CONTINUOUS" in last.get("kit_offers", []), {k: v for k, v in last.items() if k != "sensors"})
+    picture("4-with-a-kit")
+
+
+def readable() -> None:
+    """The screens in the dark and with large letters (S11)."""
+    sh("cmd uimode night yes")
+    sh("settings put system font_scale 1.5")
+    launch(6)
+    picture("11-dark-and-large")
+    if PHONE:
+        for n, page in ((12, "Sources"), (13, "Checks")):
+            expect(f"In the dark and with large letters {page} can be reached (S11)", tap(page))
+            picture(f"{n}-dark-{page.lower()}")
+        tap("Recorder")
+    expect("No crash in the dark and with large letters (S11)", not crashes(), crashes()[:1500])
+    sh("settings put system font_scale 1.0")
+    sh("cmd uimode night no")
+
+
 def restarted() -> None:
-    before, runs = records(), len(lives())
+    before, runs, since = records(), len(lives()), clock()
+    save_log("logcat-before-restart.txt")
     adb("reboot")
     time.sleep(20)
     adb("wait-for-device", wait=300)
@@ -388,7 +443,7 @@ def restarted() -> None:
     root()
     awake()
     sh("input keyevent KEYCODE_MENU")
-    expect("After a restart it starts by itself (R2)", back(240), sh(f"dumpsys activity services {APP}")[:400])
+    expect("After a restart it starts by itself (R2)", back(since), sh(f"dumpsys activity services {APP}")[:400])
     time.sleep(10)
     now = lives()
     notes.append(f"After the restart: {[(r[3], r[4]) for r in now[-3:]]}")
@@ -397,8 +452,13 @@ def restarted() -> None:
     expect("No crash in all of this", not crashes(), crashes()[:2500])
 
 
+def save_log(name: str) -> None:
+    keep = (APP, "Aniki", "AndroidRuntime", "ActivityManager: Killing", "ActivityManager: Scheduling restart")
+    (OUT / name).write_text("\n".join(line for line in adb("logcat", "-d", wait=120).splitlines() if any(k in line for k in keep))[-400_000:])
+
+
 def main() -> int:
-    steps = [install, nothing_allowed, everything_allowed, refused_by_the_ledger, withdrawn_one_by_one, killed, updated, *([backed_up] if PHONE else []), restarted]
+    steps = [install, nothing_allowed, everything_allowed, refused_by_the_ledger, backed_up if PHONE else kit, readable, withdrawn_one_by_one, killed, updated, restarted]
     for step in steps:
         print(f"--- {step.__name__}", flush=True)
         try:
@@ -407,7 +467,7 @@ def main() -> int:
             expect(f"Step {step.__name__}", False, f"{type(e).__name__}: {e}")
             traceback.print_exc()
             picture(f"broken-{step.__name__}")
-    (OUT / "logcat.txt").write_text("\n".join(line for line in adb("logcat", "-d", wait=120).splitlines() if APP in line or "Aniki" in line or "AndroidRuntime" in line)[-400_000:])
+    save_log("logcat.txt")
     for old in (OUT / "ledger").glob("*"):
         old.unlink()
     bad = [r for r in results if not r[1]]

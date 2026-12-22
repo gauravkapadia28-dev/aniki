@@ -1,6 +1,7 @@
 package app.aniki.watch
 
 import android.app.Activity
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -41,7 +42,7 @@ class MainActivity : Activity() {
             val top = (resources.displayMetrics.heightPixels * if (round) 0.16 else 0.06).toInt()
             setPadding(side, top, side, top * 2)
         }
-        state = list.text(18f)
+        state = list.text(18f).apply { setTextColor(Color.WHITE) }
         phone = list.text(14f)
         kit = list.text(14f)
         allow = list.button { allow() }

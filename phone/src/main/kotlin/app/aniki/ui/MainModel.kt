@@ -14,6 +14,7 @@ import app.aniki.core.Checks
 import app.aniki.core.Coverage
 import app.aniki.core.Drain
 import app.aniki.core.Entry
+import app.aniki.core.Life
 import app.aniki.core.Rates
 import app.aniki.core.Report
 import app.aniki.core.SeriesCodec
@@ -134,7 +135,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     private fun Total.tally() = Tally(Streams.describe(stream).title, samples, last)
 
     private fun coverage(now: Long): Coverage? {
-        val lives = ledger.lives("phone")
+        val lives = ledger.lives("phone").toMutableList()
+        // The ledger knows when the recorder last signed in; the screen knows that it is running at this moment.
+        if (board.value.recording) lives.removeLastOrNull()?.let { lives += Life(it.started, now, it.reason) }
         val first = lives.firstOrNull()?.started ?: return null
         return Coverage.of(lives, maxOf(first, now - (Checks.DAYS * DAY).toLong() - 60_000), now)
     }

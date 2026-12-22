@@ -52,7 +52,7 @@ class ChecksTest {
         )
         val text = Report.text("Test report", listOf("Phone" to "Pixel 9"), checks, listOf("Sensors" to listOf("a"), "Empty" to emptyList()))
         assertTrue(text.contains("steps: com.sec.android.app.shealth 12, org.example 3"))
-        assertTrue(text.contains("Battery falls 0.7% an hour with the screen off, 0.5 MB a day"))
+        assertTrue(text.contains("Battery falls 0.7% an hour with the screen off, 490 KB a day"))
         assertTrue("an empty section is left out", !text.contains("Empty"))
     }
 

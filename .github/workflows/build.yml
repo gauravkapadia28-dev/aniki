@@ -48,6 +48,9 @@ jobs:
           mkdir -p apk
           cp phone/build/outputs/apk/release/phone-release.apk apk/aniki-phone.apk
           cp watch/build/outputs/apk/release/watch-release.apk apk/aniki-watch.apk
+          # A stand-in for Samsung's kit, packed the way Samsung packs the real one. Nothing of Samsung's is in it.
+          (cd "$(dirname "$(find watch/build -type d -path '*debugUnitTest*/com/samsung' | head -1)")/.." && zip -qr "$GITHUB_WORKSPACE/classes.jar" com/samsung)
+          zip -qj apk/stand-in-kit.aar classes.jar
           python3 tools/ci/apk.py apk/aniki-phone.apk apk/aniki-watch.apk 2>&1 | tee out/apk.log
           exit ${PIPESTATUS[0]}
 
@@ -133,8 +136,24 @@ jobs:
         if: always()
         run: tools/ci/publish.sh out watch
 
+  windows:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch the code
+        shell: bash
+        run: git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: The installer for Windows
+        shell: pwsh
+        run: .\tools\ci\windows.ps1 apk
+
   release:
-    needs: [test, phone, watch]
+    needs: [test, phone, watch, windows]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
