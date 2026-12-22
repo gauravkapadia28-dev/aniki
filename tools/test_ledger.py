@@ -1,11 +1,19 @@
 """Tests of the reader. Run with: python3 -m unittest discover tools"""
+import base64
 import contextlib
 import gzip
+import hashlib
+import hmac
 import io
+import os
 import sqlite3
+import struct
 import tempfile
 import unittest
+import zipfile
+import zlib
 from pathlib import Path
+from unittest import mock
 
 import ledger
 
@@ -43,6 +51,55 @@ class Format(unittest.TestCase):
         for body in ("", "0200", "01000200", "01000200020400d00f13e4"):
             with self.assertRaises(ledger.Damaged):
                 ledger.series(bytes.fromhex(body), NOON)
+
+
+# A key for tests. It opens nothing else.
+KEY = "AGE-SECRET-KEY-1EGTZVFFV20835NWYV6270LXYVK2VKNX2MMDKWYKLMGR48UAWX40Q2P2LM0"
+
+
+def lock(data: bytes, key: str | None = None, passphrase: str | None = None) -> bytes:
+    """Locks a file as the app does, with numbers that aren't secret at all."""
+    b64 = lambda b: base64.b64encode(b).rstrip(b"=")
+    sealed = lambda k, number, plain: (body := ledger.chacha(k, number, plain, 1) if plain else b"") + ledger.seal(k, number, body)
+    own, once, salt = b"file key of test", b"\5" * 32, b"\6" * 16
+    if key:
+        theirs, share = ledger.curve(ledger.secret(key), b"\x09" + bytes(31)), ledger.curve(once, b"\x09" + bytes(31))
+        way, wrap = b"X25519 " + b64(share), ledger.derive(ledger.curve(once, theirs), share + theirs, ledger.VERSION + b"/X25519")
+    else:
+        way, wrap = b"scrypt " + b64(salt) + b" 10", hashlib.scrypt(passphrase.encode(), salt=ledger.VERSION + b"/scrypt" + salt, n=1024, r=8, p=1, dklen=32)
+    head = ledger.VERSION + b"\n-> " + way + b"\n" + b64(sealed(wrap, bytes(12), own)) + b"\n---"
+    out = head + b" " + b64(hmac.digest(ledger.derive(own, b"", b"header"), head, "sha256")) + b"\n" + salt
+    pieces = [data[i : i + 65536] for i in range(0, len(data), 65536)] or [b""]
+    for i, piece in enumerate(pieces):
+        out += sealed(ledger.derive(own, salt, b"payload"), struct.pack(">xxxQB", i, i == len(pieces) - 1), piece)
+    return out
+
+
+class Locked(unittest.TestCase):
+    def test_the_published_test_files_open_or_stay_shut_as_they_should(self):
+        # From the makers of the format, https://github.com/C2SP/CCTV, for free use. The app is tested with the same ones.
+        vectors = Path(__file__).resolve().parents[1] / "core/src/test/resources/age-vectors.zip"
+        with zipfile.ZipFile(vectors) as files:
+            self.assertEqual(len(files.namelist()), 92)
+            for name in files.namelist():
+                head, body = files.read(name).split(b"\n\n", 1)
+                said = {}
+                for line in head.decode().splitlines():
+                    said.setdefault(line.split(": ", 1)[0], []).append(line.split(": ", 1)[1])
+                out, opened = b"", True
+                try:
+                    for piece in ledger.unlocked(io.BytesIO(zlib.decompress(body) if "compressed" in said else body), said.get("identity", ()), said.get("passphrase", [None])[0]):
+                        out += piece
+                except ledger.Shut:
+                    opened = False
+                self.assertEqual(opened, said["expect"] == ["success"], name)
+                if "payload" in said:
+                    self.assertEqual(hashlib.sha256(out).hexdigest(), said["payload"][0], name)
+
+    def test_long_files_come_back_whole(self):
+        for size in (0, 1, 65535, 65536, 65537, 200_000):
+            data = hashlib.shake_128(b"any").digest(size)
+            self.assertEqual(b"".join(ledger.unlocked(io.BytesIO(lock(data, KEY)), [KEY])), data, size)
 
 
 class Pieces(unittest.TestCase):
@@ -117,7 +174,7 @@ class Pieces(unittest.TestCase):
         second.write_bytes(second.read_bytes()[:-200])
         with self.assertRaises(SystemExit) as why:
             ledger.join(self.folder, self.folder / "joined.db")
-        self.assertIn("aniki-3f2a-2026-12-23-41.db.gz is damaged", str(why.exception))
+        self.assertIn("aniki-3f2a-2026-12-23-41.db.gz can't be used: its end is missing", str(why.exception))
         self.assertFalse((self.folder / "joined.db").exists(), "nothing half joined stays behind")
 
     def test_does_not_mix_two_ledgers(self):
@@ -125,6 +182,43 @@ class Pieces(unittest.TestCase):
             (self.folder / f"aniki-{mark}-2026-12-22-1.db.gz").write_bytes(b"")
         with self.assertRaises(SystemExit):
             ledger.join(self.folder, self.folder / "joined.db")
+
+    def test_opens_locked_files_with_the_passphrase(self):
+        self.pieces(("2026-12-22-1.db.gz", 1, 4, 1), ("2026-12-23-5.db.gz", 5, 9, 2))
+        plain = self.folder / "aniki-3f2a-2026-12-23-5.db.gz"
+        (self.folder / f"{plain.name}.age").write_bytes(lock(plain.read_bytes(), KEY))
+        plain.unlink()
+        joined = self.folder / "joined.db"
+        with self.assertRaises(SystemExit) as why:
+            ledger.join(self.folder, joined)
+        self.assertIn("key file is missing", str(why.exception))
+        (self.folder / "aniki-3f2a-key-2026-12-23.age").write_bytes(lock(f"# a word before it\n{KEY}\n".encode(), passphrase="four words by chance"))
+        self.assertNotIn(KEY[20:].encode(), (self.folder / "aniki-3f2a-key-2026-12-23.age").read_bytes())
+        with mock.patch("getpass.getpass", side_effect=["three words", "four words by chance"]) as asked, contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(ledger.join(self.folder, joined), 9)
+        self.assertEqual(asked.call_count, 2)
+        self.assertEqual(said.getvalue(), "aniki-3f2a-key-2026-12-23.age: it was locked with something else\n")
+        # One file by itself, and with the passphrase given beforehand.
+        with mock.patch.dict(os.environ, ANIKI_PASSPHRASE="four words by chance"):
+            ledger.main(["open", f"{plain}.age", str(self.folder / "one.db")])
+        self.assertEqual(sqlite3.connect(self.folder / "one.db").execute("SELECT min(id), max(id) FROM record").fetchone(), (5, 9))
+        for no in ({"ANIKI_PASSPHRASE": "wrong"}, {}):
+            with mock.patch.dict(os.environ, no), mock.patch("getpass.getpass", return_value=""), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as why:
+                    ledger.join(self.folder, self.folder / "again.db")
+            self.assertIn("stay shut", str(why.exception))
+
+    def test_a_locked_file_that_was_changed_is_refused(self):
+        self.pieces(("2026-12-22-1.db.gz", 1, 4, 1))
+        plain = self.folder / "aniki-3f2a-2026-12-22-1.db.gz"
+        locked = bytearray(lock(plain.read_bytes(), KEY))
+        locked[-30] ^= 1
+        (self.folder / f"{plain.name}.age").write_bytes(locked)
+        plain.unlink()
+        (self.folder / "aniki-3f2a-key-2026-12-22.age").write_bytes(lock(KEY.encode(), passphrase="words"))
+        with mock.patch.dict(os.environ, ANIKI_PASSPHRASE="words"), self.assertRaises(SystemExit) as why:
+            ledger.join(self.folder, self.folder / "joined.db")
+        self.assertIn("changed or cut short", str(why.exception))
 
     def test_notices_a_difference(self):
         one = self.ledger("one.db", [(1, 1), (2, 1)])
