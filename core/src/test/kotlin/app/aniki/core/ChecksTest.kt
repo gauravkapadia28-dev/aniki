@@ -70,6 +70,7 @@ class ChecksTest {
     fun theListOfStreamsMatchesItsPage() {
         assertEquals(Streams.all.size, Streams.all.map { it.name }.distinct().size)
         val page = sequenceOf(File("../docs/data.md"), File("docs/data.md")).firstOrNull { it.exists() }
+        if (System.getenv("ANIKI_WRITE_PAGES") == "1") page?.writeText(Streams.markdown())
         assertEquals("docs/data.md is out of date: run tools/write-data-page.sh", Streams.markdown(), page?.readText())
     }
 }

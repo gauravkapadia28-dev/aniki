@@ -106,10 +106,10 @@ class MainActivity : Activity() {
         phone.text = listOfNotNull(
             link.at?.let { getString(R.string.handed_over, DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), 0)) } ?: getString(R.string.never_handed_over),
             link.trouble,
-        ).joinToString("\n")
+        ).joinToString(": ")
         val why = app.beats.status
-        kit.text = if (why.isEmpty()) "" else getString(R.string.no_beats, why)
-        kit.visibility = if (why.isEmpty()) View.GONE else View.VISIBLE
+        kit.text = if (why.isEmpty()) getString(R.string.kit_works) else getString(R.string.no_beats, why)
+        kit.visibility = if (why.isEmpty() && app.beats.kinds.isEmpty()) View.GONE else View.VISIBLE
         allow.visibility = if (WatchNeed.next(this).isEmpty()) View.GONE else View.VISIBLE
         allow.setText(R.string.allow)
         beats.text = getString(R.string.beats, app.choices.beats.title)

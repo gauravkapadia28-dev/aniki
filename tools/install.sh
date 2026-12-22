@@ -44,7 +44,7 @@ file() { # name
 
 install() { # file
   echo "Installing"
-  on install -r "$1" || fail "The install was refused. If it speaks of signatures, an older test version is still there: copy its backups first, remove it, then try again."
+  on install -r "$1" || fail "The install was refused. If it speaks of signatures, an older test version is still there: copy its backups first, remove it, then try again. On a Samsung phone, Auto Blocker has to be off: Settings, Security and privacy."
 }
 
 grant() { # permissions, without android.permission.
@@ -57,11 +57,14 @@ grant() { # permissions, without android.permission.
 
 find_phone() {
   if [ -n "${ANIKI_DEVICE:-}" ]; then device=$ANIKI_DEVICE; return; fi
-  say "Connect the phone by cable. On the phone: Settings, About phone, Software information, tap Build number seven times. Then Settings, Developer options, USB debugging. Allow this computer when the phone asks."
+  say "Connect the phone by cable. On the phone: Settings, About phone, Software information, tap Build number until it says that developer mode is on. Then Settings, Developer options, USB debugging. Allow this computer when the phone asks."
   "$adb" start-server >/dev/null 2>&1
+  local tries=0
   while :; do
     device=$("$adb" devices | awk '$2 == "device" && $1 !~ /:|_adb-tls|^emulator/ { print $1; exit }')
     [ -n "$device" ] && return
+    tries=$((tries + 1))
+    [ "$tries" -ne 15 ] || say "Still waiting. On a Samsung phone, look at Settings, Security and privacy, Auto Blocker: while it is on, the phone takes no commands over the cable. Switch it off for now and on again when you are done."
     sleep 2
   done
 }
@@ -85,7 +88,7 @@ find_watch() {
   if [ -n "${ANIKI_DEVICE:-}" ]; then device=$ANIKI_DEVICE; return; fi
   device=$("$adb" devices | awk '$2 == "device" && $1 ~ /:|_adb-tls/ { print $1; exit }')
   [ -n "$device" ] && return
-  say "Watch and computer have to be on the same Wi-Fi. On the watch: Settings, About watch, Software information, tap Software version seven times. Then Settings, Developer options, ADB debugging on, Wireless debugging on, Pair new device."
+  say "Watch and computer have to be on the same Wi-Fi. On the watch: Settings, About watch, Software information, tap Software version until it says that developer mode is on. Then Settings, Developer options: ADB debugging on, Turn off automatic Wi-Fi on, Wireless debugging on, Pair new device."
   local at code
   at=$(ask "The address under the pairing code, such as 192.168.1.20:41234:")
   code=$(ask "The six-digit pairing code:")

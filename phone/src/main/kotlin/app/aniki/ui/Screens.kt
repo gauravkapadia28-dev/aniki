@@ -83,7 +83,12 @@ fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: Padd
     item { Watch(numbers) }
     items(numbers.watch, key = { "watch " + it.title }) { Amount(it) }
     item { Title("Phone, today") }
-    if (numbers.phone.isEmpty()) item { Quiet("Nothing yet. Readings appear here a few minutes after they are taken.") }
+    item {
+        Quiet(
+            if (numbers.phone.isEmpty()) "Nothing yet. Readings appear here a few minutes after they are taken." else "How many readings came in, and when the last one did.",
+            Modifier.padding(horizontal = EDGE).padding(bottom = 6.dp),
+        )
+    }
     items(numbers.phone, key = { "phone " + it.title }) { Amount(it) }
 }
 
@@ -196,7 +201,7 @@ fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset:
     item {
         Column(Modifier.padding(horizontal = EDGE, vertical = 12.dp)) {
             Button(onClick = actions.share) { Text("Share the report") }
-            Quiet("It describes the devices only: no places, names, apps or readings.", Modifier.padding(top = 6.dp))
+            Quiet("It describes the devices and names the apps that write to Health Connect. Places, contacts, readings and other apps stay out of it.", Modifier.padding(top = 6.dp))
         }
     }
     item { Title("Backup") }

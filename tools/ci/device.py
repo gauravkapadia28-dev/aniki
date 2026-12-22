@@ -214,9 +214,11 @@ def size():
 
 
 def scroll(times=1) -> None:
+    """Down, or up again when [times] is negative."""
     w, h = size()
-    for _ in range(times):
-        sh(f"input swipe {w // 2} {h * 3 // 4} {w // 2} {h // 4} 300")
+    low, high = (h * 3 // 4, h // 4) if times > 0 else (h // 4, h * 3 // 4)
+    for _ in range(abs(times)):
+        sh(f"input swipe {w // 2} {low} {w // 2} {high} 300")
         time.sleep(1)
 
 
@@ -306,9 +308,9 @@ def everything_allowed() -> None:
         expect("Without Samsung's kit the watch says so and goes on (W3)", kit and "not on the watch" in kit, kit)
 
 
-def back(since: int, seconds=400) -> bool:
-    """Whether the recorder has begun a new run by itself. Android waits longer after each kill, so this takes a while."""
-    return bool(until(lambda: any(run[1] >= since for run in lives()), seconds, 4))
+def back(since: int, seconds=120, why="") -> bool:
+    """Whether the recorder has begun a new run by itself, and for the reason given."""
+    return bool(until(lambda: any(run[1] >= since and why in run[3] for run in lives()), seconds, 3))
 
 
 def withdrawn_one_by_one() -> None:
@@ -319,7 +321,8 @@ def withdrawn_one_by_one() -> None:
             continue
         before, since = records(), clock()
         sh(f"pm revoke {APP} android.permission.{permission}")
-        came = back(since)
+        # Android waits four times as long after each fall. Opening the app doesn't have to wait.
+        came = back(since, 20) or (launch(4), back(since))[1]
         until(lambda: not source or standing().get(source, {}).get("state") in ("waiting", "missing"), 60)
         now = standing()
         others = {s: e.get("detail") for s, e in now.items() if e["state"] == "failing"}
@@ -332,6 +335,8 @@ def withdrawn_one_by_one() -> None:
 
 
 def killed() -> None:
+    launch(3)
+    time.sleep(70)  # a service that has held for a minute is brought back at once
     before, runs, since = records(), len(lives()), clock()
     sh(f"kill -9 {pid()}")
     expect("Killed, it comes back by itself (R2)", back(since), sh(f"dumpsys activity services {APP}")[:400])
@@ -341,14 +346,20 @@ def killed() -> None:
     cause = now[runs - 1][4] if len(now) > runs else None
     # Android tells an app how it ended only since version 11.
     expect("The gap has a cause (R1)", cause and (api() < 30 or "signal" in cause), now[-3:])
-    notes.append(f"After the kill: {[(r[3], r[4]) for r in now[-3:]]}")
+    # Under the service lie two nets that wait a quarter of an hour. They are cut short here.
+    for net, spring in (("alarm", f"am broadcast -n {APP}/app.aniki.record.RoundsReceiver"), ("timer", f"cmd jobscheduler run -f {APP} 1")):
+        since = clock()
+        sh(f"kill -9 {pid()}; {spring}")
+        expect(f"Should Android not bring it back, the {net} does (R2)", back(since, 60, f"the {net}"), [(r[1] - since, r[3]) for r in lives()[-2:]])
+        time.sleep(5)
+    notes.append(f"After the kills: {[(r[3], r[4]) for r in lives()[-4:]]}")
     expect("Nothing stored was lost", records() >= before)
 
 
 def updated() -> None:
     before, since = records(), clock()
     adb("install", "-r", APK, check=True, wait=300)
-    expect("Updated, it goes on by itself (Q2)", back(since), sh(f"dumpsys activity services {APP}")[:400])
+    expect("Updated, it goes on by itself (Q2)", back(since, 240), sh(f"dumpsys activity services {APP}")[:400])
     time.sleep(8)
     expect("The update kept the ledger (Q2)", records() >= before, f"{before} before, {records()} after")
     notes.append(f"After the update: {[(r[3], r[4]) for r in lives()[-2:]]}")
@@ -414,6 +425,7 @@ def kit() -> None:
     found = until(lambda: (events("watch.sensors") or [{}])[-1].get("kit") == "", 40)
     last = (events("watch.sensors") or [{}])[-1]
     expect("A kit that arrives later is loaded and answers (W2)", found and "HEART_RATE_CONTINUOUS" in last.get("kit_offers", []), {k: v for k, v in last.items() if k != "sensors"})
+    scroll(-3)
     picture("4-with-a-kit")
 
 
@@ -443,7 +455,7 @@ def restarted() -> None:
     root()
     awake()
     sh("input keyevent KEYCODE_MENU")
-    expect("After a restart it starts by itself (R2)", back(since), sh(f"dumpsys activity services {APP}")[:400])
+    expect("After a restart it starts by itself (R2)", back(since, 400), sh(f"dumpsys activity services {APP}")[:400])
     time.sleep(10)
     now = lives()
     notes.append(f"After the restart: {[(r[3], r[4]) for r in now[-3:]]}")

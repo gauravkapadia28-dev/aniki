@@ -155,9 +155,10 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         val coverage = coverage(now) ?: Coverage.of(lives, now, now)
         val charges = charges("phone.battery", now - 3 * DAY, now)
         val first = lives.firstOrNull()?.started ?: now
-        val days = maxOf(1.0, (now - maxOf(first, now - 7 * DAY)) / DAY.toDouble())
+        val days = (now - maxOf(first, now - 7 * DAY)) / DAY.toDouble()
         val today = Math.floorDiv(now + TimeZone.getDefault().getOffset(now), DAY)
-        val perDay = (ledger.totals("phone", today - 6) + ledger.totals("watch", today - 6)).associate { it.stream to it.bytes / days }
+        // Less than a day says little about a day.
+        val perDay = if (now - first < DAY) emptyMap() else (ledger.totals("phone", today - 6) + ledger.totals("watch", today - 6)).associate { it.stream to it.bytes / days }
         return listOf(
             Checks.recording(coverage, ::clock),
             Checks.nights(nights(now), ::clock, watchTrouble()),

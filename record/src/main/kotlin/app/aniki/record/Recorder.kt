@@ -186,7 +186,8 @@ class Recorder(
             else -> null
         }
         review(fresh = false)
-        for (source in working.keys.toList()) {
+        // In the order of the catalogue, whichever began first: some take along what others have just found out.
+        for (source in sources.filter { it in working }) {
             val well = guard(source) {
                 source.visit(this)
                 source.flush(this)

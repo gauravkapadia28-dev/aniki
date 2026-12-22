@@ -74,7 +74,7 @@ function Install-App($Apk) {
     Write-Host 'Installing'
     $said = On @('install', '-r', $Apk)
     if ($LASTEXITCODE -ne 0) {
-        Fail "The install was refused: $said`nIf it speaks of signatures, an older test version is still there: copy its backups first, remove it, then try again."
+        Fail "The install was refused: $said`nIf it speaks of signatures, an older test version is still there: copy its backups first, remove it, then try again. On a Samsung phone, Auto Blocker has to be off: Settings, Security and privacy."
     }
 }
 
@@ -85,11 +85,15 @@ function Grant([string[]]$Permissions) {
 
 function Find-Phone {
     if ($env:ANIKI_DEVICE) { $script:Device = $env:ANIKI_DEVICE; return }
-    Say 'Connect the phone by cable. On the phone: Settings, About phone, Software information, tap Build number seven times. Then Settings, Developer options, USB debugging. Allow this computer when the phone asks.'
+    Say 'Connect the phone by cable. On the phone: Settings, About phone, Software information, tap Build number until it says that developer mode is on. Then Settings, Developer options, USB debugging. Allow this computer when the phone asks.'
     Run $script:Adb @('start-server') | Out-Null
+    $tries = 0
     while (-not $script:Device) {
         $script:Device = Devices | Where-Object { $_ -notmatch ':|_adb-tls|^emulator' } | Select-Object -First 1
-        if (-not $script:Device) { Start-Sleep 2 }
+        if (-not $script:Device) {
+            if (++$tries -eq 15) { Say 'Still waiting. On a Samsung phone, look at Settings, Security and privacy, Auto Blocker: while it is on, the phone takes no commands over the cable. Switch it off for now and on again when you are done. Windows may also need the driver from https://developer.samsung.com/android-usb-driver.' }
+            Start-Sleep 2
+        }
     }
 }
 
@@ -112,7 +116,7 @@ function Find-Watch {
     if ($env:ANIKI_DEVICE) { $script:Device = $env:ANIKI_DEVICE; return }
     $script:Device = Devices | Where-Object { $_ -match ':|_adb-tls' } | Select-Object -First 1
     if ($script:Device) { return }
-    Say 'Watch and computer have to be on the same Wi-Fi. On the watch: Settings, About watch, Software information, tap Software version seven times. Then Settings, Developer options, ADB debugging on, Wireless debugging on, Pair new device.'
+    Say 'Watch and computer have to be on the same Wi-Fi. On the watch: Settings, About watch, Software information, tap Software version until it says that developer mode is on. Then Settings, Developer options: ADB debugging on, Turn off automatic Wi-Fi on, Wireless debugging on, Pair new device.'
     $at = Read-Host 'The address under the pairing code, such as 192.168.1.20:41234'
     $code = Read-Host 'The six-digit pairing code'
     Run $script:Adb @('pair', $at, $code) | Write-Host
@@ -202,5 +206,5 @@ switch ($What) {
     'watch' { Find-Adb; Watch }
     'kit' { Find-Adb; Kit $File }
     'backup' { Find-Adb; Backup $File }
-    default { Get-Content $MyInvocation.MyCommand.Path | Select-Object -First 11 | ForEach-Object { $_ -replace '^# ?', '' } }
+    default { Get-Content $MyInvocation.MyCommand.Path | Select-Object -First 10 | ForEach-Object { $_ -replace '^# ?', '' } }
 }

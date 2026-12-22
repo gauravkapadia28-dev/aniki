@@ -141,6 +141,21 @@ class RecorderTest {
     }
 
     @Test
+    fun aSourceThatBeginsLateKeepsItsPlace() {
+        val wish = Wish().apply { granted = false }
+        val r = recorder(Clerk("first", listOf(wish)), Clerk("second"))
+        r.start("test")
+        r.settle()
+        wish.granted = true
+        r.review()
+        r.settle()
+        time.move(15 * minute)
+        r.round()
+        val order = ledger.read("recorder.note", time.wall, Long.MAX_VALUE / 2).map { Entry.text(it.entry.enc, it.entry.body) }
+        assertEquals("the second takes along what the first has found", listOf("""{"from":"first"}""", """{"from":"second"}"""), order)
+    }
+
+    @Test
     fun whatIsMissingOrSwitchedOffIsLeftOut() {
         val absent = Clerk("absent").apply { absent = "Not here" }
         val off = Clerk("off")
