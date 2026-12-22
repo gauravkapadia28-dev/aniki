@@ -61,7 +61,7 @@ Also while every source is off. It reaches the ledger only as words about the re
 | Its own rights, and asking for them | `android.app.AppOpsManager`, `android.os.PowerManager.isIgnoringBatteryOptimizations`, `androidx.health.connect.client.PermissionController` | `PhoneNeedKt`, `NeedKt`, `MainActivity` |
 | Which phone this is, for the name of the ledger and for a page of Samsung's | `android.os.Build.MANUFACTURER`, `android.os.Build.MODEL` | `Aniki`, `PhoneNeed` |
 | Which software it runs, to keep one copy of a diary that can't be read | `android.os.Build.DISPLAY` | `AndroidsDiary` |
-| What an app is called, and whether Samsung Health is there, for the screens | `android.content.pm.PackageManager` | `MainModel`, `Log` |
+| Whether Samsung Health is installed, for the first screen | `android.content.pm.PackageManager.getPackageInfo` | `MainModel` |
 
 ## What can leave
 

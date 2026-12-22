@@ -1,17 +1,15 @@
 # What the first build has to find out
 
-Simulated devices show whether the apps work. Whether recording lasts depends on the real phone, the real watch and their makers' battery rules, so the first build measures that itself. The *Checks* screen shows the answers and its report carries them.
+Simulated phones show whether the app works. Whether recording lasts, and what it costs, depends on the real phone and its maker's battery rules, so the first build measures that itself. The *Checks* screen shows the answers, and its report carries them.
 
 | Question | Passes when | If it doesn't |
 | --- | --- | --- |
-| Does recording keep going? | 7 days with at least 95% covered and no gap over an hour | The gaps say why they happened. Battery rules, another way of waking up, or shorter rounds |
-| Does the watch give raw beats all night? | 3 nights of 5 hours or more in which at least 80% of the beats are usable | Other hours, or heart rate from the standard sensor only |
-| Which sensors keep reporting with the screen off? | An answer, no mark | Sensors that go quiet are read at every round instead |
+| Does recording keep going? | 7 days with at least 95% covered and no gap over two hours | The gaps say why they happened. Battery rules, or another way of waking up |
+| What does Aniki take from the battery? | At most 2% of a full battery a day, by Android's own count once its diary covers a day | The dearest source is held back, then changed |
+| What does Samsung Health's export hold? | Heartbeat variability and breathing are in it | What rests on them waits. A short session on the watch can stand in from build 6 on |
 | Who writes what to Health Connect? | An answer, no mark | Decides which imports are worth having |
-| What does a day cost? | At most 5 MB a day, and at most 5% of the battery by Android's own count under *Settings, Battery* | The most expensive sources are asked less often |
+| How much storage does a day take? | At most 2 MB a day | The largest stream is thinned out |
 
-A sign of life is written at least every 15 minutes. Twenty minutes without one is a gap, and the recorder looks for its cause: a restart, an update, a permission taken away, a kill by the system, or the owner's own pause.
-
-A beat is usable when Samsung marks it as good. The watch may lose from 80% to no less than 30% of its battery over a night.
+The recorder signs in at every round: each quarter of an hour while the phone is in use or moving, and once an hour while it rests. An hour and a quarter without a sign is a gap, and the recorder looks for its cause: a restart, an update, a permission taken away, a kill by the system, or the owner's own pause.
 
 `core/src/main/kotlin/app/aniki/core/Checks.kt` holds the marks.

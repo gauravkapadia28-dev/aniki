@@ -101,40 +101,28 @@ abstract class Source(val id: String, val title: String, val about: String, val 
     }
 }
 
-/**
- * A source whose visits are long, so that they are made on a thread of their own.
- *
- * What goes wrong there is told at the next visit, when the recorder is there to hear it.
- */
+/** A source whose visits are long, so that they are made on a thread of their own. How one went is told when it is over. */
 abstract class Errand(id: String, title: String, about: String, group: Group, way: Way) : Source(id, title, about, group, way) {
     private val worker = Executors.newSingleThreadExecutor { Thread(it, id).apply { isDaemon = true } }
     private var running: Future<*>? = null
-    @Volatile private var trouble: Exception? = null
 
     /** How long one errand may keep the phone awake. */
     protected abstract val patience: Long
 
     protected abstract fun run(r: Recording)
 
-    override fun start(r: Recording) {
-        trouble = null
-    }
-
     final override fun visit(r: Recording) {
-        trouble?.let {
-            trouble = null
-            throw it
-        }
         if (running?.isDone == false) return
         val sleep = r.awake(this, patience)
         running = worker.submit {
             val before = Debug.threadCpuTimeNanos()
             try {
                 run(r)
+                r.ended(this, null)
             } catch (e: InterruptedException) {
                 // The source was stopped. That is no trouble.
             } catch (e: Exception) {
-                trouble = e
+                r.ended(this, e)
             }
             val busy = Debug.threadCpuTimeNanos() - before
             r.handler.post { r.taken(this).busyNs += busy }
@@ -224,6 +212,9 @@ interface Recording {
 
     /** For a source that was woken anyway: makes a round if one is due. */
     fun stir()
+
+    /** An [errand] is over, and [trouble] is what went wrong. May be called from any thread. */
+    fun ended(errand: Errand, trouble: Exception?)
 
     /** So many readings have come in through [door], which is counted by the hour. With none, only that it was looked at. */
     fun saw(door: Door, n: Int = 1)

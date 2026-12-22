@@ -1,6 +1,8 @@
 package app.aniki
 
 import android.app.AppOpsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -132,12 +134,22 @@ class AnikiTest {
         assertFalse("no tap can give this one", prefs.asks(PhoneNeed.DUMP))
     }
 
-    /** T5: a Wi-Fi that is left out keeps its name to itself. */
+    /** T5: an app that is left out is looked past, and nothing about it is kept. */
     @Test
-    fun whatIsLeftOutStaysOut() {
+    fun anAppThatIsLeftOutIsNotKept() {
+        val usage = shadowOf(app.getSystemService(UsageStatsManager::class.java))
+        val t = System.currentTimeMillis() - 3_600_000
+        usage.addEvent("com.example.reader", t, UsageEvents.Event.ACTIVITY_RESUMED)
+        usage.addEvent("com.example.private", t + 1_000, UsageEvents.Event.ACTIVITY_RESUMED)
         app.prefs.leave(Part.APP, "com.example.private", true)
-        assertEquals(setOf("com.example.private"), app.recorder.without(Part.APP))
         assertEquals(emptySet<String>(), app.recorder.without(Part.WIFI))
+        app.recorder.start("test")
+        settle()
+        val kept = app.ledger.read("phone.apps", 0, Long.MAX_VALUE / 2).joinToString { Entry.text(it.entry.enc, it.entry.body) }
+        assertTrue(kept, "com.example.reader" in kept)
+        assertFalse(kept, "private" in kept)
+        val log = app.ledger.reads("apps")
+        assertEquals("the log says that there was more", listOf(2L, 1L), listOf(log.sumOf { it.seen }, log.sumOf { it.kept }))
         app.prefs.leave(Part.APP, "com.example.private", false)
         assertEquals(emptySet<String>(), app.recorder.without(Part.APP))
     }

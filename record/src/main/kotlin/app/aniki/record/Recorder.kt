@@ -200,6 +200,17 @@ class Recorder(
         if (life != null && (interactive || moving) && time.up() - visitedUp >= OFTEN) rounds(asked = false)
     }
 
+    override fun ended(errand: Errand, trouble: Exception?) {
+        handler.post {
+            if (trouble == null) failures.remove(errand) else if (errand in working) guard(errand) { throw trouble }
+            if (life != null) {
+                log(standing(errand, false))
+                commit()
+            }
+            publish()
+        }
+    }
+
     /** Starts recording, or makes sure it goes on. [reason] is only noted for a fresh start. */
     fun start(reason: String) = handler.post {
         if (life == null) {
@@ -346,7 +357,8 @@ class Recorder(
                 if (due) source.visit(this)
                 source.flush(this)
             }
-            if (well) failures.remove(source)
+            // Of an errand it is only known that it has begun.
+            if (well && source !is Errand) failures.remove(source)
         }
         if (now() - countedFrom >= COUNTS) {
             waiting += Waiting(null, costs.close(now(), ::zone))
@@ -433,7 +445,8 @@ class Recorder(
         source.needs.firstOrNull { !it.met(context) }?.let { return Standing(source, State.WAITING, need = it) }
         val failure = failures[source]
         if (failure != null && !fresh && source !in working && time.up() < failure.again) return Standing(source, State.FAILING, detail = failure.message)
-        return Standing(source, State.WORKING)
+        // It may have to wait for its next try, for the charger for instance. Until then the trouble isn't over.
+        return Standing(source, State.WORKING, detail = failure?.message)
     }
 
     private fun log(standing: Standing) {

@@ -133,6 +133,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
 
     private fun numbers(): Numbers {
         val now = System.currentTimeMillis()
+        app.prefs.note(app)
         val today = ledger.totals("phone", CostBook.day(now))
             .filterNot { it.stream.startsWith("recorder.") || it.stream.startsWith(SamsungExport.PREFIX) || it.stream in QUIET }
         return Numbers(

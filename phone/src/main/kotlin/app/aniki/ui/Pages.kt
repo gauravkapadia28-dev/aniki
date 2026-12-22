@@ -279,7 +279,11 @@ private fun LeavePage(part: Part, model: MainModel, actions: Actions, inset: Pad
         item { Heading(part.title, part.about) }
         trouble?.let { item { Notice("The list can't be read: $it") } }
         val there = choices ?: return@ListPage
-        if (there.isEmpty()) item { Quiet("Nothing here yet. What has been seen once can be left out from then on.", Modifier.padding(horizontal = EDGE)) }
+        val none = when {
+            part != Part.CALENDAR -> "Nothing here yet. What has been seen once can be left out from then on."
+            else -> "The names of the calendars aren't read while the calendar is off or Aniki is paused. After you switch it on, there is time to choose before the next read."
+        }
+        if (there.isEmpty()) item { Quiet(none, Modifier.padding(horizontal = EDGE)) }
         items(there, key = { it.key }) { choice ->
             var on by remember(choice.key) { mutableStateOf(!choice.out) }
             Line(choice.title, choice.about.orEmpty()) {
@@ -312,7 +316,7 @@ private fun ReportPage(model: MainModel, actions: Actions, inset: PaddingValues)
 @Composable
 internal fun StateLine(standing: Standing) = Text(
     when (standing.state) {
-        State.WORKING -> standing.source.way.title
+        State.WORKING -> standing.source.way.title + (standing.detail?.let { ". It will try again, because last time: $it" } ?: "")
         State.WAITING -> "Waiting: ${standing.need?.title?.replaceFirstChar(Char::lowercase)}"
         State.MISSING -> standing.detail ?: "Not on this phone"
         State.OFF -> "Off, and not read"

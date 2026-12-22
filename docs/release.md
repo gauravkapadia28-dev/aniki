@@ -1,61 +1,37 @@
-The recorder, for the phone and for the watch. Both apps keep what they notice in a ledger on the phone. Neither asks for the internet permission, so nothing can leave by itself.
+The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
 
-## Before you start
+## Install
 
-Download the five files below into one folder on your computer: `aniki-phone.apk`, `aniki-watch.apk`, `install.ps1` (Windows), `install.sh` (Mac and Linux) and `ledger.py`. Open a terminal in that folder. On Windows 11, right-click in the folder and choose *Open in Terminal*.
+1. Download the four files below into one folder on your computer: `aniki-phone.apk`, `install.ps1` (Windows), `install.sh` (Mac and Linux) and `ledger.py`.
+2. On a Samsung phone, switch off *Settings, Security and privacy, Auto Blocker* for now. While it is on, the phone takes no commands over the cable.
+3. *Settings, About phone, Software information*: tap *Build number* until the phone says that developer mode is on. Then *Settings, Developer options*: switch on *USB debugging*.
+4. Connect the cable, open a terminal in that folder and run one of these:
 
-Each step below gives the command for Windows first and then the one for a Mac or Linux.
-
-## Phone
-
-1. On a Samsung phone, switch off *Settings, Security and privacy, Auto Blocker*. While it is on, the phone refuses apps from outside the stores and takes no commands over the cable. Switch it on again when you are done; installing an update needs it off once more.
-2. *Settings, About phone, Software information*: tap *Build number* until the phone says that developer mode is on. Then *Settings, Developer options*: switch on *USB debugging*.
-3. Connect the cable and run
-
-       powershell -ExecutionPolicy Bypass -File .\install.ps1 phone
-       bash install.sh phone
+       powershell -ExecutionPolicy Bypass -File .\install.ps1
+       bash install.sh
 
    The phone asks whether it may trust the computer, and the script asks whether to allow the app everything it can use.
-4. Open Aniki. What is still missing stands under *To record more*, each with its own button. Health Connect always does, because Android has its own page for it.
-5. *Settings, Battery, Background usage limits, Never sleeping apps*: add Aniki. Without this, Samsung phones put recorders to sleep after a few days.
-6. In Aniki, under *Checks*, pick a folder for the nightly backup. Until then, the only copy is on the phone.
+5. Open Aniki and go through what stands under *To record more*. Health Connect always does, because Android has its own page for it.
+6. In Samsung Health, make an export: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
+7. In Aniki, under *Checks*, pick a folder on the phone for the backup. Until then, the only copy is inside the app.
+8. Switch *Developer options* off again and *Auto Blocker* on. Then open your bank and payment apps and see that they work as before.
 
-You can refuse anything. The rest goes on without it, and the *Sources* screen says what is missing.
+You can refuse anything. The rest goes on without it.
 
-## Watch
+## See and switch
 
-1. Connect the watch to the same Wi-Fi as the computer.
-2. *Settings, About watch, Software information*: tap *Software version* until the watch says that developer mode is on. Then *Settings, Developer options*: switch on *ADB debugging*, *Turn off automatic Wi-Fi* and *Wireless debugging*. Under *Wireless debugging*, choose *Pair new device*.
-3. Run
-
-       powershell -ExecutionPolicy Bypass -File .\install.ps1 watch
-       bash install.sh watch
-
-   and type in the address and the code the watch shows.
-4. Open Aniki on the watch once. It hands over to the phone by Bluetooth, every quarter of an hour.
-5. When everything is installed, switch *Wireless debugging* and *Turn off automatic Wi-Fi* off again. They use the battery.
-
-## Single heartbeats
-
-The watch's own sensors give a heart rate. The time between single beats, sweat response and skin temperature only come through Samsung's sensor kit, which nobody but Samsung may hand out. Without it, everything else works.
-
-1. Download the *Samsung Health Sensor SDK* from https://developer.samsung.com/health/sensor. It is free, behind a sign-in and Samsung's licence.
-2. Run this with the name of the file you downloaded:
-
-       powershell -ExecutionPolicy Bypass -File .\install.ps1 kit samsung-health-sensor-sdk.zip
-       bash install.sh kit samsung-health-sensor-sdk.zip
-
-3. On the watch: *Settings, Apps, Health Platform*. Tap the title about ten times, until it says *Dev mode*. Samsung only opens the kit to test apps there.
-4. Open Aniki on the watch and choose *Hand over now*. The watch then says that the kit works, or why it doesn't.
-
-It records every beat from 22:00 to 09:00. The watch app can change that to all day or to never.
+- *Reads* shows every look Aniki takes, through which door, and what came of it.
+- *Sources* has a page for each source: what it reads through, what it read last, what that brought word for word, and what to leave out.
+- The tile *Aniki* in the quick settings pauses everything, and so does the button on the notification.
+- Over the cable, `install.sh sources` lists the sources, `install.sh off places` switches one off and `install.sh on places` on again. On Windows it is `install.ps1`.
+- What you take back in Android's settings stays off, and Aniki doesn't ask for it again.
 
 ## After a week
 
-*Checks* in the phone app answers the five questions this build is for: whether recording keeps going, whether the nights are whole, which sensors sleep with the screen, who writes to Health Connect, and what a day costs. *Share the report* sends the answers wherever you like. The report describes the devices and names the apps that write to Health Connect; places, contacts, readings and other apps stay out of it.
+*Checks* answers the questions this build is for: whether recording keeps going, what it takes from the battery, what the export holds, who writes to Health Connect, and how much storage a day takes. *The test report* shows the answers as text, and you can share it from there. It describes the phone and names the apps that write to Health Connect; places, contacts, readings and other apps stay out of it.
 
 ## Later
 
-- An update installs over the old version and keeps everything.
-- `install.ps1 backup <folder>` or `install.sh backup <folder>` copies the backup files to the computer, and `python ledger.py` reads them there without the app.
+- An update installs over the old version and keeps everything. It needs developer options and the cable for some minutes.
+- The backup files are ordinary databases, compressed. Copy them to the computer by file transfer; `python3 ledger.py` puts them together, shows what is in them and traces an entry back to where it came from.
 - Removing the app removes its ledger. Copy the backups first.

@@ -1,6 +1,5 @@
 package app.aniki.ui
 
-import android.content.Intent
 import app.aniki.Aniki
 import app.aniki.core.Door
 import app.aniki.core.Doors
@@ -102,15 +101,24 @@ class Log(private val app: Aniki) {
             took?.keys()?.asSequence()?.map { "$it took ${took.getDouble(it)} mAh" }.orEmpty()
     }
 
-    /** What the owner can choose from for [part], by name. Asking for these names is a look like any other. */
+    /**
+     * What the owner can choose from for [part], by name. It comes from the ledger, except for the names of the
+     * calendars, which are asked for. That is a look like any other, so there is none while the calendar is off.
+     */
     suspend fun choices(part: Part): List<Choice> = withContext(Dispatchers.IO) {
         val out = app.prefs.without(part)
         val there: List<Triple<String, String, String?>> = when (part) {
-            Part.APP -> app.recorder.looks.look(Doors.INSTALLED, "the names of the apps") { look ->
-                app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).also { look.saw(it.size) }
-                    .map { Triple(it.activityInfo.packageName, it.loadLabel(app.packageManager).toString(), it.activityInfo.packageName) }
+            Part.APP -> {
+                // Of the many parts of the system, only those that have been used.
+                val used = seen("phone.apps").flatMapTo(HashSet()) { o -> o.getJSONArray("names").let { names -> List(names.length()) { names.getString(it).substringBefore('/') } } }
+                seen("phone.installed", since = 0).asReversed().distinctBy { it.text("app") }.filter { !it.optBoolean("system") || it.getString("app") in used }
+                    .map { Triple(it.getString("app"), it.text("name") ?: it.getString("app"), it.text("app")) }
             }
-            Part.CALENDAR -> CalendarEvents.named(app, app.recorder.looks).map { Triple(it.key, it.name, it.key.substringAfter('|').ifEmpty { null }) }
+            Part.CALENDAR -> if (app.recording && app.prefs.isOn(Doors.CALENDAR.source)) {
+                CalendarEvents.named(app, app.recorder.looks).map { Triple(it.key, it.name, it.key.substringAfter('|').ifEmpty { null }) }
+            } else {
+                emptyList()
+            }
             Part.DEVICE -> seen("phone.bluetooth").mapNotNull { o -> o.text("address")?.let { Triple("$it|${o.text("name").orEmpty()}", o.text("name") ?: it, it) } }
             Part.WIFI -> seen("phone.network").mapNotNull { it.text("wifi") }.map { Triple(it, it, null) }
         }
@@ -120,9 +128,8 @@ class Log(private val app: Aniki) {
     }
 
     /** The entries of the last months, to learn from the ledger what there is to leave out. */
-    private fun seen(stream: String): List<JSONObject> {
-        val now = System.currentTimeMillis()
-        return ledger.read(stream, now - MONTHS, now).mapNotNull { runCatching { JSONObject(Entry.text(it.entry.enc, it.entry.body)) }.getOrNull() }
+    private fun seen(stream: String, since: Long = System.currentTimeMillis() - MONTHS): List<JSONObject> {
+        return ledger.read(stream, since, System.currentTimeMillis(), limit = 100_000).mapNotNull { runCatching { JSONObject(Entry.text(it.entry.enc, it.entry.body)) }.getOrNull() }
     }
 
     companion object {

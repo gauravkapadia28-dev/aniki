@@ -570,6 +570,49 @@ class RecorderTest {
     }
 
     @Test
+    fun anErrandThatFailsIsKnownAtOnceAndTriedAgainLessOften() {
+        val errand = object : Errand("errand", "Errand", "", Group.DEVICE, Way.ARRIVES) {
+            var broken = true
+            var runs = 0
+            override val patience get() = minute
+            override fun run(r: Recording) {
+                runs++
+                check(!broken) { "nobody is there" }
+            }
+        }
+        val r = recorder(errand)
+        fun wait() {
+            // It works on a thread of its own and tells the recorder when it is done.
+            val before = errand.runs
+            repeat(100) {
+                if (errand.runs == before) Thread.sleep(10)
+            }
+            Thread.sleep(50)
+            r.settle()
+        }
+        r.start("test")
+        r.settle()
+        wait()
+        assertEquals(State.FAILING, r.states()["errand"])
+        assertEquals("IllegalStateException: nobody is there", r.state.value.sources[0].detail)
+        assertEquals(1, errand.runs)
+        time.move(15 * minute)
+        r.round()
+        wait()
+        assertEquals(2, errand.runs)
+        time.move(15 * minute)
+        r.round()
+        assertEquals("the second pause is twice as long", 2, errand.runs)
+        errand.broken = false
+        time.move(15 * minute)
+        r.round()
+        wait()
+        assertEquals(3, errand.runs)
+        assertEquals(State.WORKING, r.states()["errand"])
+        assertNull("and the trouble is over", r.state.value.sources[0].detail)
+    }
+
+    @Test
     fun theDiaryIsReadOnceACharge() {
         val diary = object : Source("diary", "Diary", "", Group.DEVICE, Way.KEPT) {
             var visits = 0
