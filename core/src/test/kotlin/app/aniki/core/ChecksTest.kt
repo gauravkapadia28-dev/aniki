@@ -15,7 +15,8 @@ class ChecksTest {
         assertEquals(Verdict.WAITING, verdict(to = hour))
         assertEquals(Verdict.WAITING, verdict(Life(0, 50 * hour), to = 50 * hour))
         assertEquals(Verdict.PASSED, verdict(Life(0, 170 * hour), to = 170 * hour))
-        assertEquals("one long hole fails at once", Verdict.FAILED, verdict(Life(0, 5 * hour), Life(7 * hour, 20 * hour), to = 20 * hour))
+        assertEquals("two hours pass", Verdict.WAITING, verdict(Life(0, 50 * hour), Life(52 * hour, 100 * hour), to = 100 * hour))
+        assertEquals("one longer hole fails at once", Verdict.FAILED, verdict(Life(0, 50 * hour), Life(53 * hour, 100 * hour), to = 100 * hour))
         val holes = Array(170) { Life(it * hour, it * hour + 50 * 60_000L) }
         assertEquals("many short holes fail too", Verdict.FAILED, verdict(*holes, to = 170 * hour))
         val check = Checks.recording(Coverage.of(listOf(Life(0, 5 * hour, ended = "user stopped it"), Life(7 * hour, 9 * hour)), 0, 9 * hour), clock)
@@ -24,36 +25,47 @@ class ChecksTest {
     }
 
     @Test
-    fun nightsNeedThreeGoodOnes() {
-        fun night(day: Int, share: Double, hours: Double = 7.5) =
-            Night(day * 24 * hour, day * 24 * hour + 10 * hour, 25_000, (25_000 * share).toInt(), hours, 90.0, 71.0)
-        assertEquals(Verdict.WAITING, Checks.nights(emptyList(), clock, "The sensor kit isn't in this build").verdict)
-        assertEquals("The sensor kit isn't in this build", Checks.nights(emptyList(), clock, "The sensor kit isn't in this build").finding)
-        assertEquals(Verdict.WAITING, Checks.nights(listOf(night(1, 0.9), night(2, 0.9)), clock, null).verdict)
-        assertEquals(Verdict.PASSED, Checks.nights(listOf(night(1, 0.9), night(2, 0.85), night(3, 0.81)), clock, null).verdict)
-        assertEquals(Verdict.FAILED, Checks.nights(listOf(night(1, 0.9), night(2, 0.5), night(3, 0.81)), clock, null).verdict)
-        assertEquals(Verdict.WAITING, Checks.nights(listOf(night(1, 0.9, hours = 2.0)), clock, null).verdict)
-        assertTrue(Checks.nights(listOf(night(1, 0.9)), clock, null).details.single().endsWith("90% of 25000 beats usable over 7.5 h, battery 90% to 71%"))
+    fun theExportIsJudgedByWhatItIsWantedFor() {
+        assertEquals("Pick its folder first", Checks.export(emptyMap(), "Pick its folder first").finding)
+        assertEquals(Verdict.WAITING, Checks.export(emptyMap(), null).verdict)
+        val full = mapOf(
+            "samsung.health.hrv" to 40L, "samsung.health.respiratory_rate" to 12L, "samsung.health.skin_temperature" to 12L,
+            "samsung.shealth.tracker.oxygen_saturation" to 12L, "samsung.shealth.stress" to 200L, "samsung.shealth.tracker.heart_rate" to 260L,
+            "samsung.health.movement" to 260L, "samsung.health.sleep_stage" to 400L, "samsung.shealth.badge" to 3L,
+        )
+        val good = Checks.export(full, null)
+        assertEquals(Verdict.PASSED, good.verdict)
+        assertTrue(good.finding, good.finding.startsWith("Heartbeat variability, breathing rate,") && "Not in it" !in good.finding)
+        assertTrue("what nobody asked for is listed too", "shealth.badge: 3" in good.details)
+        val poor = Checks.export(full - "samsung.health.hrv", null)
+        assertEquals(Verdict.FAILED, poor.verdict)
+        assertTrue(poor.finding, poor.finding.endsWith("Not in it: heartbeat variability"))
     }
 
     @Test
-    fun sensorsThatGoQuietAreNamed() {
-        val check = Checks.sensors(listOf(Rate("Light", 400.0, 3.0, 1200, 9), Rate("Pressure", 360.0, 355.0, 1000, 2000), Rate("Steps", 2.0, 0.0, 6, 0)))
-        assertEquals("2 of 3 do", check.finding)
-        assertEquals("Light: 400 an hour on, 3 an hour off, goes quiet", check.details[0])
-        assertEquals(Verdict.WAITING, Checks.sensors(emptyList()).verdict)
+    fun theBatteryIsJudgedByWholeDays() {
+        fun day(n: Long, places: Double, hours: Double = 24.0) = DayCost(n, hours, mapOf("places" to places, "steps" to 0.1))
+        val name = { id: String -> mapOf("places" to "Places", "steps" to "Steps").getValue(id) }
+        assertEquals(Verdict.WAITING, Checks.battery(listOf(day(1, 9.0, hours = 5.0)), name).verdict)
+        val one = Checks.battery(listOf(day(1, 0.6)), name, listOf("Android counted something"))
+        assertEquals(Verdict.WAITING, one.verdict)
+        assertEquals("About 0.70% a day, most of it for places", one.finding)
+        assertEquals(listOf("Places: 0.60% a day", "Steps: 0.10% a day", "Android counted something"), one.details)
+        assertEquals(Verdict.PASSED, Checks.battery((1L..7L).map { day(it, 0.6) }, name).verdict)
+        assertEquals("too much is too much from the first day", Verdict.FAILED, Checks.battery(listOf(day(1, 2.4)), name).verdict)
     }
 
     @Test
     fun reportHoldsTheAnswers() {
         val checks = listOf(
             Checks.health(mapOf("steps" to mapOf("com.sec.android.app.shealth" to 12, "org.example" to 3)), null),
-            Checks.cost(Drain(20.0, 14.0), Drain(24.0, 40.0), mapOf("phone.motion" to 400_000.0, "phone.apps" to 90_000.0)),
+            Checks.storage(mapOf("phone.light" to 400_000.0, "phone.apps" to 90_000.0)),
         )
         val text = Report.text("Test report", listOf("Phone" to "Pixel 9"), checks, listOf("Sensors" to listOf("a"), "Empty" to emptyList()))
         assertTrue(text.contains("steps: com.sec.android.app.shealth 12, org.example 3"))
-        assertTrue(text.contains("Battery falls 0.7% an hour with the screen off, 490 KB a day"))
+        assertTrue(text.contains("490 KB a day"))
         assertTrue("an empty section is left out", !text.contains("Empty"))
+        assertEquals(Verdict.FAILED, Checks.storage(mapOf("phone.light" to 2_400_000.0)).verdict)
     }
 
     @Test

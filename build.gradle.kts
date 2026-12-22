@@ -25,7 +25,6 @@ subprojects {
                     val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
                     versionCode = run
                     versionName = "0.1.$run"
-                    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                 }
                 compileOptions {
                     sourceCompatibility = JavaVersion.VERSION_17

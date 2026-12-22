@@ -9,9 +9,10 @@ import android.os.Process
 import android.provider.Settings
 import app.aniki.record.sources.Health
 
-/** What the phone app asks for. [HEALTH] has a page of its own, in Health Connect. */
+/** What the phone app asks for. [HEALTH] has a page of its own, in Health Connect; for [EXPORT] the owner picks a folder. */
 enum class PhoneNeed(override val title: String, override val why: String) : Need {
-    BATTERY("Run without battery limits", "Otherwise the phone puts the recorder to sleep and days go missing."),
+    BATTERY("Run without battery limits", "Otherwise the phone puts the recorder to sleep and days go missing. It doesn't make the recorder use more."),
+    NEVER_SLEEP("Stay off Samsung's sleeping list", "Samsung puts apps to sleep that you haven't opened for a few days. On the page that opens, add Aniki."),
     NOTIFY("Show the recording notification", "Android wants one while an app records."),
     USAGE("See which apps are used", "A switch in Android's settings, under usage access."),
     LOCATION("Know where the phone is", "For places, trips and time at home."),
@@ -19,15 +20,23 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     ACTIVITY("Count steps", "Android calls this physical activity."),
     CALLS("Read the call list", "Who called, when and for how long."),
     CALENDAR("Read the calendar", "For meetings, busy hours and free days."),
-    BLUETOOTH("Talk to nearby devices", "For the watch, and to see when earbuds or the car connect."),
+    BLUETOOTH("See Bluetooth devices", "When earbuds, the car or the watch connect and disconnect."),
     HEALTH("Read Health Connect", "Sleep, heart rate and the rest, as your health apps share them on the phone."),
+    EXPORT("Read Samsung Health's export", "Make one first: in Samsung Health, Settings, Download personal data. Then choose the folder Samsung Health, under Download."),
     ;
 
     override val id get() = name.lowercase()
 
+    override val action: String
+        get() = when (this) {
+            NEVER_SLEEP -> "Open"
+            EXPORT -> "Choose"
+            else -> "Allow"
+        }
+
     override val permissions: List<String>
         get() = when (this) {
-            BATTERY, USAGE, HEALTH -> emptyList()
+            BATTERY, NEVER_SLEEP, USAGE, HEALTH, EXPORT -> emptyList()
             NOTIFY -> if (Build.VERSION.SDK_INT >= 33) listOf(permission.POST_NOTIFICATIONS) else emptyList()
             LOCATION -> listOf(permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION)
             LOCATION_ALWAYS -> listOf(permission.ACCESS_BACKGROUND_LOCATION)
@@ -41,6 +50,9 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
         BATTERY -> context.unlimited
         USAGE -> usageAccess(context)
         HEALTH -> Health.allowed(context)
+        // Samsung tells no app whether it is on the list, so the page is offered once.
+        NEVER_SLEEP -> !Build.MANUFACTURER.equals("samsung", ignoreCase = true) || id in Prefs(context).asked
+        EXPORT -> Prefs(context).exportFolder?.let { folder -> context.contentResolver.persistedUriPermissions.any { it.uri == folder && it.isReadPermission } } ?: false
         // Rough location is enough to be useful, so either one will do.
         LOCATION -> permissions.any { context.has(it) }
         else -> permissions.all { context.has(it) }
@@ -48,6 +60,8 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
 
     override fun page(context: Context): Intent = when (this) {
         BATTERY -> context.batteryPage()
+        // As Samsung describes it for the makers of apps. The number stands for the list of apps that never sleep.
+        NEVER_SLEEP -> Intent("com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY").setPackage("com.samsung.android.lool").putExtra("activity_type", 2)
         USAGE -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
         else -> context.ownPage()
     }

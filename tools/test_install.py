@@ -1,0 +1,54 @@
+"""The installers may only give rights that let the app read (Q6). Run with: python3 -m unittest discover tools
+
+A new line in one of the scripts that does something to the phone fails here until it is added below.
+"""
+import re
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+RIGHTS = {
+    "ACTIVITY_RECOGNITION",  # steps
+    "BLUETOOTH_CONNECT",  # which devices come and go
+    "POST_NOTIFICATIONS",  # its own
+    "READ_CALL_LOG",
+    "READ_CALENDAR",
+    "ACCESS_FINE_LOCATION",
+    "ACCESS_COARSE_LOCATION",
+    "ACCESS_BACKGROUND_LOCATION",
+}
+COMMANDS = {
+    "install -r APK",
+    "shell pm grant APP android.permission.RIGHT",
+    "shell appops set APP GET_USAGE_STATS allow",
+    "shell dumpsys deviceidle whitelist +APP",  # the recorder may go on while the phone sleeps
+    "shell am start -n APP/.MainActivity",
+}
+
+
+def tidy(command: str) -> str:
+    for name, stands_for in (("APK", r'\S*aniki-phone\.apk|\$apk'), ("APP", r"\$app\b"), ("RIGHT", r"\$right\b")):
+        command = re.sub(stands_for, name, command, flags=re.I)
+    return " ".join(command.split())
+
+
+class Rights(unittest.TestCase):
+    def test_bash(self):
+        text = (HERE / "install.sh").read_text()
+        self.assertEqual(set(re.search(r"for right in ([A-Z_ ]+);", text)[1].split()), RIGHTS)
+        found = {tidy(re.split(r" >| \|\|", line)[0].replace('"', "")) for line in re.findall(r"^\s*on (.+)$", text, re.M)}
+        self.assertEqual(found, COMMANDS)
+        # Nothing reaches the phone but through "on".
+        self.assertEqual(set(re.findall(r'"\$adb" ([\w-]+)', text)), {"-s", "devices", "start-server"})
+
+    def test_powershell(self):
+        text = (HERE / "install.ps1").read_text()
+        self.assertEqual(set(re.findall(r"'([A-Z_]+)'", re.search(r"foreach \(\$right in (.+?)\)", text)[1])), RIGHTS)
+        found = {tidy(" ".join(p.strip(" '\"") for p in line.split(","))) for line in re.findall(r"On @\((.+?)\)", text)}
+        self.assertEqual(found, COMMANDS)
+        self.assertEqual(set(re.findall(r"Run \$script:Adb @\('([\w-]+)'\)", text)), {"devices", "start-server"})
+
+
+if __name__ == "__main__":
+    unittest.main()

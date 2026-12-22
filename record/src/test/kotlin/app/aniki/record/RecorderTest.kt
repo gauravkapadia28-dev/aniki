@@ -1,22 +1,29 @@
 package app.aniki.record
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
+import android.os.PowerManager
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Coverage
 import app.aniki.core.Entry
+import app.aniki.core.Pace
 import app.aniki.store.Ledger
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowActivityManager
+import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -27,6 +34,8 @@ class RecorderTest {
     private val gigabyte = 1_000_000_000L
 
     private class Hands(var wall: Long, var since: Long) : Time {
+        var count: String? = null
+        override fun starts(context: Context) = count
         override fun now() = wall
         override fun up() = since
         fun move(ms: Long) {
@@ -46,11 +55,23 @@ class RecorderTest {
     }
 
     /** A source that writes one line on every visit and can be told to break. */
-    private class Clerk(id: String, override val needs: List<Need> = emptyList(), override val large: Boolean = false) : Source(id, id, "", Group.DEVICE) {
+    private class Clerk(
+        id: String,
+        override val needs: List<Need> = emptyList(),
+        override val large: Boolean = false,
+        way: Way = Way.ARRIVES,
+        override val heavy: Boolean = false,
+        override val dear: Boolean = false,
+    ) : Source(id, id, "", Group.DEVICE, way) {
         var broken = false
         var absent: String? = null
         var starts = 0
         var stops = 0
+        val spared = ArrayList<Boolean>()
+
+        override fun paced(r: Recording) {
+            spared += r.spares(this)
+        }
 
         override fun missing(context: Context) = absent
 
@@ -70,17 +91,24 @@ class RecorderTest {
     }
 
     private val time = Hands(1_797_922_800_000L, 10 * hour)
-    private val ledger = Ledger(context, "phone", "Test phone", "0.1", archive = true, name = "recorder.db") { time.wall }
+    private val ledger = Ledger(context, "phone", "Test phone", "0.1", name = "recorder.db") { time.wall }
     private var free = 50 * gigabyte
+    private var battery = Power(80.0, charging = false, saver = false)
     private val switches = HashMap<String, Boolean>()
 
     private fun recorder(vararg sources: Source) =
-        Recorder(context, ledger, sources.asList(), "0.1", { switches[it] ?: true }, time, { free })
+        Recorder(context, ledger, sources.asList(), "0.1", { switches[it] ?: true }, time, { free }, { battery })
 
     private fun Recorder.settle() = also { shadowOf(it.handler.looper).idle() }
     private fun Recorder.round() = also { visit() }.settle()
     private fun Recorder.states() = state.value.sources.associate { it.source.id to it.state }
     private fun lines(from: String) = ledger.read("recorder.note", 0, Long.MAX_VALUE / 2).count { """"from":"$from"""" in Entry.text(it.entry.enc, it.entry.body) }
+
+    @Before
+    fun screenOff() {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(false)
+    }
 
     @After
     fun close() = ledger.close()
@@ -182,7 +210,9 @@ class RecorderTest {
             time.move(15 * minute)
             r.round()
         }
-        assertEquals("rounds a quarter of an hour apart are no gap", 1, ledger.lives("phone").size)
+        time.move(hour)
+        r.round()
+        assertEquals("rounds an hour apart are no gap: the phone was at rest", 1, ledger.lives("phone").size)
         time.move(3 * hour)
         r.round()
         val lives = ledger.lives("phone")
@@ -190,7 +220,7 @@ class RecorderTest {
         assertEquals("held back by the device", lives[0].ended)
         assertEquals("went on", lives[1].reason)
         val coverage = Coverage.of(lives, lives[0].started, time.wall)
-        assertEquals(0.25, coverage.share, 0.001)
+        assertEquals(0.4, coverage.share, 0.001)
         assertEquals(3 * hour, coverage.longest!!.length)
         assertEquals("held back by the device", coverage.longest!!.why)
         assertEquals(time.wall, r.state.value.since)
@@ -228,6 +258,7 @@ class RecorderTest {
         assertEquals(3, ledger.lives("phone").size)
         assertTrue("${bad.starts - before} tries", bad.starts > before)
         assertEquals("an ordinary correction changes nothing", 3, r.also { time.wall += 2_000 }.round().let { ledger.lives("phone").size })
+        assertTrue("no hour is counted that never was", ledger.read(CostBook.STREAM, 0, Long.MAX_VALUE / 2).all { it.entry.t1 - it.entry.t0 <= 75 * minute })
     }
 
     @Test
@@ -252,16 +283,31 @@ class RecorderTest {
     }
 
     @Test
+    fun androidKnowsWhenItEndedTheLastRun() {
+        val first = recorder(Clerk("one"))
+        first.start("test")
+        first.settle()
+        time.move(40 * minute)
+        val exit = ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder().setTimestamp(time.wall).setReason(ApplicationExitInfo.REASON_LOW_MEMORY).build()
+        shadowOf(context.getSystemService(ActivityManager::class.java)).addApplicationExitInfo(exit)
+        time.move(5 * minute)
+        recorder(Clerk("one")).also { it.start("brought back by Android") }.settle()
+        val lives = ledger.lives("phone")
+        assertEquals("the last sign-in alone would have left this open", 40 * minute, lives[0].alive - lives[0].started)
+        assertEquals("stopped by Android: low memory", lives[0].ended)
+        assertEquals(5 * minute, Coverage.of(lives, lives[0].started, time.wall).longest!!.length)
+    }
+
+    @Test
     fun aRestartIsKnownEvenWhenTheClockWentBack() {
-        fun starts(n: Int) = Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, n)
-        starts(7)
+        time.count = "7"
         val first = recorder(Clerk("one"))
         first.start("test")
         first.settle()
         time.move(15 * minute)
         first.round()
         // The battery ran flat, and the clock starts again from an older date.
-        starts(8)
+        time.count = "8"
         time.wall -= 500 * hour
         time.since = minute
         recorder(Clerk("one")).also { it.start("the device restarted") }.settle()
@@ -297,12 +343,150 @@ class RecorderTest {
 
     @Test
     fun aRoundThatFailsAtTheEndIsNotedAndTheRestIsKept() {
-        val r = Recorder(context, ledger, listOf(Clerk("one")), "0.1", time = time, free = { free }) { error("the folder is gone") }
+        val r = Recorder(context, ledger, listOf(Clerk("one")), "0.1", time = time, free = { free }, power = { battery }) { error("the folder is gone") }
         r.start("test")
         r.settle()
         assertEquals(1, lines("one"))
         r.round()
         val notes = ledger.read("recorder.note", 0, Long.MAX_VALUE / 2).map { Entry.text(it.entry.enc, it.entry.body) }
         assertTrue(notes.any { "the folder is gone" in it })
+    }
+
+    @Test
+    fun whatIsKeptAnywayIsReadAFewTimesADay() {
+        val log = Clerk("log", way = Way.KEPT)
+        val ear = Clerk("ear")
+        val r = recorder(log, ear)
+        r.start("test")
+        r.settle()
+        repeat(24) {
+            time.move(hour)
+            r.round()
+        }
+        assertEquals(25, lines("ear"))
+        assertEquals(5, lines("log"))
+        r.also { it.visit(asked = true) }.settle()
+        assertEquals("the owner asked for it", 6, lines("log"))
+        battery = Power(60.0, charging = true, saver = false)
+        repeat(3) {
+            time.move(hour)
+            r.round()
+        }
+        assertEquals("on the charger it keeps up", 9, lines("log"))
+    }
+
+    @Test
+    fun longWorkWaitsForAChargerAndACoolBattery() {
+        val work = Clerk("work", way = Way.KEPT, heavy = true)
+        val r = recorder(work)
+        r.start("test")
+        r.settle()
+        assertEquals(State.WORKING, r.states()["work"])
+        battery = Power(60.0, charging = true, saver = false, heat = 41.0)
+        time.move(hour)
+        r.round()
+        assertEquals(0, lines("work"))
+        battery = Power(60.0, charging = true, saver = false, heat = 33.0)
+        time.move(15 * minute)
+        r.round()
+        assertEquals(1, lines("work"))
+    }
+
+    @Test
+    fun aLowBatterySlowsItDownAndTheLedgerSaysSo() {
+        val asked = Clerk("asked", way = Way.ASKED)
+        val kept = Clerk("kept", way = Way.KEPT)
+        val ear = Clerk("ear")
+        val r = recorder(asked, kept, ear)
+        r.start("test")
+        r.settle()
+        fun at(level: Double, saver: Boolean = false, charging: Boolean = false) {
+            battery = Power(level, charging, saver)
+            time.move(6 * hour)
+            r.round()
+        }
+        at(50.0, saver = true)
+        assertEquals(listOf(true), asked.spared)
+        assertEquals(Pace.SPARING, r.state.value.pace)
+        at(8.0)
+        assertEquals("almost empty: only what arrives by itself", listOf(2, 2, 3), listOf("asked", "kept", "ear").map(::lines))
+        at(9.0, charging = true)
+        assertEquals(listOf(true, true, false), asked.spared)
+        assertEquals(listOf(3, 3, 4), listOf("asked", "kept", "ear").map(::lines))
+        val paces = ledger.read("recorder.pace", 0, Long.MAX_VALUE / 2).map { JSONObject(Entry.text(it.entry.enc, it.entry.body)).getString("pace") }
+        assertEquals(listOf("sparing", "bare", "full"), paces)
+    }
+
+    @Test
+    fun aSourceThatTookTooMuchIsHeldBackForAWhile() {
+        val dear = Clerk("dear", dear = true)
+        val other = Clerk("other", dear = true)
+        val day = 24 * hour
+        fun cost(back: Int) = Entry.packed(
+            CostBook.STREAM, time.wall - back * day - 20 * hour, time.wall - back * day, 0, 1,
+            """{"capacity_mAh":4000,"mAh":{"dear":90,"other":4,"rounds":10}}""",
+        )
+        time.wall = 1_797_897_600_000L // midnight UTC, so that each entry lies within one day
+        ledger.append(listOf(cost(2), cost(1)))
+        val r = recorder(dear, other)
+        r.start("test")
+        r.settle()
+        val today = CostBook.day(time.wall)
+        assertEquals(mapOf("dear" to today + 2), r.state.value.held)
+        assertTrue(r.spares(dear))
+        assertFalse(r.spares(other))
+        time.move(2 * day)
+        r.round()
+        assertEquals("then it gets another try", emptyMap<String, Long>(), r.state.value.held)
+        assertFalse(r.spares(dear))
+    }
+
+    @Test
+    fun itCountsWhatItCosts() {
+        val r = recorder(Clerk("one"))
+        r.start("test")
+        r.settle()
+        repeat(3) {
+            time.move(hour)
+            r.round()
+        }
+        val days = CostBook.days(ledger, time.wall)
+        assertEquals(3.0, days.sumOf { it.hours }, 0.01)
+        assertTrue("the rounds themselves are counted: ${days.map { it.bySource }}", days.sumOf { it.bySource[CostBook.ROUNDS] ?: 0.0 } > 0)
+        assertTrue(days.all { it.total < 0.1 })
+    }
+
+    @Test
+    fun aSourceThatIsDoneEarlyLetsThePhoneSleep() {
+        val one = Clerk("one")
+        val r = recorder(one)
+        r.start("test")
+        r.settle()
+        val before = r.taken(one).awakeMs
+        val sleep = r.awake(one, minute)
+        r.settle()
+        assertEquals(minute, r.taken(one).awakeMs - before)
+        time.move(2_000)
+        repeat(2) { sleep() }
+        r.settle()
+        assertEquals("two seconds, and saying it twice changes nothing", 2_000, r.taken(one).awakeMs - before)
+    }
+
+    @Test
+    fun whileThePhoneIsAwakeItKeepsUp() {
+        val ear = Clerk("ear")
+        val r = recorder(ear)
+        r.start("test")
+        r.settle()
+        assertEquals(Recorder.REST, r.next)
+        val before = lines("ear")
+        r.moving = true
+        time.move(10 * minute)
+        r.also { it.handler.post { it.stir() } }.settle()
+        assertEquals("too soon", before, lines("ear"))
+        time.move(5 * minute)
+        r.also { it.handler.post { it.stir() } }.settle()
+        assertEquals(before + 1, lines("ear"))
+        assertTrue("and someone looks after it sooner", r.next < Recorder.REST)
     }
 }

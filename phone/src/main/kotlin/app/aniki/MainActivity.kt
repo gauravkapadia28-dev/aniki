@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -74,6 +75,12 @@ class MainActivity : ComponentActivity() {
                 model.useFolder(uri)
             }
         }
+        val exports = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                model.useExports(uri)
+            }
+        }
         val copy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) { uri: Uri? ->
             if (uri != null) model.wholeCopy(uri)
         }
@@ -99,7 +106,12 @@ class MainActivity : ComponentActivity() {
                 allow = { need ->
                     when {
                         need == PhoneNeed.HEALTH -> health.launch(Health.permissions)
-                        need.permissions.isEmpty() || turnedDown(need) -> open(need.page(this))
+                        // Samsung Health has only one place for its exports, so the picker opens there.
+                        need == PhoneNeed.EXPORT -> exports.launch(DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download/Samsung Health"))
+                        need.permissions.isEmpty() || turnedDown(need) -> {
+                            model.ask(need)
+                            open(need.page(this))
+                        }
                         else -> {
                             model.ask(need)
                             several.launch(need.permissions.toTypedArray())
@@ -114,6 +126,7 @@ class MainActivity : ComponentActivity() {
                 share = ::share,
                 pickFolder = { folder.launch(null) },
                 wholeCopy = { copy.launch("aniki-full.db.gz") },
+                nameOf = model::sourceName,
             )
         }
 

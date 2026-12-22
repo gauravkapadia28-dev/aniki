@@ -7,7 +7,6 @@ import app.aniki.store.Ledger
 import java.io.File
 import java.io.OutputStream
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.zip.GZIPOutputStream
@@ -15,7 +14,7 @@ import java.util.zip.GZIPOutputStream
 /**
  * Copies the ledger into a folder the owner picked.
  *
- * Each night adds one file with everything that is new since the last one; earlier files are never touched.
+ * Each day adds one file with everything that is new since the last one; earlier files are never touched.
  * Every file is an ordinary SQLite database, compressed, so it can be read without this app. Together they
  * are the whole ledger. The files are plain: whoever has them can read them.
  */
@@ -28,13 +27,12 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
         return Last(ledger.mark(AT)?.toLongOrNull() ?: return null, ledger.mark(THROUGH)?.toLongOrNull() ?: return null)
     }
 
-    /** Once a night, or as soon as possible when a night was missed. */
-    fun ifDue(now: Long = System.currentTimeMillis()) {
-        if (prefs.backupFolder == null) return
+    /** Once a day, while the phone charges. */
+    fun ifDue(battery: Power, now: Long = System.currentTimeMillis()) {
+        if (prefs.backupFolder == null || !battery.ample) return
         val since = now - (last?.at ?: 0)
-        val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
         // A last backup in the future means that the clock was wrong then.
-        if (since < 0 || since > 30 * HOUR || (since > 18 * HOUR && hour in 2..5)) piece(now)
+        if (since < 0 || since > 18 * HOUR) piece(now)
     }
 
     /** Adds what is new since the last file. Returns how many bytes it wrote, or null when there was nothing new. */

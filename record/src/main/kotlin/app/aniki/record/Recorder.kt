@@ -11,25 +11,40 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
 import android.os.Process
-import android.provider.Settings
 import app.aniki.core.BootClock
+import app.aniki.core.Budget
 import app.aniki.core.Entry
-import app.aniki.core.Json
-import app.aniki.core.Rates
+import app.aniki.core.Pace
+import app.aniki.core.Taken
 import app.aniki.store.Ledger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.TimeZone
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
-/** What the screens show. [visited] is when the recorder last made its rounds. */
-class Board(val recording: Boolean, val since: Long?, val visited: Long?, val sources: List<Standing>, val troubles: List<String> = emptyList())
+/**
+ * What the screens show. [visited] is when the recorder last made its rounds; [held] names the sources that
+ * have taken too much of the battery, each with the day it returns.
+ */
+class Board(
+    val recording: Boolean,
+    val since: Long?,
+    val visited: Long?,
+    val sources: List<Standing>,
+    val troubles: List<String> = emptyList(),
+    val pace: Pace = Pace.FULL,
+    val held: Map<String, Long> = emptyMap(),
+)
 
 /**
  * Runs the sources and brings what they find to the ledger.
  *
  * Everything happens on one thread of its own. Each source is called inside a guard: one that breaks is
  * stopped, noted and tried again later, while the others go on.
+ *
+ * It is made to cost little. A round is made once an hour while the phone rests, and every quarter of an hour
+ * while it is awake or on its way anyway. When the battery is low, the sources stop asking for things.
  */
 class Recorder(
     override val context: Context,
@@ -41,32 +56,54 @@ class Recorder(
     private val time: Time = Time.Real,
     /** Bytes of storage left on the device. */
     private val free: () -> Long = { context.filesDir.usableSpace },
+    private val power: () -> Power = { Power.of(context) },
     /** Called at the end of every round. */
-    private val afterRounds: () -> Unit = {},
+    private val afterRounds: (Power) -> Unit = {},
 ) : Recording {
     private class Failure(val message: String, val times: Int, val again: Long)
 
     private val thread = HandlerThread("recorder", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
     override val handler = Handler(thread.looper)
     private val clock = BootClock(time::now, time::nanos)
+    private val costs = CostBook(context)
     private val waiting = ArrayList<Entry>()
     private val working = LinkedHashMap<Source, List<Boolean>>()
     private val failures = HashMap<Source, Failure>()
     private val noted = HashMap<String, String>()
+
+    /** When each source was last visited, by the time since the device started. */
+    private val calls = HashMap<Source, Long>()
+
+    /** Android lets go of a lock that nobody remembers. */
+    private val locks = ConcurrentHashMap<String, PowerManager.WakeLock>()
     private var life: Long? = null
     private var since: Long? = null
     private var visited: Long? = null
+    @Volatile private var visitedUp = 0L
     private var signed = 0L // by the time since the device started
     private var signedAt = 0L // the same moment by its clock
     private var crowded = false
     private var trouble: String? = null
     private var space: String? = null
-    private var ratesFrom = 0L
-    override var rates = Rates(0, true)
+    private var countedFrom = 0L
+    private var pace = Pace.FULL
+    private var plugged = false
+    private var held = emptyMap<String, Long>()
+    private var heldFor = Long.MIN_VALUE
+
+    @Volatile override var interactive = false
         private set
+
+    @Volatile override var moving = false
 
     private val board = MutableStateFlow(Board(false, null, null, sources.map { Standing(it, State.IDLE) }))
     val state: StateFlow<Board> = board
+
+    /** Whether it has made a round within the last half hour. */
+    val fresh: Boolean get() = board.value.recording && time.up() - visitedUp < HALF_AN_HOUR
+
+    /** How soon someone should look after it again: sooner while there is something to miss. */
+    val next: Long get() = if (interactive || moving) SOON_AGAIN else REST
 
     override fun now(): Long = time.now()
 
@@ -86,10 +123,43 @@ class Recorder(
         ledger.appendAndMark(listOf(Entry.packed(stream, t, t, zone(t), 1, json)), mark, print)
     }
 
+    override fun spares(source: Source): Boolean = pace != Pace.FULL || source.id in held
+
+    // Work on the charger takes nothing from the battery, so it isn't counted.
+    override fun taken(source: Source): Taken = if (plugged) Taken() else costs.of(source.id)
+
+    override fun awake(source: Source, ms: Long): () -> Unit {
+        hold(source.id, ms)
+        val from = time.up()
+        var counts = false
+        handler.post {
+            counts = !interactive
+            if (counts) taken(source).awakeMs += ms
+        }
+        return {
+            locks[source.id]?.release()
+            val spared = ms - (time.up() - from)
+            handler.post {
+                if (counts && spared > 0) taken(source).run { awakeMs = maxOf(0, awakeMs - spared) }
+                counts = false
+            }
+        }
+    }
+
+    private fun hold(name: String, ms: Long) = locks.getOrPut(name) {
+        context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aniki:$name").apply { setReferenceCounted(false) }
+    }.acquire(ms)
+
+    override fun stir() {
+        if (life != null && (interactive || moving) && time.up() - visitedUp >= OFTEN) rounds(asked = false)
+    }
+
     /** Starts recording, or makes sure it goes on. [reason] is only noted for a fresh start. */
     fun start(reason: String) = handler.post {
-        if (life == null) begin(reason)
-        rounds()
+        if (life == null) {
+            begin(reason)
+            rounds(asked = false)
+        }
     }
 
     /** Stops in good order and says why. */
@@ -97,21 +167,28 @@ class Recorder(
         if (life == null) return@post
         for (source in working.keys.toList()) guard(source) { source.stop(this) }
         working.clear()
-        endRates()
+        write(costs.close(now(), ::zone))
         commit()
         life?.let { ledger.ended(it, why) }
-        runCatching { context.unregisterReceiver(screen) }
+        runCatching { context.unregisterReceiver(ears) }
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(onCharger)
         life = null
         since = null
         publish()
     }
 
-    /** One round now: checks the sources, reads what is to be read, stores everything. [done] runs afterwards. */
-    fun visit(done: () -> Unit = {}) = handler.post {
+    /**
+     * One round now: checks the sources, reads what is due, stores everything. When it was [asked] for by the
+     * owner, everything is due. [done] runs afterwards.
+     */
+    fun visit(asked: Boolean = false, done: () -> Unit = {}) = handler.post {
+        val began = time.up()
         try {
-            if (life != null) rounds()
+            if (life != null) rounds(asked)
         } finally {
+            // Waking the phone and letting it sleep again takes longer than most rounds.
+            if (!interactive && !plugged) costs.of(CostBook.ROUNDS).awakeMs += time.up() - began + WAKING
             done()
         }
     }
@@ -134,25 +211,35 @@ class Recorder(
         signedAt = t
         noted.clear()
         failures.clear()
+        calls.clear()
+        interactive = context.getSystemService(PowerManager::class.java).isInteractive
         val end = ledger.openEnded(id)?.let { explain(it) }
-        starts()?.let { ledger.mark(STARTS, it) }
+        time.starts(context)?.let { ledger.mark(STARTS, it) }
         event("recorder.start", "reason" to reason, "app" to version, "last_end" to end, "up_ms" to time.up())
-        countAgain(t)
-        val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
-        context.registerReceiver(screen, filter, null, handler)
+        costs.open(t)
+        countedFrom = t
+        val filter = IntentFilter()
+        for (action in listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)) filter.addAction(action)
+        context.registerReceiver(ears, filter, null, handler)
         handler.postDelayed(tick, FLUSH)
     }
 
-    /** Asks Android how the run before this one ended. This is what tells a recorder that was killed from one that was paused. */
+    /**
+     * Asks Android how the run before this one ended. This is what tells a recorder that was killed from one
+     * that was paused. Android also knows the moment, which the last sign-in can miss by an hour.
+     */
     private fun explain(last: Long): String {
         val run = ledger.life(last)
         val why = when {
             restarted(run?.alive ?: 0) -> "the device restarted"
             Build.VERSION.SDK_INT >= 30 -> context.getSystemService(ActivityManager::class.java)
                 .getHistoricalProcessExitReasons(null, 0, 8)
-                .filter { it.timestamp >= (run?.started ?: 0) }
+                .filter { it.timestamp in (run?.started ?: 0)..now() }
                 .minByOrNull { it.timestamp }
-                ?.let { words(it) }
+                ?.let {
+                    ledger.alive(last, it.timestamp)
+                    words(it)
+                }
             else -> null
         } ?: "unknown"
         ledger.ended(last, why)
@@ -162,11 +249,9 @@ class Recorder(
     /** Android counts its starts. Where it doesn't, the clock has to do, although a flat battery can set it back. */
     private fun restarted(alive: Long): Boolean {
         val before = ledger.mark(STARTS)
-        val starts = starts()
+        val starts = time.starts(context)
         return if (before != null && starts != null) starts != before else time.now() - time.up() > alive
     }
-
-    private fun starts(): String? = Settings.Global.getString(context.contentResolver, Settings.Global.BOOT_COUNT)
 
     private fun words(exit: ApplicationExitInfo): String {
         val what = when (exit.reason) {
@@ -188,32 +273,75 @@ class Recorder(
         return exit.description?.takeIf { it.isNotBlank() }?.let { "$what: ${it.take(120)}" } ?: what
     }
 
-    private fun rounds() {
+    private fun rounds(asked: Boolean) {
+        val up = time.up()
+        visitedUp = up
+        val battery = power()
+        plugged = battery.charging
         val left = free()
         crowded = left < FULL
         space = when {
-            crowded -> "Storage is almost full: ${left / MB} MB left. Movement and light are paused, the rest goes on."
+            crowded -> "Storage is almost full: ${left / MB} MB left. The largest streams are paused, the rest goes on."
             left < LOW -> "Storage is filling up: ${left / MB} MB left."
             else -> null
         }
-        review(fresh = false)
+        // Before anything is read or counted by the clock, for this is also where a clock that was moved is noticed.
+        commit()
+        repace(battery)
+        review(fresh = asked)
         // In the order of the catalogue, whichever began first: some take along what others have just found out.
         for (source in sources.filter { it in working }) {
+            val due = due(source, battery, asked, up)
+            if (due) calls[source] = up
             val well = guard(source) {
-                source.visit(this)
+                if (due) source.visit(this)
                 source.flush(this)
             }
             if (well) failures.remove(source)
         }
-        if (now() - ratesFrom > RATES) endRates()
+        if (now() - countedFrom >= COUNTS) {
+            write(costs.close(now(), ::zone))
+            countedFrom = now()
+        }
         commit()
         visited = now()
         try {
-            afterRounds()
+            afterRounds(battery)
         } catch (e: Exception) {
             note(e.message ?: e.javaClass.simpleName)
         }
         publish()
+    }
+
+    /** Whether [source] should be visited on this round. */
+    private fun due(source: Source, battery: Power, asked: Boolean, up: Long): Boolean {
+        val last = calls[source]
+        return when {
+            asked -> true
+            pace == Pace.BARE && source.way != Way.ARRIVES -> false
+            source.heavy && !battery.ample -> false
+            last == null -> true
+            // On the charger it costs nothing to be up to date.
+            battery.charging -> up - last >= minOf(source.every, HOURLY)
+            else -> up - last >= source.every
+        }
+    }
+
+    /** Fits the pace to the battery and to what has been taken from it lately, and tells the sources when that changes something. */
+    private fun repace(battery: Power) {
+        val before = pace
+        pace = Pace.of(battery.level, battery.charging, battery.saver, before)
+        val today = CostBook.day(now())
+        val back = if (today == heldFor) held else Budget.held(CostBook.days(ledger, now()), today, sources.filter { it.dear }.map { it.id }.toSet())
+        val changed = back != held
+        held = back
+        heldFor = today
+        if (pace == before && !changed) return
+        event(
+            "recorder.pace", "pace" to pace.name.lowercase(), "level" to battery.level, "saver" to battery.saver, "charging" to battery.charging,
+            "held" to held.keys.sorted().ifEmpty { null },
+        )
+        for (source in working.keys.toList()) guard(source) { source.paced(this) }
     }
 
     /** Starts what can work, stops what no longer can. [fresh] also retries what failed. */
@@ -224,6 +352,7 @@ class Recorder(
             when {
                 standing.state == State.WORKING && !runs -> {
                     val helped = source.helps.map { it.met(context) }
+                    calls.remove(source)
                     if (guard(source) { source.start(this) }) working[source] = helped
                 }
                 standing.state == State.WORKING && working[source] != source.helps.map { it.met(context) } -> {
@@ -268,7 +397,7 @@ class Recorder(
 
     /** Runs [work]; when it breaks, the source is put down and tried again later, first soon, then less often. */
     private fun guard(source: Source, work: () -> Unit): Boolean = try {
-        work()
+        if (plugged) work() else costs.measured(source.id, work)
         true
     } catch (e: Throwable) {
         // A device may lack a method that its Android version promises. That is no Exception, but no reason to stop either.
@@ -282,28 +411,6 @@ class Recorder(
     }
 
     private fun note(text: String) = event("recorder.note", "note" to text)
-
-    private fun endRates() {
-        val t = now()
-        val seen = rates.report(t)
-        if (seen.isNotEmpty()) {
-            write(
-                Entry.packed(
-                    "recorder.rates", ratesFrom, t, zone(ratesFrom), seen.size,
-                    Json.obj(
-                        "hours_on" to rates.hoursOn(t), "hours_off" to rates.hoursOff(t),
-                        "sensors" to seen.map { listOf(it.sensor, it.seenOn, it.seenOff) },
-                    ),
-                ),
-            )
-        }
-        countAgain(t)
-    }
-
-    private fun countAgain(from: Long) {
-        rates = Rates(from, context.getSystemService(PowerManager::class.java).isInteractive)
-        ratesFrom = from
-    }
 
     /** Brings what is waiting to disk. When the disk refuses, it stays in memory for the next try, up to a limit. */
     private fun commit() {
@@ -319,9 +426,9 @@ class Recorder(
     }
 
     /**
-     * Notes that the recorder is up. When the device kept it from running for longer than the time between
-     * two rounds, that was a gap even though nothing was ended: the run is closed where it fell silent. A run
-     * also ends where the clock was moved, or it would claim hours, even years, that never were.
+     * Notes that the recorder is up. When the device kept it from running for longer than the longest time
+     * between two rounds, that was a gap even though nothing was ended: the run is closed where it fell silent.
+     * A run also ends where the clock was moved, or it would claim hours, even years, that never were.
      */
     private fun signIn() {
         val id = life ?: return
@@ -334,7 +441,10 @@ class Recorder(
         if (slept || moved || lost) {
             if (!slept) ledger.alive(id, signedAt + up - signed)
             ledger.ended(id, if (slept) "held back by the device" else "the clock was moved")
-            if (moved) countAgain(now)
+            if (moved) {
+                costs.open(now)
+                countedFrom = now
+            }
             since = now
             life = ledger.begin(now, if (lost) "went on in a new ledger" else if (slept) "went on" else "the clock was moved")
         }
@@ -347,29 +457,76 @@ class Recorder(
         val running = life != null
         val troubles = listOfNotNull(trouble, space) +
             if (ledger.damaged.isEmpty()) emptyList() else listOf("A damaged ledger was set aside. Recording goes on in a new one, and nothing was deleted.")
-        board.value = Board(running, since, visited, sources.map { if (running) standing(it, false) else Standing(it, State.IDLE) }, troubles)
+        board.value = Board(running, since, visited, sources.map { if (running) standing(it, false) else Standing(it, State.IDLE) }, troubles, pace, held)
     }
 
+    /** Comes round every few minutes that the phone is awake, and never wakes it. */
     private val tick = object : Runnable {
         override fun run() {
-            for (source in working.keys.toList()) guard(source) { source.flush(this@Recorder) }
-            commit()
-            publish()
+            store()
+            stir()
             handler.postDelayed(this, FLUSH)
         }
     }
 
-    private val screen = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = rates.screen(now(), intent.action == Intent.ACTION_SCREEN_ON)
+    private fun store() {
+        for (source in working.keys.toList()) guard(source) { source.flush(this) }
+        commit()
+        publish()
+    }
+
+    private val onCharger = Runnable { if (life != null) rounds(asked = false) }
+
+    private val ears = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (life == null) return
+            when (intent.action) {
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF -> {
+                    interactive = intent.action == Intent.ACTION_SCREEN_ON
+                    for (source in working.keys.toList()) guard(source) { source.screen(this@Recorder, interactive) }
+                    // The phone may sleep for an hour now, and what is only in memory would be lost if it were ended.
+                    if (interactive) stir() else store()
+                }
+                Intent.ACTION_POWER_CONNECTED -> {
+                    // Long work waits for the charger. A phone that is only moved from one to another is left in peace.
+                    hold("charger", SETTLED + MINUTE)
+                    handler.removeCallbacks(onCharger)
+                    handler.postDelayed(onCharger, SETTLED)
+                }
+                else -> {
+                    val battery = power()
+                    plugged = battery.charging
+                    repace(battery)
+                    publish()
+                }
+            }
+        }
     }
 
     companion object {
-        /** At most this much of a sensor's readings can be lost when the device dies. */
-        private const val FLUSH = 5 * 60_000L
-        private const val RATES = 60 * 60_000L
+        private const val MINUTE = 60_000L
 
-        /** The rounds come every 15 minutes. This leaves them a little time to be late. */
-        const val SILENCE = 20 * 60_000L
+        /** At most this much waking time is lost when the device dies. */
+        private const val FLUSH = 5 * MINUTE
+
+        /** Between two rounds while the phone is awake or on its way. */
+        const val OFTEN = 15 * MINUTE
+
+        /** When someone looks after the recorder: a little later than its own next round, so that it is only woken when it missed one. */
+        private const val SOON_AGAIN = 20 * MINUTE
+
+        /** Between two rounds while the phone rests. */
+        const val REST = 60 * MINUTE
+        private const val HALF_AN_HOUR = 30 * MINUTE
+        private const val HOURLY = 55 * MINUTE
+        private const val COUNTS = 55 * MINUTE
+
+        /** After this long on the charger, long work may begin. */
+        private const val SETTLED = 2 * MINUTE
+        private const val WAKING = 1_500L
+
+        /** The rounds of a resting phone come once an hour. This leaves them some time to be late. */
+        const val SILENCE = 75 * MINUTE
 
         /** Clocks are corrected by a second or two all the time. More than this is a clock that was wrong. */
         private const val MOVED = 60_000L

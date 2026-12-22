@@ -21,6 +21,11 @@ class Prefs(context: Context) {
         get() = store.getString("backup", null)?.let(Uri::parse)
         set(value) = store.edit().putString("backup", value?.toString()).apply()
 
+    /** The folder in which Samsung Health leaves its exports, if the owner has shown it. */
+    var exportFolder: Uri?
+        get() = store.getString("export", null)?.let(Uri::parse)
+        set(value) = store.edit().putString("export", value?.toString()).apply()
+
     /** How many kinds of health record may be read. Before Android 14 only Health Connect itself knows. */
     var healthGranted: Int
         get() = store.getInt("health", 0)

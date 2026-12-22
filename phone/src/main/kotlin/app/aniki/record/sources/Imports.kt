@@ -14,6 +14,7 @@ import app.aniki.record.Group
 import app.aniki.record.PhoneNeed
 import app.aniki.record.Recording
 import app.aniki.record.Source
+import app.aniki.record.Way
 
 private const val MINUTE = 60_000L
 private const val HOUR = 60 * MINUTE
@@ -24,7 +25,7 @@ private const val DAY = 24 * HOUR
  *
  * The log goes back a few days, so a stretch in which the recorder was down is still filled in later.
  */
-class Apps : Source("apps", "App use", "Which app came to the front and for how long, to the millisecond.", Group.PHONE) {
+class Apps : Source("apps", "App use", "Which app came to the front and for how long, to the millisecond.", Group.PHONE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.USAGE)
 
     override fun visit(r: Recording) {
@@ -66,7 +67,7 @@ class Apps : Source("apps", "App use", "Which app came to the front and for how 
 }
 
 /** Runs [read] on each row of a query. A provider that answers with nothing counts as a failure, not as an empty list. */
-private fun <T> Cursor?.rows(what: String, read: Cursor.() -> T): List<T> {
+internal fun <T> Cursor?.rows(what: String, read: Cursor.() -> T): List<T> {
     val cursor = this ?: error("$what gave no answer")
     return cursor.use { c ->
         val out = ArrayList<T>(c.count)
@@ -75,11 +76,11 @@ private fun <T> Cursor?.rows(what: String, read: Cursor.() -> T): List<T> {
     }
 }
 
-private fun Cursor.text(i: Int): String? = if (isNull(i)) null else getString(i)?.ifEmpty { null }
+internal fun Cursor.text(i: Int): String? = if (isNull(i)) null else getString(i)?.ifEmpty { null }
 
-private fun Cursor.long(i: Int): Long? = if (isNull(i)) null else getLong(i)
+internal fun Cursor.long(i: Int): Long? = if (isNull(i)) null else getLong(i)
 
-class Calls : Source("calls", "Calls", "Who called or was called, when and for how long.", Group.PEOPLE) {
+class Calls : Source("calls", "Calls", "Who called or was called, when and for how long.", Group.PEOPLE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.CALLS)
 
     override fun missing(context: Context): String? =
@@ -122,7 +123,7 @@ class Calls : Source("calls", "Calls", "Who called or was called, when and for h
 }
 
 /** The calendar from yesterday to two weeks ahead. An event that is moved or renamed is stored again; the earlier version stays. */
-class CalendarEvents : Source("calendar", "Calendar", "Meetings and plans, and how they change.", Group.PEOPLE) {
+class CalendarEvents : Source("calendar", "Calendar", "Meetings and plans, and how they change.", Group.PEOPLE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.CALENDAR)
 
     override fun visit(r: Recording) {
@@ -149,12 +150,12 @@ class CalendarEvents : Source("calendar", "Calendar", "Meetings and plans, and h
     }
 }
 
-/** App versions, so a sudden change in the data can be traced to an update of the app that made it. */
-class Installed : Source("installed", "Apps and their versions", "Which apps are installed and when each was updated.", Group.DEVICE) {
-    private var lastAt = 0L
+/** App versions, so a sudden change in the data can be traced to an update of the app that made it. Looking up all the names takes a while. */
+class Installed : Source("installed", "Apps and their versions", "Which apps are installed and when each was updated.", Group.DEVICE, Way.KEPT) {
+    override val every get() = ONCE_A_DAY
+    override val heavy get() = true
 
     override fun visit(r: Recording) {
-        if (r.now() - lastAt < 6 * HOUR) return
         val packages = r.context.packageManager
         val apps = packages.getInstalledPackages(0).map {
             val app = it.applicationInfo
@@ -171,6 +172,5 @@ class Installed : Source("installed", "Apps and their versions", "Which apps are
             Entry("phone.installed", t, t, r.zone(t), 1, 0, json.toByteArray(), "${it.packageName}@${it.longVersionCode}@${it.lastUpdateTime}")
         }
         apps.forEach(r::write)
-        lastAt = r.now()
     }
 }

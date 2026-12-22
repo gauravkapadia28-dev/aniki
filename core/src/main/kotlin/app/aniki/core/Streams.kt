@@ -26,10 +26,7 @@ class StreamSpec(val name: String, val title: String, val kind: Kind, val about:
  * A stream never changes its columns. When they must change, add a new stream.
  */
 object Streams {
-    private val motion = listOf(
-        Column("x", "m/s²", 2), Column("y", "m/s²", 2), Column("z", "m/s²", 2),
-        Column("spread", "m/s²", 3), Column("change", "m/s²", 2), Column("samples", "count", 0),
-    )
+    private val axes = listOf(Column("x", "m/s²", 2), Column("y", "m/s²", 2), Column("z", "m/s²", 2))
     private val battery = listOf(
         Column("level", "%", 1), Column("temperature", "°C", 1), Column("voltage", "mV", 0),
         Column("current", "mA", 0), Column("plugged", "0 no, 1 mains, 2 USB, 4 wireless, 8 dock", 0),
@@ -37,10 +34,11 @@ object Streams {
     )
 
     val all: List<StreamSpec> = listOf(
-        // The recorder about itself, from either device.
+        // The recorder about itself.
         event("recorder.start", "Starts", "The recorder started: why, which app version, and what ended the last run"),
         event("recorder.source", "Sources", "A source changed state: working, waiting for a permission, missing, off or failing"),
-        event("recorder.rates", "Sensor rates", "Readings an hour per sensor, with the screen on and with it off"),
+        event("recorder.pace", "Pace", "The recorder slowed down or went back to its usual pace: why, and which sources are held back"),
+        event("recorder.cost", "Cost", "What each source took from the battery since the last entry, by the recorder's own estimate, and what Android counted for the app"),
         event("recorder.note", "Notes", "Anything the recorder had to work around"),
 
         // Phone: about the instrument.
@@ -51,11 +49,15 @@ object Streams {
         event("phone.clock", "Clock", "Time zone changes and corrections of the clock"),
 
         // Phone: sensors.
-        series("phone.light", "Light", "Light falling on the phone", Column("light", "lux", 1)),
-        series("phone.pressure", "Air pressure", "Air pressure, mean of ten seconds", Column("pressure", "hPa", 2)),
+        series("phone.light", "Light", "Light falling on the phone, while the screen is on and once a round", Column("light", "lux", 1)),
+        series("phone.pressure", "Air pressure", "Air pressure, once a round", Column("pressure", "hPa", 2)),
         series("phone.temperature", "Air temperature", "Air temperature, on phones that have the sensor", Column("temperature", "°C", 1)),
         series("phone.humidity", "Humidity", "Relative humidity, on phones that have the sensor", Column("humidity", "%", 0)),
-        StreamSpec("phone.motion", "Movement", Kind.SERIES, "How the phone lies and moves, per ten seconds", motion),
+        StreamSpec(
+            "phone.hold", "How you hold it", Kind.SERIES, "How the phone is held and moves while the screen is on, per minute",
+            axes + listOf(Column("spread", "m/s²", 3), Column("change", "m/s²", 2), Column("samples", "count", 0)),
+        ),
+        StreamSpec("phone.walk", "A minute of walking", Kind.SERIES, "The phone's full movement for a minute of a walk, fifty times a second", axes),
         series("phone.steps", "Steps", "Steps counted by the phone since it last started", Column("steps", "count", 0)),
         series("phone.near", "Something close", "Something close to the screen: an ear, a pocket, a table", Column("distance", "cm", 1)),
 
@@ -63,6 +65,7 @@ object Streams {
         event("phone.screen", "Screen", "Screen on, screen off, unlocked"),
         StreamSpec("phone.battery", "Battery", Kind.SERIES, "Battery level and what drains it", battery),
         event("phone.power", "Charger and sleep", "Charger, battery saver, deep sleep, heat"),
+        event("phone.capacity", "Battery wear", "What the full battery holds and how often it has been charged, as far as the phone tells"),
         event("phone.audio", "Listening", "What sound goes where: headphones, speaker, calls, volume. Never the sound itself"),
         event("phone.network", "Wi-Fi or mobile", "Wi-Fi or mobile, and which Wi-Fi"),
         event("phone.cells", "Mobile cells", "Mobile cells in reach"),
@@ -70,6 +73,7 @@ object Streams {
         import("phone.apps", "App use", "Which app and screen came to the front, to the millisecond"),
         import("phone.calls", "Calls", "The phone's call list"),
         import("phone.calendar", "Calendar", "Calendar events from yesterday to two weeks ahead, stored again when they change"),
+        event("phone.moves", "Setting off and resting", "When the phone began to move and when it came to rest, and what gave it away"),
         series(
             "phone.location", "Places", "Where the phone was",
             Column("latitude", "°", 6), Column("longitude", "°", 6), Column("accuracy", "m", 0),
@@ -77,31 +81,7 @@ object Streams {
             Column("provider", "1 satellite, 2 network, 3 fused, 4 passive", 0),
         ),
 
-        // Watch.
-        snapshot("watch.device", "The watch", "Model and software of the watch"),
-        snapshot("watch.sensors", "Its sensors", "Every sensor the watch lists, with its limits, and what Samsung's sensor kit offers"),
-        series("watch.heart", "Heart rate", "Heart rate from the watch's standard sensor", Column("rate", "bpm", 0), Column("quality", "-1 to 3", 0)),
-        series(
-            "watch.beats", "Heartbeats", "The time between heartbeats, from Samsung's sensor kit; a reading without a beat has no interval",
-            Column("interval", "ms", 0), Column("status", "0 good, -1 doubtful", 0),
-            Column("rate", "bpm", 0), Column("rate_status", "1 good, others from Samsung's list", 0),
-        ),
-        series(
-            "watch.sweat", "Skin conductance", "Skin conductance, from Samsung's sensor kit",
-            Column("conductance", "µS", 3), Column("status", "from Samsung's list", 0),
-        ),
-        series(
-            "watch.skin", "Skin temperature", "Skin temperature and the air beside it, from Samsung's sensor kit",
-            Column("skin", "°C", 2), Column("ambient", "°C", 2), Column("status", "from Samsung's list", 0),
-        ),
-        StreamSpec("watch.motion", "Movement", Kind.SERIES, "How the wrist lies and moves, per ten seconds", motion),
-        series("watch.steps", "Steps", "Steps counted by the watch since it last started", Column("steps", "count", 0)),
-        series("watch.light", "Light", "Light falling on the watch", Column("light", "lux", 1)),
-        series("watch.pressure", "Air pressure", "Air pressure at the watch, mean of ten seconds", Column("pressure", "hPa", 2)),
-        event("watch.worn", "On or off the wrist", "Watch put on or taken off"),
-        StreamSpec("watch.battery", "Battery", Kind.SERIES, "Battery of the watch", battery),
-        event("watch.power", "Charger and screen", "Charger, screen and battery saver of the watch"),
-        event("watch.clock", "Clock against the phone", "How far the watch's clock is from the phone's, measured at each transfer"),
+        event("samsung.export", "Samsung Health's export", "An export that was read: when it was made, how many rows of each kind it held, and what could not be read"),
     )
 
     private val byName = all.associateBy { it.name }
@@ -114,11 +94,16 @@ object Streams {
     operator fun get(name: String): StreamSpec = byName[name] ?: error("unknown stream $name")
 
     fun describe(name: String): StreamSpec = byName[name]
-        ?: if (name.startsWith(HEALTH)) {
-            val what = name.removePrefix(HEALTH).replace('_', ' ')
-            StreamSpec(name, what.replaceFirstChar { it.uppercase() }, Kind.IMPORT, "Health Connect: $what")
-        } else {
-            StreamSpec(name, name, Kind.EVENT, "")
+        ?: when {
+            name.startsWith(HEALTH) -> {
+                val what = name.removePrefix(HEALTH).replace('_', ' ')
+                StreamSpec(name, what.replaceFirstChar { it.uppercase() }, Kind.IMPORT, "Health Connect: $what")
+            }
+            name.startsWith(SamsungExport.PREFIX) -> {
+                val what = name.substringAfterLast('.').replace('_', ' ')
+                StreamSpec(name, what.replaceFirstChar { it.uppercase() }, Kind.IMPORT, "Samsung Health's export: ${name.removePrefix(SamsungExport.PREFIX)}")
+            }
+            else -> StreamSpec(name, name, Kind.EVENT, "")
         }
 
     /** docs/data.md is this text; a test keeps the two the same. */
@@ -134,6 +119,7 @@ object Streams {
             appendLine("| `${s.name}` | ${s.kind.name.lowercase()} | ${s.about} | $columns |")
         }
         appendLine("| `health.*` | import | One stream per Health Connect record type, with the app that wrote each record | |")
+        appendLine("| `samsung.*` | import | One stream per kind of data in Samsung Health's export. `columns` holds a row under Samsung's own names, `detail` the text of the files it points to | |")
     }
 
     private fun event(name: String, title: String, about: String) = StreamSpec(name, title, Kind.EVENT, about)

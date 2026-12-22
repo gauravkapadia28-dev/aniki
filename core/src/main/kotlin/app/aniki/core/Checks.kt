@@ -7,14 +7,24 @@ enum class Verdict { PASSED, FAILED, WAITING, INFO }
 /** The answer to one question the test build has to settle. */
 class Check(val question: String, val verdict: Verdict, val finding: String, val details: List<String> = emptyList())
 
-/** The questions of the test build, with their pass marks. See docs/test-build.md. */
+/** The questions of the first build, with their pass marks. See docs/test-build.md. */
 object Checks {
     const val DAYS = 7.0
     const val COVERED = 0.95
-    const val LONGEST_GAP = 60 * 60_000L
-    const val NIGHTS = 3
-    const val BEATS = 0.80
-    const val NIGHT_HOURS = 5.0
+    const val LONGEST_GAP = 2 * 60 * 60_000L
+    const val STORAGE = 2_000_000.0
+
+    /** What Samsung's export is wanted for. Without the first two, a fifth of what this build is for has nothing to work on. */
+    private val WANTED = linkedMapOf(
+        "samsung.health.hrv" to "heartbeat variability",
+        "samsung.health.respiratory_rate" to "breathing rate",
+        "samsung.health.skin_temperature" to "skin temperature",
+        "samsung.shealth.tracker.oxygen_saturation" to "blood oxygen",
+        "samsung.shealth.stress" to "stress",
+        "samsung.shealth.tracker.heart_rate" to "heart rate",
+        "samsung.health.movement" to "movement",
+        "samsung.health.sleep_stage" to "sleep stages",
+    )
 
     fun recording(coverage: Coverage, clock: (Long) -> String): Check {
         val question = "Does recording keep going?"
@@ -35,39 +45,32 @@ object Checks {
         return Check(question, verdict, finding, details)
     }
 
-    fun nights(nights: List<Night>, clock: (Long) -> String, kit: String?): Check {
-        val question = "Does the watch give raw beats all night?"
-        val full = nights.filter { it.hours >= NIGHT_HOURS }
-        if (full.isEmpty()) {
-            return Check(question, Verdict.WAITING, kit ?: if (nights.isEmpty()) "No night recorded yet" else "No night of $NIGHT_HOURS hours yet")
-        }
-        val good = full.count { it.share >= BEATS }
-        val verdict = when {
-            full.size < NIGHTS -> Verdict.WAITING
-            good >= NIGHTS -> Verdict.PASSED
-            else -> Verdict.FAILED
-        }
-        val details = nights.sortedByDescending { it.from }.take(7).map {
-            val power = if (it.levelAtStart != null && it.levelAtEnd != null) {
-                ", battery ${one(it.levelAtStart)}% to ${one(it.levelAtEnd)}%"
-            } else {
-                ""
-            }
-            "${clock(it.from)}: ${percent(it.share)} of ${it.beats} beats usable over ${one(it.hours)} h$power"
-        }
-        return Check(question, verdict, "$good of ${full.size} nights had ${percent(BEATS)} usable beats", details)
+    /** [rows] is how many rows of each kind have come from exports, by stream. */
+    fun export(rows: Map<String, Long>, waiting: String?): Check {
+        val question = "What does Samsung Health's export hold?"
+        if (rows.isEmpty()) return Check(question, Verdict.WAITING, waiting ?: "No export read yet")
+        val (there, gone) = WANTED.entries.partition { (rows[it.key] ?: 0) > 0 }
+        val finding = (if (there.isEmpty()) "None of what is wanted" else there.joinToString { it.value }.replaceFirstChar(Char::uppercase)) +
+            if (gone.isEmpty()) "" else ". Not in it: " + gone.joinToString { it.value }
+        val verdict = if (WANTED.keys.take(2).all { (rows[it] ?: 0) > 0 }) Verdict.PASSED else Verdict.FAILED
+        return Check(question, verdict, finding, rows.toSortedMap().map { (stream, n) -> "${stream.removePrefix(SamsungExport.PREFIX)}: $n" })
     }
 
-    fun sensors(rates: List<Rate>): Check {
-        val question = "Which sensors keep reporting with the screen off?"
-        val known = rates.filter { it.off != null }
-        if (known.isEmpty()) return Check(question, Verdict.WAITING, "Not enough time with the screen off yet")
-        val quiet = known.filter { goesQuiet(it) }
-        val finding = if (quiet.isEmpty()) "All ${known.size} do" else "${known.size - quiet.size} of ${known.size} do"
-        val details = rates.map {
-            "${it.sensor}: ${rate(it.on)} on, ${rate(it.off)} off" + if (goesQuiet(it)) ", goes quiet" else ""
+    /** [days] is the recorder's own estimate. [more] is what else there is to say, such as Android's count. */
+    fun battery(days: List<DayCost>, name: (String) -> String, more: List<String> = emptyList()): Check {
+        val question = "What does Aniki take from the battery?"
+        val whole = days.filter { it.hours >= 20 }
+        if (whole.isEmpty()) return Check(question, Verdict.WAITING, "Needs a whole day first", more)
+        val mean = whole.sumOf { it.total } / whole.size
+        val bySource = whole.flatMap { it.bySource.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.sum() / whole.size }
+            .entries.sortedByDescending { it.value }
+        val verdict = when {
+            mean > Budget.LIMIT -> Verdict.FAILED
+            whole.size < DAYS -> Verdict.WAITING
+            else -> Verdict.PASSED
         }
-        return Check(question, Verdict.INFO, finding, details)
+        val finding = "About ${two(mean)}% a day" + (bySource.firstOrNull()?.let { ", most of it for ${name(it.key).lowercase()}" } ?: "")
+        return Check(question, verdict, finding, bySource.map { "${name(it.key)}: ${two(it.value)}% a day" } + more)
     }
 
     /** [writers] maps each Health Connect record type to the apps that wrote it and how many records each has. */
@@ -82,28 +85,21 @@ object Checks {
     }
 
     /** [bytesPerDay] is per stream. */
-    fun cost(quiet: Drain, all: Drain, bytesPerDay: Map<String, Double>): Check {
-        val question = "What does a day cost?"
-        val off = quiet.perHour
-        if (off == null && bytesPerDay.isEmpty()) return Check(question, Verdict.WAITING, "Not enough time yet")
-        val finding = listOfNotNull(
-            off?.let { "Battery falls ${one(it)}% an hour with the screen off" },
-            if (bytesPerDay.isNotEmpty()) "${size(bytesPerDay.values.sum())} a day" else null,
-        ).joinToString(", ")
-        val details = listOfNotNull(all.perHour?.let { "Battery off the charger, screen on or off: ${one(it)}% an hour over ${one(all.hours)} h" }) +
-            bytesPerDay.entries.sortedByDescending { it.value }.take(10).map { "${it.key}: ${size(it.value)} a day" }
-        return Check(question, Verdict.INFO, finding, details)
+    fun storage(bytesPerDay: Map<String, Double>): Check {
+        val question = "How much storage does a day take?"
+        if (bytesPerDay.isEmpty()) return Check(question, Verdict.WAITING, "Needs a whole day first")
+        val sum = bytesPerDay.values.sum()
+        val details = bytesPerDay.entries.sortedByDescending { it.value }.take(10).map { "${it.key}: ${size(it.value)} a day" }
+        return Check(question, if (sum <= STORAGE) Verdict.PASSED else Verdict.FAILED, "${size(sum)} a day", details)
     }
-
-    private fun goesQuiet(r: Rate): Boolean = r.off != null && r.on != null && r.on > 6 && r.off < r.on * 0.1
-
-    private fun rate(v: Double?): String = if (v == null) "?" else "${v.toLong()} an hour"
 
     private const val DAY = 24 * 60 * 60_000.0
 
     fun percent(share: Double): String = String.format(Locale.ROOT, if (share in 0.99..0.9999) "%.1f%%" else "%.0f%%", share * 100)
 
     fun one(v: Double): String = String.format(Locale.ROOT, "%.1f", v).removeSuffix(".0")
+
+    fun two(v: Double): String = String.format(Locale.ROOT, "%.2f", v)
 
     fun size(bytes: Double): String = when {
         bytes >= 1e6 -> "${one(bytes / 1e6)} MB"

@@ -24,6 +24,7 @@ import app.aniki.record.Group
 import app.aniki.record.PhoneNeed
 import app.aniki.record.Recording
 import app.aniki.record.Source
+import app.aniki.record.Way
 import java.util.TimeZone
 
 class Screen : Announced(
@@ -104,7 +105,7 @@ class Audio : Announced(
 }
 
 /** Which kind of connection the phone is on. Reading this doesn't connect to anything; the app can't. */
-class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the phone uses. With location allowed, the Wi-Fi's name too, which tells places apart indoors.", Group.PLACES) {
+class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the phone uses. With location allowed, the Wi-Fi's name too, which tells places apart indoors.", Group.PLACES, Way.ARRIVES) {
     override val helps get() = listOf(PhoneNeed.LOCATION)
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var before = ""
@@ -181,7 +182,7 @@ class Bluetooth : Announced(
 }
 
 /** Settings that say something about the moment: brightness, dark mode, do-not-disturb. */
-class PhoneSettings : Source("settings", "Settings you change", "Brightness, font size, dark mode, do-not-disturb, flight mode.", Group.PHONE) {
+class PhoneSettings : Source("settings", "Settings you change", "Brightness, font size, dark mode, do-not-disturb, flight mode.", Group.PHONE, Way.ARRIVES) {
     private var observer: ContentObserver? = null
     private var before = ""
 

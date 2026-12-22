@@ -10,9 +10,6 @@ import android.database.sqlite.SQLiteStatement
 import app.aniki.core.Entry
 import app.aniki.core.Life
 import app.aniki.core.Streams
-import app.aniki.core.link.Device
-import app.aniki.core.link.LifeRow
-import app.aniki.core.link.Row
 import java.io.File
 import java.util.UUID
 
@@ -22,17 +19,15 @@ class Total(val stream: String, val records: Long, val samples: Long, val bytes:
 /** A record as stored. */
 class Stored(val id: Long, val entry: Entry, val seen: Long)
 
-/**
- * The one store on a device. Records go in and are never changed; see [Schema].
- *
- * [archive] is true on the phone, which keeps everything. All methods may be called from any thread.
- */
+/** A device that records, as the ledger knows it. [uid] is made up on first use and says nothing about the hardware. */
+class Device(val uid: String, val kind: String, val label: String)
+
+/** The one store on a device. Records go in and are never changed; see [Schema]. All methods may be called from any thread. */
 class Ledger(
     context: Context,
     private val kind: String,
     private val label: String,
     private val app: String,
-    private val archive: Boolean,
     name: String? = "ledger.db",
     private val now: () -> Long = System::currentTimeMillis,
 ) : SQLiteOpenHelper(context, name, null, Schema.VERSION, SetAside) {
@@ -46,8 +41,7 @@ class Ledger(
     private val streams = HashMap<String, Long>()
     private val devices = HashMap<String, Long>()
 
-    /** This device. The number is made up on first use and says nothing about the hardware. */
-    val device: Device by lazy { Device(meta("uid") { UUID.randomUUID().toString() }, kind, label, app) }
+    val device: Device by lazy { Device(meta("uid") { UUID.randomUUID().toString() }, kind, label) }
 
     /** Ledgers that turned out to be damaged. They are left as they were, for repair or for the backups to fill in. */
     val damaged: List<File> get() = folder?.listFiles { f -> f.name.contains(DAMAGED) && f.name.endsWith(".db") }.orEmpty().sorted()
@@ -57,7 +51,6 @@ class Ledger(
         synchronized(streams) { streams.clear() }
         synchronized(devices) { devices.clear() }
         Schema.tables.forEach(db::execSQL)
-        if (archive) db.execSQL(Schema.KEEP_ALL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = error("no upgrade from $old to $new")
@@ -65,29 +58,15 @@ class Ledger(
     // Records
 
     /** Stores [entries] together. Returns how many were new; an import seen before is skipped. */
-    fun append(entries: List<Entry>): Int = if (entries.isEmpty()) 0 else insert(deviceId(device), entries.map { Row(0, it, now()) }, ours = true)
-
-    private fun insert(device: Long, rows: List<Row>, ours: Boolean): Int = db.atomically {
+    fun append(entries: List<Entry>): Int = if (entries.isEmpty()) 0 else db.atomically {
+        val device = deviceId(device)
         var stored = 0
         compileStatement(
-            "INSERT OR IGNORE INTO record(device, origin, stream, t0, t1, zone, n, enc, body, key, seen) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO record(device, stream, t0, t1, zone, n, enc, body, key, seen) VALUES(?,?,?,?,?,?,?,?,?,?)",
         ).use { insert ->
-            for (row in rows) {
-                val e = row.entry
+            for (e in entries) {
                 val stream = streamId(e.stream)
-                insert.clearBindings()
-                insert.bindLong(1, device)
-                if (!ours) insert.bindLong(2, row.id)
-                insert.bindLong(3, stream)
-                insert.bindLong(4, e.t0)
-                insert.bindLong(5, e.t1)
-                insert.bindLong(6, e.zone.toLong())
-                insert.bindLong(7, e.n.toLong())
-                insert.bindLong(8, e.enc.toLong())
-                insert.bindBlob(9, e.body)
-                e.key?.let { insert.bindString(10, it) }
-                insert.bindLong(11, row.seen)
-                if (insert.executeInsert() != -1L) {
+                if (insert.bind(arrayOf(device, stream, e.t0, e.t1, e.zone, e.n, e.enc, e.body, e.key, now())).executeInsert() != -1L) {
                     stored++
                     tally(this, device, stream, e)
                 }
@@ -124,6 +103,14 @@ class Ledger(
             "SELECT id, t0, t1, zone, n, enc, body, key, seen FROM record WHERE stream = ? ORDER BY t0 DESC LIMIT 1",
             arrayOf("$id"),
         ).map { Stored(getLong(0), entry(stream, 1), getLong(8)) }.firstOrNull()
+    }
+
+    /** Which of [keys] the ledger already holds for [stream]. */
+    fun known(stream: String, keys: Collection<String>): Set<String> {
+        val id = streams()[stream] ?: return emptySet()
+        return keys.chunked(500).flatMapTo(HashSet()) { some ->
+            db.rawQuery("SELECT key FROM record WHERE stream = ? AND key IN (${some.joinToString(",") { "?" }})", arrayOf("$id", *some.toTypedArray())).map { getString(0) }
+        }
     }
 
     /** Totals per stream for devices of [kind], from [fromDay] on. Days count from 1970 in local time. */
@@ -164,11 +151,6 @@ class Ledger(
     fun life(id: Long): Life? = db.rawQuery("SELECT started, alive, reason, ended FROM life WHERE id = ?", arrayOf("$id"))
         .map { Life(getLong(0), getLong(1), getString(2), getString(3)) }.firstOrNull()
 
-    fun lifeRows(): List<LifeRow> = db.rawQuery(
-        "SELECT id, started, alive, app, reason, ended FROM life WHERE device = ? ORDER BY id DESC LIMIT 200",
-        arrayOf("${deviceId(device)}"),
-    ).map { LifeRow(getLong(0), getLong(1), getLong(2), getString(3), getString(4), getString(5)) }
-
     // Marks: how far an import has read
 
     fun mark(name: String): String? = db.rawQuery("SELECT value FROM mark WHERE name = ?", arrayOf(name)).map { getString(0) }.firstOrNull()
@@ -178,52 +160,6 @@ class Ledger(
     /** Stores [entries] and moves the mark in one step, so a crash can neither lose nor repeat them. */
     fun appendAndMark(entries: List<Entry>, name: String, value: String): Int = db.atomically {
         append(entries).also { mark(name, value) }
-    }
-
-    // Transfer between watch and phone
-
-    fun last(from: Device): Long = DatabaseUtils.longForQuery(db, "SELECT coalesce(max(origin), 0) FROM record WHERE device = ?", arrayOf("${deviceId(from)}"))
-
-    fun store(from: Device, rows: List<Row>): Int = insert(deviceId(from), rows, ours = false)
-
-    fun storeLives(from: Device, lives: List<LifeRow>) = db.atomically {
-        val id = deviceId(from)
-        for (l in lives) {
-            val changed = compileStatement("UPDATE life SET alive = ?, ended = ? WHERE device = ? AND origin = ?").use {
-                it.bind(arrayOf(l.alive, l.ended, id, l.id)).executeUpdateDelete()
-            }
-            if (changed == 0) {
-                execSQL(
-                    "INSERT INTO life(device, origin, started, alive, app, reason, ended) VALUES(?,?,?,?,?,?,?)",
-                    arrayOf(id, l.id, l.started, l.alive, l.app, l.reason, l.ended),
-                )
-            }
-        }
-    }
-
-    /** This device's own records after [id], up to about [maxBytes] but at least one if there is any. */
-    fun rowsAfter(id: Long, maxBytes: Int): List<Row> {
-        val names = streams().entries.associate { (name, n) -> n to name }
-        val rows = ArrayList<Row>()
-        var bytes = 0
-        db.rawQuery(
-            "SELECT id, t0, t1, zone, n, enc, body, key, seen, stream FROM record WHERE id > ? AND origin IS NULL ORDER BY id LIMIT 2000",
-            arrayOf("$id"),
-        ).use { c ->
-            while (c.moveToNext()) {
-                val row = Row(c.getLong(0), c.entry(names.getValue(c.getLong(9)), 1), c.getLong(8))
-                if (rows.isNotEmpty() && bytes + row.entry.body.size > maxBytes) break
-                rows += row
-                bytes += row.entry.body.size
-            }
-        }
-        return rows
-    }
-
-    /** Lets go of records up to [id] that are older than [before]. Refused on the phone. */
-    fun forget(id: Long, before: Long): Int {
-        check(!archive) { "the phone keeps everything" }
-        return db.delete("record", "id <= ? AND t1 < ?", arrayOf("$id", "$before"))
     }
 
     // Backup

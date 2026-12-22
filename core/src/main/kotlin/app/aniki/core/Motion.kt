@@ -6,11 +6,10 @@ import kotlin.math.sqrt
 /**
  * Sums up the accelerometer in steps of [binMs].
  *
- * Raw motion is some 30 MB a day from the phone and more from the watch, so it is kept as one line per
- * ten seconds: the mean of each axis (which way the device lies), the spread of the total acceleration
+ * One line holds the mean of each axis (which way the phone is held), the spread of the total acceleration
  * and the summed change from sample to sample (how much it moved), and the number of samples.
  */
-class MotionBinner(private val binMs: Long = 10_000L, private val emit: (Long, DoubleArray) -> Unit) {
+class MotionBinner(private val binMs: Long = 60_000L, private val emit: (Long, DoubleArray) -> Unit) {
     private var bin = Long.MIN_VALUE
     private var n = 0
     private var sx = 0.0

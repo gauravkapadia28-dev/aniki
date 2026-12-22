@@ -65,24 +65,24 @@ class FormatTest {
     @Test
     fun longTextIsCompressedAndReadable() {
         val json = Json.write(List(500) { mapOf("app" to "org.example.reader", "at" to it) })
-        val entry = Entry.packed("phone.apps", 10, 20, 330, 500, json)
+        val entry = Entry.packed("phone.apps", 10, 20, 570, 500, json)
         assertEquals(Enc.ZJSON, entry.enc)
         assertTrue(entry.body.size < json.length / 4)
         assertEquals(json, Entry.text(entry.enc, entry.body))
-        assertEquals(Enc.JSON, Entry.packed("phone.apps", 10, 20, 330, 1, "{}").enc)
+        assertEquals(Enc.JSON, Entry.packed("phone.apps", 10, 20, 570, 1, "{}").enc)
     }
 
     @Test
     fun bufferSplitsWhereTheZoneOrTheClockChanges() {
         val spec = Streams["phone.light"]
-        var zone = 330
+        var zone = 570
         val buffer = SeriesBuffer(spec, { zone }, maxCount = 100, maxSpanMs = 60_000)
         assertNull(buffer.flush())
         assertNull(buffer.add(1_000, 5.0))
         assertNull(buffer.add(2_000, 6.0))
         zone = 0 // landed in London
         val before = buffer.add(3_000, 7.0)!!
-        assertEquals(330, before.zone)
+        assertEquals(570, before.zone)
         assertEquals(2, before.n)
         assertEquals(1_000L, before.t0)
         assertEquals(2_000L, before.t1)
@@ -96,7 +96,7 @@ class FormatTest {
 
     @Test
     fun bufferKeepsOrderWhenItGrows() {
-        val buffer = SeriesBuffer(Streams["phone.light"], { 330 }, maxCount = 1000)
+        val buffer = SeriesBuffer(Streams["phone.light"], { 570 }, maxCount = 1000)
         repeat(1000) { assertNull(buffer.add(it * 100L, it.toDouble())) }
         val entry = buffer.add(100_000, 1.0)!!
         val back = SeriesCodec.decode(entry.body, entry.t0)

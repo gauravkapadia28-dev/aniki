@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.aniki.core.Check
 import app.aniki.core.Checks
+import app.aniki.core.Pace
 import app.aniki.core.Verdict
 import app.aniki.record.Board
 import app.aniki.record.Group
@@ -65,6 +66,8 @@ class Actions(
     val share: () -> Unit,
     val pickFolder: () -> Unit,
     val wholeCopy: () -> Unit,
+    /** What a source is called, by its id. */
+    val nameOf: (String) -> String,
 )
 
 private val EDGE = 20.dp
@@ -76,20 +79,19 @@ fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: Padd
     if (numbers.needs.isNotEmpty()) {
         item { Title("To record more") }
         items(numbers.needs, key = { it.id }) { need ->
-            Line(need.title, need.why) { FilledTonalButton(onClick = { actions.allow(need) }) { Text("Allow") } }
+            Line(need.title, need.why) { FilledTonalButton(onClick = { actions.allow(need) }) { Text(need.action) } }
         }
     }
-    item { Title("Watch") }
-    item { Watch(numbers) }
-    items(numbers.watch, key = { "watch " + it.title }) { Amount(it) }
-    item { Title("Phone, today") }
+    item { Title("Samsung Health's export") }
+    item { Export(numbers) }
+    item { Title("Today") }
     item {
         Quiet(
-            if (numbers.phone.isEmpty()) "Nothing yet. Readings appear here a few minutes after they are taken." else "How many readings came in, and when the last one did.",
+            if (numbers.today.isEmpty()) "Nothing yet. Readings appear here a few minutes after they are taken." else "How many readings came in, and when the last one did.",
             Modifier.padding(horizontal = EDGE).padding(bottom = 6.dp),
         )
     }
-    items(numbers.phone, key = { "phone " + it.title }) { Amount(it) }
+    items(numbers.today, key = { it.stream }) { Amount(it) }
 }
 
 @Composable
@@ -115,6 +117,21 @@ private fun Status(board: Board, numbers: Numbers, actions: Actions) = Column(Mo
             Modifier.padding(top = 2.dp),
         )
     }
+    numbers.cost?.let { Quiet("Takes about ${Checks.one(it)}% of the battery a day", Modifier.padding(top = 2.dp)) }
+    if (board.recording) {
+        when (board.pace) {
+            Pace.FULL -> null
+            Pace.SPARING -> "Slowed down to spare the battery: no positions and no walks for now. The rest goes on."
+            Pace.BARE -> "The battery is almost empty. Only what arrives by itself is recorded."
+        }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp)) }
+        for ((id, day) in board.held) {
+            Text(
+                "${actions.nameOf(id)} is held back until ${weekday(day)}, because it took too much of the battery.",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
     Spacer(Modifier.height(14.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (board.recording) {
@@ -127,22 +144,21 @@ private fun Status(board: Board, numbers: Numbers, actions: Actions) = Column(Mo
 }
 
 @Composable
-private fun Watch(numbers: Numbers) {
-    val link = numbers.link
-    if (link == null) {
-        Quiet("Nothing received yet. Open Aniki on the watch once.", Modifier.padding(horizontal = EDGE))
-    } else {
-        Column(Modifier.padding(horizontal = EDGE)) {
-            Text("${link.watch} handed over ${link.records} records ${ago(link.at)}", style = MaterialTheme.typography.bodyLarge)
-            link.trouble?.let { Quiet("The last try broke off: $it") }
-            numbers.kit?.let { Quiet("No single heartbeats: $it") }
+private fun Export(numbers: Numbers) {
+    val export = numbers.export
+    Column(Modifier.padding(horizontal = EDGE)) {
+        if (export == null) {
+            Quiet("None read yet. The watch measures your nights in more detail than Samsung shares with other apps, and the export holds all of it.")
+        } else {
+            Text("The newest is from ${moment(export.made)}, ${ago(export.made)}", style = MaterialTheme.typography.bodyLarge)
+            if (export.from != null && export.to != null) Quiet("It covers ${date(export.from)} to ${date(export.to)}. One a month is enough.")
         }
     }
 }
 
 @Composable
 fun SourcesScreen(board: Board, actions: Actions, inset: PaddingValues) = Page(inset) {
-    item { Heading("Sources", "Each one works on its own. What is missing or not allowed is left out; the rest goes on.") }
+    item { Heading("Sources", "Each one works on its own. What is missing or not allowed is left out; the rest goes on. None of them runs a sensor all day.") }
     for (group in Group.entries) {
         val here = board.sources.filter { it.source.group == group }
         if (here.isEmpty()) continue
@@ -155,7 +171,7 @@ fun SourcesScreen(board: Board, actions: Actions, inset: PaddingValues) = Page(i
 private fun SourceLine(standing: Standing, actions: Actions) {
     var on by rememberSaveable(standing.source.id) { mutableStateOf(actions.isOn(standing.source.id)) }
     val state = when (standing.state) {
-        State.WORKING -> "Working"
+        State.WORKING -> standing.source.way.title
         State.WAITING -> "Waiting: ${standing.need?.title?.lowercase()}"
         State.MISSING -> standing.detail ?: "Not on this phone"
         State.OFF -> "Off"
@@ -180,7 +196,7 @@ private fun SourceLine(standing: Standing, actions: Actions) {
         val need = standing.need
         when {
             standing.state == State.MISSING -> Unit
-            standing.state == State.WAITING && need != null -> FilledTonalButton(onClick = { actions.allow(need) }) { Text("Allow") }
+            standing.state == State.WAITING && need != null -> FilledTonalButton(onClick = { actions.allow(need) }) { Text(need.action) }
             else -> Switch(
                 checked = on,
                 onCheckedChange = {
@@ -195,13 +211,13 @@ private fun SourceLine(standing: Standing, actions: Actions) {
 
 @Composable
 fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset: PaddingValues) = Page(inset) {
-    item { Heading("Checks", "What this test build has to find out about your phone and watch.") }
+    item { Heading("Checks", "What this build has to find out about your phone.") }
     if (checks.isEmpty()) item { Quiet("Working it out…", Modifier.padding(horizontal = EDGE)) }
     items(checks, key = { it.question }) { CheckCard(it) }
     item {
         Column(Modifier.padding(horizontal = EDGE, vertical = 12.dp)) {
             Button(onClick = actions.share) { Text("Share the report") }
-            Quiet("It describes the devices and names the apps that write to Health Connect. Places, contacts, readings and other apps stay out of it.", Modifier.padding(top = 6.dp))
+            Quiet("It describes the phone and names the apps that write to Health Connect. Places, contacts, readings and other apps stay out of it.", Modifier.padding(top = 6.dp))
         }
     }
     item { Title("Backup") }
@@ -209,9 +225,9 @@ fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset:
         Column(Modifier.padding(horizontal = EDGE)) {
             Text(
                 when {
-                    numbers.backupAt != null -> "Last backup ${ago(numbers.backupAt)}. A new file is added every night."
+                    numbers.backupAt != null -> "Last backup ${ago(numbers.backupAt)}. A new file is added once a day, while the phone charges."
                     numbers.backupFolder -> "A folder is set; the first backup is still to come."
-                    else -> "The only copy is on this phone. Pick a folder and a file is added to it every night."
+                    else -> "The only copy is on this phone. Pick a folder, and a file is added to it once a day while the phone charges."
                 },
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -327,6 +343,14 @@ private fun moment(t: Long): String = DateUtils.formatDateTime(
     LocalContext.current, t,
     DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL,
 )
+
+@Composable
+private fun date(t: Long): String = DateUtils.formatDateTime(LocalContext.current, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
+
+/** [day] counts from 1970, so it is a day in UTC. */
+@Composable
+private fun weekday(day: Long): String =
+    DateUtils.formatDateRange(LocalContext.current, java.util.Formatter(), day * DateUtils.DAY_IN_MILLIS, day * DateUtils.DAY_IN_MILLIS, DateUtils.FORMAT_SHOW_WEEKDAY, "UTC").toString()
 
 @Composable
 private fun time(t: Long): String = DateUtils.formatDateTime(LocalContext.current, t, DateUtils.FORMAT_SHOW_TIME)

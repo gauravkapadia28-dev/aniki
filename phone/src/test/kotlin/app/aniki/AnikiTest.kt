@@ -9,6 +9,7 @@ import app.aniki.core.Entry
 import app.aniki.core.Json
 import app.aniki.record.PhoneNeed
 import app.aniki.record.State
+import app.aniki.record.Way
 import app.aniki.record.sources.HEALTH_TYPES
 import app.aniki.record.sources.Health
 import app.aniki.ui.MainModel
@@ -46,6 +47,16 @@ class AnikiTest {
     }
 
     @Test
+    fun nothingIsNamedTwice() {
+        val sources = app.recorder.state.value.sources.map { it.source }
+        assertEquals(sources.size, sources.map { it.id }.distinct().size)
+        assertEquals(sources.size, sources.map { it.title }.distinct().size)
+        // What may be held back for costing too much has to know how to do without.
+        assertEquals(listOf("walk", "places"), sources.filter { it.dear }.map { it.id })
+        assertTrue(sources.filter { it.dear }.all { it.way == Way.ASKED })
+    }
+
+    @Test
     fun itAsksForNothingItMustNotHave() {
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
         for (never in listOf("INTERNET", "RECORD_AUDIO", "CAMERA", "READ_SMS", "RECEIVE_SMS", "READ_CONTACTS")) assertFalse(never, "android.permission.$never" in asked)
@@ -57,7 +68,7 @@ class AnikiTest {
     fun theReportGivesNothingAway() {
         val t = System.currentTimeMillis() - 60_000
         val secrets = listOf("Alex Example", "+15550100", "Example Clinic", "HomeRouter5G", "com.example.dating", "51.4779")
-        fun row(stream: String, vararg fields: Pair<String, Any?>) = Entry.packed(stream, t, t, 330, 1, Json.obj(*fields))
+        fun row(stream: String, vararg fields: Pair<String, Any?>) = Entry.packed(stream, t, t, 570, 1, Json.obj(*fields))
         app.ledger.append(
             listOf(
                 row("phone.calls", "name" to secrets[0], "number" to secrets[1]),

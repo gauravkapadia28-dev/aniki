@@ -7,14 +7,16 @@ import android.os.BatteryManager
 import android.os.PowerManager
 import app.aniki.core.SeriesBuffer
 import app.aniki.core.Streams
+import app.aniki.record.Capacity
 import app.aniki.record.Group
 import app.aniki.record.Recording
+import app.aniki.record.Source
 import java.util.TimeZone
 import kotlin.math.abs
 
-/** [series] takes the level and the rest, [events] the charger and the sleep of the device. */
-class Battery(series: String, private val events: String) : Announced(
-    "battery", "Battery", "Level, charger, heat and what the recorder costs.", Group.DEVICE,
+/** [series] takes the level and the rest, [events] the charger and the sleep of the device, [wear] what the battery still holds. */
+class Battery(series: String, private val events: String, private val wear: String) : Announced(
+    "battery", "Battery", "Level, charger, heat, and how the battery ages.", Group.DEVICE,
     Intent.ACTION_BATTERY_CHANGED, Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED,
     PowerManager.ACTION_POWER_SAVE_MODE_CHANGED, PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED,
 ) {
@@ -37,7 +39,20 @@ class Battery(series: String, private val events: String) : Announced(
     }
 
     override fun visit(r: Recording) {
-        r.context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { sample(r, it, always = true) }
+        val state = r.context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return
+        sample(r, state, always = true)
+        wear(r, state)
+    }
+
+    /** Once a day, when there is enough charge to reckon with. */
+    private fun wear(r: Recording, state: Intent) {
+        if (r.now() - (r.ledger.newest(wear)?.entry?.t0 ?: 0) < Source.ONCE_A_DAY) return
+        val holds = Capacity.now(r.context) ?: return
+        r.event(
+            wear, "holds_mAh" to holds, "new_mAh" to Capacity.new(r.context),
+            "cycles" to state.getIntExtra("android.os.extra.CYCLE_COUNT", -1).takeIf { it > 0 }, // named only from Android 14 on
+            "health" to state.getIntExtra(BatteryManager.EXTRA_HEALTH, 0).takeIf { it > 0 },
+        )
     }
 
     override fun heard(r: Recording, intent: Intent) = when (intent.action) {

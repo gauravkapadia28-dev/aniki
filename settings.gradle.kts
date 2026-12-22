@@ -18,4 +18,8 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "aniki"
-include(":core", ":store", ":record", ":phone", ":watch")
+include(":core", ":store", ":record", ":phone")
+
+// Only for the simulated phones, never released.
+include(":invented")
+project(":invented").projectDir = file("tools/ci/invented")

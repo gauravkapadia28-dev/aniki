@@ -2,6 +2,7 @@ package app.aniki.record.sources
 
 import android.content.Context
 import android.os.Build
+import android.os.Debug
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.metadata.Metadata
@@ -15,6 +16,7 @@ import app.aniki.record.PhoneNeed
 import app.aniki.record.Prefs
 import app.aniki.record.Recording
 import app.aniki.record.Source
+import app.aniki.record.Way
 import app.aniki.record.has
 import app.aniki.store.Ledger
 import kotlinx.coroutines.runBlocking
@@ -29,12 +31,11 @@ import java.util.concurrent.Future
  * read on its own, so refusing one leaves the rest.
  */
 class Health : Source(
-    "health", "Health Connect", "Sleep, heart rate, steps, weight and whatever else your health apps share on the phone.", Group.BODY,
+    "health", "Health Connect", "Sleep, heart rate, steps, weight and whatever else your health apps share on the phone.", Group.BODY, Way.KEPT,
 ) {
     override val needs get() = listOf(PhoneNeed.HEALTH)
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "health").apply { isDaemon = true } }
     private var running: Future<*>? = null
-    private var lastRead = 0L
     @Volatile private var trouble: Exception? = null
 
     override fun missing(context: Context): String? = when (HealthConnectClient.getSdkStatus(context)) {
@@ -48,20 +49,23 @@ class Health : Source(
             trouble = null
             throw it
         }
-        if (running?.isDone == false || r.now() - lastRead < HOUR - 5 * 60_000) return
-        lastRead = r.now()
+        if (running?.isDone == false) return
+        val sleep = r.awake(this, 60_000)
         running = worker.submit {
+            val before = Debug.threadCpuTimeNanos()
             try {
                 runBlocking { Import(r.context, r.ledger, r.now()).all() }
             } catch (e: Exception) {
                 trouble = e
             }
+            val busy = Debug.threadCpuTimeNanos() - before
+            r.handler.post { r.taken(this).busyNs += busy }
+            sleep()
         }
     }
 
     override fun stop(r: Recording) {
         running?.cancel(true)
-        lastRead = 0
     }
 
     private class Import(private val context: Context, private val ledger: Ledger, private val now: Long) {
@@ -112,7 +116,8 @@ class Health : Source(
                     ReadRecordsRequest(type.kind, TimeRangeFilter.between(Instant.ofEpochMilli(from), Instant.ofEpochMilli(to)), pageToken = page),
                 )
                 seen += answer.records.size
-                for ((app, records) in answer.records.groupBy { it.metadata.dataOrigin.packageName }) {
+                val known = ledger.known(Streams.HEALTH + type.name, answer.records.map(::key))
+                for ((app, records) in answer.records.filter { key(it) !in known }.groupBy { it.metadata.dataOrigin.packageName }) {
                     val stored = ledger.append(records.map { entry(type, it) })
                     if (stored > 0) count(ledger, type.name, app, stored)
                 }
@@ -121,20 +126,21 @@ class Health : Source(
             return seen
         }
 
+        /** A corrected record comes with a new time of change and is stored beside the old one. */
+        private fun key(record: Record) = record.metadata.run { "$id@${lastModifiedTime.toEpochMilli()}" }
+
         private fun entry(type: HealthType<*>, record: Record): Entry {
             val span = type.span(record)
             val from = span.from.toEpochMilli()
             val meta: Metadata = record.metadata
-            val modified = meta.lastModifiedTime.toEpochMilli()
             val fields = listOf(
                 "app" to meta.dataOrigin.packageName,
                 "device" to meta.device?.let { listOfNotNull(it.manufacturer, it.model).joinToString(" ").ifEmpty { null } },
                 "how" to meta.recordingMethod,
-                "modified" to modified,
+                "modified" to meta.lastModifiedTime.toEpochMilli(),
             ) + type.fields(record)
             val zone = span.zone?.totalSeconds?.div(60) ?: (java.util.TimeZone.getDefault().getOffset(from) / 60_000)
-            // A corrected record comes with a new time of change and is stored beside the old one.
-            return Entry.packed(Streams.HEALTH + type.name, from, maxOf(from, span.to.toEpochMilli()), zone, 1, Json.write(fields.toMap()), "${meta.id}@$modified")
+            return Entry.packed(Streams.HEALTH + type.name, from, maxOf(from, span.to.toEpochMilli()), zone, 1, Json.write(fields.toMap()), key(record))
         }
     }
 

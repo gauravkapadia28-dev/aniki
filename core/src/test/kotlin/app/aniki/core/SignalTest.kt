@@ -1,7 +1,6 @@
 package app.aniki.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,7 +49,7 @@ class SignalTest {
     @Test
     fun motionTellsRestFromShaking() {
         val lines = mutableListOf<Pair<Long, DoubleArray>>()
-        val bins = MotionBinner { t, v -> lines += t to v }
+        val bins = MotionBinner(10_000L) { t, v -> lines += t to v }
         for (i in 0 until 200) bins.add(i * 100L, 0.0, 0.0, 9.81)
         for (i in 200 until 300) bins.add(i * 100L, 0.0, 0.0, 9.81 + 3 * sin(i * 1.3))
         bins.close()
@@ -102,38 +101,5 @@ class SignalTest {
         assertEquals(1.0, Drain.of(readings, screen = false).perHour!!, 1e-9)
         assertEquals(10.0 / 3, Drain.of(readings).perHour!!, 1e-9)
         assertNull(Drain.of(readings.take(1)).perHour)
-    }
-
-    @Test
-    fun ratesCountForTheMomentOfTheReading() {
-        val hour = 3_600_000L
-        val rates = Rates(0, screenOn = true)
-        repeat(60) { rates.seen("light", it * 60_000L) }
-        rates.screen(hour, false)
-        rates.seen("light", hour - 1) // delivered late, taken while the screen was on
-        rates.seen("pressure", hour + 5)
-        rates.screen(hour + 1, false) // no change
-        val report = rates.report(3 * hour).associateBy { it.sensor }
-        assertEquals(61.0, report["light"]!!.on!!, 1e-6)
-        assertEquals(0.0, report["light"]!!.off!!, 1e-6)
-        assertEquals(0.5, report["pressure"]!!.off!!, 1e-6)
-    }
-
-    @Test
-    fun nightCountsUsableBeats() {
-        val t0 = 1_797_900_000_000L
-        val n = 30_000
-        val times = LongArray(n) { t0 + it * 1000L }
-        val interval = DoubleArray(n) { if (it % 10 == 0) Double.NaN else 950.0 }
-        val status = DoubleArray(n) { if (it % 9 == 0) -1.0 else 0.0 }
-        val battery = listOf(Charge(t0, 88.0, false), Charge(t0 + 20_000_000, 71.0, false))
-        val night = Beats.night(t0, t0 + 40_000_000, listOf(Series(times, arrayOf(interval, status))), battery)
-        assertEquals(27_000, night.beats)
-        assertEquals(24_000, night.usable)
-        assertEquals(8.3, night.hours, 0.2)
-        assertEquals(88.0, night.levelAtStart!!, 0.0)
-        assertEquals(71.0, night.levelAtEnd!!, 0.0)
-        assertFalse(Beats.usable(250.0, 0.0))
-        assertFalse(Beats.usable(900.0, -1.0))
     }
 }

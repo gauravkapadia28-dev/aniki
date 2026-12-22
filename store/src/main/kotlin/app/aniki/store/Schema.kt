@@ -12,7 +12,7 @@ internal object Schema {
     val tables = listOf(
         "CREATE TABLE meta(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID",
 
-        // Phones and watches come and go; each install gets its own row, and its records keep pointing at it.
+        // Phones come and go, and a watch may join them. Each install gets its own row, and its records keep pointing at it.
         """CREATE TABLE device(
             id INTEGER PRIMARY KEY,
             uid TEXT NOT NULL UNIQUE,
@@ -39,7 +39,7 @@ internal object Schema {
             columns TEXT NOT NULL,
             about TEXT NOT NULL)""",
 
-        // origin: the record's number on the device that made it, null when that is this one.
+        // origin: the record's number on the device that made it, null when that is this one. Only a watch will need it.
         // key: names an imported item, so that reading it twice stores it once.
         // enc: 0 JSON, 1 packed series, 2 compressed JSON. seen: when it was stored on the device that made it.
         """CREATE TABLE record(
@@ -75,9 +75,7 @@ internal object Schema {
 
         """CREATE TRIGGER record_never_edited BEFORE UPDATE ON record
             BEGIN SELECT RAISE(ABORT, 'records are never edited'); END""",
+        """CREATE TRIGGER record_never_deleted BEFORE DELETE ON record
+            BEGIN SELECT RAISE(ABORT, 'records are never deleted'); END""",
     )
-
-    /** Only the phone keeps everything; the watch lets go of what the phone has confirmed. */
-    const val KEEP_ALL = """CREATE TRIGGER record_never_deleted BEFORE DELETE ON record
-            BEGIN SELECT RAISE(ABORT, 'records are never deleted'); END"""
 }

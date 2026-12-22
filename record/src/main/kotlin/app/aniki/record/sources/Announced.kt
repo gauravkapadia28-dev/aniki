@@ -8,9 +8,10 @@ import android.os.Build
 import app.aniki.record.Group
 import app.aniki.record.Recording
 import app.aniki.record.Source
+import app.aniki.record.Way
 
 /** A source that hears what the system announces. */
-abstract class Announced(id: String, title: String, about: String, group: Group, private vararg val actions: String) : Source(id, title, about, group) {
+abstract class Announced(id: String, title: String, about: String, group: Group, private vararg val actions: String) : Source(id, title, about, group, Way.ARRIVES) {
     private var receiver: BroadcastReceiver? = null
 
     override fun start(r: Recording) {

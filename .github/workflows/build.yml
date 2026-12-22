@@ -38,24 +38,20 @@ jobs:
       - name: Unit tests, lint and the finished apps
         run: |
           mkdir -p out && set -o pipefail
-          gradle --no-daemon --continue :core:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :watch:testDebugUnitTest \
-            :phone:lintRelease :watch:lintRelease :phone:assembleRelease :watch:assembleRelease :watch:assembleDebug 2>&1 | tee out/build.log
+          gradle --no-daemon --continue :core:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest \
+            :phone:lintRelease :phone:assembleRelease :invented:assembleRelease 2>&1 | tee out/build.log
 
-      - name: The reader outside the app
-        run: python3 -m unittest discover tools 2>&1 | tee out/reader.log
-
-      - name: What the finished apps ask for
+      - name: The reader outside the app, and the rights the installer gives
         run: |
-          mkdir -p apk
+          set -o pipefail
+          python3 -m unittest discover tools 2>&1 | tee out/reader.log
+
+      - name: What the finished app asks for
+        run: |
+          mkdir -p apk && set -o pipefail
           cp phone/build/outputs/apk/release/phone-release.apk apk/aniki-phone.apk
-          cp watch/build/outputs/apk/release/watch-release.apk apk/aniki-watch.apk
-          # The newest simulated watches only let a test look into an app that is open to it.
-          cp watch/build/outputs/apk/debug/watch-debug.apk apk/aniki-watch-open.apk
-          # A stand-in for Samsung's kit, packed the way Samsung packs the real one. Nothing of Samsung's is in it.
-          (cd "$(dirname "$(find watch/build -type d -path '*debugUnitTest*/com/samsung' | head -1)")/.." && zip -qr "$GITHUB_WORKSPACE/classes.jar" com/samsung)
-          zip -qj apk/stand-in-kit.aar classes.jar
-          python3 tools/ci/apk.py apk/aniki-phone.apk apk/aniki-watch.apk 2>&1 | tee out/apk.log
-          exit ${PIPESTATUS[0]}
+          cp tools/ci/invented/build/outputs/apk/release/invented-release.apk apk/invented.apk
+          python3 tools/ci/apk.py apk/aniki-phone.apk 2>&1 | tee out/apk.log
 
       - uses: actions/upload-artifact@v4
         with:
@@ -72,10 +68,11 @@ jobs:
   phone:
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
+        # Android 10, 16 and 17.
         api: ['29', '36', '37.2']
     steps:
       - name: Fetch the code
@@ -102,56 +99,13 @@ jobs:
           ram-size: 4096M
           disk-size: 8000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 tools/ci/device.py phone apk/aniki-phone.apk out
+          script: python3 tools/ci/device.py apk/aniki-phone.apk out
       - name: Leave the results where they can be read
         if: always()
         run: tools/ci/publish.sh out phone-${{ matrix.api }}
 
-  watch:
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        # Wear OS 3, 5, 6 and 7.
-        include:
-          - { api: '30', target: android-wear, arch: x86, app: aniki-watch.apk }
-          - { api: '34', target: android-wear, arch: x86_64, app: aniki-watch.apk }
-          - { api: '36', target: android-wear-signed, arch: x86_64, app: aniki-watch-open.apk }
-          - { api: '37.2', target: android-wear-signed, arch: x86_64, app: aniki-watch-open.apk }
-    steps:
-      - name: Fetch the code
-        run: |
-          git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
-          git checkout -q "$GITHUB_SHA" || { git fetch -q --depth 1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"; }
-      - uses: actions/download-artifact@v4
-        with:
-          name: apk
-          path: apk
-      - name: Let the emulator use the processor directly
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: A simulated watch
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          system-image-api-level: ${{ matrix.api }}
-          target: ${{ matrix.target }}
-          arch: ${{ matrix.arch }}
-          profile: wearos_large_round
-          cores: 4
-          ram-size: 2048M
-          disk-size: 6000M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 tools/ci/device.py watch apk/${{ matrix.app }} out
-      - name: Leave the results where they can be read
-        if: always()
-        run: tools/ci/publish.sh out watch-${{ matrix.api }}
-
   release:
-    needs: [test, phone, watch]
+    needs: [test, phone]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -166,6 +120,6 @@ jobs:
       - name: Hand over
         run: |
           gh release create "build-$GITHUB_RUN_NUMBER" --title "Aniki 0.1.$GITHUB_RUN_NUMBER" --notes-file docs/release.md --latest \
-            apk/aniki-phone.apk apk/aniki-watch.apk tools/install.ps1 tools/install.sh tools/ledger.py
+            apk/aniki-phone.apk tools/install.ps1 tools/install.sh tools/ledger.py
         env:
           GH_TOKEN: ${{ github.token }}

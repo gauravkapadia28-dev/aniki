@@ -10,13 +10,16 @@ import android.provider.Settings
 /**
  * Something only the owner can allow. The app works without any of these; each one opens up more.
  *
- * Phone and watch have a list of their own.
+ * Each app has a list of its own.
  */
 interface Need {
     /** Short and stable: it is written into the ledger. */
     val id: String
     val title: String
     val why: String
+
+    /** What the button says. */
+    val action: String get() = "Allow"
 
     /** Asked for in a dialog. Empty for those with a page of their own in the settings. */
     val permissions: List<String>

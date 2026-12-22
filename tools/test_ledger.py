@@ -9,7 +9,7 @@ from pathlib import Path
 
 import ledger
 
-NOON = 1_797_922_800_000
+NOON = 1_797_908_400_000
 
 # The tables as the app makes them, without the triggers. See store/.../Schema.kt.
 SCHEMA = """
@@ -61,7 +61,7 @@ class Pieces(unittest.TestCase):
         for i, s in enumerate(streams, 1):
             db.execute("INSERT INTO stream VALUES(?, ?, 'event', '', '')", (i, s))
         for i, stream in rows:
-            db.execute("INSERT INTO record VALUES(?, 1, NULL, ?, ?, ?, 330, 1, 0, ?, NULL, ?)", (i, stream, NOON + i, NOON + i, b'{"is":"on"}', NOON))
+            db.execute("INSERT INTO record VALUES(?, 1, NULL, ?, ?, ?, 570, 1, 0, ?, NULL, ?)", (i, stream, NOON + i, NOON + i, b'{"is":"on"}', NOON))
         db.commit()
         db.close()
         return path
@@ -98,7 +98,7 @@ class Pieces(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             ledger.main(["csv", str(path), str(self.folder / "out")])
             ledger.main(["list", str(path)])
-        self.assertEqual((self.folder / "out" / "phone.screen.csv").read_text().splitlines()[1].split(",")[:4], ["Test phone", str(NOON + 1), str(NOON + 1), "2026-12-22 12:30:00.001+05:30"])
+        self.assertEqual((self.folder / "out" / "phone.screen.csv").read_text().splitlines()[1].split(",")[:4], ["Test phone", str(NOON + 1), str(NOON + 1), "2026-12-22 12:30:00.001+09:30"])
 
 
 if __name__ == "__main__":
