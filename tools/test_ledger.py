@@ -84,6 +84,42 @@ class Pieces(unittest.TestCase):
         self.assertEqual(sqlite3.connect(joined).execute("SELECT alive FROM life").fetchall(), [(NOON + 9,)])
         self.assertEqual(sqlite3.connect(joined).execute("SELECT seen FROM read").fetchall(), [(10,)], "the line that went on counting is there once, as it stood last")
 
+    def pieces(self, *made):
+        """Files of a backup: the name's end, the entries from and to, and how far the recorder had come by then."""
+        for name, start, end, alive in made:
+            piece = self.ledger("piece.db", [(i, 1) for i in range(start, end + 1)], alive=NOON + alive, seen=3 + alive)
+            with gzip.open(self.folder / f"aniki-3f2a-{name}", "wb") as f:
+                f.write(piece.read_bytes())
+            piece.unlink()
+
+    def test_the_order_of_the_files_does_not_matter(self):
+        # A second set of files began anew, on a day when the first set was already long.
+        self.pieces(("2026-12-22-1.db.gz", 1, 4, 1), ("2026-12-23-5.db.gz", 5, 6, 2), ("2026-12-24-1.db (1).gz", 1, 9, 4), ("2026-12-23-1.db.gz", 1, 7, 3))
+        joined = self.folder / "joined.db"
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(ledger.join(self.folder, joined), 9)
+        self.assertEqual(said.getvalue(), "")
+        db = sqlite3.connect(joined)
+        self.assertEqual(db.execute("SELECT alive FROM life").fetchall(), [(NOON + 4,)])
+        self.assertEqual(db.execute("SELECT seen FROM read").fetchall(), [(7,)], "what counts up is taken where it stood last")
+
+    def test_says_when_a_file_is_missing(self):
+        self.pieces(("2026-12-22-1.db.gz", 1, 4, 1), ("2026-12-24-8.db.gz", 8, 9, 3))
+        # Half a file has another name and is left alone.
+        (self.folder / "aniki-3f2a-2026-12-25-10.db.gz.part").write_bytes(b"half")
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(ledger.join(self.folder, self.folder / "joined.db"), 6)
+        self.assertEqual(said.getvalue(), "Missing: the file with the entries from 5 to 7\n")
+
+    def test_names_a_damaged_file(self):
+        self.pieces(("2026-12-22-1.db.gz", 1, 40, 1), ("2026-12-23-41.db.gz", 41, 80, 2))
+        second = self.folder / "aniki-3f2a-2026-12-23-41.db.gz"
+        second.write_bytes(second.read_bytes()[:-200])
+        with self.assertRaises(SystemExit) as why:
+            ledger.join(self.folder, self.folder / "joined.db")
+        self.assertIn("aniki-3f2a-2026-12-23-41.db.gz is damaged", str(why.exception))
+        self.assertFalse((self.folder / "joined.db").exists(), "nothing half joined stays behind")
+
     def test_does_not_mix_two_ledgers(self):
         for mark in ("3f2a", "9c1e"):
             (self.folder / f"aniki-{mark}-2026-12-22-1.db.gz").write_bytes(b"")

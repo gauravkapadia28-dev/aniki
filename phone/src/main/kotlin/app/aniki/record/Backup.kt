@@ -46,10 +46,23 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
         // The ledger's own mark keeps the files of two ledgers in one folder apart, say of an old and a new phone.
         val name = "aniki-${ledger.device.uid.take(4)}-${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(now))}-${after.records + 1}.db.gz"
         val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
+        // Left behind by a backup that was cut off.
+        ledger.mark(HALF)?.ifEmpty { null }?.let {
+            discard(Uri.parse(it))
+            ledger.mark(HALF, "")
+        }
         return copy(after) { file, top ->
-            val target = DocumentsContract.createDocument(context.contentResolver, parent, "application/gzip", name)
+            // It gets its name once it is whole, so that half a file never passes for one.
+            val half = DocumentsContract.createDocument(context.contentResolver, parent, "application/octet-stream", "$name.part")
                 ?: error("the backup folder is gone; pick it again")
-            val bytes = write(file, target)
+            ledger.mark(HALF, "$half")
+            val bytes = try {
+                write(file, half).also { DocumentsContract.renameDocument(context.contentResolver, half, name) }
+            } catch (e: Exception) {
+                discard(half)
+                throw e
+            }
+            ledger.mark(HALF, "")
             ledger.mark(FOLDER, folder.toString())
             ledger.mark(THROUGH, "${top.records}")
             ledger.mark(READS, "${top.reads}")
@@ -62,11 +75,18 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
     fun whole(target: Uri): Long? {
         if (!onPhone(target)) {
             // The empty file is there already: the picker makes it before the app learns where.
-            runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }
+            discard(target)
             error(ONLINE)
         }
-        return copy(NOTHING) { file, _ -> write(file, target) }
+        return try {
+            copy(NOTHING) { file, _ -> write(file, target) }
+        } catch (e: Exception) {
+            discard(target)
+            throw e
+        }
     }
+
+    private fun discard(file: Uri) = runCatching { DocumentsContract.deleteDocument(context.contentResolver, file) }
 
     private fun copy(after: Reach, use: (File, Reach) -> Long): Long? {
         val file = File(context.cacheDir, "piece.db")
@@ -102,6 +122,7 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
         private const val THROUGH = "backup.through"
         private const val READS = "backup.reads"
         private const val AT = "backup.at"
+        private const val HALF = "backup.half"
         private const val ONLINE = "that folder isn't on the phone itself. Choose one that no online service keeps"
         private val NOTHING = Reach(0, 0)
 

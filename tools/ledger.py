@@ -109,34 +109,59 @@ def names(db) -> dict:
     return {name: [c.split("|")[0] for c in columns.split(";") if c] for name, columns in db.execute("SELECT name, columns FROM stream")}
 
 
+# How a piece is added to the ones before it. What was stored never changes, and what counts up is taken where it stands higher.
+MERGE = (
+    "INSERT OR IGNORE INTO main.meta SELECT * FROM piece.meta",
+    "INSERT OR IGNORE INTO main.stream SELECT * FROM piece.stream",
+    "INSERT OR IGNORE INTO main.device SELECT * FROM piece.device",
+    """INSERT INTO main.life SELECT * FROM piece.life WHERE true ON CONFLICT(id) DO UPDATE
+       SET alive = excluded.alive, ended = coalesce(excluded.ended, ended) WHERE excluded.alive >= alive""",
+    """INSERT INTO main.tally SELECT * FROM piece.tally WHERE true ON CONFLICT DO UPDATE
+       SET records = excluded.records, samples = excluded.samples, bytes = excluded.bytes, last = excluded.last WHERE excluded.records > records""",
+    """INSERT INTO main.read SELECT * FROM piece.read WHERE true ON CONFLICT(id) DO UPDATE
+       SET t1 = excluded.t1, seen = excluded.seen, kept = excluded.kept, first = excluded.first, last = excluded.last, trouble = excluded.trouble
+       WHERE excluded.t1 >= t1 AND excluded.seen >= seen AND excluded.kept >= kept""",
+    "INSERT OR IGNORE INTO main.record SELECT * FROM piece.record",
+)
+
+
 def join(folder: Path, target: Path) -> int:
-    """Puts backup files together. Each holds the entries after those of the file before it."""
-    found = [(m[1], int(m[2]), p) for p in folder.glob("aniki-*.db.gz") if (m := re.fullmatch(r"aniki-(\w+)-[\d-]+-(\d+)\.db\.gz", p.name))]
+    """Puts backup files together and returns how many entries they hold. Each begins where the one before it ended."""
+    # Android adds a number in brackets when a name is taken, for instance after a backup that was cut off.
+    named = re.compile(r"aniki-(\w+)-[\d-]+-(\d+)\.db(?: \(\d+\))?\.gz")
+    found = [(m[1], int(m[2]), p) for p in folder.iterdir() if (m := named.fullmatch(p.name))]
     if not found:
         raise SystemExit(f"no backup files in {folder}")
     if len({mark for mark, _, _ in found}) > 1:
         raise SystemExit(f"{folder} holds the files of more than one ledger. Move those with the same four signs after \"aniki-\" into a folder of their own.")
-    pieces = [p for _, _, p in sorted(found, key=lambda f: f[1])]
     if target.exists():
         raise SystemExit(f"{target} exists already")
     out = None
+    reached = 0
     with tempfile.TemporaryDirectory() as work:
-        for piece in pieces:
+        for _, first, piece in sorted(found, key=lambda f: (f[1], f[2].name)):
             plain = Path(work) / "piece.db"
-            with gzip.open(piece) as packed, open(plain, "wb") as f:
-                shutil.copyfileobj(packed, f)
-            if out is None:
-                shutil.copyfile(plain, target)
-                out = sqlite3.connect(target)
-                continue
-            out.execute("ATTACH ? AS piece", (str(plain),))
-            with out:
-                # Devices, streams and runs only grow or move forward, so the later file has the last word.
-                # So do the lines of the log of reads that still counted when the earlier file was made.
-                for table in ("meta", "device", "stream", "life", "tally", "read"):
-                    out.execute(f"INSERT OR REPLACE INTO main.{table} SELECT * FROM piece.{table}")
-                out.execute("INSERT OR IGNORE INTO main.record SELECT * FROM piece.record")
-            out.execute("DETACH piece")
+            try:
+                with gzip.open(piece) as packed, open(plain, "wb") as f:
+                    shutil.copyfileobj(packed, f)
+                if out is None:
+                    shutil.copyfile(plain, target)
+                    out = sqlite3.connect(target)
+                    out.execute("SELECT count(*) FROM record")
+                else:
+                    out.execute("ATTACH ? AS piece", (str(plain),))
+                    with out:
+                        for step in MERGE:
+                            out.execute(step)
+                    out.execute("DETACH piece")
+            except (OSError, EOFError, zlib.error, sqlite3.DatabaseError) as e:
+                if out:
+                    out.close()
+                target.unlink(missing_ok=True)
+                raise SystemExit(f"{piece.name} is damaged: {e}. Move it out of the folder to join the others without it.") from None
+            if first > reached + 1:
+                print(f"Missing: the file with the entries from {reached + 1} to {first - 1}", file=sys.stderr)
+            reached = out.execute("SELECT max(id) FROM record").fetchone()[0]
     count = out.execute("SELECT count(*) FROM record").fetchone()[0]
     out.close()
     return count
