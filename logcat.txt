@@ -1,0 +1,47 @@
+12-22 18:47:13.913   656   656 V StorageManagerService: Package app.aniki.invented does not have legacy storage
+12-22 18:47:13.913   656   656 V StorageManagerService: Package app.aniki does not have legacy storage
+12-22 18:47:31.747   656   687 I ActivityManager: Start proc 2425:app.aniki/u0a237 for bound-service {app.aniki/app.aniki.record.PauseTile}
+12-22 18:47:31.754  2425  2425 I Zygote  : Process 2425 created for app.aniki
+12-22 18:47:31.754  2425  2425 I app.aniki: Using generational CollectorTypeCMC GC.
+12-22 18:47:31.755  2425  2425 W app.aniki: Unexpected CPU variant for x86: x86_64.
+12-22 18:47:31.755  2425  2425 W app.aniki: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-22 18:47:32.149  2425  2425 D nativeloader: Configuring clns-9 for other apk /data/app/~~xJrAOJu4ZyBRkT060cp8Rg==/app.aniki-nFAXCtPYRvJWtp72izNIjQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~xJrAOJu4ZyBRkT060cp8Rg==/app.aniki-nFAXCtPYRvJWtp72izNIjQ==/lib/x86_64:/data/app/~~xJrAOJu4ZyBRkT060cp8Rg==/app.aniki-nFAXCtPYRvJWtp72izNIjQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.aniki
+12-22 18:47:32.156  2425  2425 D ActivityThread: Set OS env TMPDIR to /data/user/0/app.aniki/cache
+12-22 18:47:32.156  2425  2425 V GraphicsEnvironment: app.aniki is not listed in per-application setting
+12-22 18:47:35.183  2425  2425 W ActivityThread: getPackageInfo() called with an older ApplicationInfo than the cached version for package app.aniki
+12-22 18:47:35.466   656  1624 I ActivityManager: Background started FGS: Allowed [callingPackage: app.aniki; callingUid: 10237; uidState: RCVR; uidBFSL: n/a; BFGS denied: false; intent: Intent { xflg=0x4 cmp=app.aniki/.record.PhoneService (has extras) }; code:SYSTEM_ALLOW_LISTED; tempAllowListReason:<,reasonCode:SYSTEM_ALLOW_LISTED,duration:9223372036854775807,callingUid:-1>; allowWiu:-1; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null; isBindService:false]
+12-22 18:47:35.699  1082  1137 I Launcher.IconCache: Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{app.aniki.invented/app.aniki.invented.Writer}
+12-22 18:47:35.702  1082  1137 W LauncherActivityCachingLogic: loadIcon: Default app icon returned from PackageManager. component=ComponentInfo{app.aniki.invented/app.aniki.invented.Writer}, user=UserHandle{0}
+12-22 18:47:35.703  1082  1137 D Launcher.IconCache: getTitlesAndIconsInBulk, loading blob fallback for ComponentInfo{app.aniki.invented/app.aniki.invented.Writer}
+12-22 18:47:35.703  1082  1137 D IconRequestInfo: loadIconFromDb: icon blob null, returning. Component=ComponentInfo{app.aniki.invented/app.aniki.invented.Writer}
+12-22 18:47:35.709  1082  1137 D AlphabeticIndexCompat: computeSectionName: cs: Aniki sectionName: A
+12-22 18:47:35.718  1082  1082 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-22 18:47:36.032   656  1906 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service app.aniki/.record.PhoneService
+12-22 18:47:36.349   656   656 D NotifAttentionHelper: buzzBeepBlinkLocked NotificationRecord(0x058cd3b1: pkg=app.aniki user=UserHandle{0} id=1 tag=null importance=2 key=0|app.aniki|1|null|10237: Notification(channel=recording shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=service actions=1 vis=PRIVATE template=null))
+12-22 18:47:36.772   656  1973 W ActivityManager: Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10237, TargetPkg: app.aniki
+12-22 18:47:36.808   656   686 W ActivityManager: Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10237, TargetPkg: app.aniki
+12-22 18:47:36.884  1082  1082 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-22 18:47:36.941  1082  1137 W LauncherActivityCachingLogic: loadIcon: Default app icon returned from PackageManager. component=ComponentInfo{app.aniki.invented/app.aniki.invented.Writer}, user=UserHandle{0}
+12-22 18:47:37.033   656  1624 D ConnectivityService: requestNetwork for uid/pid:10237/2425 activeRequest: null callbackRequest: 97 [NetworkRequest [ REQUEST id=98, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-22 18:47:37.037   656   813 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=98, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.037   656   813 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=98, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.037   656   813 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=98, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.037   656   813 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=98, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.037   656   813 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=98, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.157   656   671 D ConnectivityService: requestNetwork for uid/pid:10237/2425 activeRequest: null callbackRequest: 101 [NetworkRequest [ REQUEST id=102, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-22 18:47:37.192   656   813 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=102, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.192   656   813 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=102, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.212   656   813 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=102, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.213   656   813 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=102, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.213   656   813 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=102, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10237 RequestorUid: 10237 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-22 18:47:37.569   656  1974 W ActivityManager: Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10237, TargetPkg: app.aniki
+12-22 18:47:37.805  1663  1663 I adbd    : adbd service requested 'shell,v2,raw:dumpsys activity services app.aniki'
+12-22 18:47:37.987  1075  1121 D PhoneInterfaceManager: getAllCellInfo: package=app.aniki, uid=10237
+12-22 18:47:38.072   656   686 W ActivityManager: Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10237, TargetPkg: app.aniki
+12-22 18:47:38.223  2425  3036 D ProfileInstaller: Installing profile for app.aniki
+12-22 18:47:43.727  1082  1082 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-22 18:47:43.896  1082  1082 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-22 18:47:48.059  1663  1663 I adbd    : adbd service requested 'shell,v2,raw:am broadcast --user 0 -n app.aniki/app.aniki.record.RoundsReceiver'
+12-22 18:47:48.082   656   671 I ActivityManager: Broadcasting: Intent { flg=0x400000 cmp=app.aniki/.record.RoundsReceiver }
+12-22 18:47:48.083   656   671 I ActivityManager: Enqueued broadcast Intent { flg=0x400000 cmp=app.aniki/.record.RoundsReceiver }: 0
+12-22 18:47:48.133  1075  1121 D PhoneInterfaceManager: getAllCellInfo: package=app.aniki, uid=10237
