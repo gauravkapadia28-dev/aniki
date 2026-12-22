@@ -5,7 +5,6 @@ import app.aniki.core.Door
 import app.aniki.core.Doors
 import app.aniki.core.Enc
 import app.aniki.core.Entry
-import app.aniki.core.SamsungExport
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Shown
 import app.aniki.core.Streams
@@ -144,9 +143,8 @@ class Log(private val app: Aniki) {
         )
 
         /** Which source fills [stream]. */
-        fun sourceOf(stream: String): String? = Doors.all.firstOrNull { door ->
-            stream in door.brings || (stream.startsWith(Streams.HEALTH) && "health.*" in door.brings) || (stream.startsWith(SamsungExport.PREFIX) && "samsung.*" in door.brings)
-        }?.source
+        fun sourceOf(stream: String): String? =
+            Doors.all.firstOrNull { door -> door.brings.any { it == stream || (it.endsWith(".*") && stream.startsWith(it.dropLast(1))) } }?.source
 
         /** To the second, in the phone's own way of writing times. */
         fun clock(t: Long): String = DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(t))

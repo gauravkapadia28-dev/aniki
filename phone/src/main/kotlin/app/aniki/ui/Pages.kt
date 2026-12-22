@@ -433,7 +433,7 @@ private fun NoPictures() {
 @Composable
 internal fun StateLine(standing: Standing) = Text(
     when (standing.state) {
-        State.WORKING -> standing.source.way.title + (standing.detail?.let { ". It will try again, because last time: $it" } ?: "")
+        State.WORKING -> listOfNotNull(standing.source.way.title, standing.source.word, standing.detail?.let { "It will try again, because last time: $it" }).joinToString(". ")
         State.WAITING -> "Waiting: ${standing.need?.title?.replaceFirstChar(Char::lowercase)}"
         State.MISSING -> standing.detail ?: "Not on this phone"
         State.OFF -> "Off, and not read"

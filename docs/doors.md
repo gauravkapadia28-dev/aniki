@@ -35,6 +35,7 @@ fails when a class uses something that is listed for another, or that is listed 
 | `installed_apps` | `installed` | The list of installed apps | QUERY_ALL_PACKAGES | `phone.installed` | `android.content.pm.PackageManager.getInstalledPackages`, `android.content.pm.PackageManager.getApplicationLabel` | `Installed` |
 | `sensor_list` | `sensors` | The list of sensors | none | `phone.sensors` | `android.hardware.SensorManager.getSensorList` | `SensorList` |
 | `about_the_phone` | `device` | Model and software version | none | `phone.device` | `android.os.Build`, `java.lang.Class.getField`, `java.lang.reflect.Field` | `DeviceFacts` |
+| `guna_entries` | `guna` | What you entered in Guna, as far as Guna hands it over | the switch in Guna's settings | `guna.*` | the store `app.guna.tracker.handover` |  |
 
 ## What opens them
 
@@ -62,6 +63,7 @@ Also while every source is off. It reaches the ledger only as words about the re
 | Which phone this is, for the name of the ledger and for a page of Samsung's | `android.os.Build.MANUFACTURER`, `android.os.Build.MODEL` | `Aniki`, `PhoneNeed` |
 | Which software it runs, to keep one copy of a diary that can't be read | `android.os.Build.DISPLAY` | `AndroidsDiary` |
 | Whether Samsung Health is installed, for the first screen | `android.content.pm.PackageManager.getPackageInfo` | `MainModel` |
+| Whether Guna is installed, and whether it hands anything over | `android.content.pm.PackageManager.getPackageInfo`, `android.content.pm.PackageManager.resolveContentProvider` | `Guna` |
 
 ## What can leave
 

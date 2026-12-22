@@ -6,6 +6,9 @@ package app.aniki.core
  * A field without a value is left out: in this app a missing field means "not known", never zero.
  */
 object Json {
+    /** Text that is JSON already, and is taken over as it is. */
+    class Raw(val text: String)
+
     fun obj(vararg fields: Pair<String, Any?>): String = write(fields.toMap())
 
     fun write(value: Any?): String = StringBuilder().also { put(it, value) }.toString()
@@ -17,6 +20,7 @@ object Json {
             is Double -> if (value.isFinite()) number(out, value) else out.append("null")
             is Float -> put(out, value.toDouble())
             is Number -> out.append(value.toString())
+            is Raw -> out.append(value.text)
             is Map<*, *> -> {
                 out.append('{')
                 var first = true

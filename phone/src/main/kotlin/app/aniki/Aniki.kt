@@ -27,6 +27,7 @@ import app.aniki.record.sources.Cells
 import app.aniki.record.sources.Clock
 import app.aniki.record.sources.DeviceFacts
 import app.aniki.record.sources.Glance
+import app.aniki.record.sources.Guna
 import app.aniki.record.sources.Health
 import app.aniki.record.sources.Hold
 import app.aniki.record.sources.Installed
@@ -110,6 +111,7 @@ class Aniki : Application(), Host {
             Installed(),
             SensorList("phone.sensors"),
             DeviceFacts("phone.device"),
+            Guna(),
         )
     }
 }

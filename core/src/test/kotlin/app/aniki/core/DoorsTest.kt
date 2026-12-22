@@ -20,7 +20,7 @@ class DoorsTest {
         for (d in Doors.all) {
             assertTrue("${d.id} can be opened", d.sensor != null || d.provider != null || d.report != null || d.announced.isNotEmpty() || d.by.isNotEmpty())
             assertEquals("${d.id}: calls and the classes that make them go together", d.by.isEmpty(), d.where.isEmpty())
-            for (stream in d.brings) assertTrue("${d.id} fills $stream", stream == "health.*" || stream == "samsung.*" || Streams.find(stream) != null)
+            for (stream in d.brings) assertTrue("${d.id} fills $stream", stream in setOf("health.*", "samsung.*", "guna.*") || Streams.find(stream) != null)
         }
     }
 

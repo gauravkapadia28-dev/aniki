@@ -90,6 +90,9 @@ object Streams {
     /** Streams read from Health Connect are named after their record type and carry no list here. */
     const val HEALTH = "health."
 
+    /** What the owner entered in Guna. The analysis that rests on the devices alone must never read a stream that begins like this. */
+    const val GUNA = "guna."
+
     fun find(name: String): StreamSpec? = byName[name]
 
     operator fun get(name: String): StreamSpec = byName[name] ?: error("unknown stream $name")
@@ -103,6 +106,10 @@ object Streams {
             name.startsWith(SamsungExport.PREFIX) -> {
                 val what = name.substringAfterLast('.').replace('_', ' ')
                 StreamSpec(name, what.replaceFirstChar { it.uppercase() }, Kind.IMPORT, "Samsung Health's export: ${name.removePrefix(SamsungExport.PREFIX)}")
+            }
+            name.startsWith(GUNA) -> {
+                val what = name.removePrefix(GUNA).replace('_', ' ')
+                StreamSpec(name, "${what.replaceFirstChar { it.uppercase() }} (Guna)", Kind.IMPORT, "Entered in Guna: $what")
             }
             else -> StreamSpec(name, name, Kind.EVENT, "")
         }
@@ -121,6 +128,7 @@ object Streams {
         }
         appendLine("| `health.*` | import | One stream per Health Connect record type, with the app that wrote each record | |")
         appendLine("| `samsung.*` | import | One stream per kind of data in Samsung Health's export. `columns` holds a row under Samsung's own names, `detail` the text of the files it points to | |")
+        appendLine("| `guna.*` | import | One stream per kind of entry in Guna. Each version of an entry is stored, withdrawals as well. `payload` holds what was entered, under Guna's own names. Medicines come as numbers | |")
     }
 
     private fun event(name: String, title: String, about: String) = StreamSpec(name, title, Kind.EVENT, about)

@@ -33,7 +33,8 @@ android.content.Context.getSystemService android.content.Context.startForeground
 android.content.Intent.<init> android.content.Intent.addCategory android.content.Intent.getAction android.content.Intent.getIntExtra
 android.content.Intent.getParcelableExtra android.content.Intent.getStringExtra android.content.Intent.putExtra
 android.content.Intent.setPackage android.content.Intent.setType
-android.content.pm.ActivityInfo android.content.pm.ApplicationInfo android.content.pm.PackageInfo android.content.pm.ResolveInfo
+android.content.pm.ActivityInfo android.content.pm.ApplicationInfo android.content.pm.PackageInfo android.content.pm.ProviderInfo
+android.content.pm.ResolveInfo
 android.content.pm.PackageManager.hasSystemFeature android.content.pm.PackageManager.NameNotFoundException
 android.content.res.Resources
 android.database.Cursor android.database.DatabaseErrorHandler android.database.DatabaseUtils android.database.sqlite

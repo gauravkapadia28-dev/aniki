@@ -39,3 +39,4 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `samsung.export` | event | An export that was read: when it was made, how many rows of each kind it held, and what could not be read |  |
 | `health.*` | import | One stream per Health Connect record type, with the app that wrote each record | |
 | `samsung.*` | import | One stream per kind of data in Samsung Health's export. `columns` holds a row under Samsung's own names, `detail` the text of the files it points to | |
+| `guna.*` | import | One stream per kind of entry in Guna. Each version of an entry is stored, withdrawals as well. `payload` holds what was entered, under Guna's own names. Medicines come as numbers | |

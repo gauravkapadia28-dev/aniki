@@ -128,11 +128,15 @@ object Doors {
         "about_the_phone", "device", "Model and software version", brings = listOf("phone.device"),
         by = listOf("android.os.Build", "java.lang.Class.getField", "java.lang.reflect.Field"), where = listOf("DeviceFacts"), looked = true,
     )
+    val GUNA = Door(
+        "guna_entries", "guna", "What you entered in Guna, as far as Guna hands it over", listOf("the switch in Guna's settings"), listOf("guna.*"),
+        provider = "app.guna.tracker.handover", looked = true,
+    )
 
     /** In the order in which the app shows its sources. */
     val all = listOf(
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, CALLS, CALENDAR, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, CALLS, CALENDAR, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */
@@ -154,6 +158,7 @@ object Doors {
         Use("Which phone this is, for the name of the ledger and for a page of Samsung's", listOf("android.os.Build.MANUFACTURER", "android.os.Build.MODEL"), listOf("Aniki", "PhoneNeed")),
         Use("Which software it runs, to keep one copy of a diary that can't be read", listOf("android.os.Build.DISPLAY"), listOf("AndroidsDiary")),
         Use("Whether Samsung Health is installed, for the first screen", listOf("android.content.pm.PackageManager.getPackageInfo"), listOf("MainModel")),
+        Use("Whether Guna is installed, and whether it hands anything over", listOf("android.content.pm.PackageManager.getPackageInfo", "android.content.pm.PackageManager.resolveContentProvider"), listOf("Guna")),
     )
 
     /** All that leaves the app, and only when its owner sets it going. */

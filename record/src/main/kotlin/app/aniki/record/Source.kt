@@ -18,6 +18,7 @@ enum class Group(val title: String) {
     PLACES("Places and surroundings"),
     PEOPLE("People and plans"),
     DEVICE("The phone itself"),
+    ENTERED("What you enter yourself"),
 }
 
 /** How a source comes by what it stores, the cheapest way first. */
@@ -73,6 +74,9 @@ abstract class Source(val id: String, val title: String, val about: String, val 
 
     /** Whether each charge brings something to read, however short the time since the last visit. */
     open val atCharge: Boolean get() = false
+
+    /** What its owner should know while it works, for instance that another app keeps its door shut. */
+    open val word: String? get() = null
 
     /** Why this device can't provide it, or null if it can. Asked again on every round. */
     open fun missing(context: Context): String? = null
