@@ -163,6 +163,7 @@ class AnikiTest {
             assertFalse(Backup.onPhone(place))
             app.prefs.backupFolder = place
             assertTrue(runCatching { app.backup.piece() }.exceptionOrNull()?.message.orEmpty().contains("isn't on the phone"))
+            assertTrue("and the screen can say so", app.backup.trouble.orEmpty().contains("isn't on the phone"))
             assertTrue(runCatching { app.backup.whole(place) }.exceptionOrNull()?.message.orEmpty().contains("isn't on the phone"))
         }
         app.prefs.backupFolder = null

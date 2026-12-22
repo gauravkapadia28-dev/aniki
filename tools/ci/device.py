@@ -961,6 +961,15 @@ def backed_up() -> None:
     joined.unlink()
     ends = [run[4] for run in lives()]
     expect("A run ends where the clock was moved (L4)", "the clock was moved" in ends, ends)
+    # Somebody tidies up, and the next backup finds no folder.
+    sh(f"rm -r '{Path(found[0]).parent}'")
+    sh("date $(date -d @$(( $(date +%s) + 86400 )) +%m%d%H%M%Y.00)")
+    look(10)
+    launch(3)
+    tap("Recorder")
+    scroll(-3)
+    expect("A backup that fails is told on the first screen", until(lambda: any("backup didn't work" in (n.get("text") or "") for n in nodes()), 30), [n.get("text") for n in nodes()][:12])
+    picture("backup-failed")
 
 
 def readable() -> None:

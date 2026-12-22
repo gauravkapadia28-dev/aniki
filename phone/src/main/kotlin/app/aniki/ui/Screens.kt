@@ -81,6 +81,7 @@ internal val EDGE = 20.dp
 fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: PaddingValues) = ListPage(inset) {
     item { Status(board, numbers, actions) }
     items(board.troubles, key = { it }) { Notice(it) }
+    numbers.backupTrouble?.let { item { Notice("The backup didn't work: $it") } }
     if (numbers.needs.isNotEmpty()) {
         item { Title("To record more") }
         items(numbers.needs, key = { it.id }) { need ->
@@ -215,6 +216,7 @@ fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset:
         Column(Modifier.padding(horizontal = EDGE)) {
             Text(
                 when {
+                    numbers.backupTrouble != null -> "The last try didn't work: ${numbers.backupTrouble}." + (numbers.backupAt?.let { " The backup before it was ${ago(it)}." } ?: "")
                     numbers.backupAt != null -> "Last backup ${ago(numbers.backupAt)}. A new file is added once a day, while the phone charges."
                     numbers.backupFolder -> "A folder is set; the first backup is still to come."
                     else -> "The only copy is on this phone. Pick a folder, and a file is added to it once a day while the phone charges."

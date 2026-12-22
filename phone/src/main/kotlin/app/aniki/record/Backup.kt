@@ -30,6 +30,9 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
         return Last(ledger.mark(AT)?.toLongOrNull() ?: return null, Reach(records, ledger.mark(READS)?.toLongOrNull() ?: 0))
     }
 
+    /** What went wrong the last time. It stays until a backup goes well again. */
+    val trouble: String? get() = if (prefs.backupFolder == null) null else ledger.mark(TROUBLE)?.ifEmpty { null }
+
     /** Once a day, while the phone charges. */
     fun ifDue(battery: Power, now: Long = System.currentTimeMillis()) {
         if (prefs.backupFolder == null || !battery.ample) return
@@ -41,6 +44,15 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
     /** Adds what is new since the last file. Returns how many bytes it wrote, or null when there was nothing new. */
     fun piece(now: Long = System.currentTimeMillis()): Long? {
         val folder = prefs.backupFolder ?: return null
+        return try {
+            add(folder, now).also { ledger.mark(TROUBLE, "") }
+        } catch (e: Exception) {
+            ledger.mark(TROUBLE, e.message ?: e.javaClass.simpleName)
+            throw e
+        }
+    }
+
+    private fun add(folder: Uri, now: Long): Long? {
         check(onPhone(folder)) { ONLINE }
         val after = last?.through ?: NOTHING
         // The ledger's own mark keeps the files of two ledgers in one folder apart, say of an old and a new phone.
@@ -53,8 +65,8 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
         }
         return copy(after) { file, top ->
             // It gets its name once it is whole, so that half a file never passes for one.
-            val half = DocumentsContract.createDocument(context.contentResolver, parent, "application/octet-stream", "$name.part")
-                ?: error("the backup folder is gone; pick it again")
+            val half = runCatching { DocumentsContract.createDocument(context.contentResolver, parent, "application/octet-stream", "$name.part") }.getOrNull()
+                ?: error("the backup folder is gone. Pick it again")
             ledger.mark(HALF, "$half")
             val bytes = try {
                 write(file, half).also { DocumentsContract.renameDocument(context.contentResolver, half, name) }
@@ -123,6 +135,7 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
         private const val READS = "backup.reads"
         private const val AT = "backup.at"
         private const val HALF = "backup.half"
+        private const val TROUBLE = "backup.trouble"
         private const val ONLINE = "that folder isn't on the phone itself. Choose one that no online service keeps"
         private val NOTHING = Reach(0, 0)
 

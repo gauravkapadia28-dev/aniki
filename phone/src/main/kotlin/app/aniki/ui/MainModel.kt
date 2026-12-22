@@ -54,6 +54,7 @@ class Numbers(
     val export: Exported? = null,
     val backupAt: Long? = null,
     val backupFolder: Boolean = false,
+    val backupTrouble: String? = null,
     val bytes: Long = 0,
 )
 
@@ -138,7 +139,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
             .filterNot { it.stream.startsWith("recorder.") || it.stream.startsWith(SamsungExport.PREFIX) || it.stream in QUIET }
         return Numbers(
             coverage(now), today.map { it.tally() }.sortedByDescending { it.last }, PhoneNeed.entries.filter { !it.met(app) && !hidden(it) && app.prefs.asks(it) },
-            cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, ledger.sizeOnDisk(),
+            cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, app.backup.trouble, ledger.sizeOnDisk(),
         )
     }
 
