@@ -1,0 +1,153 @@
+# Simulated phone: 128 of 131 passed
+
+- Android 16 (API 36), sdk_gphone64_x86_64
+- Nothing allowed: {'waiting': ['apps', 'bluetooth', 'calendar', 'calls', 'cells', 'diary', 'export', 'health', 'places'], 'missing': ['steps', 'walk'], 'working': ['audio', 'battery', 'clock', 'device', 'hold', 'humidity', 'installed', 'light', 'near', 'network', 'pressure', 'screen', 'sensors', 'settings', 'temperature']}
+- Everything allowed: {'working': ['apps', 'audio', 'battery', 'bluetooth', 'calendar', 'calls', 'cells', 'clock', 'device', 'diary', 'health', 'hold', 'humidity', 'installed', 'light', 'near', 'network', 'places', 'pressure', 'screen', 'sensors', 'settings', 'temperature'], 'waiting': ['export'], 'missing': ['steps', 'walk']}
+-   export: waiting, export
+-   steps: missing, This device has no such sensor
+-   walk: missing, This device counts no steps, so a walk goes unnoticed
+- Accesses by Android's record that the log of reads knows of: FINE_LOCATION, READ_CALL_LOG, READ_CALENDAR, MONITOR_LOCATION, GET_USAGE_STATS, READ_WRITE_HEALTH_DATA, READ_HEART_RATE
+- Android's diary, the first time: {}
+- What Aniki took by Android's own count, in mAh: []
+- Lines of the app in Android's log: 1615
+- A round at rest: 1.1 s awake, 0.01 s of processor time; 0.00 s in the 90 s before it
+- On the way it asks: ['10216/app.aniki/FDEE34E7 Request[@+4m0s0ms BALANCED, minUpdateInterval=+2m0s0ms, WorkSource{10216 app.aniki}]']
+- Minutes between the positions of the trip: [2.5]
+- What it took by its own count: {'capacity_mAh': 1000, 'mAh': {'installed': 0.015421919555555554, 'screen': 1.1799055555555555e-05, 'battery': 0.0003012001111111111, 'hold': 0.2509604088333333, 'network': 2.1445e-05, 'temperature': 0.0016045857777913144, 'humidity': 0.0067630182777777765, 'audio': 0.0001622945, 'near': 0.008023857666666665, 'export': 0.0007873703888888888, 'apps': 0.00033825366666666664, 'calendar': 0.0005788119444444445, 'settings': 0.00020134650000000001, 'rest': 0.4666841388333333, 'health': 0.0032461754444444444, 'pressure': 0.21170939, 'clock': 2.334033333333333e-05, 'diary': 0.00031427844444444444, 'places': 0.45052427505555553, 'cells': 0.00014304127777777778, 'sensors': 0.00015995155555555553, 'bluetooth': 1.1314555555555554e-05, 'light': 1.6740173738888884, 'calls': 0.0006377307777777778, 'device': 5.268577777777778e-05, 'rounds': 0.2104444444444444}, 'android': {'busy_s': 0.357, 'awake_s': 5.058, 'satellites_s': 0, 'sensors_s': 162.708}}
+- It took 1 s to come back after the kill
+- After the kills: [('brought back by Android', 'killed by the system (signal 9)'), ('brought back by Android', 'killed by the system (signal 9)'), ('brought back by Android', 'killed by the system (signal 9)'), ('brought back by Android', None)]
+- Killed without battery rights: came back by itself, said nothing
+- After the update: [('brought back by Android', 'the app was updated: stop app.aniki due to installPackageLI'), ('the app was updated', None)]
+- After the restart: [('brought back by Android', 'the app was updated: stop app.aniki due to installPackageLI'), ('the app was updated', 'the device restarted'), ('the device restarted', None)]
+
+- passed: It opens and records with nothing allowed (G3)
+- passed: No crash with nothing allowed (G3)
+- passed: No source breaks with nothing allowed (G3)
+- passed: What needs a yes waits for it (G3)
+- passed: The installer does its part (Q4)
+- passed: There is a button for a round at once
+- passed: No source breaks with everything allowed
+- passed: Nothing waits but for the folder of the export
+- passed: No crash with everything allowed
+- passed: The ledger has phone.location
+- passed: The ledger has phone.apps
+- passed: The ledger has phone.screen
+- passed: The ledger has phone.battery
+- passed: The ledger has phone.network
+- passed: The ledger has phone.installed
+- passed: The ledger has phone.sensors
+- passed: The ledger has phone.device
+- passed: The ledger has phone.light
+- passed: The ledger refuses: UPDATE record SET t0 = 0 (L2)
+- passed: The ledger refuses: DELETE FROM record (L2)
+- passed: The ledger refuses: UPDATE read SET seen = 0 WHERE seen > 0 (L2)
+- passed: The ledger refuses: DELETE FROM read (L2)
+- passed: A switch turns one source off (R4)
+- passed: What is off is not read (T3)
+- passed: A switch turns one source on again (R4)
+- passed: A plan read twice is stored once (R9)
+- passed: A plan that changes is stored again, and the first version stays (R9)
+- passed: A call is stored once, with its length (R9)
+- passed: App use comes from the phone's own log (R8)
+- passed: A night comes in with its stages (H1)
+- passed: Its heartbeats too (H1)
+- passed: Read twice, it is stored once (R9)
+- passed: A weight that was corrected is stored beside the first (R9)
+- passed: What was added later comes in (H1)
+- passed: There is a button for the folder of the export
+- passed: The picker opens where Samsung Health leaves its exports
+- passed: The export is read (H2)
+- passed: Each row comes with its finer detail (H3)
+- passed: What nobody knows is kept or listed (H3)
+- passed: The screen says how old it is and what it covers (H5)
+- passed: It waits for the charger (B7)
+- passed: On the charger it is found and read by itself (H2)
+- passed: Only what is new is added (H4)
+- passed: Android's record holds no access that the log of reads lacks (T1)
+- passed: Nor one that nobody has thought of (T2)
+- passed: Every entry knows the read that brought it (T7)
+- passed: And the read knows its entries (T7)
+- passed: A source has a page of its own (T6)
+- passed: It shows what was read last (T6)
+- passed: And what that brought, word for word (T6)
+- passed: An entry opens (T7)
+- passed: It names its door (T7)
+- passed: A read opens to what it brought (T7)
+- passed: The report is shown before it can be shared (G9)
+- passed: No crash on any page
+- passed: A calendar can be left out (T5)
+- passed: Then nothing of it is kept (T5)
+- passed: The ledger says that something is left out, and not what (T5)
+- passed: Taken in again, it is read as before (T5)
+- passed: The computer lists the sources (T3)
+- passed: It switches one off (T3)
+- passed: Which is then not read (T3)
+- passed: The list says so (T3)
+- passed: And on again (T3)
+- passed: One tap in the quick settings pauses everything (T3)
+- passed: Paused, nothing is read, by Android's own record too (T3)
+- passed: A quiet notice says that it is paused (T3)
+- passed: Another tap, and it goes on (T3)
+- passed: Then the notice is gone (T3)
+- FAILED: Android's diary is read (R16) -- {'source': 'diary', 'state': 'working'} {}
+- passed: It is kept without what else it holds (R16)
+- FAILED: It tells of the time when the app was down (R16) -- []
+- passed: Nothing of it is stored twice (R9)
+- FAILED: Android's own log holds nothing of what was recorded (G9) -- ['Known']
+- passed: It has seen that the phone stays where it is (R15)
+- passed: At rest it asks for no position (R15)
+- passed: At rest it listens to no sensor but those that count by themselves (B3)
+- passed: At rest nothing of it keeps the phone awake (B2)
+- passed: The next look is an hour off (B2)
+- passed: In a minute and a half of rest it does next to nothing (B2)
+- passed: A round is over in seconds (B2)
+- passed: Leaving the Wi-Fi is a sign that the phone has moved (R15)
+- passed: Then it asks, once in four minutes (R15)
+- passed: It sees where the phone goes (R15)
+- passed: Back on a Wi-Fi one more position is enough (R15)
+- passed: The positions lie minutes apart (R15)
+- passed: At 15% it slows down and writes it down (B4)
+- passed: At 15% the screen says so (B4)
+- passed: At 8% it slows down and writes it down (B4)
+- passed: At 8% the screen says so (B4)
+- passed: With a low battery it asks for no position, even on the way (B4)
+- passed: With enough in it, it goes on as before (B4)
+- passed: Paused, it stops
+- passed: And nothing wakes it
+- passed: It has counted what each source took (B5)
+- passed: One tap, and it goes on
+- passed: There is a button for the backup folder
+- passed: A folder can be picked
+- passed: The first backup file is there (L10)
+- passed: A computer can read the backup, entry for entry (L3, L11)
+- passed: Off the charger it adds no file (B7)
+- passed: Nor while the battery is hot (B7)
+- passed: Charging and cool, it adds one for the day (L10)
+- passed: One a day is enough (L10)
+- passed: The first file stays as it was (L10)
+- passed: Both files together make the ledger again (L11)
+- passed: A run ends where the clock was moved (L4)
+- passed: In the dark and with large letters Sources can be reached (S11)
+- passed: In the dark and with large letters Checks can be reached (S11)
+- passed: No crash in the dark and with large letters (S11)
+- passed: Without ACTIVITY_RECOGNITION the rest goes on (G4)
+- passed: Without BLUETOOTH_CONNECT the rest goes on (G4)
+- passed: Without READ_CALL_LOG the rest goes on (G4)
+- passed: Without READ_CALENDAR the rest goes on (G4)
+- passed: What was taken back in Android is not asked for again (T4)
+- passed: Without ACCESS_BACKGROUND_LOCATION the rest goes on (G4)
+- passed: Killed, it comes back by itself (R2)
+- passed: The gap has a cause (R1)
+- passed: Killed again, it is back within a minute, by the alarm or by Android itself (R2)
+- passed: Killed again, it is back within a minute, by the timer or by Android itself (R2)
+- passed: Nothing stored was lost
+- passed: While it records, it says nothing (S2)
+- passed: Without battery rights it comes back or says that it can't (S2)
+- passed: Once it records again, the notice is gone (S2)
+- passed: Updated, it goes on by itself (Q2)
+- passed: The update kept the ledger (Q2)
+- passed: After a restart it starts by itself (R2)
+- passed: The restart is the known cause of the gap (R1)
+- passed: The restart lost nothing
+- passed: With developer options off everything goes on (Q3)
+- passed: No crash in all of this
