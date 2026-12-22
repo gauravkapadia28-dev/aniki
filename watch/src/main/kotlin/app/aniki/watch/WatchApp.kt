@@ -19,7 +19,9 @@ import app.aniki.store.Ledger
 class WatchApp : Application(), Host {
     val choices by lazy { Choices(this) }
     val ledger by lazy { Ledger(this, "watch", "${Build.MANUFACTURER} ${Build.MODEL}", BuildConfig.VERSION_NAME, archive = false) }
-    val beats = Beats({ choices.beats })
+    private val worn = Worn()
+    val beats = Beats({ choices.beats }, worn = { worn.on })
+    val heart = HeartRate { worn.on }
     override val recorder by lazy { Recorder(this, ledger, sources(), BuildConfig.VERSION_NAME) }
     override val recording get() = choices.recording
     override val service = WatchService::class.java
@@ -28,9 +30,9 @@ class WatchApp : Application(), Host {
 
     /** The phone comes last, so that a call takes along what the others have just written down. */
     private fun sources(): List<Source> = listOf(
+        worn,
         beats,
-        HeartRate(),
-        Worn(),
+        heart,
         Motion("watch.motion", "How the wrist lies and how much it moves, summed up every ten seconds."),
         ChangingSensor("steps", "Steps", "Steps counted by the watch itself.", Group.BODY, Sensor.TYPE_STEP_COUNTER, "watch.steps", listOf(WatchNeed.ACTIVITY)) {
             Thinner(step = 1.0, share = 1.0, minGapMs = 30_000, maxGapMs = 6 * 60 * 60_000L)

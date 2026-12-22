@@ -33,8 +33,8 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.location` | series | Where the phone was | latitude (°); longitude (°); accuracy (m); altitude (m); speed (m/s); provider (1 satellite, 2 network, 3 fused, 4 passive) |
 | `watch.device` | snapshot | Model and software of the watch |  |
 | `watch.sensors` | snapshot | Every sensor the watch lists, with its limits, and what Samsung's sensor kit offers |  |
-| `watch.heart` | series | Heart rate from the watch's standard sensor | rate (bpm); quality (-1 to 3) |
-| `watch.beats` | series | The time between heartbeats, from Samsung's sensor kit; a reading without a beat has no interval | interval (ms); status (0 good, -1 doubtful); rate (bpm); rate_status (1 good, others from Samsung's list) |
+| `watch.heart` | series | Heart rate as the watch measures it for itself, or a minute in every round where it shares nothing | rate (bpm); quality (-1 to 3) |
+| `watch.beats` | series | The time between heartbeats, from Samsung's sensor kit, each with the time of the reading that carried it. Minutes of beats can hang on one reading; `Beats.kt` puts them in their places. A reading without a beat has no interval | interval (ms); status (0 good, -1 doubtful); rate (bpm); rate_status (1 good, others from Samsung's list) |
 | `watch.sweat` | series | Skin conductance, from Samsung's sensor kit | conductance (µS); status (from Samsung's list) |
 | `watch.skin` | series | Skin temperature and the air beside it, from Samsung's sensor kit | skin (°C); ambient (°C); status (from Samsung's list) |
 | `watch.motion` | series | How the wrist lies and moves, per ten seconds | x (m/s²); y (m/s²); z (m/s²); spread (m/s²); change (m/s²); samples (count) |
@@ -42,6 +42,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `watch.light` | series | Light falling on the watch | light (lux) |
 | `watch.pressure` | series | Air pressure at the watch, mean of ten seconds | pressure (hPa) |
 | `watch.worn` | event | Watch put on or taken off |  |
+| `watch.state` | event | Asleep, exercising or neither, by the watch's own judgement, and since when |  |
 | `watch.battery` | series | Battery of the watch | level (%); temperature (°C); voltage (mV); current (mA); plugged (0 no, 1 mains, 2 USB, 4 wireless, 8 dock); screen (0 off, 1 on) |
 | `watch.power` | event | Charger, screen and battery saver of the watch |  |
 | `watch.clock` | event | How far the watch's clock is from the phone's, measured at each transfer |  |

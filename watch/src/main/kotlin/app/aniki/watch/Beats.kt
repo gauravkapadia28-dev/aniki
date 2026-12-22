@@ -15,11 +15,16 @@ import app.aniki.record.Source
 /**
  * Every single heartbeat, the skin's conductance and its temperature, through Samsung's [Kit].
  *
- * The kit only delivers while the watch is awake, so this holds it awake, which is why it runs in chosen
- * hours. When the kit is absent or refuses, [status] says why in words the phone can show.
+ * The sensor's light costs a watch about a tenth of its battery an hour, so this runs in chosen hours, only on
+ * the wrist, and stops while there is still enough left for the morning. With the display off the kit collects by
+ * itself and hands over minutes at a time. When it is absent or refuses, [status] says why in words the phone can show.
  */
-class Beats(private val mode: () -> Beating, private val present: (Context) -> Boolean = Kit::present, private val open: (Context) -> Kit? = Kit::open) :
-    Source("beats", "Every heartbeat", "With sweat response and skin temperature, in the hours you choose.", Group.BODY) {
+class Beats(
+    private val mode: () -> Beating,
+    private val present: (Context) -> Boolean = Kit::present,
+    private val worn: () -> Boolean = { true },
+    private val open: (Context) -> Kit? = Kit::open,
+) : Source("beats", "Every heartbeat", "With sweat response and skin temperature, in the hours you choose.", Group.BODY) {
     override val needs: List<Need> get() = listOf(WatchNeed.BODY)
     override val helps: List<Need> get() = listOf(WatchNeed.BODY_ALWAYS)
 
@@ -34,6 +39,10 @@ class Beats(private val mode: () -> Beating, private val present: (Context) -> B
     private var kit: Kit? = null
     private var failed = false
     private var tried = false
+    private var retried = false
+    private var leaving = false
+    private var since = 0L
+    private var heard = 0L
     private var awake: PowerManager.WakeLock? = null
     private var recording: Recording? = null
     private val beats = buffer("watch.beats")
@@ -46,14 +55,26 @@ class Beats(private val mode: () -> Beating, private val present: (Context) -> B
         recording = r
     }
 
-    /**
-     * Looks at the clock every quarter of an hour. A kit that failed gets another chance each time, and one that
-     * is new to this run is tried at once, by day too, so that nobody has to wait for the night to see whether it works.
-     */
+    /** Looks at the clock every quarter of an hour. */
     override fun visit(r: Recording) {
+        retried = false
+        look(r)
+        if (kit != null && !leaving) {
+            keepUp(r)
+            kit?.flush()
+        }
+    }
+
+    /** A kit that is new to this run is tried at once, by day too, so that nobody has to wait for the night to see whether it works. */
+    private fun look(r: Recording) {
         val there = present(r.context)
-        val wanted = there && mode() != Beating.OFF && (!tried || (mode().now(r.now()) && !charging(r.context)))
-        if (kit != null && (!wanted || failed)) close(r)
+        val power = power(r.context)
+        val wanted = there && mode() != Beating.OFF && !power.charging && (!tried || (mode().now(r.now()) && power.level >= ENOUGH && worn()))
+        when {
+            kit != null && failed -> close(r)
+            kit != null && !wanted -> leave(r)
+            wanted && leaving -> stay(r)
+        }
         when {
             mode() == Beating.OFF -> status = "switched off on the watch"
             !there -> status = "Samsung's sensor kit is not on the watch yet"
@@ -83,7 +104,8 @@ class Beats(private val mode: () -> Beating, private val present: (Context) -> B
         }
         if (opened == null) return
         kit = opened
-        awake = r.context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aniki:beats").apply { acquire(MOST) }
+        since = r.now()
+        heard = 0
         try {
             opened.connect(
                 r.context,
@@ -118,61 +140,94 @@ class Beats(private val mode: () -> Beating, private val present: (Context) -> B
             r.write(skin.add(time(r, it), it.number("OBJECT_TEMPERATURE"), it.number("AMBIENT_TEMPERATURE"), it.number("STATUS")))
         }
         if (!failed) status = ""
-        r.handler.postDelayed(pull, PULL)
     }
 
-    /** One reading a second, with the intervals that ended in it. The last interval ends at the reading's time, the others before it. */
+    /**
+     * Stored as given: each interval with the time of the reading that carried it, although minutes of beats can hang on
+     * one reading. [app.aniki.core.Beats] puts every beat in its place, and can do so again if the rule turns out wrong.
+     */
     private fun beat(r: Recording, reading: Kit.Reading) {
+        heard++
         val rate = reading.number("HEART_RATE")
         val good = reading.number("HEART_RATE_STATUS")
         val intervals = (reading.value("IBI_LIST") as? List<*>).orEmpty().map { (it as Number).toDouble() }
         val states = (reading.value("IBI_STATUS_LIST") as? List<*>).orEmpty().map { (it as Number).toDouble() }
         val t = time(r, reading)
         if (intervals.isEmpty()) r.write(beats.add(t, Double.NaN, Double.NaN, rate, good))
-        var end = t - intervals.sum().toLong()
-        intervals.forEachIndexed { i, interval ->
-            end += interval.toLong()
-            r.write(beats.add(end, interval, states.getOrElse(i) { Double.NaN }, rate, good))
-        }
+        intervals.forEachIndexed { i, interval -> r.write(beats.add(t, interval, states.getOrElse(i) { Double.NaN }, rate, good)) }
     }
 
     private fun time(r: Recording, reading: Kit.Reading) = if (reading.t > YEAR_2001) reading.t else r.now()
 
     private fun Kit.Reading.number(key: String): Double = (value(key) as? Number)?.toDouble() ?: Double.NaN
 
-    private val pull = object : Runnable {
-        override fun run() {
-            val open = kit ?: return
-            open.flush()
-            recording?.handler?.postDelayed(this, PULL)
-        }
+    /** There should be a reading a second. When half are missing, this watch only measures while it is awake, so it is kept awake. */
+    private fun keepUp(r: Recording) {
+        val seconds = (r.now() - since) / 1000
+        if (awake != null || failed || seconds < PATIENCE || heard * 2 > seconds) return
+        awake = r.context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aniki:beats").apply { acquire(MOST) }
+        r.event("recorder.note", "note" to "Samsung's kit gave $heard readings in $seconds seconds. The watch is kept awake from now on.")
     }
 
     private fun words(error: String) = when {
-        "POLICY" in error -> "Samsung's test mode is off. On the watch: Settings, Apps, Health Platform, tap the title ten times"
+        "POLICY" in error -> "Samsung's test mode is off. On the watch: Settings, Apps, Health Platform or Health Sensor Service, tap the title ten times"
         "PERMISSION" in error -> "it is not allowed to read the body sensors"
         else -> "it reported $error"
     }
 
+    /** Samsung restarts its service now and then, so the first failure after a round is followed by another try soon. */
     private fun fail(r: Recording, why: String) {
         failed = true
         if (status != why) r.event("recorder.note", "note" to "Samsung's kit: $why")
         status = why
+        if (!retried) {
+            retried = true
+            r.handler.postDelayed(again, SOON)
+        }
     }
 
+    private val again = Runnable { recording?.let { if (failed) look(it) } }
+
+    /** Asks for the last readings and gives them a little time to arrive. */
+    private fun leave(r: Recording) {
+        if (leaving) return
+        leaving = true
+        kit?.flush()
+        r.handler.postDelayed(gone, GRACE)
+    }
+
+    private fun stay(r: Recording) {
+        leaving = false
+        r.handler.removeCallbacks(gone)
+    }
+
+    private val gone = Runnable { recording?.let(::close) }
+
     private fun close(r: Recording) {
-        r.handler.removeCallbacks(pull)
+        r.handler.removeCallbacks(gone)
+        leaving = false
         kit?.close()
         kit = null
         awake?.takeIf { it.isHeld }?.release()
         awake = null
     }
 
-    private fun charging(context: Context): Boolean =
-        (context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+    private class Power(val charging: Boolean, val level: Int)
+
+    private fun power(context: Context): Power {
+        val now = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return Power(false, 100)
+        val scale = now.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+        return Power(now.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0, now.getIntExtra(BatteryManager.EXTRA_LEVEL, scale) * 100 / scale)
+    }
 
     private companion object {
-        const val PULL = 30_000L
+        /** Percent of the battery. Below it the beats stop, and the watch still has a day's start left in the morning. */
+        const val ENOUGH = 35
+        const val SOON = 60_000L
+        const val GRACE = 10_000L
+
+        /** Seconds. The readings of a sleeping watch come ten minutes late, so half an hour has to pass before any are missed. */
+        const val PATIENCE = 30 * 60L
 
         /** No night lasts longer; after this the watch may sleep again even if everything else went wrong. */
         const val MOST = 26 * 60 * 60_000L

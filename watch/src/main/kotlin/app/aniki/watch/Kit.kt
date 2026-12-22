@@ -7,6 +7,8 @@ import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 /**
  * Samsung's sensor kit, which alone gives single heartbeats, sweat response and skin temperature.
@@ -26,6 +28,7 @@ class Kit private constructor(private val loader: ClassLoader) {
 
     private var service: Any? = null
     private val trackers = ArrayList<Any>()
+    private val asking = AtomicBoolean(false)
 
     /** Connects to Samsung's service on the watch. Answers come on whatever thread Samsung chooses. */
     fun connect(context: Context, listener: Listener) {
@@ -70,8 +73,18 @@ class Kit private constructor(private val loader: ClassLoader) {
         trackers += tracker
     }
 
-    /** Asks for what is still in the sensor's memory. */
-    fun flush() = trackers.forEach { runCatching { it.call("flush") } }
+    /**
+     * Asks for what the watch is still holding back. Samsung's call can hang until the next readings are due,
+     * minutes later, so it gets a thread of its own, and one question at a time is enough.
+     */
+    fun flush() {
+        if (!asking.compareAndSet(false, true)) return
+        val asked = trackers.toList()
+        thread(name = "kit-flush", isDaemon = true) {
+            asked.forEach { runCatching { it.call("flush") } }
+            asking.set(false)
+        }
+    }
 
     fun close() {
         trackers.forEach { runCatching { it.call("unsetEventListener") } }

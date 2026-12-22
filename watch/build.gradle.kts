@@ -20,6 +20,9 @@ android {
 
 dependencies {
     implementation(project(":record"))
+    // Listens in on what the watch measures for itself. It talks to a part of Wear OS, not to a server.
+    implementation("androidx.health:health-services-client:1.0.0")
+    implementation("com.google.guava:listenablefuture:1.0") // the type of its answers
     // Samsung's kit, if someone puts it here before building. Normally a script brings it to the watch instead.
     implementation(fileTree("libs") { include("*.aar") })
 

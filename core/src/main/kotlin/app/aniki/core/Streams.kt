@@ -80,9 +80,9 @@ object Streams {
         // Watch.
         snapshot("watch.device", "The watch", "Model and software of the watch"),
         snapshot("watch.sensors", "Its sensors", "Every sensor the watch lists, with its limits, and what Samsung's sensor kit offers"),
-        series("watch.heart", "Heart rate", "Heart rate from the watch's standard sensor", Column("rate", "bpm", 0), Column("quality", "-1 to 3", 0)),
+        series("watch.heart", "Heart rate", "Heart rate as the watch measures it for itself, or a minute in every round where it shares nothing", Column("rate", "bpm", 0), Column("quality", "-1 to 3", 0)),
         series(
-            "watch.beats", "Heartbeats", "The time between heartbeats, from Samsung's sensor kit; a reading without a beat has no interval",
+            "watch.beats", "Heartbeats", "The time between heartbeats, from Samsung's sensor kit, each with the time of the reading that carried it. Minutes of beats can hang on one reading; `Beats.kt` puts them in their places. A reading without a beat has no interval",
             Column("interval", "ms", 0), Column("status", "0 good, -1 doubtful", 0),
             Column("rate", "bpm", 0), Column("rate_status", "1 good, others from Samsung's list", 0),
         ),
@@ -99,6 +99,7 @@ object Streams {
         series("watch.light", "Light", "Light falling on the watch", Column("light", "lux", 1)),
         series("watch.pressure", "Air pressure", "Air pressure at the watch, mean of ten seconds", Column("pressure", "hPa", 2)),
         event("watch.worn", "On or off the wrist", "Watch put on or taken off"),
+        event("watch.state", "Asleep or exercising", "Asleep, exercising or neither, by the watch's own judgement, and since when"),
         StreamSpec("watch.battery", "Battery", Kind.SERIES, "Battery of the watch", battery),
         event("watch.power", "Charger and screen", "Charger, screen and battery saver of the watch"),
         event("watch.clock", "Clock against the phone", "How far the watch's clock is from the phone's, measured at each transfer"),

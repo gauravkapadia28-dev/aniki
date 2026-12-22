@@ -2,7 +2,6 @@ package app.aniki.record
 
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Coverage
 import app.aniki.core.Entry
@@ -27,6 +26,8 @@ class RecorderTest {
     private val gigabyte = 1_000_000_000L
 
     private class Hands(var wall: Long, var since: Long) : Time {
+        var count: String? = null
+        override fun starts(context: Context) = count
         override fun now() = wall
         override fun up() = since
         fun move(ms: Long) {
@@ -253,15 +254,14 @@ class RecorderTest {
 
     @Test
     fun aRestartIsKnownEvenWhenTheClockWentBack() {
-        fun starts(n: Int) = Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, n)
-        starts(7)
+        time.count = "7"
         val first = recorder(Clerk("one"))
         first.start("test")
         first.settle()
         time.move(15 * minute)
         first.round()
         // The battery ran flat, and the clock starts again from an older date.
-        starts(8)
+        time.count = "8"
         time.wall -= 500 * hour
         time.since = minute
         recorder(Clerk("one")).also { it.start("the device restarted") }.settle()

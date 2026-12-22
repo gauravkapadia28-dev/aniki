@@ -20,7 +20,7 @@ class LinkTest {
     private class Watch(count: Int) : Outbox {
         override val device = Device("watch-uid", "watch", "Test watch", "0.1")
         val rows = (1..count).map {
-            Row(it * 2L, Entry("watch.motion", 1000L * it, 1000L * it + 500, 330, 10, 1, ByteArray(3000) { b -> (b * it).toByte() }, if (it % 5 == 0) "k$it" else null), 1000L * it + 900)
+            Row(it * 2L, Entry("watch.motion", 1000L * it, 1000L * it + 500, 570, 10, 1, ByteArray(3000) { b -> (b * it).toByte() }, if (it % 5 == 0) "k$it" else null), 1000L * it + 900)
         }
         var confirmed = -1L
         var offset = 0L
@@ -69,7 +69,7 @@ class LinkTest {
         assertEquals(watch.rows.map { it.id }, phone.rows.map { it.id })
         assertArrayEquals(watch.rows[77].entry.body, phone.rows[77].entry.body)
         assertEquals("k5", phone.rows[4].entry.key)
-        assertEquals(330, phone.rows[4].entry.zone)
+        assertEquals(570, phone.rows[4].entry.zone)
         assertEquals(watch.rows[4].seen, phone.rows[4].seen)
         assertEquals(800L, watch.confirmed)
         assertEquals("the phone's clock is 42 s ahead", 42_000L, watch.offset)

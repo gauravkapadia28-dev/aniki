@@ -1,7 +1,6 @@
 package app.aniki.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -119,21 +118,97 @@ class SignalTest {
         assertEquals(0.5, report["pressure"]!!.off!!, 1e-6)
     }
 
+    /** Rows of `watch.beats`: the time of a reading, its beats with their flags, and what it says of itself. */
+    private class Rows {
+        private val t = ArrayList<Long>()
+        private val columns = List(4) { ArrayList<Double>() }
+
+        fun reading(at: Long, status: Double, vararg beats: Pair<Int, Int>) = apply {
+            for ((interval, flag) in if (beats.isEmpty()) listOf(null to null) else beats.asList()) {
+                t += at
+                columns[0] += interval?.toDouble() ?: Double.NaN
+                columns[1] += flag?.toDouble() ?: Double.NaN
+                columns[2] += 60.0
+                columns[3] += status
+            }
+        }
+
+        fun series(from: Int = 0, to: Int = t.size) = Series(t.subList(from, to).toLongArray(), Array(4) { columns[it].subList(from, to).toDoubleArray() })
+    }
+
+    private val evening = 1_797_900_000_000L
+
+    /** Ten minutes as a sleeping watch sends them: the beats on the first reading, the seconds after it empty. */
+    private fun asleep(from: Long, status: Double = 1.0, flag: (Int) -> Int = { 0 }) = Rows().apply {
+        reading(from, status, *Array(600) { 1000 + (it % 7) * 5 - 15 to flag(it) })
+        for (i in 1 until 600) reading(from + i * 1000L, 1.0)
+    }
+
+    @Test
+    fun beatsOfAnAwakeWatchEndAtTheirReading() {
+        val rows = Rows()
+        for (i in 0 until 20) rows.reading(evening + i * 1000L, 1.0, 1000 to 0)
+        val beats = Beats.read(listOf(rows.series()))
+        assertEquals(List(20) { evening + it * 1000L }, beats.map { it.t })
+        assertTrue(beats.all { it.usable })
+    }
+
+    @Test
+    fun beatsOfASleepingWatchFollowTheirReading() {
+        val rows = asleep(evening)
+        val beats = Beats.read(listOf(rows.series()))
+        assertEquals(600, beats.size)
+        assertEquals(evening + 985, beats.first().t)
+        assertEquals("ten minutes later, not ten minutes before", evening + 600_000.0, beats.last().t.toDouble(), 2_000.0)
+        assertTrue(beats.zipWithNext().all { (a, b) -> a.t < b.t })
+        // The ledger may cut the block in the middle of a reading, and a watch may send the same minutes twice.
+        assertEquals(beats.map { it.t }, Beats.read(listOf(rows.series(0, 250), rows.series(250))).map { it.t })
+        assertEquals(600.0, Beats.read(listOf(rows.series(), rows.series())).size.toDouble(), 3.0)
+    }
+
+    @Test
+    fun onlyBelievableBeatsAreUsable() {
+        fun usable(rows: Rows) = Beats.read(listOf(rows.series())).count { it.usable }
+        assertEquals("the watch doubts every tenth", 540, usable(asleep(evening) { if (it % 10 == 0) -1 else 0 }))
+        assertEquals("a watch that doubts them all says nothing", 600, usable(asleep(evening) { -1 }))
+        assertEquals("the first reading has no rate yet, but its beats are good", 600, usable(asleep(evening, status = 0.0)))
+        assertEquals("the first reading is mostly noise", 0, usable(asleep(evening, status = 0.0) { if (it % 2 == 0) -1 else 0 }))
+        for (bad in listOf(-1.0, -3.0, -10.0)) assertEquals("off the wrist or in motion", 0, usable(asleep(evening, status = bad)))
+
+        val strays = Rows()
+        for (i in 0 until 40) {
+            val interval = when (i) {
+                10 -> 500 // an extra beat splits one interval in two
+                11 -> 480
+                25 -> 1980 // a missed one joins two
+                30 -> 2500 // no heart at rest is this slow
+                else -> 990
+            }
+            strays.reading(evening + i * 1000L, 1.0, interval to 0)
+        }
+        val judged = Beats.read(listOf(strays.series()))
+        assertEquals(listOf(10, 11, 25, 30), judged.indices.filterNot { judged[it].usable })
+        assertTrue("a few beats alone prove nothing", Beats.read(listOf(Rows().reading(evening, 1.0, 900 to 0, 910 to 0).series())).none { it.usable })
+    }
+
     @Test
     fun nightCountsUsableBeats() {
-        val t0 = 1_797_900_000_000L
-        val n = 30_000
-        val times = LongArray(n) { t0 + it * 1000L }
-        val interval = DoubleArray(n) { if (it % 10 == 0) Double.NaN else 950.0 }
-        val status = DoubleArray(n) { if (it % 9 == 0) -1.0 else 0.0 }
-        val battery = listOf(Charge(t0, 88.0, false), Charge(t0 + 20_000_000, 71.0, false))
-        val night = Beats.night(t0, t0 + 40_000_000, listOf(Series(times, arrayOf(interval, status))), battery)
-        assertEquals(27_000, night.beats)
-        assertEquals(24_000, night.usable)
-        assertEquals(8.3, night.hours, 0.2)
-        assertEquals(88.0, night.levelAtStart!!, 0.0)
-        assertEquals(71.0, night.levelAtEnd!!, 0.0)
-        assertFalse(Beats.usable(250.0, 0.0))
-        assertFalse(Beats.usable(900.0, -1.0))
+        val hour = 3_600_000L
+        val night = Rows()
+        // Eight hours, ten minutes at a time. In the last hour the watch lies on the table.
+        for (part in 0 until 48) {
+            val from = evening + part * 600_000L
+            val status = if (part < 42) 1.0 else -3.0
+            night.reading(from, status, *Array(600) { 1000 to 0 })
+            for (i in 1 until 600) night.reading(from + i * 1000L, status)
+        }
+        val battery = listOf(Charge(evening, 88.0, false), Charge(evening + 6 * hour, 71.0, false))
+        val read = Beats.night(evening, evening + 12 * hour, listOf(night.series()), battery)
+        assertEquals(48 * 600, read.beats)
+        assertEquals(42 * 600, read.usable)
+        assertEquals(8.0, read.hours, 0.1)
+        assertEquals(88.0, read.levelAtStart!!, 0.0)
+        assertEquals(71.0, read.levelAtEnd!!, 0.0)
+        assertEquals("only what lies in it counts", 3 * 3600 - 1, Beats.night(evening, evening + 3 * hour, listOf(night.series()), battery).beats)
     }
 }

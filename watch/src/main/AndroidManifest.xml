@@ -19,6 +19,7 @@
 
     <queries>
         <package android:name="com.samsung.android.service.health" />
+        <package android:name="com.google.android.wearable.healthservices" />
     </queries>
 
     <application
@@ -44,5 +45,11 @@
             android:name=".WatchService"
             android:exported="false"
             android:foregroundServiceType="health" />
+
+        <!-- Only the watch's own health service holds this permission, so nobody else can call it. -->
+        <service
+            android:name=".Listening"
+            android:exported="true"
+            android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING" />
     </application>
 </manifest>

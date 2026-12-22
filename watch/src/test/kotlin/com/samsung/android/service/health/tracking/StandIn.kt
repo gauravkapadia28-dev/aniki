@@ -5,6 +5,7 @@ package com.samsung.android.service.health.tracking
 import android.content.Context
 import com.samsung.android.service.health.tracking.data.DataPoint
 import com.samsung.android.service.health.tracking.data.HealthTrackerType
+import java.util.concurrent.CountDownLatch
 
 /*
  * A stand-in for Samsung's sensor kit, written for these tests from its published documentation. It has the
@@ -17,7 +18,10 @@ object Script {
     var offers = listOf(HealthTrackerType.HEART_RATE_CONTINUOUS, HealthTrackerType.EDA_CONTINUOUS, HealthTrackerType.SKIN_TEMPERATURE_CONTINUOUS)
     var service: HealthTrackingService? = null
     var connections = 0
-    var flushes = 0
+    @Volatile var flushes = 0
+
+    /** Samsung's flush can hang until the next readings are due. */
+    @Volatile var hang: CountDownLatch? = null
 }
 
 interface ConnectionListener {
@@ -84,6 +88,7 @@ class HealthTracker {
     }
 
     fun flush() {
+        Script.hang?.await()
         Script.flushes++
     }
 }

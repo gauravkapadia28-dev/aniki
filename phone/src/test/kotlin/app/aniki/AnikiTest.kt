@@ -57,7 +57,7 @@ class AnikiTest {
     fun theReportGivesNothingAway() {
         val t = System.currentTimeMillis() - 60_000
         val secrets = listOf("Alex Example", "+15550100", "Example Clinic", "HomeRouter5G", "com.example.dating", "51.4779")
-        fun row(stream: String, vararg fields: Pair<String, Any?>) = Entry.packed(stream, t, t, 330, 1, Json.obj(*fields))
+        fun row(stream: String, vararg fields: Pair<String, Any?>) = Entry.packed(stream, t, t, 570, 1, Json.obj(*fields))
         app.ledger.append(
             listOf(
                 row("phone.calls", "name" to secrets[0], "number" to secrets[1]),

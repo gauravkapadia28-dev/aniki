@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 class LedgerTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val hour = 3_600_000L
-    private val noon = 1_797_922_800_000L // 22 December 2026, 12:30 at +05:30
+    private val noon = 1_797_908_400_000L // 22 December 2026, 12:30 at +09:30
     private lateinit var phone: Ledger
     private lateinit var watch: Ledger
 
@@ -42,8 +42,8 @@ class LedgerTest {
         watch = Ledger(context, "watch", "Test watch", "0.1", archive = false, name = "watch.db") { noon }
     }
 
-    private fun light(t: Long, lux: Int = 5) = Entry("phone.light", t, t + 1000, 330, 3, Enc.SERIES, byteArrayOf(1, lux.toByte()))
-    private fun call(id: Int, t: Long) = Entry("phone.calls", t, t, 330, 1, Enc.JSON, """{"id":$id}""".toByteArray(), "$id")
+    private fun light(t: Long, lux: Int = 5) = Entry("phone.light", t, t + 1000, 570, 3, Enc.SERIES, byteArrayOf(1, lux.toByte()))
+    private fun call(id: Int, t: Long) = Entry("phone.calls", t, t, 570, 1, Enc.JSON, """{"id":$id}""".toByteArray(), "$id")
 
     @Test
     fun recordsComeBackAsStored() {
@@ -51,7 +51,7 @@ class LedgerTest {
         val read = phone.read("phone.light", noon, noon + 2 * hour)
         assertEquals(listOf(noon, noon + hour), read.map { it.entry.t0 })
         assertArrayEquals(byteArrayOf(1, 9), read[1].entry.body)
-        assertEquals(330, read[0].entry.zone)
+        assertEquals(570, read[0].entry.zone)
         assertEquals(noon + hour, phone.newest("phone.light")!!.entry.t0)
         assertNull(phone.newest("phone.steps"))
         assertEquals(emptyList<Stored>(), phone.read("phone.steps", 0, noon))
@@ -94,7 +94,7 @@ class LedgerTest {
     fun totalsCountByLocalDay() {
         val beforeMidnight = noon + 11 * hour // 23:30 local time
         phone.append(listOf(light(noon), light(beforeMidnight), light(beforeMidnight + hour)))
-        val today = Math.floorDiv(noon + 330 * 60_000L, 24 * hour)
+        val today = Math.floorDiv(noon + 570 * 60_000L, 24 * hour)
         assertEquals(3, phone.totals("phone").single().records)
         assertEquals("only what fell after midnight", 1, phone.totals("phone", today + 1).single().records)
         assertEquals(9, phone.totals("phone").single().samples)
@@ -120,7 +120,7 @@ class LedgerTest {
 
     @Test
     fun theWatchHandsOverAndLetsGo() {
-        val motion = (1..300).map { Entry("watch.motion", noon + it * 1000L, noon + it * 1000L + 900, 330, 10, Enc.SERIES, ByteArray(2000) { b -> (b + it).toByte() }) }
+        val motion = (1..300).map { Entry("watch.motion", noon + it * 1000L, noon + it * 1000L + 900, 570, 10, Enc.SERIES, ByteArray(2000) { b -> (b + it).toByte() }) }
         watch.append(motion)
         watch.ended(watch.begin(noon, "started"), "reboot")
         assertEquals(301, transfer()) // the clock reading travels along
@@ -147,7 +147,7 @@ class LedgerTest {
         val toWatch = PipedOutputStream()
         val atWatch = PipedInputStream(toWatch, 1 shl 20)
         val pool = Executors.newFixedThreadPool(2)
-        val sent = pool.submit(Callable { Link.send(atWatch, toPhone, LedgerOutbox(watch, { 330 }) { noon }) { noon } })
+        val sent = pool.submit(Callable { Link.send(atWatch, toPhone, LedgerOutbox(watch, { 570 }) { noon }) { noon } })
         val received = pool.submit(Callable { Link.receive(atPhone, toWatch, LedgerInbox(phone)) { noon } })
         val count = received.get(30, TimeUnit.SECONDS).second
         assertEquals(count, sent.get(30, TimeUnit.SECONDS).rows)
@@ -172,7 +172,7 @@ class LedgerTest {
     @Test
     fun aBackupPieceStandsOnItsOwn() {
         phone.append(listOf(light(noon), call(1, noon)))
-        phone.store(watch.device, listOf(Row(7, Entry.json("watch.worn", noon, 330, "on" to true), noon)))
+        phone.store(watch.device, listOf(Row(7, Entry.json("watch.worn", noon, 570, "on" to true), noon)))
         phone.begin(noon, "started")
         val file = File(context.cacheDir, "piece.db")
         val last = phone.copyTo(file, 0)!!

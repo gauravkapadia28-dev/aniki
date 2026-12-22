@@ -11,7 +11,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
 import android.os.Process
-import android.provider.Settings
 import app.aniki.core.BootClock
 import app.aniki.core.Entry
 import app.aniki.core.Json
@@ -135,7 +134,7 @@ class Recorder(
         noted.clear()
         failures.clear()
         val end = ledger.openEnded(id)?.let { explain(it) }
-        starts()?.let { ledger.mark(STARTS, it) }
+        time.starts(context)?.let { ledger.mark(STARTS, it) }
         event("recorder.start", "reason" to reason, "app" to version, "last_end" to end, "up_ms" to time.up())
         countAgain(t)
         val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
@@ -162,11 +161,9 @@ class Recorder(
     /** Android counts its starts. Where it doesn't, the clock has to do, although a flat battery can set it back. */
     private fun restarted(alive: Long): Boolean {
         val before = ledger.mark(STARTS)
-        val starts = starts()
+        val starts = time.starts(context)
         return if (before != null && starts != null) starts != before else time.now() - time.up() > alive
     }
-
-    private fun starts(): String? = Settings.Global.getString(context.contentResolver, Settings.Global.BOOT_COUNT)
 
     private fun words(exit: ApplicationExitInfo): String {
         val what = when (exit.reason) {
