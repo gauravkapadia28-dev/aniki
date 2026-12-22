@@ -12,12 +12,20 @@ concurrency:
 permissions:
   contents: write
 
+# This repository names its commits with SHA-256. GitHub's own checkout step did not cope with that when this
+# was written, so the jobs clone by hand.
+env:
+  TOKEN: ${{ github.token }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - name: Fetch the code
+        run: |
+          git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
+          git checkout -q "$GITHUB_SHA" || { git fetch -q --depth 1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"; }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -54,8 +62,6 @@ jobs:
         run: |
           python3 tools/ci/failures.py > out/failures.md || true
           tools/ci/publish.sh out test
-        env:
-          TOKEN: ${{ github.token }}
 
   phone:
     needs: test
@@ -66,7 +72,10 @@ jobs:
       matrix:
         api: [29, 36]
     steps:
-      - uses: actions/checkout@v4
+      - name: Fetch the code
+        run: |
+          git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
+          git checkout -q "$GITHUB_SHA" || { git fetch -q --depth 1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"; }
       - uses: actions/download-artifact@v4
         with:
           name: apk
@@ -90,15 +99,16 @@ jobs:
       - name: Leave the results where they can be read
         if: always()
         run: tools/ci/publish.sh out phone-${{ matrix.api }}
-        env:
-          TOKEN: ${{ github.token }}
 
   watch:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - name: Fetch the code
+        run: |
+          git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
+          git checkout -q "$GITHUB_SHA" || { git fetch -q --depth 1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"; }
       - uses: actions/download-artifact@v4
         with:
           name: apk
@@ -122,15 +132,16 @@ jobs:
       - name: Leave the results where they can be read
         if: always()
         run: tools/ci/publish.sh out watch
-        env:
-          TOKEN: ${{ github.token }}
 
   release:
     needs: [test, phone, watch]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Fetch the code
+        run: |
+          git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
+          git checkout -q "$GITHUB_SHA" || { git fetch -q --depth 1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"; }
       - uses: actions/download-artifact@v4
         with:
           name: apk

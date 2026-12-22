@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Puts a folder of test results on a branch of its own, where it can be read without GitHub's web pages.
 set -euo pipefail
+format=$(git rev-parse --show-object-format)
 mkdir -p "$1" && cd "$1"
-rm -rf .git && git init -q -b out
+rm -rf .git && git init -q -b out --object-format="$format"
 date -u +"%FT%TZ run $GITHUB_RUN_NUMBER commit $GITHUB_SHA" > run.txt
 git add -A
 git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Results of run $GITHUB_RUN_NUMBER"
