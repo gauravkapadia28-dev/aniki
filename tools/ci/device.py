@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Puts the finished app through its paces on a simulated phone.
 
-    device.py <app.apk> <folder for results>
+    device.py <app.apk> <folder for results> [reads|lives]
 
-It installs the app as its owner would, refuses it everything, allows it everything, switches it off from inside and
+Without the last word it does both halves. It installs the app as its owner would, refuses it everything, allows it everything, switches it off from inside and
 outside, compares its log of reads with Android's own record, takes permissions away again one by one, lets the battery
 run low, goes for a walk, kills the app, updates it, fills a backup folder and restarts the phone. After each step it
 looks into the ledger with tools/ledger.py, the reader that knows nothing of the app. The numbers in brackets are those
@@ -220,6 +220,11 @@ def worked() -> float:
 def held() -> list:
     """What the app keeps the phone awake for."""
     return [line.strip() for line in sh("dumpsys power").splitlines() if "'aniki:" in line]
+
+
+def noticed(number: int) -> bool:
+    """Whether this notice of its is showing. Android also lists those that are gone, in another form."""
+    return any("NotificationRecord(" in line and f"|{APP}|{number}|" in line for line in sh("dumpsys notification").splitlines())
 
 
 def sensors() -> list:
@@ -477,7 +482,7 @@ def switched_off() -> None:
 # What Android calls an access, and the doors that stand behind it.
 PLACE = {"location", "connection", "cells", "wifi_stays"}
 BEHIND = {
-    "COARSE_LOCATION": PLACE, "FINE_LOCATION": PLACE, "MONITOR_LOCATION": PLACE, "MONITOR_HIGH_POWER_LOCATION": PLACE, "WIFI_SCAN": PLACE, "NEIGHBORING_CELLS": PLACE,
+    "COARSE_LOCATION": PLACE, "FINE_LOCATION": PLACE, "MONITOR_LOCATION": PLACE, "MONITOR_HIGH_POWER_LOCATION": PLACE, "GPS": PLACE, "WIFI_SCAN": PLACE, "NEIGHBORING_CELLS": PLACE, "READ_CELL_INFO": PLACE,
     "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "battery_diary"},
     "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"},
 }
@@ -575,7 +580,7 @@ def one_left_out() -> None:
     expect("The ledger says that something is left out, and not what (T5)", standing().get("calendar", {}).get("left_out") == 1, standing().get("calendar"))
     launch(3)
     page("Sources", "Calendar", "Choose")
-    expect("Taken in again, it is read as before (T5)", flip("Test") and plan("Known"))
+    expect("Taken in again, it is read as before (T5)", flip("Test") and plan("Recital"))
 
 
 def switched_from_outside() -> None:
@@ -607,13 +612,12 @@ def switched_from_outside() -> None:
     look()
     fresh = [(name, at) for name, at in accesses() if name not in ITS_OWN and at > max([a for n, a in record if n == name], default=0) + 3_000]
     expect("Paused, nothing is read, by Android's own record too (T3)", reads() == log and not fresh, f"{len(log)}, {len(reads())}, {fresh}")
-    expect("A quiet notice says that it is paused (T3)", f"|{APP}|3|" in sh("dumpsys notification"))
+    expect("A quiet notice says that it is paused (T3)", until(lambda: noticed(3), 10))
     sh("cmd statusbar expand-settings")
     time.sleep(3)
     sh(f"cmd statusbar click-tile {tile}")
     expect("Another tap, and it goes on (T3)", until(recording, 30))
-    time.sleep(3)
-    expect("Then the notice is gone (T3)", f"|{APP}|3|" not in sh("dumpsys notification"))
+    expect("Then the notice is gone (T3)", until(lambda: not noticed(3), 10))
     sh("cmd statusbar collapse")
 
 
@@ -827,6 +831,7 @@ def on_the_move() -> None:
     away = until(lambda: (look(), any(abs(a - 51.49) < 0.0005 for _, a, _ in fixes()[already:]))[1], 300, 10)
     expect("It sees where the phone goes (R15)", away, fixes()[-5:])
     # With the screen off, a simulated phone doesn't look for its Wi-Fi.
+    joined = clock()
     sh("svc wifi enable")
     awake()
     until(lambda: (look(), last("phone.network").get("over") == "wifi")[1], 90, 5)
@@ -835,9 +840,10 @@ def on_the_move() -> None:
     place(51.4779, 0.0)
     home = until(lambda: (look(), last("phone.moves").get("moving") is False)[1], 500, 10)
     expect("Back on a Wi-Fi one more position is enough (R15)", home and not asking(), f"{events('phone.moves')[-3:]} {asking()}")
+    # On a Wi-Fi it asks at once, to know where that is.
     trip = [t for t, _, _ in fixes()[already:]]
-    apart = [round((b - a) / 60_000, 1) for a, b in zip(trip, trip[1:])]
-    notes.append(f"Minutes between the positions of the trip: {apart}")
+    apart = [round((b - a) / 60_000, 1) for a, b in zip(trip, trip[1:]) if b < joined]
+    notes.append(f"Minutes between the positions of the trip: {apart}, and {sum(t >= joined for t in trip)} on arriving")
     expect("The positions lie minutes apart (R15)", trip and all(m > 1.5 for m in apart), apart)
 
 
@@ -1030,7 +1036,7 @@ def killed() -> None:
 def without_battery_rights() -> None:
     """Android may keep an app without battery rights from starting again. Then it has to say so (S2)."""
     def told():
-        return f"|{APP}|2|" in sh("dumpsys notification")
+        return noticed(2)
 
     sh(f"dumpsys deviceidle whitelist -{APP}")
     launch(3)
@@ -1085,7 +1091,7 @@ def says_nothing_aloud() -> None:
     uid = re.search(rf"package:{re.escape(APP)} uid:(\d+)", sh(f"pm list packages -U {APP}"))[1]
     names = {uid, f"u0_a{int(uid) - 10_000}"}
     ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[:4])]
-    secrets = [word for word in ("Rehearsal", "Secret", "Known", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test") if any(word in line for line in ours)]
+    secrets = [word for word in ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test") if any(word in line for line in ours)]
     notes.append(f"Lines of the app in Android's log: {len(ours)}")
     expect("Android's own log holds nothing of what was recorded (G9)", ours and not secrets, secrets or "no line of the app was found")
 
@@ -1095,13 +1101,21 @@ def save_log(name: str) -> None:
     (OUT / name).write_text("\n".join(line for line in adb("logcat", "-d", wait=120).splitlines() if any(k in line for k in keep))[-400_000:])
 
 
-def main() -> int:
-    steps = [
+# What it reads, and how it lives. Neither half needs the other, so two simulated phones can share the work.
+HALVES = {
+    "reads": [
         install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, nothing_goes_unlogged, pages,
-        one_left_out, switched_from_outside, androids_diary, says_nothing_aloud, at_rest, on_the_move, low_battery, paused, backed_up, readable,
-        withdrawn_one_by_one, killed, without_battery_rights, updated, restarted,
-    ]
-    for step in steps:
+        one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud,
+    ],
+    "lives": [
+        install, everything_allowed, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
+        without_battery_rights, updated, restarted,
+    ],
+}
+
+
+def main() -> int:
+    for step in HALVES[sys.argv[3]] if len(sys.argv) > 3 else dict.fromkeys(HALVES["reads"] + HALVES["lives"]):
         print(f"--- {step.__name__}", flush=True)
         try:
             step()

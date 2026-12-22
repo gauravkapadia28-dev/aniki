@@ -347,4 +347,8 @@ private fun weekday(day: Long): String =
 @Composable
 private fun time(t: Long): String = DateUtils.formatDateTime(LocalContext.current, t, DateUtils.FORMAT_SHOW_TIME)
 
-private fun ago(t: Long): String = DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() }
+private fun ago(t: Long): String {
+    val now = System.currentTimeMillis()
+    if (now - t in 0 until DateUtils.MINUTE_IN_MILLIS) return "just now"
+    return DateUtils.getRelativeTimeSpanString(t, now, DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() }
+}

@@ -92,6 +92,8 @@ class LedgerTest {
         assertEquals(9, phone.totals("phone").single().samples)
         assertEquals(6, phone.totals("phone").single().bytes)
         assertEquals(emptyList<Total>(), phone.totals("watch"))
+        phone.append(listOf(Entry("phone.calendar", noon + 5 * hour, noon + 6 * hour, 570, 1, Enc.JSON, "{}".toByteArray(), "1")))
+        assertEquals("a plan for later came in now", noon, phone.totals("phone").single { it.stream == "phone.calendar" }.last)
     }
 
     @Test

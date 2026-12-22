@@ -81,7 +81,7 @@ find_phone
 echo "Installing"
 on install -r "$here/aniki-phone.apk" || fail "The install was refused. If it speaks of signatures, an older test version is still there: copy its backups first, remove it, then try again. On a Samsung phone, Auto Blocker has to be off: Settings, Security and privacy."
 if yes "Allow it everything it can use now? You can also do that one by one in the app."; then
-  for right in ACTIVITY_RECOGNITION BLUETOOTH_CONNECT POST_NOTIFICATIONS READ_CALL_LOG READ_CALENDAR ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION DUMP; do
+  for right in ACTIVITY_RECOGNITION BLUETOOTH_CONNECT POST_NOTIFICATIONS READ_CALL_LOG READ_CALENDAR ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION PACKAGE_USAGE_STATS DUMP; do
     # One that this Android doesn't know is no loss.
     on shell pm grant "$app" "android.permission.$right" >/dev/null 2>&1 || true
   done

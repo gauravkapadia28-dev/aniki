@@ -13,7 +13,7 @@ import app.aniki.core.Streams
 import java.io.File
 import java.util.UUID
 
-/** Totals of one stream over some days. [last] is the time of the newest record. */
+/** Totals of one stream over some days. [last] is the time of the newest record, or when it came in if it tells of something still to come. */
 class Total(val stream: String, val records: Long, val samples: Long, val bytes: Long, val last: Long)
 
 /** A record as stored. [seen] is when, [read] the look that brought it, or null for the recorder's words about itself. */
@@ -141,7 +141,7 @@ class Ledger(
 
     private fun tally(db: SQLiteDatabase, device: Long, stream: Long, e: Entry) {
         val day = Math.floorDiv(e.t0 + e.zone * 60_000L, DAY)
-        val values = arrayOf<Any>(e.n, e.body.size, e.t1, device, stream, day)
+        val values = arrayOf<Any>(e.n, e.body.size, minOf(e.t1, now()), device, stream, day)
         val changed = db.compileStatement(
             "UPDATE tally SET records = records + 1, samples = samples + ?, bytes = bytes + ?, last = max(last, ?) WHERE device = ? AND stream = ? AND day = ?",
         ).use { it.bind(values).executeUpdateDelete() }

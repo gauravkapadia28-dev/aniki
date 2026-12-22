@@ -57,7 +57,8 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     override fun met(context: Context): Boolean = when (this) {
         BATTERY -> context.unlimited
         USAGE -> usageAccess(context)
-        DUMP -> context.has(permission.DUMP)
+        // The switch in the settings is enough for the list of apps in use, but the diary wants the right behind it as well.
+        DUMP -> context.has(permission.DUMP) && context.has(permission.PACKAGE_USAGE_STATS)
         HEALTH -> Health.allowed(context)
         // Samsung tells no app whether it is on the list, so the page is offered once.
         NEVER_SLEEP -> !Build.MANUFACTURER.equals("samsung", ignoreCase = true) || id in Prefs(context).asked

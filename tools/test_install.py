@@ -17,6 +17,7 @@ RIGHTS = {
     "ACCESS_FINE_LOCATION",
     "ACCESS_COARSE_LOCATION",
     "ACCESS_BACKGROUND_LOCATION",
+    "PACKAGE_USAGE_STATS",  # which app was used when, and with DUMP the battery diary
     "DUMP",  # Android's own battery diary; the build refuses any other report (T2)
 }
 COMMANDS = {

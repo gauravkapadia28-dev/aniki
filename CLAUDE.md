@@ -27,7 +27,7 @@ A new call of Android's needs a line in `Doors.kt`, or in the list of harmless o
 
 GitHub Actions does all of it on every push: unit tests, lint, the app, `tools/ci/apk.py`, which takes the finished app apart, and `tools/ci/device.py`, which puts it through refusals, switches, kills, updates, backups and restarts on simulated phones with Android 10, 16 and 17. It compares the app's log of reads with Android's own record of accesses. The installers are tried on Windows and on a Mac when they change. A push to `main` also publishes a release, so work on a branch and merge when everything is green.
 
-Sessions without access to Google's Maven can't build the Android parts. They can compile `core` with `kotlinc` and run its tests, check the rest against a platform stub, and read the results of a run on the branches `ci-out-test` and `ci-out-phone-<version>`: `report.md`, `failures.md`, `apk.log`, screenshots and logs.
+Sessions without access to Google's Maven can't build the Android parts. They can compile `core` with `kotlinc` and run its tests, check the rest against a platform stub, and read the results of a run on the branches `ci-out-test` and `ci-out-phone-<version>-<reads or lives>`: `report.md`, `failures.md`, `apk.log`, screenshots and logs.
 
 The repository names its commits with SHA-256. Clone it with a Git of version 2.42 or newer.
 
