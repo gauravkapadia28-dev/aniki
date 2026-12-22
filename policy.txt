@@ -1,0 +1,60 @@
+System ready: true
+Restrict background: false
+Restrict power: false
+Device idle: false
+Restricted networking mode: false
+Low Power Standby mode: false
+Metered ifaces: {eth0}
+
+Flags:
+com.android.server.net.use_metered_firewall_chains: true
+com.android.server.net.never_apply_rules_to_core_uids: true
+
+mRestrictBackgroundLowPowerMode: false
+mRestrictBackgroundBeforeBsm: false
+mLoadedRestrictBackground: false
+mRestrictBackgroundChangedInBsm: false
+
+Network policies:
+  NetworkPolicy{template=NetworkTemplate: matchRule=CARRIER, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES cycleRule=RecurrenceRule{start=2025-01-22T00:00Z[Etc/UTC] end=null period=P1M} warningBytes=2147483648 limitBytes=-1 lastWarningSnooze=-1 lastLimitSnooze=-1 lastRapidSnooze=-1 metered=true inferred=true}
+
+Subscription plans:
+
+Active subscriptions:
+  1=310260...
+
+Merged subscriptions: [310260...]
+Default platform warning bytes: 2147483648
+
+Policy for UIDs:
+  UID=10116 policy=4 (ALLOW_METERED_BACKGROUND)
+  UID=10207 policy=4 (ALLOW_METERED_BACKGROUND)
+  UID=10218 policy=4 (ALLOW_METERED_BACKGROUND)
+  UID=10225 policy=4 (ALLOW_METERED_BACKGROUND)
+Power save whitelist (except idle) app ids:
+  UID=2000: true
+  UID=10109: true
+  UID=10116: true
+  UID=10120: true
+  UID=10126: true
+  UID=10127: true
+  UID=10152: true
+  UID=10156: true
+  UID=10183: true
+  UID=10205: true
+  UID=10207: true
+  UID=10218: true
+  UID=10223: true
+  UID=10225: true
+Power save whitelist app ids:
+  UID=2000: true
+  UID=10116: true
+  UID=10120: true
+  UID=10127: true
+  UID=10156: true
+  UID=10205: true
+  UID=10207: true
+  UID=10218: true
+  UID=10223: true
+  UID=10225: true
+Default restrict background allowlist uids:
