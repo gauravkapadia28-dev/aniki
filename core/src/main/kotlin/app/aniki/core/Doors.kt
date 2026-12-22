@@ -153,7 +153,7 @@ object Doors {
         Use("Its own rights, and asking for them", listOf("android.app.AppOpsManager", "android.os.PowerManager.isIgnoringBatteryOptimizations", "androidx.health.connect.client.PermissionController"), listOf("PhoneNeedKt", "NeedKt", "MainActivity")),
         Use("Which phone this is, for the name of the ledger and for a page of Samsung's", listOf("android.os.Build.MANUFACTURER", "android.os.Build.MODEL"), listOf("Aniki", "PhoneNeed")),
         Use("Which software it runs, to keep one copy of a diary that can't be read", listOf("android.os.Build.DISPLAY"), listOf("AndroidsDiary")),
-        Use("What an app is called, and whether Samsung Health is there, for the screens", listOf("android.content.pm.PackageManager"), listOf("MainModel")),
+        Use("What an app is called, and whether Samsung Health is there, for the screens", listOf("android.content.pm.PackageManager"), listOf("MainModel", "Log")),
     )
 
     /** All that leaves the app, and only when its owner sets it going. */

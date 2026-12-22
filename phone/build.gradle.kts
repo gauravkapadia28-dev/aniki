@@ -15,6 +15,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // A tool for finding faults that comes with a library. The app has no use for it.
+    packaging.resources.excludes += "DebugProbesKt.bin"
     lint {
         checkOnly += listOf("NewApi", "MissingPermission", "UnspecifiedRegisterReceiverFlag", "ForegroundServiceType", "ForegroundServicePermission", "MissingClass", "MissingSuperCall")
         abortOnError = true

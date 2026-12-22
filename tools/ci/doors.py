@@ -47,7 +47,12 @@ android.text.format
 """.split()
 
 # Classes of others that may be in the app. A new library comes with a reason in docs/decisions.md.
-LIBRARIES = ("androidx/", "kotlin/", "kotlinx/", "org/intellij/", "org/jetbrains/", "com/google/common/util/concurrent/", "android/support/")
+LIBRARIES = (
+    "androidx/", "android/support/", "kotlin/", "kotlinx/", "_COROUTINE/", "org/intellij/lang/", "org/jetbrains/annotations/",
+    # Google's collections for Java and the notes for compilers that go with them. The part that talks to Health Connect brings them along.
+    "com/google/common/", "com/google/thirdparty/publicsuffix/", "com/google/errorprone/annotations/", "com/google/j2objc/annotations/",
+    "javax/annotation/", "org/checkerframework/",
+)
 
 
 def covers(rule: str, use: str) -> bool:
