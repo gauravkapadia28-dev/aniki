@@ -33,12 +33,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
+          cache-read-only: false
 
       - name: Unit tests, lint and the finished apps
         run: |
           mkdir -p out && set -o pipefail
           gradle --no-daemon --continue :core:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :watch:testDebugUnitTest \
-            :phone:lintRelease :watch:lintRelease :phone:assembleRelease :watch:assembleRelease 2>&1 | tee out/build.log
+            :phone:lintRelease :watch:lintRelease :phone:assembleRelease :watch:assembleRelease :watch:assembleDebug 2>&1 | tee out/build.log
 
       - name: The reader outside the app
         run: python3 -m unittest discover tools 2>&1 | tee out/reader.log
@@ -48,6 +49,8 @@ jobs:
           mkdir -p apk
           cp phone/build/outputs/apk/release/phone-release.apk apk/aniki-phone.apk
           cp watch/build/outputs/apk/release/watch-release.apk apk/aniki-watch.apk
+          # The newest simulated watches only let a test look into an app that is open to it.
+          cp watch/build/outputs/apk/debug/watch-debug.apk apk/aniki-watch-open.apk
           # A stand-in for Samsung's kit, packed the way Samsung packs the real one. Nothing of Samsung's is in it.
           (cd "$(dirname "$(find watch/build -type d -path '*debugUnitTest*/com/samsung' | head -1)")/.." && zip -qr "$GITHUB_WORKSPACE/classes.jar" com/samsung)
           zip -qj apk/stand-in-kit.aar classes.jar
@@ -73,7 +76,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 36]
+        api: ['29', '36', '37.2']
     steps:
       - name: Fetch the code
         run: |
@@ -90,7 +93,8 @@ jobs:
       - name: A simulated phone
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 36
+          system-image-api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -107,6 +111,15 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Wear OS 3, 5, 6 and 7.
+        include:
+          - { api: '30', target: android-wear, arch: x86, app: aniki-watch.apk }
+          - { api: '34', target: android-wear, arch: x86_64, app: aniki-watch.apk }
+          - { api: '36', target: android-wear-signed, arch: x86_64, app: aniki-watch-open.apk }
+          - { api: '37.2', target: android-wear-signed, arch: x86_64, app: aniki-watch-open.apk }
     steps:
       - name: Fetch the code
         run: |
@@ -123,37 +136,22 @@ jobs:
       - name: A simulated watch
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: android-wear
-          arch: x86_64
+          api-level: 36
+          system-image-api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
           profile: wearos_large_round
           cores: 4
           ram-size: 2048M
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 tools/ci/device.py watch apk/aniki-watch.apk out
+          script: python3 tools/ci/device.py watch apk/${{ matrix.app }} out
       - name: Leave the results where they can be read
         if: always()
-        run: tools/ci/publish.sh out watch
-
-  windows:
-    needs: test
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - name: Fetch the code
-        shell: bash
-        run: git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
-      - uses: actions/download-artifact@v4
-        with:
-          name: apk
-          path: apk
-      - name: The installer for Windows
-        shell: pwsh
-        run: .\tools\ci\windows.ps1 apk
+        run: tools/ci/publish.sh out watch-${{ matrix.api }}
 
   release:
-    needs: [test, phone, watch, windows]
+    needs: [test, phone, watch]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

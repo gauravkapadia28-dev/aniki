@@ -1,0 +1,35 @@
+name: installers
+
+# The scripts change seldom, and Windows and Mac machines are dear once a repository is private.
+on:
+  push:
+    branches-ignore: ['ci-out-**']
+    paths: ['tools/install.*', 'tools/ci/installer.*', '.github/workflows/installers.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TOKEN: ${{ github.token }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch the code
+        shell: bash
+        run: git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
+      - name: The installer for Windows
+        shell: pwsh
+        run: .\tools\ci\installer.ps1
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch the code
+        run: git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
+      - name: The installer for Mac and Linux, with the shell every Mac has
+        run: /bin/bash tools/ci/installer.sh

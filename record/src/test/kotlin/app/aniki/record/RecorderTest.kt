@@ -2,6 +2,7 @@ package app.aniki.record
 
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Coverage
 import app.aniki.core.Entry
@@ -196,6 +197,40 @@ class RecorderTest {
     }
 
     @Test
+    fun aMovedClockClaimsNoTimeThatNeverWas() {
+        val bad = Clerk("bad").apply { broken = true }
+        val r = recorder(Clerk("one"), bad)
+        r.start("test")
+        r.settle()
+        repeat(4) {
+            time.move(15 * minute)
+            r.round()
+        }
+        // The phone had the wrong date, and learns the right one between two rounds.
+        time.wall += 1_000 * hour
+        time.move(10 * minute)
+        r.round()
+        val lives = ledger.lives("phone")
+        assertEquals(listOf("the clock was moved", null), lives.map { it.ended })
+        assertEquals("up to the moment it was moved", 70 * minute, lives[0].alive - lives[0].started)
+        assertEquals(lives[1].started, r.state.value.since)
+        val c = Coverage.of(lives, lives[0].started, time.wall)
+        assertEquals(70 * minute, c.covered)
+        assertEquals(1_000 * hour, c.gaps.single().length)
+
+        // Back again by a year. What broke is still tried again when its time has come, not a year later.
+        time.wall -= 8_760 * hour
+        val before = bad.starts
+        repeat(24) {
+            time.move(15 * minute)
+            r.round()
+        }
+        assertEquals(3, ledger.lives("phone").size)
+        assertTrue("${bad.starts - before} tries", bad.starts > before)
+        assertEquals("an ordinary correction changes nothing", 3, r.also { time.wall += 2_000 }.round().let { ledger.lives("phone").size })
+    }
+
+    @Test
     fun theNextRunSaysHowTheLastOneEnded() {
         val first = recorder(Clerk("one"))
         first.start("test")
@@ -214,6 +249,27 @@ class RecorderTest {
         assertEquals("paused", ledger.lives("phone")[1].ended)
         assertFalse(second.state.value.recording)
         assertEquals(State.IDLE, second.states()["one"])
+    }
+
+    @Test
+    fun aRestartIsKnownEvenWhenTheClockWentBack() {
+        fun starts(n: Int) = Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, n)
+        starts(7)
+        val first = recorder(Clerk("one"))
+        first.start("test")
+        first.settle()
+        time.move(15 * minute)
+        first.round()
+        // The battery ran flat, and the clock starts again from an older date.
+        starts(8)
+        time.wall -= 500 * hour
+        time.since = minute
+        recorder(Clerk("one")).also { it.start("the device restarted") }.settle()
+        assertEquals("the device restarted", ledger.life(1)!!.ended)
+        // The same start of the device, but a new run: this time it wasn't a restart.
+        time.move(15 * minute)
+        recorder(Clerk("one")).also { it.start("brought back by Android") }.settle()
+        assertEquals("unknown", ledger.life(2)!!.ended)
     }
 
     @Test

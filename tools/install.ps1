@@ -29,7 +29,7 @@ function Yes($Question) { ($env:ANIKI_YES -eq '1') -or ((Read-Host "$Question (y
 
 function Fetch($Url, $To) {
     if (Test-Path $To) { return }
-    Write-Host "Fetching $($Url.Split('/')[-1])"
+    Write-Host "Fetching $(Split-Path -Leaf $To)"
     Invoke-WebRequest -UseBasicParsing $Url -OutFile "$To.part"
     Move-Item -Force "$To.part" $To
 }

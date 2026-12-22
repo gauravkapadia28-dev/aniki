@@ -13,6 +13,8 @@ plugins {
 // What all Android modules have in common.
 subprojects {
     tasks.withType<KotlinCompile>().configureEach { compilerOptions.jvmTarget.set(JvmTarget.JVM_17) }
+    // Robolectric fetches its Android by itself.
+    tasks.withType<Test>().configureEach { systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2") }
 
     listOf("com.android.application", "com.android.library").forEach { plugin ->
         pluginManager.withPlugin(plugin) {

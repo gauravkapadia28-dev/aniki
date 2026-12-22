@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
 import android.os.Process
+import android.provider.Settings
 import app.aniki.core.BootClock
 import app.aniki.core.Entry
 import app.aniki.core.Json
@@ -19,6 +20,7 @@ import app.aniki.store.Ledger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.TimeZone
+import kotlin.math.abs
 
 /** What the screens show. [visited] is when the recorder last made its rounds. */
 class Board(val recording: Boolean, val since: Long?, val visited: Long?, val sources: List<Standing>, val troubles: List<String> = emptyList())
@@ -54,7 +56,8 @@ class Recorder(
     private var life: Long? = null
     private var since: Long? = null
     private var visited: Long? = null
-    private var signed = 0L
+    private var signed = 0L // by the time since the device started
+    private var signedAt = 0L // the same moment by its clock
     private var crowded = false
     private var trouble: String? = null
     private var space: String? = null
@@ -128,12 +131,13 @@ class Recorder(
         life = id
         since = t
         signed = time.up()
+        signedAt = t
         noted.clear()
         failures.clear()
         val end = ledger.openEnded(id)?.let { explain(it) }
+        starts()?.let { ledger.mark(STARTS, it) }
         event("recorder.start", "reason" to reason, "app" to version, "last_end" to end, "up_ms" to time.up())
-        rates = Rates(t, context.getSystemService(PowerManager::class.java).isInteractive)
-        ratesFrom = t
+        countAgain(t)
         val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
         context.registerReceiver(screen, filter, null, handler)
         handler.postDelayed(tick, FLUSH)
@@ -142,10 +146,8 @@ class Recorder(
     /** Asks Android how the run before this one ended. This is what tells a recorder that was killed from one that was paused. */
     private fun explain(last: Long): String {
         val run = ledger.life(last)
-        val alive = run?.alive ?: 0
-        val booted = time.now() - time.up()
         val why = when {
-            booted > alive -> "the device restarted"
+            restarted(run?.alive ?: 0) -> "the device restarted"
             Build.VERSION.SDK_INT >= 30 -> context.getSystemService(ActivityManager::class.java)
                 .getHistoricalProcessExitReasons(null, 0, 8)
                 .filter { it.timestamp >= (run?.started ?: 0) }
@@ -156,6 +158,15 @@ class Recorder(
         ledger.ended(last, why)
         return why
     }
+
+    /** Android counts its starts. Where it doesn't, the clock has to do, although a flat battery can set it back. */
+    private fun restarted(alive: Long): Boolean {
+        val before = ledger.mark(STARTS)
+        val starts = starts()
+        return if (before != null && starts != null) starts != before else time.now() - time.up() > alive
+    }
+
+    private fun starts(): String? = Settings.Global.getString(context.contentResolver, Settings.Global.BOOT_COUNT)
 
     private fun words(exit: ApplicationExitInfo): String {
         val what = when (exit.reason) {
@@ -242,7 +253,7 @@ class Recorder(
         if (crowded && source.large) return Standing(source, State.IDLE, detail = "Paused, storage is almost full")
         source.needs.firstOrNull { !it.met(context) }?.let { return Standing(source, State.WAITING, need = it) }
         val failure = failures[source]
-        if (failure != null && !fresh && source !in working && now() < failure.again) return Standing(source, State.FAILING, detail = failure.message)
+        if (failure != null && !fresh && source !in working && time.up() < failure.again) return Standing(source, State.FAILING, detail = failure.message)
         return Standing(source, State.WORKING)
     }
 
@@ -264,7 +275,7 @@ class Recorder(
         if (e is VirtualMachineError) throw e
         val times = (failures[source]?.times ?: 0) + 1
         val pause = minOf(SOON shl minOf(times - 1, 5), LATER)
-        failures[source] = Failure("${e.javaClass.simpleName}: ${e.message ?: "no message"}".take(300), times, now() + pause)
+        failures[source] = Failure("${e.javaClass.simpleName}: ${e.message ?: "no message"}".take(300), times, time.up() + pause)
         working.remove(source)
         runCatching { source.stop(this) } // it may have got halfway
         false
@@ -286,8 +297,12 @@ class Recorder(
                 ),
             )
         }
-        rates = Rates(t, context.getSystemService(PowerManager::class.java).isInteractive)
-        ratesFrom = t
+        countAgain(t)
+    }
+
+    private fun countAgain(from: Long) {
+        rates = Rates(from, context.getSystemService(PowerManager::class.java).isInteractive)
+        ratesFrom = from
     }
 
     /** Brings what is waiting to disk. When the disk refuses, it stays in memory for the next try, up to a limit. */
@@ -305,20 +320,27 @@ class Recorder(
 
     /**
      * Notes that the recorder is up. When the device kept it from running for longer than the time between
-     * two rounds, that was a gap even though nothing was ended: the run is closed where it fell silent.
+     * two rounds, that was a gap even though nothing was ended: the run is closed where it fell silent. A run
+     * also ends where the clock was moved, or it would claim hours, even years, that never were.
      */
     private fun signIn() {
         val id = life ?: return
+        val now = now()
         val up = time.up()
+        val slept = up - signed > SILENCE
+        val moved = abs(now - signedAt - (up - signed)) > MOVED
         // The run may be gone with a damaged ledger that was set aside.
         val lost = ledger.life(id) == null
-        if (up - signed > SILENCE || lost) {
-            ledger.ended(id, "held back by the device")
-            since = now()
-            life = ledger.begin(now(), if (lost) "went on in a new ledger" else "went on")
+        if (slept || moved || lost) {
+            if (!slept) ledger.alive(id, signedAt + up - signed)
+            ledger.ended(id, if (slept) "held back by the device" else "the clock was moved")
+            if (moved) countAgain(now)
+            since = now
+            life = ledger.begin(now, if (lost) "went on in a new ledger" else if (slept) "went on" else "the clock was moved")
         }
         signed = up
-        life?.let { ledger.alive(it, now()) }
+        signedAt = now
+        life?.let { ledger.alive(it, now) }
     }
 
     private fun publish() {
@@ -349,11 +371,15 @@ class Recorder(
         /** The rounds come every 15 minutes. This leaves them a little time to be late. */
         const val SILENCE = 20 * 60_000L
 
+        /** Clocks are corrected by a second or two all the time. More than this is a clock that was wrong. */
+        private const val MOVED = 60_000L
+
         /** A source that broke is tried again after this long, then after twice as long each time, up to [LATER]. */
         const val SOON = 15 * 60_000L
         const val LATER = 6 * 60 * 60_000L
 
         private const val LIMIT = 20_000
+        private const val STARTS = "recorder.starts"
         private const val MB = 1_000_000L
         const val LOW = 2_000 * MB
         const val FULL = 500 * MB

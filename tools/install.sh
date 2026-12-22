@@ -21,7 +21,7 @@ ask() { local answer; read -r -p "$1 " answer </dev/tty; printf '%s' "$answer"; 
 yes() { [ "${ANIKI_YES:-}" = 1 ] || case "$(ask "$1 (y/n)")" in y*|Y*) true ;; *) false ;; esac; }
 
 fetch() { # url, file
-  [ -s "$2" ] || { echo "Fetching ${1##*/}"; curl -fsSL "$1" -o "$2.part" && mv "$2.part" "$2"; }
+  [ -s "$2" ] || { echo "Fetching ${2##*/}"; curl -fsSL "$1" -o "$2.part" && mv "$2.part" "$2"; }
 }
 
 find_adb() {

@@ -26,6 +26,7 @@ import ledger  # noqa: E402
 APP = "app.aniki"
 KIND, APK, OUT = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 PHONE = KIND == "phone"
+ROOT = False  # the newest watches don't give it; there the app has to be the debuggable one
 SERVICE = "PhoneService" if PHONE else "WatchService"
 OUT.mkdir(parents=True, exist_ok=True)
 results = []
@@ -93,9 +94,20 @@ def api() -> int:
 
 
 def root() -> None:
+    global ROOT
     adb("root")
     time.sleep(3)
     adb("wait-for-device", wait=60)
+    ROOT = sh("id -u") == "0"
+
+
+def as_app(command: str) -> str:
+    """Runs [command] with the rights of the app itself, or better ones."""
+    return sh(command if ROOT else f"run-as {APP} {command}")
+
+
+def end() -> None:
+    as_app(f"kill -9 {pid()}")
 
 
 def awake() -> None:
@@ -115,8 +127,14 @@ def book() -> Path:
     copy.mkdir(exist_ok=True)
     for old in copy.glob("ledger.db*"):
         old.unlink()
-    for end in ("", "-wal", "-shm"):
-        adb("pull", f"/data/data/{APP}/databases/ledger.db{end}", str(copy / f"ledger.db{end}"))
+    for name in ("ledger.db", "ledger.db-wal", "ledger.db-shm"):
+        if ROOT:
+            adb("pull", f"/data/data/{APP}/databases/{name}", str(copy / name))
+        else:
+            read = f"run-as {APP} sh -c 'test -s databases/{name} && cat databases/{name}'"
+            got = subprocess.run(["adb", "exec-out", read], capture_output=True, timeout=60).stdout
+            if got:
+                (copy / name).write_bytes(got)
     return copy / "ledger.db"
 
 
@@ -308,9 +326,9 @@ def everything_allowed() -> None:
         expect("Without Samsung's kit the watch says so and goes on (W3)", kit and "not on the watch" in kit, kit)
 
 
-def back(since: int, seconds=120, why="") -> bool:
-    """Whether the recorder has begun a new run by itself, and for the reason given."""
-    return bool(until(lambda: any(run[1] >= since and why in run[3] for run in lives()), seconds, 3))
+def back(runs: int, seconds=120, why="") -> bool:
+    """Whether the recorder has begun a run beyond the first [runs] by itself, and for the reason given."""
+    return bool(until(lambda: any(why in run[3] for run in lives()[runs:]), seconds, 3))
 
 
 def withdrawn_one_by_one() -> None:
@@ -319,10 +337,10 @@ def withdrawn_one_by_one() -> None:
     for permission, source in needs.items():
         if "granted=true" not in "".join(line for line in sh(f"dumpsys package {APP}").splitlines() if f".{permission}:" in line):
             continue
-        before, since = records(), clock()
+        before, runs = records(), len(lives())
         sh(f"pm revoke {APP} android.permission.{permission}")
         # Android waits four times as long after each fall. Opening the app doesn't have to wait.
-        came = back(since, 20) or (launch(4), back(since))[1]
+        came = back(runs, 20) or (launch(4), back(runs))[1]
         until(lambda: not source or standing().get(source, {}).get("state") in ("waiting", "missing"), 60)
         now = standing()
         others = {s: e.get("detail") for s, e in now.items() if e["state"] == "failing"}
@@ -338,31 +356,102 @@ def killed() -> None:
     launch(3)
     time.sleep(70)  # a service that has held for a minute is brought back at once
     before, runs, since = records(), len(lives()), clock()
-    sh(f"kill -9 {pid()}")
-    expect("Killed, it comes back by itself (R2)", back(since), sh(f"dumpsys activity services {APP}")[:400])
-    notes.append(f"It took {(clock() - since) // 1000} s to come back after the kill")
+    end()
+    expect("Killed, it comes back by itself (R2)", back(runs), sh(f"dumpsys activity services {APP}")[:400])
+    notes.append(f"It took {(lives()[-1][1] - since) // 1000} s to come back after the kill")
     time.sleep(8)
     now = lives()
     cause = now[runs - 1][4] if len(now) > runs else None
     # Android tells an app how it ended only since version 11.
     expect("The gap has a cause (R1)", cause and (api() < 30 or "signal" in cause), now[-3:])
     # Under the service lie two nets that wait a quarter of an hour. They are cut short here.
-    for net, spring in (("alarm", f"am broadcast -n {APP}/app.aniki.record.RoundsReceiver"), ("timer", f"cmd jobscheduler run -f {APP} 1")):
-        since = clock()
-        sh(f"kill -9 {pid()}; {spring}")
-        expect(f"Should Android not bring it back, the {net} does (R2)", back(since, 60, f"the {net}"), [(r[1] - since, r[3]) for r in lives()[-2:]])
+    alarm = f"am broadcast --user 0 -n {APP}/app.aniki.record.RoundsReceiver"
+    for net, spring in (("alarm", lambda: as_app(alarm)), ("timer", lambda: sh(f"cmd jobscheduler run -f {APP} 1"))):
+        runs = len(lives())
+        end()
+        said = spring()
+        expect(f"Should Android not bring it back, the {net} does (R2)", back(runs, 60, f"the {net}"), f"{said} {[r[3] for r in lives()[-2:]]}")
         time.sleep(5)
     notes.append(f"After the kills: {[(r[3], r[4]) for r in lives()[-4:]]}")
     expect("Nothing stored was lost", records() >= before)
 
 
+def without_battery_rights() -> None:
+    """Android may keep an app without battery rights from starting again. Then it has to say so (S2)."""
+    def told():
+        return f"|{APP}|2|" in sh("dumpsys notification")
+
+    sh(f"dumpsys deviceidle whitelist -{APP}")
+    launch(3)
+    time.sleep(65)
+    expect("While it records, it says nothing (S2)", not told())
+    runs = len(lives())
+    end()
+    until(lambda: back(runs, 0) or told(), 90)
+    came, says = back(runs, 0), told()
+    notes.append(f"Killed without battery rights: {'came back by itself' if came else 'stayed down'}, {'said so' if says else 'said nothing'}")
+    expect("Without battery rights it comes back or says that it can't (S2)", came or says, sh(f"dumpsys activity services {APP}")[:400])
+    launch(6)
+    expect("Once it records again, the notice is gone (S2)", recording() and not told())
+    sh(f"dumpsys deviceidle whitelist +{APP}")
+
+
 def updated() -> None:
-    before, since = records(), clock()
+    before, runs = records(), len(lives())
     adb("install", "-r", APK, check=True, wait=300)
-    expect("Updated, it goes on by itself (Q2)", back(since, 240), sh(f"dumpsys activity services {APP}")[:400])
+    expect("Updated, it goes on by itself (Q2)", back(runs, 240), sh(f"dumpsys activity services {APP}")[:400])
     time.sleep(8)
     expect("The update kept the ledger (Q2)", records() >= before, f"{before} before, {records()} after")
     notes.append(f"After the update: {[(r[3], r[4]) for r in lives()[-2:]]}")
+
+
+def switched_off() -> None:
+    """One source is switched off and on again (R4)."""
+    launch(3)
+    tap("Sources")
+    scroll(-3)
+
+    def switch():
+        return next((n for n in nodes() if n.get("content-desc") == "Movement" and n.get("checkable") == "true"), None)
+
+    for state, words in (("off", "off"), ("working", "on again")):
+        node = until(switch, 20)
+        if node is not None:
+            sh("input tap {} {}".format(*centre(node)))
+        got = node is not None and until(lambda: standing().get("motion", {}).get("state") == state, 30)
+        expect(f"A switch turns one source {words} (R4)", got and not failing(), standing().get("motion"))
+
+
+def imports() -> None:
+    """What other apps keep is read once, and again when it changes (R8, R9)."""
+    t = clock()
+    owner = "account_name=test&account_type=LOCAL"
+    sh(f"content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&{owner}' --bind account_name:s:test --bind account_type:s:LOCAL"
+       " --bind name:s:Test --bind calendar_displayName:s:Test --bind calendar_color:i:255 --bind calendar_access_level:i:700 --bind ownerAccount:s:test --bind visible:i:1 --bind sync_events:i:1")
+    number = re.search(r"_id=(\d+)", sh("content query --uri content://com.android.calendar/calendars --projection _id"))
+    sh(f"content insert --uri content://com.android.calendar/events --bind calendar_id:i:{number[1] if number else 1} --bind title:s:Rehearsal"
+       f" --bind dtstart:l:{t + 3_600_000} --bind dtend:l:{t + 7_200_000} --bind eventTimezone:s:UTC")
+    sh(f"content insert --uri content://call_log/calls --bind number:s:5550100 --bind type:i:1 --bind date:l:{t - 600_000} --bind duration:l:61 --bind new:i:0")
+    sh("am start -W -n com.android.settings/.Settings")
+    time.sleep(3)
+    launch(14)  # the last seconds of the log of app use are left for the next time
+    tap("Recorder")
+    scroll(-3)
+
+    def read(words: str) -> list:
+        tap("Read everything now")
+        time.sleep(5)
+        return [e for e in events("phone.calendar") if words in str(e)]
+
+    read("Rehearsal")
+    plans = read("Rehearsal")
+    expect("A plan read twice is stored once (R9)", len(plans) == 1, plans)
+    sh("content update --uri content://com.android.calendar/events --bind title:s:Rehearsal2 --where \"title='Rehearsal'\"")
+    plans = read("Rehearsal")
+    expect("A plan that changes is stored again, and the first version stays (R9)", len(plans) == 2 and len(read("Rehearsal2")) == 1, plans)
+    calls = [e for e in events("phone.calls") if "5550100" in str(e)]
+    expect("A call is stored once, with its length (R9)", len(calls) == 1 and calls[0].get("seconds") == 61, calls)
+    expect("App use comes from the phone's own log (R8)", "com.android.settings" in str(events("phone.apps")))
 
 
 def backed_up() -> None:
@@ -399,7 +488,31 @@ def backed_up() -> None:
     same = all(whole.get(k) == v for k, v in copy.items())
     expect("A computer can read the backup, entry for entry (L3, L11)", count > 100 and same, f"{count} entries in {piece.name}, same: {same}")
     print(subprocess.run([sys.executable, str(Path(ledger.__file__)), "list", str(joined)], capture_output=True, text=True).stdout)
+
+    # Two nights later, by a clock that is moved on.
+    before = sh(f"md5sum '{found[0]}'").split()[0]
+    sh("settings put global auto_time 0")
+    sh("date $(date -d @$(( $(date +%s) + 172800 )) +%m%d0300%Y.00)")
+    launch(3)
+    tap("Recorder")
+    scroll(-3)
+    tap("Read everything now")
+
+    def files() -> list:
+        return sh("find /sdcard/ -name 'aniki-*.db.gz' 2>/dev/null").split()
+
+    until(lambda: len(files()) > 1, 60)
+    expect("A later night adds a file (L10)", len(files()) == 2, files())
+    expect("The first file stays as it was (L10)", sh(f"md5sum '{found[0]}'").split()[0] == before)
+    time.sleep(3)
+    script("backup", str(folder))
     joined.unlink()
+    more = ledger.join(folder, joined)
+    whole, copy = ledger.contents(book()), ledger.contents(joined)
+    expect("Both files together make the ledger again (L11)", more > count and all(whole.get(k) == v for k, v in copy.items()), f"{count}, then {more}")
+    joined.unlink()
+    ends = [run[4] for run in lives()]
+    expect("A run ends where the clock was moved (L4)", "the clock was moved" in ends, ends)
 
 
 def refused_by_the_ledger() -> None:
@@ -446,7 +559,7 @@ def readable() -> None:
 
 
 def restarted() -> None:
-    before, runs, since = records(), len(lives()), clock()
+    before, runs = records(), len(lives())
     save_log("logcat-before-restart.txt")
     adb("reboot")
     time.sleep(20)
@@ -455,7 +568,7 @@ def restarted() -> None:
     root()
     awake()
     sh("input keyevent KEYCODE_MENU")
-    expect("After a restart it starts by itself (R2)", back(since, 400), sh(f"dumpsys activity services {APP}")[:400])
+    expect("After a restart it starts by itself (R2)", back(runs, 400), sh(f"dumpsys activity services {APP}")[:400])
     time.sleep(10)
     now = lives()
     notes.append(f"After the restart: {[(r[3], r[4]) for r in now[-3:]]}")
@@ -470,7 +583,9 @@ def save_log(name: str) -> None:
 
 
 def main() -> int:
-    steps = [install, nothing_allowed, everything_allowed, refused_by_the_ledger, backed_up if PHONE else kit, readable, withdrawn_one_by_one, killed, updated, restarted]
+    steps = [install, nothing_allowed, everything_allowed, refused_by_the_ledger]
+    steps += [switched_off, imports, backed_up] if PHONE else [kit]
+    steps += [readable, withdrawn_one_by_one, killed, without_battery_rights, updated, restarted]
     for step in steps:
         print(f"--- {step.__name__}", flush=True)
         try:

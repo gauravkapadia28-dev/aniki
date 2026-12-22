@@ -33,7 +33,8 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
         if (prefs.backupFolder == null) return
         val since = now - (last?.at ?: 0)
         val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
-        if (since > 30 * HOUR || (since > 18 * HOUR && hour in 2..5)) piece(now)
+        // A last backup in the future means that the clock was wrong then.
+        if (since < 0 || since > 30 * HOUR || (since > 18 * HOUR && hour in 2..5)) piece(now)
     }
 
     /** Adds what is new since the last file. Returns how many bytes it wrote, or null when there was nothing new. */
