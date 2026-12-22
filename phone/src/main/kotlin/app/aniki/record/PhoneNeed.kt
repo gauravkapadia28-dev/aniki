@@ -1,0 +1,62 @@
+package app.aniki.record
+
+import android.Manifest.permission
+import android.app.AppOpsManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
+import app.aniki.record.sources.Health
+
+/** What the phone app asks for. [HEALTH] has a page of its own, in Health Connect. */
+enum class PhoneNeed(override val title: String, override val why: String) : Need {
+    BATTERY("Run without battery limits", "Otherwise the phone puts the recorder to sleep and days go missing."),
+    NOTIFY("Show the recording notification", "Android wants one while an app records."),
+    USAGE("See which apps are used", "A switch in Android's settings, under usage access."),
+    LOCATION("Know where the phone is", "For places, trips and time at home."),
+    LOCATION_ALWAYS("Know it all the time", "Choose \"Allow all the time\", or places stop after a restart."),
+    ACTIVITY("Count steps", "Android calls this physical activity."),
+    CALLS("Read the call list", "Who called, when and for how long."),
+    CALENDAR("Read the calendar", "For meetings, busy hours and free days."),
+    BLUETOOTH("Talk to nearby devices", "For the watch, and to see when earbuds or the car connect."),
+    HEALTH("Read Health Connect", "Sleep, heart rate and the rest, as your health apps share them on the phone."),
+    ;
+
+    override val id get() = name.lowercase()
+
+    override val permissions: List<String>
+        get() = when (this) {
+            BATTERY, USAGE, HEALTH -> emptyList()
+            NOTIFY -> if (Build.VERSION.SDK_INT >= 33) listOf(permission.POST_NOTIFICATIONS) else emptyList()
+            LOCATION -> listOf(permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION)
+            LOCATION_ALWAYS -> listOf(permission.ACCESS_BACKGROUND_LOCATION)
+            ACTIVITY -> listOf(permission.ACTIVITY_RECOGNITION)
+            CALLS -> listOf(permission.READ_CALL_LOG)
+            CALENDAR -> listOf(permission.READ_CALENDAR)
+            BLUETOOTH -> if (Build.VERSION.SDK_INT >= 31) listOf(permission.BLUETOOTH_CONNECT) else emptyList()
+        }
+
+    override fun met(context: Context): Boolean = when (this) {
+        BATTERY -> context.unlimited
+        USAGE -> usageAccess(context)
+        HEALTH -> Health.allowed(context)
+        // Rough location is enough to be useful, so either one will do.
+        LOCATION -> permissions.any { context.has(it) }
+        else -> permissions.all { context.has(it) }
+    }
+
+    override fun page(context: Context): Intent = when (this) {
+        BATTERY -> context.batteryPage()
+        USAGE -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        else -> context.ownPage()
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun usageAccess(context: Context): Boolean {
+    val ops = context.getSystemService(AppOpsManager::class.java)
+    val mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+    return mode == AppOpsManager.MODE_ALLOWED ||
+        (mode == AppOpsManager.MODE_DEFAULT && context.has(permission.PACKAGE_USAGE_STATS))
+}

@@ -1,0 +1,105 @@
+"""Tests of the reader. Run with: python3 -m unittest discover tools"""
+import contextlib
+import gzip
+import io
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+import ledger
+
+NOON = 1_797_922_800_000
+
+# The tables as the app makes them, without the triggers. See store/.../Schema.kt.
+SCHEMA = """
+CREATE TABLE meta(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE device(id INTEGER PRIMARY KEY, uid TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, label TEXT NOT NULL, first_seen INTEGER NOT NULL);
+CREATE TABLE life(id INTEGER PRIMARY KEY, device INTEGER NOT NULL, origin INTEGER, started INTEGER NOT NULL, alive INTEGER NOT NULL, app TEXT NOT NULL, reason TEXT NOT NULL, ended TEXT, UNIQUE(device, origin));
+CREATE TABLE stream(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, columns TEXT NOT NULL, about TEXT NOT NULL);
+CREATE TABLE record(id INTEGER PRIMARY KEY AUTOINCREMENT, device INTEGER NOT NULL, origin INTEGER, stream INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, zone INTEGER NOT NULL, n INTEGER NOT NULL, enc INTEGER NOT NULL, body BLOB NOT NULL, key TEXT, seen INTEGER NOT NULL, UNIQUE(device, origin), UNIQUE(stream, key));
+CREATE TABLE tally(device INTEGER NOT NULL, stream INTEGER NOT NULL, day INTEGER NOT NULL, records INTEGER NOT NULL, samples INTEGER NOT NULL, bytes INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY(device, stream, day)) WITHOUT ROWID;
+CREATE TABLE mark(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+"""
+
+
+class Format(unittest.TestCase):
+    def test_reads_what_the_app_writes(self):
+        # The same bytes as in core/.../FormatTest.kt.
+        times, (first, second) = ledger.series(bytes.fromhex("01000200020400d00f13e40fd10f00c801dd01329701009313"), NOON)
+        self.assertEqual(times, [NOON, NOON + 1000, NOON + 990, NOON + 2000])
+        self.assertEqual(first, [1000, None, 900, 1010])
+        self.assertEqual(second, [-0.25, 0.5, None, 12.75])
+
+    def test_reads_a_compressed_series(self):
+        body = bytes.fromhex("0101789c6364fcc2cc70817f148ec25138bce1464e5130a818a5460e0500aaa0f8d4")
+        times, (rate,) = ledger.series(body, NOON)
+        self.assertEqual(len(times), 500)
+        self.assertEqual(times[-1], NOON + 499_000)
+        self.assertEqual(rate[:8], [60, 61, 62, 63, 64, 65, 66, 60])
+
+    def test_refuses_damage(self):
+        for body in ("", "0200", "01000200", "01000200020400d00f13e4"):
+            with self.assertRaises(ledger.Damaged):
+                ledger.series(bytes.fromhex(body), NOON)
+
+
+class Pieces(unittest.TestCase):
+    def setUp(self):
+        self.work = tempfile.TemporaryDirectory()
+        self.folder = Path(self.work.name)
+
+    def tearDown(self):
+        self.work.cleanup()
+
+    def ledger(self, name, rows, streams=("phone.screen",), alive=NOON):
+        path = self.folder / name
+        db = sqlite3.connect(path)
+        db.executescript(SCHEMA)
+        db.execute("INSERT INTO device VALUES(1, 'abc', 'phone', 'Test phone', ?)", (NOON,))
+        db.execute("INSERT INTO life VALUES(1, 1, NULL, ?, ?, '0.1', 'started', NULL)", (NOON, alive))
+        for i, s in enumerate(streams, 1):
+            db.execute("INSERT INTO stream VALUES(?, ?, 'event', '', '')", (i, s))
+        for i, stream in rows:
+            db.execute("INSERT INTO record VALUES(?, 1, NULL, ?, ?, ?, 330, 1, 0, ?, NULL, ?)", (i, stream, NOON + i, NOON + i, b'{"is":"on"}', NOON))
+        db.commit()
+        db.close()
+        return path
+
+    def test_joins_the_nights_into_one(self):
+        whole = self.ledger("whole.db", [(i, 1 + (i > 12)) for i in range(1, 16)], ("phone.screen", "phone.power"), NOON + 9)
+        # Ten comes before two in the alphabet, but not in the ledger.
+        for start, end, streams, alive in ((1, 2, 1, NOON), (3, 9, 1, NOON + 5), (10, 15, 2, NOON + 9)):
+            piece = self.ledger("piece.db", [(i, 1 + (i > 12)) for i in range(start, end + 1)], ("phone.screen", "phone.power")[:streams], alive)
+            with gzip.open(self.folder / f"aniki-3f2a-2026-12-22-{start}.db.gz", "wb") as f:
+                f.write(piece.read_bytes())
+            piece.unlink()
+        joined = self.folder / "joined.db"
+        self.assertEqual(ledger.join(self.folder, joined), 15)
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(ledger.main(["same", str(whole), str(joined)]), 0)
+        self.assertIn("15 and 15 entries", said.getvalue())
+        self.assertEqual(sqlite3.connect(joined).execute("SELECT alive FROM life").fetchall(), [(NOON + 9,)])
+
+    def test_does_not_mix_two_ledgers(self):
+        for mark in ("3f2a", "9c1e"):
+            (self.folder / f"aniki-{mark}-2026-12-22-1.db.gz").write_bytes(b"")
+        with self.assertRaises(SystemExit):
+            ledger.join(self.folder, self.folder / "joined.db")
+
+    def test_notices_a_difference(self):
+        one = self.ledger("one.db", [(1, 1), (2, 1)])
+        two = self.ledger("two.db", [(1, 1), (3, 1)])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ledger.main(["same", str(one), str(two)]), 1)
+
+    def test_writes_tables_anyone_can_open(self):
+        path = self.ledger("one.db", [(1, 1)])
+        with contextlib.redirect_stdout(io.StringIO()):
+            ledger.main(["csv", str(path), str(self.folder / "out")])
+            ledger.main(["list", str(path)])
+        self.assertEqual((self.folder / "out" / "phone.screen.csv").read_text().splitlines()[1].split(",")[:4], ["Test phone", str(NOON + 1), str(NOON + 1), "2026-12-22 12:30:00.001+05:30"])
+
+
+if __name__ == "__main__":
+    unittest.main()

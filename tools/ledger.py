@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Reads an Aniki ledger without Aniki. Needs Python 3.10 or later and nothing else.
+
+    ledger.py join  <backup folder> <ledger.db>     put the nightly backup files together again
+    ledger.py list  <ledger.db>                     what is in it
+    ledger.py show  <ledger.db> <stream> [count]    the newest entries of one stream
+    ledger.py csv   <ledger.db> <folder>            everything, one CSV file per stream
+    ledger.py same  <ledger.db> <ledger.db>         whether two ledgers hold the same entries
+
+A ledger and its backup files are ordinary SQLite databases. Times are UTC, in milliseconds since 1970, with
+the local offset in minutes beside them. docs/data.md describes the streams.
+"""
+import csv
+import gzip
+import json
+import re
+import shutil
+import sqlite3
+import sys
+import tempfile
+import zlib
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+JSON, SERIES, PACKED_JSON = 0, 1, 2
+
+
+class Damaged(ValueError):
+    pass
+
+
+def numbers(data: bytes):
+    """Yields the whole numbers in [data]: seven bits a byte, the lowest first, the top bit saying that more follow."""
+    value = shift = 0
+    for byte in data:
+        value |= (byte & 0x7F) << shift
+        if byte & 0x80:
+            shift += 7
+        else:
+            yield value
+            value = shift = 0
+    if shift:
+        raise Damaged("a number is cut off")
+
+
+def signed(n: int) -> int:
+    return (n >> 1) ^ -(n & 1)
+
+
+def series(body: bytes, t0: int):
+    """Unpacks a series. Returns the times and one list per column; a missing value is None."""
+    if len(body) < 3 or body[0] != 1:
+        raise Damaged("not a version 1 series")
+    data = zlib.decompress(body[2:]) if body[1] & 1 else body[2:]
+    n = numbers(data)
+    try:
+        columns = next(n)
+        decimals = [next(n) for _ in range(columns)]
+        count = next(n)
+        times, t = [], t0
+        for _ in range(count):
+            t += signed(next(n))
+            times.append(t)
+        channels = []
+        for places in decimals:
+            values, before = [], 0
+            for _ in range(count):
+                code = next(n)
+                if code == 0:
+                    values.append(None)
+                else:
+                    before += signed(code - 1)
+                    values.append(before / 10**places if places else before)
+            channels.append(values)
+    except StopIteration:
+        raise Damaged("a series is cut off") from None
+    return times, channels
+
+
+def unpack(enc: int, body: bytes, t0: int):
+    """The content of an entry: JSON as Python values, a series as (times, columns)."""
+    if enc == JSON:
+        return json.loads(body)
+    if enc == PACKED_JSON:
+        return json.loads(zlib.decompress(body))
+    if enc == SERIES:
+        return series(body, t0)
+    raise Damaged(f"unknown encoding {enc}")
+
+
+def connect(path) -> sqlite3.Connection:
+    if not Path(path).exists():
+        raise SystemExit(f"{path} does not exist")
+    return sqlite3.connect(path)
+
+
+def local(t: int, offset: int) -> str:
+    return datetime.fromtimestamp(t / 1000, timezone(timedelta(minutes=offset))).isoformat(sep=" ", timespec="milliseconds")
+
+
+def names(db) -> dict:
+    """The columns of each series stream, as the ledger itself describes them."""
+    return {name: [c.split("|")[0] for c in columns.split(";") if c] for name, columns in db.execute("SELECT name, columns FROM stream")}
+
+
+TABLES = ("meta", "device", "stream", "life", "tally", "mark", "record")
+
+
+def join(folder: Path, target: Path) -> int:
+    """Puts backup files together. Each holds the entries after those of the file before it."""
+    found = [(m[1], int(m[2]), p) for p in folder.glob("aniki-*.db.gz") if (m := re.fullmatch(r"aniki-(\w+)-[\d-]+-(\d+)\.db\.gz", p.name))]
+    if not found:
+        raise SystemExit(f"no backup files in {folder}")
+    if len({mark for mark, _, _ in found}) > 1:
+        raise SystemExit(f"{folder} holds the files of more than one ledger. Move those with the same four signs after \"aniki-\" into a folder of their own.")
+    pieces = [p for _, _, p in sorted(found, key=lambda f: f[1])]
+    if target.exists():
+        raise SystemExit(f"{target} exists already")
+    out = None
+    with tempfile.TemporaryDirectory() as work:
+        for piece in pieces:
+            plain = Path(work) / "piece.db"
+            with gzip.open(piece) as packed, open(plain, "wb") as f:
+                shutil.copyfileobj(packed, f)
+            if out is None:
+                shutil.copyfile(plain, target)
+                out = sqlite3.connect(target)
+                continue
+            out.execute("ATTACH ? AS piece", (str(plain),))
+            with out:
+                # Devices, streams and runs only grow or move forward, so the later file has the last word.
+                for table in ("meta", "device", "stream", "life", "tally"):
+                    out.execute(f"INSERT OR REPLACE INTO main.{table} SELECT * FROM piece.{table}")
+                out.execute("INSERT OR IGNORE INTO main.record SELECT * FROM piece.record")
+            out.execute("DETACH piece")
+    count = out.execute("SELECT count(*) FROM record").fetchone()[0]
+    out.close()
+    return count
+
+
+def contents(path) -> dict:
+    db = connect(path)
+    rows = db.execute(
+        """SELECT d.uid, coalesce(r.origin, r.id), s.name, r.t0, r.t1, r.zone, r.n, r.enc, r.body, r.key, r.seen
+           FROM record r JOIN device d ON d.id = r.device JOIN stream s ON s.id = r.stream"""
+    )
+    return {(row[0], row[1]): row[2:] for row in rows}
+
+
+def listing(path) -> None:
+    db = connect(path)
+    print("Devices")
+    for uid, kind, label, first in db.execute("SELECT uid, kind, label, first_seen FROM device ORDER BY id"):
+        print(f"  {label} ({kind}), since {local(first, 0)}")
+    print("Runs of the recorder")
+    for kind, started, alive, reason, ended in db.execute(
+        "SELECT d.kind, l.started, l.alive, l.reason, l.ended FROM life l JOIN device d ON d.id = l.device ORDER BY l.started"
+    ):
+        print(f"  {kind}: {local(started, 0)} to {local(alive, 0)}, {reason}" + (f"; {ended}" if ended else ""))
+    print("Streams: entries, samples, bytes, first, last")
+    for name, records, samples, size, first, last in db.execute(
+        """SELECT s.name, count(*), sum(r.n), sum(length(r.body)), min(r.t0), max(r.t1)
+           FROM record r JOIN stream s ON s.id = r.stream GROUP BY s.name ORDER BY s.name"""
+    ):
+        print(f"  {name}: {records}, {samples}, {size}, {local(first, 0)}, {local(last, 0)}")
+
+
+def entries(db, stream: str, order: str = "", limit: int = -1):
+    return db.execute(
+        f"""SELECT d.label, r.t0, r.t1, r.zone, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream
+            JOIN device d ON d.id = r.device WHERE s.name = ? ORDER BY r.t0 {order} LIMIT ?""",
+        (stream, limit),
+    )
+
+
+def show(path, stream: str, count: int) -> None:
+    db = connect(path)
+    columns = names(db).get(stream)
+    if columns is None:
+        raise SystemExit(f"no stream called {stream}")
+    for label, t0, t1, zone, enc, body in reversed(list(entries(db, stream, "DESC", count))):
+        content = unpack(enc, body, t0)
+        if enc == SERIES:
+            times, channels = content
+            for i, t in enumerate(times):
+                print(local(t, zone), *(f"{c}={v[i]}" for c, v in zip(columns, channels) if v[i] is not None))
+        else:
+            print(local(t0, zone), json.dumps(content, ensure_ascii=False))
+
+
+def export(path, folder: Path) -> None:
+    db = connect(path)
+    folder.mkdir(parents=True, exist_ok=True)
+    for stream, columns in names(db).items():
+        with open(folder / f"{stream}.csv", "w", newline="", encoding="utf-8") as f:
+            out = csv.writer(f)
+            if columns:
+                out.writerow(["device", "utc_ms", "local", *columns])
+                for label, t0, _, zone, enc, body in entries(db, stream):
+                    times, channels = unpack(enc, body, t0)
+                    out.writerows([label, t, local(t, zone), *(c[i] for c in channels)] for i, t in enumerate(times))
+            else:
+                out.writerow(["device", "utc_ms", "until_ms", "local", "content"])
+                out.writerows([label, t0, t1, local(t0, zone), json.dumps(unpack(enc, body, t0), ensure_ascii=False)] for label, t0, t1, zone, enc, body in entries(db, stream))
+        print(folder / f"{stream}.csv")
+
+
+def main(args) -> int:
+    match args:
+        case ["join", folder, target]:
+            print(f"{join(Path(folder), Path(target))} entries in {target}")
+        case ["list", path]:
+            listing(path)
+        case ["show", path, stream]:
+            show(path, stream, 20)
+        case ["show", path, stream, count]:
+            show(path, stream, int(count))
+        case ["csv", path, folder]:
+            export(path, Path(folder))
+        case ["same", one, two]:
+            a, b = contents(one), contents(two)
+            missing, extra = len(a.keys() - b.keys()), len(b.keys() - a.keys())
+            differ = sum(a[k] != b[k] for k in a.keys() & b.keys())
+            print(f"{len(a)} and {len(b)} entries; {missing} only in the first, {extra} only in the second, {differ} differ")
+            return int(bool(missing or extra or differ))
+        case _:
+            print(__doc__)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

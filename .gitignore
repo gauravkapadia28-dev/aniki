@@ -1,0 +1,18 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+__pycache__/
+
+# Samsung's licence doesn't allow sharing its kit.
+*.aar
+kit.jar
+samsung-health-sensor*
+
+# Nothing recorded ever belongs here.
+*.db
+*.db.gz
+*.db-wal
+*.db-shm

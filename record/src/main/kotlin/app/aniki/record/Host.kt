@@ -1,0 +1,42 @@
+package app.aniki.record
+
+import android.app.Activity
+import android.content.Context
+import android.os.SystemClock
+
+/** What the shared parts need to know about the app they run in. The Application class of phone and watch implements it. */
+interface Host {
+    val recorder: Recorder
+
+    /** False while the owner has paused recording. */
+    val recording: Boolean
+
+    /** The service as declared in the app's manifest. */
+    val service: Class<out RecorderService>
+
+    /** The screen a notification opens. */
+    val screen: Class<out Activity>
+
+    /** The small white icon in the status bar. */
+    val icon: Int
+}
+
+val Context.host: Host get() = applicationContext as Host
+
+/** The clocks. A test can move them. */
+interface Time {
+    /** Wall clock, in milliseconds. */
+    fun now(): Long
+
+    /** Milliseconds since the device started, sleep included. */
+    fun up(): Long
+
+    /** The same in nanoseconds: the clock that sensor events carry. */
+    fun nanos(): Long = up() * 1_000_000
+
+    object Real : Time {
+        override fun now() = System.currentTimeMillis()
+        override fun up() = SystemClock.elapsedRealtime()
+        override fun nanos() = SystemClock.elapsedRealtimeNanos()
+    }
+}
