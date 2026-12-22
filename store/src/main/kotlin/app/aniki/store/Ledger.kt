@@ -329,7 +329,8 @@ class Ledger(
     private object SetAside : DatabaseErrorHandler {
         override fun onCorruption(db: SQLiteDatabase) {
             val path = db.path ?: return
-            runCatching { db.close() }
+            // A file that is found damaged while it is being opened must not be closed, or Android can't go on to open the new one.
+            if (db.isOpen) runCatching { db.close() }
             val name = path.removeSuffix(".db") + DAMAGED + System.currentTimeMillis() + ".db"
             for (end in listOf("-wal", "-shm", "-journal", "")) {
                 val file = File(path + end)

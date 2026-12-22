@@ -1,7 +1,9 @@
 package app.aniki
 
+import android.app.AppOpsManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Entry
 import app.aniki.core.Json
@@ -28,6 +30,8 @@ class AnikiTest {
 
     @Test
     fun withNothingAllowedItRecordsWhatNeedsNothing() {
+        // The simulation allows usage access unless told otherwise.
+        shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName, AppOpsManager.MODE_ERRORED)
         app.recorder.start("test")
         settle()
         val board = app.recorder.state.value

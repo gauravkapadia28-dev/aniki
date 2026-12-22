@@ -124,15 +124,17 @@ class Cells : Source("cells", "Mobile cells", "Which mobile cells are in reach: 
         r.event("phone.cells", "cells" to cells)
     }
 
+    /** Each kind is taken by itself: Android 10 knows the strength of a 4G cell, but not of cells in general. */
     private fun describe(info: CellInfo): Map<String, Any?>? {
         fun known(v: Int) = v.takeIf { it != CellInfo.UNAVAILABLE }
-        val (kind, area, cell) = when (info) {
-            is CellInfoLte -> Triple("4G", known(info.cellIdentity.tac), known(info.cellIdentity.ci)?.toLong())
-            is CellInfoNr -> (info.cellIdentity as CellIdentityNr).let { Triple("5G", known(it.tac), it.nci.takeIf { n -> n != CellInfo.UNAVAILABLE_LONG }) }
-            is CellInfoWcdma -> Triple("3G", known(info.cellIdentity.lac), known(info.cellIdentity.cid)?.toLong())
-            is CellInfoGsm -> Triple("2G", known(info.cellIdentity.lac), known(info.cellIdentity.cid)?.toLong())
-            else -> return null
+        fun cell(kind: String, area: Int, id: Long?, strength: Int) =
+            mapOf("kind" to kind, "area" to known(area), "cell" to id, "registered" to info.isRegistered, "strength" to known(strength))
+        return when (info) {
+            is CellInfoLte -> cell("4G", info.cellIdentity.tac, known(info.cellIdentity.ci)?.toLong(), info.cellSignalStrength.dbm)
+            is CellInfoNr -> (info.cellIdentity as CellIdentityNr).let { cell("5G", it.tac, it.nci.takeIf { n -> n != CellInfo.UNAVAILABLE_LONG }, info.cellSignalStrength.dbm) }
+            is CellInfoWcdma -> cell("3G", info.cellIdentity.lac, known(info.cellIdentity.cid)?.toLong(), info.cellSignalStrength.dbm)
+            is CellInfoGsm -> cell("2G", info.cellIdentity.lac, known(info.cellIdentity.cid)?.toLong(), info.cellSignalStrength.dbm)
+            else -> null
         }
-        return mapOf("kind" to kind, "area" to area, "cell" to cell, "registered" to info.isRegistered, "strength" to known(info.cellSignalStrength.dbm))
     }
 }

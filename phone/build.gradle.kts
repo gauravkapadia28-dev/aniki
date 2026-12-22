@@ -9,6 +9,7 @@ android {
     defaultConfig {
         applicationId = "app.aniki"
         minSdk = 29
+        targetSdk = 35
     }
     buildFeatures {
         compose = true

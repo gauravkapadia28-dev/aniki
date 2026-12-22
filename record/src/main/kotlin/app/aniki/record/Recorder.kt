@@ -233,6 +233,8 @@ class Recorder(
             source.missing(context)
         } catch (e: Exception) {
             "No answer from this device: ${e.message ?: e.javaClass.simpleName}"
+        } catch (e: LinkageError) {
+            "This device doesn't know how: ${e.message ?: e.javaClass.simpleName}"
         }
         if (missing != null) return Standing(source, State.MISSING, detail = missing)
         if (crowded && source.large) return Standing(source, State.IDLE, detail = "Paused, storage is almost full")
@@ -255,7 +257,9 @@ class Recorder(
     private fun guard(source: Source, work: () -> Unit): Boolean = try {
         work()
         true
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
+        // A device may lack a method that its Android version promises. That is no Exception, but no reason to stop either.
+        if (e is VirtualMachineError) throw e
         val times = (failures[source]?.times ?: 0) + 1
         val pause = minOf(SOON shl minOf(times - 1, 5), LATER)
         failures[source] = Failure("${e.javaClass.simpleName}: ${e.message ?: "no message"}".take(300), times, now() + pause)

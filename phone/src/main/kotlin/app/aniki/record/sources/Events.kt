@@ -1,5 +1,6 @@
 package app.aniki.record.sources
 
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
@@ -153,6 +154,7 @@ class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the 
     }
 }
 
+@SuppressLint("MissingPermission") // only started once Bluetooth is allowed
 class Bluetooth : Announced(
     "bluetooth", "Bluetooth devices", "When earbuds, the car or the watch connect and disconnect.", Group.PLACES,
     BluetoothDevice.ACTION_ACL_CONNECTED, BluetoothDevice.ACTION_ACL_DISCONNECTED,

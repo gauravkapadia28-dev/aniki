@@ -144,7 +144,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun clock(t: Long): String =
-        DateUtils.formatDateTime(app, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL or DateUtils.FORMAT_24HOUR)
+        DateUtils.formatDateTime(app, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL)
 
     private fun answer(): List<Check> {
         val now = System.currentTimeMillis()

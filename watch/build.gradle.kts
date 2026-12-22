@@ -9,6 +9,7 @@ android {
         // The same name and key as on the phone.
         applicationId = "app.aniki"
         minSdk = 30
+        targetSdk = 35
     }
     buildFeatures.buildConfig = true
     lint {
