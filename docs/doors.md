@@ -69,6 +69,7 @@ Nothing leaves by itself.
 
 | What | Uses | In |
 | --- | --- | --- |
-| The backup, into the folder you chose on the phone | `android.content.ContentResolver.openOutputStream`, `android.provider.DocumentsContract` | `Backup` |
+| The backup, locked, into the folder you chose on the phone. There it looks for its own files, and opens the newest when you try the passphrase | `android.content.ContentResolver.openOutputStream`, `android.content.ContentResolver.openInputStream`, `android.content.ContentResolver.query`, `android.provider.DocumentsContract` | `BackupFolder`, `ShelfKt` |
+| A full copy, locked as well, in the place you chose on the phone | `android.provider.DocumentsContract` | `Backup` |
 | The test report, once you have seen it and tapped Share | `android.content.Intent.createChooser`, `android.content.Context.startActivity`, `android.app.Activity.startActivity` | `MainActivity` |
 | One line in Android's own log, when the recorder isn't let start. It says nothing about you | `android.util.Log` | `RecorderService` |

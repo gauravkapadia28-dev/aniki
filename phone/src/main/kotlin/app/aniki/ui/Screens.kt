@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,6 +71,10 @@ class Actions(
     val share: (String) -> Unit,
     val pickFolder: () -> Unit,
     val wholeCopy: () -> Unit,
+    /** The backups have their passphrase now. */
+    val locked: () -> Unit,
+    /** Deletes the backup files from before there was one. */
+    val removeOpen: () -> Unit,
     /** Offers the switch for the quick settings, or null where this Android has no question for that. */
     val tile: (() -> Unit)?,
     /** What a source is called, by its id. */
@@ -82,6 +88,13 @@ fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: Padd
     item { Status(board, numbers, actions) }
     items(board.troubles, key = { it }) { Notice(it) }
     numbers.backupTrouble?.let { item { Notice("The backup didn't work: $it") } }
+    if (numbers.backupFolder && !numbers.backupLocked) {
+        item {
+            Line("Backups are waiting", "From this version on they are locked, and for that they need a passphrase from you.") {
+                FilledTonalButton(onClick = { actions.open(Page.PASSPHRASE) }) { Text("Choose") }
+            }
+        }
+    }
     if (numbers.needs.isNotEmpty()) {
         item { Title("To record more") }
         items(numbers.needs, key = { it.id }) { need ->
@@ -218,16 +231,37 @@ fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset:
                 when {
                     numbers.backupTrouble != null -> "The last try didn't work: ${numbers.backupTrouble}." + (numbers.backupAt?.let { " The backup before it was ${ago(it)}." } ?: "")
                     numbers.backupAt != null -> "Last backup ${ago(numbers.backupAt)}. A new file is added once a day, while the phone charges."
+                    numbers.backupFolder && !numbers.backupLocked -> "Backups wait for a passphrase from you."
                     numbers.backupFolder -> "A folder is set; the first backup is still to come."
-                    else -> "The only copy is on this phone. Pick a folder, and a file is added to it once a day while the phone charges."
+                    numbers.backupLocked -> "The only copy is on this phone. Pick a folder, and a file is added to it once a day while the phone charges."
+                    else -> "The only copy is on this phone. Choose a passphrase and a folder, and a locked file is added to it once a day while the phone charges."
                 },
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Quiet("The ledger takes ${Checks.size(numbers.bytes.toDouble())}. Backups are not encrypted.", Modifier.padding(top = 2.dp))
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FilledTonalButton(onClick = actions.pickFolder) { Text(if (numbers.backupFolder) "Change folder" else "Pick a folder") }
-                TextButton(onClick = actions.wholeCopy) { Text("Save a full copy") }
+            Quiet(
+                "The ledger takes ${Checks.size(numbers.bytes.toDouble())}." + if (numbers.backupLocked) " The files open with your passphrase and the key file that lies beside them." else "",
+                Modifier.padding(top = 2.dp),
+            )
+            if (numbers.backupLocked) {
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilledTonalButton(onClick = actions.pickFolder) { Text(if (numbers.backupFolder) "Change folder" else "Pick a folder") }
+                    TextButton(onClick = actions.wholeCopy) { Text("Save a full copy") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (numbers.backupAt != null) TextButton(onClick = { actions.open(Page.TRY) }) { Text("Try the passphrase") }
+                    TextButton(onClick = { actions.open(Page.PASSPHRASE) }) { Text("Change it") }
+                }
+            } else {
+                Button(onClick = { actions.open(Page.PASSPHRASE) }, Modifier.padding(top = 10.dp)) { Text("Choose a passphrase") }
             }
+        }
+    }
+    if (numbers.openFiles > 0) {
+        item {
+            Line(
+                if (numbers.openFiles == 1) "One older file isn't locked" else "${numbers.openFiles} older files aren't locked",
+                "They are from before there was a passphrase. The locked files hold everything that is in them.",
+            ) { FilledTonalButton(onClick = actions.removeOpen) { Text("Delete") } }
         }
     }
 }
@@ -271,7 +305,7 @@ private fun CheckCard(check: Check) {
 
 @Composable
 internal fun ListPage(inset: PaddingValues, content: LazyListScope.() -> Unit) =
-    LazyColumn(Modifier.fillMaxSize().padding(inset), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), content = content)
+    LazyColumn(Modifier.fillMaxSize().padding(inset).consumeWindowInsets(inset).imePadding(), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), content = content)
 
 @Composable
 internal fun Heading(title: String, about: String) = Column(Modifier.padding(horizontal = EDGE, vertical = 8.dp)) {

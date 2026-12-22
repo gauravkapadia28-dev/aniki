@@ -158,7 +158,12 @@ object Doors {
 
     /** All that leaves the app, and only when its owner sets it going. */
     val out = listOf(
-        Use("The backup, into the folder you chose on the phone", listOf("android.content.ContentResolver.openOutputStream", "android.provider.DocumentsContract"), listOf("Backup")),
+        Use(
+            "The backup, locked, into the folder you chose on the phone. There it looks for its own files, and opens the newest when you try the passphrase",
+            listOf("android.content.ContentResolver.openOutputStream", "android.content.ContentResolver.openInputStream", "android.content.ContentResolver.query", "android.provider.DocumentsContract"),
+            listOf("BackupFolder", "ShelfKt"),
+        ),
+        Use("A full copy, locked as well, in the place you chose on the phone", listOf("android.provider.DocumentsContract"), listOf("Backup")),
         Use("The test report, once you have seen it and tapped Share", listOf("android.content.Intent.createChooser", "android.content.Context.startActivity", "android.app.Activity.startActivity"), listOf("MainActivity")),
         Use("One line in Android's own log, when the recorder isn't let start. It says nothing about you", listOf("android.util.Log"), listOf("RecorderService")),
     )

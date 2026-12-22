@@ -18,7 +18,7 @@ import app.aniki.core.Report
 import app.aniki.core.SamsungExport
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
-import app.aniki.record.Backup
+import app.aniki.record.BackupFolder
 import app.aniki.record.Capacity
 import app.aniki.record.CostBook
 import app.aniki.record.Need
@@ -35,6 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.TimeZone
 
@@ -55,6 +56,9 @@ class Numbers(
     val backupAt: Long? = null,
     val backupFolder: Boolean = false,
     val backupTrouble: String? = null,
+    val backupLocked: Boolean = false,
+    /** How many backup files lie there from before there was a passphrase. */
+    val openFiles: Int = 0,
     val bytes: Long = 0,
 )
 
@@ -77,6 +81,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
 
     /** The cost of the last days, and the entry it was worked out from. A new one comes once an hour. */
     @Volatile private var cost: Pair<Long?, Double?>? = null
+
+    /** When the last backup was made, and how many files that aren't locked lay there then. */
+    @Volatile private var open: Pair<Long, Int>? = null
 
     /** Called whenever the app comes to the front: the moment when Android always lets the recorder start. */
     fun wake() {
@@ -139,8 +146,15 @@ class MainModel(application: Application) : AndroidViewModel(application) {
             .filterNot { it.stream.startsWith("recorder.") || it.stream.startsWith(SamsungExport.PREFIX) || it.stream in QUIET }
         return Numbers(
             coverage(now), today.map { it.tally() }.sortedByDescending { it.last }, PhoneNeed.entries.filter { !it.met(app) && !hidden(it) && app.prefs.asks(it) },
-            cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, app.backup.trouble, ledger.sizeOnDisk(),
+            cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, app.backup.trouble, app.prefs.lock != null, openFiles(), ledger.sizeOnDisk(),
         )
+    }
+
+    /** Looks into the folder once after each backup. */
+    private fun openFiles(): Int {
+        val at = app.backup.last?.at ?: return 0
+        open?.takeIf { it.first == at }?.let { return it.second }
+        return (runCatching { app.backup.open().size }.getOrNull() ?: return 0).also { open = at to it }
     }
 
     private fun cost(now: Long): Double? {
@@ -256,10 +270,49 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun useFolder(folder: Uri) {
-        if (!Backup.onPhone(folder)) return say("That folder isn't on the phone itself. Choose one that no online service keeps.")
+        if (!BackupFolder.onPhone(folder)) return say("That folder isn't on the phone itself. Choose one that no online service keeps.")
         app.prefs.backupFolder = folder
+        viewModelScope.launch(Dispatchers.IO) { backUp() }
+    }
+
+    private fun backUp() {
+        message.value = attempt { app.backup.piece()?.let { "Backup written, ${Checks.size(it.toDouble())}" } ?: "Nothing to back up yet" }
+        refresh()
+    }
+
+    /** Locks the backups from now on, and says whether that went well. */
+    fun lock(passphrase: String, done: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val well = withContext(Dispatchers.IO) { runCatching { app.backup.lock(passphrase) } }
+            done(well.isSuccess)
+            if (well.isFailure) say("That didn't work: ${well.exceptionOrNull()?.message}")
+            if (well.isSuccess && hasFolder()) withContext(Dispatchers.IO) { backUp() } else refresh()
+        }
+    }
+
+    fun hasFolder(): Boolean = app.prefs.backupFolder != null
+
+    /** Opens the newest backup with the [passphrase], and tells what it found. */
+    fun tryOut(passphrase: String, done: (String) -> Unit) {
+        viewModelScope.launch {
+            done(
+                withContext(Dispatchers.IO) {
+                    attempt {
+                        val it = app.backup.tryOut(passphrase)
+                        "It opens. The newest file, ${it.name}, holds ${String.format("%,d", it.entries)} entries. The last one was stored on ${clock(it.newest)}."
+                    }
+                },
+            )
+        }
+    }
+
+    fun removeOpen() {
         viewModelScope.launch(Dispatchers.IO) {
-            message.value = attempt { app.backup.piece()?.let { "Backup written, ${Checks.size(it.toDouble())}" } ?: "Nothing to back up yet" }
+            message.value = attempt {
+                app.backup.removeOpen()
+                "The older files are gone"
+            }
+            open = null
             refresh()
         }
     }

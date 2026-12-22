@@ -2,6 +2,7 @@ package app.aniki.record
 
 import android.content.Context
 import android.net.Uri
+import java.util.Base64
 
 /** The owner's few choices. Kept apart from the ledger, which holds only what was recorded. */
 class Prefs(context: Context) {
@@ -26,6 +27,25 @@ class Prefs(context: Context) {
     var backupFolder: Uri?
         get() = store.getString("backup", null)?.let(Uri::parse)
         set(value) = store.edit().putString("backup", value?.toString()).apply()
+
+    /**
+     * How the backups are locked: [locks] can lock them and not open them. [key] is what opens them, itself locked with the
+     * passphrase, as it lies beside the backups in a file of its own.
+     */
+    class Lock(val locks: String, val key: ByteArray, val since: Long)
+
+    /** Null until the owner has chosen a passphrase. */
+    var lock: Lock?
+        get() = store.getString("lock", null)?.let {
+            Lock(it, Base64.getDecoder().decode(store.getString("lock.key", "")), store.getLong("lock.since", 0))
+        }
+        set(value) {
+            store.edit()
+                .putString("lock", value?.locks)
+                .putString("lock.key", value?.let { Base64.getEncoder().encodeToString(it.key) })
+                .putLong("lock.since", value?.since ?: 0)
+                .commit()
+        }
 
     /** The folder in which Samsung Health leaves its exports, if the owner has shown it. */
     var exportFolder: Uri?

@@ -38,6 +38,7 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.aniki.record.BackupFolder
 import app.aniki.record.Need
 import app.aniki.record.PauseTile
 import app.aniki.record.PhoneNeed
@@ -53,12 +54,12 @@ import app.aniki.ui.RecorderScreen
 import app.aniki.ui.SourcesScreen
 import kotlinx.coroutines.delay
 
-/** A folder on the phone itself. Folders of online services aren't offered; [app.aniki.record.Backup] refuses them as well. */
+/** A folder on the phone itself. Folders of online services aren't offered, and [BackupFolder] refuses them as well. */
 private class LocalFolder : ActivityResultContracts.OpenDocumentTree() {
     override fun createIntent(context: Context, input: Uri?) = super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
 }
 
-private class LocalFile : ActivityResultContracts.CreateDocument("application/gzip") {
+private class LocalFile : ActivityResultContracts.CreateDocument(BackupFolder.PLAIN) {
     override fun createIntent(context: Context, input: String) = super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
 }
 
@@ -149,7 +150,12 @@ class MainActivity : ComponentActivity() {
                 open = { pages = pages + it },
                 share = ::share,
                 pickFolder = { folder.launch(onPhone("Documents")) },
-                wholeCopy = { copy.launch("aniki-full.db.gz") },
+                wholeCopy = { copy.launch("aniki-full.db.gz.age") },
+                locked = {
+                    pages = pages.dropLast(1)
+                    if (!model.hasFolder()) folder.launch(onPhone("Documents"))
+                },
+                removeOpen = model::removeOpen,
                 tile = if (Build.VERSION.SDK_INT >= 33) ::offerTile else null,
                 nameOf = model::sourceName,
             )

@@ -43,7 +43,7 @@ android.os.Build.VERSION.SDK_INT android.os.Bundle android.os.Debug android.os.H
 android.os.LocaleList android.os.Looper android.os.Process android.os.SystemClock android.os.PowerManager.newWakeLock android.os.PowerManager.WakeLock
 android.provider.DocumentsContract.buildDocumentUri
 android.service.quicksettings
-android.text.format
+android.text.format android.view.Window android.view.WindowManager
 """.split()
 
 # Classes of others that may be in the app. A new library comes with a reason in docs/decisions.md.

@@ -18,7 +18,7 @@ What was decided, why, and what would change it. The requirements themselves are
 
 8. **Samsung's sensor kit stays outside.** Its licence forbids passing it on, so it is not in this repository or in the released app.
 
-9. **No second encryption of the ledger.** Android already encrypts the storage with the screen lock and shuts other apps out. A key kept on the same phone would add little, and a lost key would lose years. Backups do leave the app, so they get a passphrase of their own in build 2. Until then the app says that they are not encrypted.
+9. **No second encryption of the ledger, but a lock on the backups.** Android already encrypts the storage with the screen lock and shuts other apps out. A key kept on the same phone would add little, and a lost key would lose years. Backups do leave the app, so each file is locked, in the format of [age](https://c2sp.org/age). The app keeps only the half of the key that locks. The half that opens is locked with the owner's passphrase and lies beside the files. So the phone can add a file every day without asking for the passphrase or keeping it anywhere, and `tools/ledger.py` or the program `age` opens the files on any computer. A forgotten passphrase loses the backups, not the ledger: a new one begins a new set with everything in it.
 
 10. **A throwaway signing key, in the open.** Every build has to carry the same signature or updates won't install, and this repository is public for now, so a real secret has nowhere to live in it. Anyone could sign an app with this key, which matters only to someone who installs apps from elsewhere under the name `app.aniki`. When the repository is private, a new key takes over by rotation (`apksigner lineage`), so the ledger stays in place.
 
@@ -37,3 +37,5 @@ What was decided, why, and what would change it. The requirements themselves are
 17. **The libraries.** AndroidX with Compose for the screens, Kotlin's coroutines, and Google's client for Health Connect, which is the only way to read it on Android 10 to 13. The client brings Google's collections for Java along. None of them asks for the internet.
 
 18. **Jobs clone this repository by hand.** It names its commits with SHA-256, which GitHub's own checkout step did not cope with when the first build ran.
+
+19. **Two pieces of cryptography are written here.** Android has X25519 only from version 13 on, and scrypt in none. The library that offers both for the age format, kage, brings 8 MB of BouncyCastle along and needs a newer Kotlin. `Curve25519.kt` and `Scrypt.kt` are some 200 lines after published descriptions. They have to give the numbers of RFC 7748 and RFC 7914, and all of it together has to pass the 92 test files that the makers of the format publish. The cipher and the hashes are Android's own.

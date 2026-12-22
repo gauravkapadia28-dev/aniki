@@ -24,7 +24,7 @@ class Doors(unittest.TestCase):
 
     def test_and_no_other(self):
         self.assertIn("belongs to Places", self.problems("record/sources/Screen", "android/location/LocationManager.getProviders")[0])
-        self.assertIn("belongs to KeptKt, OwnersFolder", self.problems("record/sources/Calls", "android/content/ContentResolver.query")[0])
+        self.assertRegex(self.problems("record/sources/Calls", "android/content/ContentResolver.query")[0], "belongs to .*KeptKt")
 
     def test_what_nobody_has_decided_on_stops_the_build(self):
         for use in ("android/content/ClipboardManager.getPrimaryClip", "android/provider/ContactsContract$Contacts.CONTENT_URI", "java/net/URL.openConnection",

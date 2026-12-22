@@ -10,6 +10,7 @@ looks into the ledger with tools/ledger.py, the reader that knows nothing of the
 of the requirements list.
 """
 import os
+import pty
 import re
 import shutil
 import sqlite3
@@ -893,14 +894,62 @@ def paused() -> None:
     sh("dumpsys battery reset")
 
 
+WORDS = "seven quiet words for a test"
+
+
+def write(field: str, words: str) -> bool:
+    """Types into a field, and puts the keyboard away again."""
+    done = tap(field, 8)
+    sh(f"input text '{words.replace(' ', '%s')}'")
+    time.sleep(1)
+    if "mInputShown=true" in sh("dumpsys input_method"):
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+    return done
+
+
+def opened_by_age(key: Path, file: Path) -> bytes:
+    """What the program age makes of a locked file. It takes the passphrase from a terminal only, so it gets one."""
+    out = OUT / "by-age.db.gz"
+    child, terminal = pty.fork()
+    if child == 0:
+        os.execvp("age", ["age", "-d", "-i", str(key), "-o", str(out), str(file)])
+    said = b""
+    while True:
+        try:
+            some = os.read(terminal, 1024)
+        except OSError:
+            break
+        if not some:
+            break
+        said += some
+        if said.rstrip().endswith(b":"):
+            os.write(terminal, WORDS.encode() + b"\n")
+            said = b""
+    os.waitpid(child, 0)
+    found = out.read_bytes() if out.exists() else b""
+    out.unlink(missing_ok=True)
+    return found
+
+
 def backed_up() -> None:
-    """Picks a folder the way its owner would, then puts the files together again on this computer."""
+    """Chooses a passphrase and a folder the way its owner would, then puts the files together again on this computer."""
+    os.environ["ANIKI_PASSPHRASE"] = WORDS
     launch(3)
     tap("Checks")
     time.sleep(3)
     scroll(4)
-    expect("There is a button for the backup folder", tap("Pick a folder"))
-    time.sleep(4)
+    expect("Without a passphrase there is no backup (L12)", tap("Choose a passphrase") and not shows("Pick a folder"))
+    time.sleep(2)
+    write("Passphrase", WORDS)
+    write("Once more", WORDS[:-1])
+    lock = find("Lock the backups")
+    expect("Two that differ aren't taken", lock is not None and shows("Type it once more, from what you wrote down."), [n.get("text") for n in nodes()][:12])
+    write("Once more", WORDS[-1])
+    picture("passphrase")
+    expect("A passphrase can be chosen", tap("Lock the backups"))
+    until(lambda: shows("Documents") or shows("Use this folder"), 40)
+    time.sleep(2)
     picture("backup-folder")
     made = tap("New folder", 5) or tap("Create new folder", 5) or (tap("More options", 5) and tap("New folder", 5))
     time.sleep(1)
@@ -914,13 +963,21 @@ def backed_up() -> None:
     time.sleep(8)
     picture("backed-up")
     expect("A folder can be picked", chosen, f"new folder: {made}")
-    found = sh("find /sdcard/ -name 'aniki-*.db.gz' 2>/dev/null").split()
+    found = sh("find /sdcard/ -name 'aniki-*.db.gz.age' 2>/dev/null").split()
     if not expect("The first backup file is there (L10)", found, sh("ls -R /sdcard/ | head -60")):
         return
     folder = OUT / "backup"
     folder.mkdir()
     adb("pull", found[0], str(folder), check=True)
-    piece = next(folder.glob("*.db.gz"))
+    piece = next(folder.glob("*.db.gz.age"))
+    beside = sh(f"ls '{Path(found[0]).parent}'").split()
+    keys = [name for name in beside if name.endswith("-key.age")]
+    expect("The key file lies beside it, and nothing else does", len(keys) == 1 and len(beside) == 2, beside)
+    adb("pull", str(Path(found[0]).parent / keys[0]), str(folder), check=True)
+    inside = piece.read_bytes() + (folder / keys[0]).read_bytes()
+    expect("Neither can be read as it is (L12)", inside.startswith(b"age-encryption.org/v1") and not any(w in inside for w in (b"SQLite", b"AGE-SECRET", WORDS.encode())))
+    by_age = opened_by_age(folder / keys[0], piece)
+    expect("The program age opens it with the passphrase (L3)", by_age[:2] == b"\x1f\x8b", f"{len(by_age)} bytes: {by_age[:40]}")
     joined = OUT / "joined.db"
     joined.unlink(missing_ok=True)
     count = ledger.join(folder, joined)
@@ -931,7 +988,7 @@ def backed_up() -> None:
 
     # Two days later, by a clock that is moved on.
     def files() -> list:
-        return sorted(sh("find /sdcard/ -name 'aniki-*.db.gz' 2>/dev/null").split())
+        return sorted(sh("find /sdcard/ -name 'aniki-*.db.gz.age' 2>/dev/null").split())
 
     before = sh(f"md5sum '{found[0]}'").split()[0]
     sh("dumpsys battery unplug")
@@ -961,6 +1018,22 @@ def backed_up() -> None:
     joined.unlink()
     ends = [run[4] for run in lives()]
     expect("A run ends where the clock was moved (L4)", "the clock was moved" in ends, ends)
+    launch(3)
+    tap("Checks")
+    time.sleep(3)
+    scroll(5)
+    tap("Try the passphrase")
+    time.sleep(1)
+    write("Passphrase", "seven wrong words for a test")
+    tap("Open the newest file")
+    expect("The wrong passphrase opens nothing (L12)", until(lambda: shows("That didn't work: this isn't the passphrase"), 40), [n.get("text") for n in nodes()][:12])
+    write("Passphrase", "")
+    sh("input keyevent KEYCODE_MOVE_END")
+    sh("input keyevent " + " ".join(["KEYCODE_DEL"] * 40))
+    write("Passphrase", WORDS)
+    tap("Open the newest file")
+    expect("The right one opens it (L12)", until(lambda: any((n.get("text") or "").startswith("It opens.") for n in nodes()), 40), [n.get("text") for n in nodes()][:12])
+    picture("passphrase-tried")
     # Somebody tidies up, and the next backup finds no folder.
     sh(f"rm -r '{Path(found[0]).parent}'")
     sh("date $(date -d @$(( $(date +%s) + 86400 )) +%m%d%H%M%Y.00)")

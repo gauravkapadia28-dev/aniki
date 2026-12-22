@@ -16,7 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Doors
 import app.aniki.core.Entry
 import app.aniki.core.Json
-import app.aniki.record.Backup
+import app.aniki.record.BackupFolder
 import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.PhoneService
@@ -182,10 +182,10 @@ class AnikiTest {
     /** G9: a backup stays on the phone. */
     @Test
     fun aFolderOfAnOnlineServiceIsRefused() {
-        assertTrue(Backup.onPhone(Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments")))
+        assertTrue(BackupFolder.onPhone(Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments")))
         for (online in listOf("com.google.android.apps.docs.storage", "com.microsoft.skydrive.content.StorageAccessProvider", "com.dropbox.product.android.dbapp.document_provider.documents")) {
             val place = Uri.parse("content://$online/tree/root")
-            assertFalse(Backup.onPhone(place))
+            assertFalse(BackupFolder.onPhone(place))
             app.prefs.backupFolder = place
             assertTrue(runCatching { app.backup.piece() }.exceptionOrNull()?.message.orEmpty().contains("isn't on the phone"))
             assertTrue("and the screen can say so", app.backup.trouble.orEmpty().contains("isn't on the phone"))

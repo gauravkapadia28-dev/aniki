@@ -186,21 +186,22 @@ class Pieces(unittest.TestCase):
     def test_opens_locked_files_with_the_passphrase(self):
         self.pieces(("2026-12-22-1.db.gz", 1, 4, 1), ("2026-12-23-5.db.gz", 5, 9, 2))
         plain = self.folder / "aniki-3f2a-2026-12-23-5.db.gz"
-        (self.folder / f"{plain.name}.age").write_bytes(lock(plain.read_bytes(), KEY))
+        locked = self.folder / "aniki-3f2a-q8xz-2026-12-23-5.db.gz.age"
+        locked.write_bytes(lock(plain.read_bytes(), KEY))
         plain.unlink()
         joined = self.folder / "joined.db"
         with self.assertRaises(SystemExit) as why:
             ledger.join(self.folder, joined)
         self.assertIn("key file is missing", str(why.exception))
-        (self.folder / "aniki-3f2a-key-2026-12-23.age").write_bytes(lock(f"# a word before it\n{KEY}\n".encode(), passphrase="four words by chance"))
-        self.assertNotIn(KEY[20:].encode(), (self.folder / "aniki-3f2a-key-2026-12-23.age").read_bytes())
+        (self.folder / "aniki-3f2a-q8xz-key.age").write_bytes(lock(f"# a word before it\n{KEY}\n".encode(), passphrase="four words by chance"))
+        self.assertNotIn(KEY[20:].encode(), (self.folder / "aniki-3f2a-q8xz-key.age").read_bytes())
         with mock.patch("getpass.getpass", side_effect=["three words", "four words by chance"]) as asked, contextlib.redirect_stderr(io.StringIO()) as said:
             self.assertEqual(ledger.join(self.folder, joined), 9)
         self.assertEqual(asked.call_count, 2)
-        self.assertEqual(said.getvalue(), "aniki-3f2a-key-2026-12-23.age: it was locked with something else\n")
+        self.assertEqual(said.getvalue(), "aniki-3f2a-q8xz-key.age: it was locked with something else\n")
         # One file by itself, and with the passphrase given beforehand.
         with mock.patch.dict(os.environ, ANIKI_PASSPHRASE="four words by chance"):
-            ledger.main(["open", f"{plain}.age", str(self.folder / "one.db")])
+            ledger.main(["open", str(locked), str(self.folder / "one.db")])
         self.assertEqual(sqlite3.connect(self.folder / "one.db").execute("SELECT min(id), max(id) FROM record").fetchone(), (5, 9))
         for no in ({"ANIKI_PASSPHRASE": "wrong"}, {}):
             with mock.patch.dict(os.environ, no), mock.patch("getpass.getpass", return_value=""), contextlib.redirect_stderr(io.StringIO()):
@@ -215,7 +216,7 @@ class Pieces(unittest.TestCase):
         locked[-30] ^= 1
         (self.folder / f"{plain.name}.age").write_bytes(locked)
         plain.unlink()
-        (self.folder / "aniki-3f2a-key-2026-12-22.age").write_bytes(lock(KEY.encode(), passphrase="words"))
+        (self.folder / "aniki-3f2a-q8xz-key.age").write_bytes(lock(KEY.encode(), passphrase="words"))
         with mock.patch.dict(os.environ, ANIKI_PASSPHRASE="words"), self.assertRaises(SystemExit) as why:
             ledger.join(self.folder, self.folder / "joined.db")
         self.assertIn("changed or cut short", str(why.exception))

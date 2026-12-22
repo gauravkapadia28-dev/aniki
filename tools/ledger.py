@@ -319,9 +319,9 @@ def unlocked(file, keys=(), passphrase: str | None = None):
 
 def keys_beside(folder: Path) -> list:
     """What opens the locked files in [folder], from the key files that lie beside them."""
-    files = sorted(folder.glob("aniki-*-key-*.age"))
+    files = sorted(folder.glob("aniki-*-key.age"))
     if not files:
-        raise SystemExit(f"The files in {folder} are locked, and their key file is missing. Its name is like aniki-1a2b-key-2026-01-31.age. Aniki puts it beside the files again at the next backup.")
+        raise SystemExit(f"The files in {folder} are locked, and their key file is missing. Its name ends in -key.age. Aniki puts it beside the files again at the next backup.")
     given = os.environ.get("ANIKI_PASSPHRASE")
     known, keys = [given] if given else [], []
     for file in files:
@@ -370,7 +370,7 @@ def open_one(file: Path, target: Path) -> None:
 def join(folder: Path, target: Path) -> int:
     """Puts backup files together and returns how many entries they hold. Each begins where the one before it ended."""
     # Android adds a number in brackets when a name is taken, for instance after a backup that was cut off.
-    named = re.compile(r"aniki-(\w+)-[\d-]+-(\d+)\.db(?:\.gz)?(?: \(\d+\))?\.(?:gz|age)")
+    named = re.compile(r"aniki-(\w+)(?:-[a-z0-9]{4})?-\d{4}-\d\d-\d\d-(\d+)\.db(?:\.gz)?(?: \(\d+\))?\.(?:gz|age)")
     found = [(m[1], int(m[2]), p) for p in folder.iterdir() if (m := named.fullmatch(p.name))]
     if not found:
         raise SystemExit(f"no backup files in {folder}")

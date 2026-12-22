@@ -12,7 +12,7 @@ A personal recorder for one phone, for its owner alone. Read `README.md`, `docs/
 6. Nothing about the owner in this repository, which may be public: no readings, places, names, apps, habits or dates, in code, tests, screenshots, issues or commit messages. Invent examples, and don't hint at a city or a language.
 7. Whatever is read comes through a door in `core/…/Doors.kt`, belongs to one source and is logged. A source that is off is not read at all. What the owner took back outside the app stays off, and the first screen doesn't ask for it again.
 8. Battery first, on the phone and on the watch: live on what is kept anyway or arrives by itself, and ask for the rest sparingly. No sensor runs all day. All of it together may take 2% of a full battery a day.
-9. Nothing leaves the app but the backup and the test report, each set going by the owner. Nothing recorded goes into Android's own log.
+9. Nothing leaves the app but the backup and the test report, each set going by the owner. A backup is locked with the owner's passphrase, and the passphrase is never stored. Nothing recorded goes into Android's own log.
 10. Samsung's sensor kit never enters the repository or a release. Its licence forbids it.
 
 ## How it is laid out

@@ -1,5 +1,7 @@
 package app.aniki.ui
 
+import android.app.Activity
+import android.view.WindowManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,14 +10,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,15 +30,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.aniki.core.Door
+import app.aniki.core.Words
 import app.aniki.record.Board
 import app.aniki.record.Need
 import app.aniki.record.Part
@@ -51,6 +62,8 @@ object Page {
     fun entry(id: Long) = "entry:$id"
     fun leave(part: Part) = "leave:${part.name}"
     const val REPORT = "report:"
+    const val PASSPHRASE = "passphrase:"
+    const val TRY = "try:"
 }
 
 /** What [load] says, asked again every few seconds for as long as someone is looking. Null until it has answered. */
@@ -77,6 +90,8 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "look" -> LookPage(id.toLong(), model, actions, inset)
         "entry" -> EntryPage(id.toLong(), model, actions, inset)
         "leave" -> LeavePage(Part.valueOf(id), model, actions, inset)
+        "passphrase" -> PassphrasePage(model, actions, inset)
+        "try" -> TryPage(model, inset)
         else -> ReportPage(model, actions, inset)
     }
 }
@@ -310,6 +325,108 @@ private fun ReportPage(model: MainModel, actions: Actions, inset: PaddingValues)
         val report = text ?: return@ListPage
         item { Button(onClick = { actions.share(report) }, Modifier.padding(horizontal = EDGE, vertical = 8.dp)) { Text("Share it") } }
         items(report.lines()) { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = EDGE)) }
+    }
+}
+
+/** Where the owner chooses what opens the backups. */
+@Composable
+private fun PassphrasePage(model: MainModel, actions: Actions, inset: PaddingValues) {
+    // Only remembered here: what is typed must not end up where Android keeps the state of a screen.
+    var words by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    var shown by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    if (shown) NoPictures()
+    ListPage(inset) {
+        item {
+            Heading(
+                "A passphrase for the backups",
+                "It locks every file from now on. Nobody can open them without it, and nobody can find it out for you. Write it down, and keep it somewhere else than on this phone.",
+            )
+        }
+        item {
+            Column(Modifier.padding(horizontal = EDGE)) {
+                Secret("Passphrase", words, shown) { words = it }
+                Row {
+                    TextButton(onClick = {
+                        words = Words.some()
+                        again = ""
+                        shown = true
+                    }) { Text("Make one up") }
+                    TextButton(onClick = { shown = !shown }) { Text(if (shown) "Hide it" else "Show it") }
+                }
+                Secret("Once more", again, shown = false) { again = it }
+                Quiet(
+                    when {
+                        busy -> "Locking takes a few seconds."
+                        words.trim().length < Words.SHORTEST -> "At least ${Words.SHORTEST} signs. Several words are easier to keep than a few odd signs."
+                        words.trim() != again.trim() -> "Type it once more, from what you wrote down."
+                        else -> "The two are the same."
+                    },
+                    Modifier.padding(vertical = 6.dp),
+                )
+                Button(
+                    onClick = {
+                        busy = true
+                        model.lock(words.trim()) { well ->
+                            busy = false
+                            if (well) actions.locked()
+                        }
+                    },
+                    enabled = !busy && words.trim().length >= Words.SHORTEST && words.trim() == again.trim(),
+                ) { Text("Lock the backups") }
+            }
+        }
+    }
+}
+
+/** A backup that can't be opened is none, so it can be tried. */
+@Composable
+private fun TryPage(model: MainModel, inset: PaddingValues) {
+    var words by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    ListPage(inset) {
+        item { Heading("Try the passphrase", "Aniki opens the newest file in the folder with it, the way a new phone would have to.") }
+        item {
+            Column(Modifier.padding(horizontal = EDGE)) {
+                Secret("Passphrase", words, shown = false) { words = it }
+                Button(
+                    onClick = {
+                        busy = true
+                        found = null
+                        model.tryOut(words.trim()) {
+                            busy = false
+                            found = it
+                        }
+                    },
+                    enabled = !busy && words.isNotBlank(),
+                    modifier = Modifier.padding(vertical = 8.dp),
+                ) { Text("Open the newest file") }
+                (if (busy) "It takes a few seconds." else found)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            }
+        }
+    }
+}
+
+/** A line for something that nobody else should read. The keyboard is told not to learn it. */
+@Composable
+private fun Secret(label: String, value: String, shown: Boolean, change: (String) -> Unit) = OutlinedTextField(
+    value = value,
+    onValueChange = change,
+    label = { Text(label) },
+    visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+)
+
+/** While this is on the screen, Android takes no picture of it, for the list of recent apps either. */
+@Composable
+private fun NoPictures() {
+    val window = (LocalContext.current as? Activity)?.window
+    DisposableEffect(window) {
+        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 }
 

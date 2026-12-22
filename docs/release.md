@@ -13,7 +13,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
    The phone asks whether it may trust the computer, and the script asks whether to allow the app everything it can use.
 5. Open Aniki and go through what stands under *To record more*. Health Connect always does, because Android has its own page for it.
 6. In Samsung Health, make an export: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
-7. In Aniki, under *Checks*, pick a folder on the phone for the backup. Until then, the only copy is inside the app.
+7. In Aniki, under *Checks*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
 8. Switch *Developer options* off again and *Auto Blocker* on. Then open your bank and payment apps and see that they work as before.
 
 You can refuse anything. The rest goes on without it.
@@ -33,5 +33,5 @@ You can refuse anything. The rest goes on without it.
 ## Later
 
 - An update installs over the old version and keeps everything. It needs developer options and the cable for some minutes.
-- The backup files are ordinary databases, compressed. Copy them to the computer by file transfer; `python3 ledger.py` puts them together, shows what is in them and traces an entry back to where it came from.
+- The backup files are ordinary databases, compressed and locked. Copy the whole folder to the computer by file transfer, with the key file in it. `python3 ledger.py` asks for your passphrase, puts the files together, shows what is in them and traces an entry back to where it came from.
 - Removing the app removes its ledger. Copy the backups first.
