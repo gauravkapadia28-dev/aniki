@@ -19,19 +19,17 @@ import android.net.Uri
 import android.net.wifi.WifiInfo
 import android.os.Build
 import android.provider.Settings
+import app.aniki.core.Doors
 import app.aniki.core.Json
 import app.aniki.record.Group
+import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.Recording
 import app.aniki.record.Source
 import app.aniki.record.Way
 import java.util.TimeZone
 
-class Screen : Announced(
-    "screen", "Screen", "When the screen goes on and off and when you unlock it.", Group.PHONE,
-    Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_USER_PRESENT,
-    Intent.ACTION_DREAMING_STARTED, Intent.ACTION_DREAMING_STOPPED,
-) {
+class Screen : Announced(Doors.SCREEN, "Screen", "When the screen goes on and off and when you unlock it.", Group.PHONE) {
     override fun heard(r: Recording, intent: Intent) {
         val what = when (intent.action) {
             Intent.ACTION_SCREEN_ON -> "on"
@@ -41,15 +39,15 @@ class Screen : Announced(
             Intent.ACTION_DREAMING_STOPPED -> "screensaver over"
             else -> return
         }
-        r.event("phone.screen", "is" to what)
+        r.event(door, "phone.screen", "is" to what)
     }
 }
 
 /** Where sound goes, never the sound itself: this needs no microphone and doesn't use one. */
 class Audio : Announced(
-    "audio", "Listening", "Headphones, speaker, volume, and whether something is playing or a call is on. It uses no microphone.", Group.PHONE,
-    "android.media.VOLUME_CHANGED_ACTION", AudioManager.RINGER_MODE_CHANGED_ACTION,
+    Doors.AUDIO, "Listening", "Headphones, speaker, volume, and whether something is playing or a call is on. It uses no microphone.", Group.PHONE,
 ) {
+    override val part get() = Part.DEVICE
     private var devices: AudioDeviceCallback? = null
     private var playing: AudioManager.AudioPlaybackCallback? = null
     private var mode: Any? = null
@@ -59,16 +57,16 @@ class Audio : Announced(
         super.start(r)
         val audio = r.context.audio
         devices = object : AudioDeviceCallback() {
-            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = note(r)
-            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = note(r)
+            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = told(r)
+            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = told(r)
         }.also { audio.registerAudioDeviceCallback(it, r.handler) }
         playing = object : AudioManager.AudioPlaybackCallback() {
-            override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) = note(r)
+            override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) = told(r)
         }.also { audio.registerAudioPlaybackCallback(it, r.handler) }
         if (Build.VERSION.SDK_INT >= 31) {
-            mode = AudioManager.OnModeChangedListener { note(r) }.also { audio.addOnModeChangedListener({ work -> r.handler.post(work) }, it) }
+            mode = AudioManager.OnModeChangedListener { told(r) }.also { audio.addOnModeChangedListener({ work -> r.handler.post(work) }, it) }
         }
-        note(r)
+        told(r)
     }
 
     override fun stop(r: Recording) {
@@ -81,11 +79,18 @@ class Audio : Announced(
 
     override fun heard(r: Recording, intent: Intent) = note(r)
 
+    private fun told(r: Recording) {
+        r.saw(door)
+        note(r)
+    }
+
     private fun note(r: Recording) {
         val audio = r.context.audio
+        val without = r.without(Part.DEVICE).map { it.substringAfter('|') }
+        fun name(device: AudioDeviceInfo) = if ("${device.productName}" in without) "left out" else "${device.productName}"
         val fields = arrayOf(
             "playing" to audio.activePlaybackConfigurations.map { "${it.audioAttributes.usage}/${it.audioAttributes.contentType}" }.sorted(),
-            "to" to audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.type !in BUILT_IN }.map { "${it.type}:${it.productName}" }.distinct().sorted(),
+            "to" to audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.type !in BUILT_IN }.map { "${it.type}:${name(it)}" }.distinct().sorted(),
             "mode" to audio.mode,
             "volume" to audio.getStreamVolume(AudioManager.STREAM_MUSIC),
             "volume_max" to audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
@@ -94,7 +99,7 @@ class Audio : Announced(
         val now = Json.obj(*fields)
         if (now == before) return
         before = now
-        r.event("phone.audio", *fields)
+        r.event(door, "phone.audio", *fields)
     }
 
     private val Context.audio get() = getSystemService(AudioManager::class.java)
@@ -107,6 +112,7 @@ class Audio : Announced(
 /** Which kind of connection the phone is on. Reading this doesn't connect to anything; the app can't. */
 class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the phone uses. With location allowed, the Wi-Fi's name too, which tells places apart indoors.", Group.PLACES, Way.ARRIVES) {
     override val helps get() = listOf(PhoneNeed.LOCATION)
+    override val part get() = Part.WIFI
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var before = ""
 
@@ -132,6 +138,7 @@ class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the 
     }
 
     private fun note(r: Recording, now: NetworkCapabilities?) {
+        r.saw(Doors.NETWORK)
         val over = when {
             now == null -> "none"
             now.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
@@ -141,26 +148,25 @@ class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the 
             else -> "other"
         }
         val wifi = if (Build.VERSION.SDK_INT >= 29) now?.transportInfo as? WifiInfo else null
-        val name = wifi?.ssid?.trim('"')?.takeIf { it != "<unknown ssid>" }
+        val seen = wifi?.ssid?.trim('"')?.takeIf { it != "<unknown ssid>" }
+        val name = seen?.takeIf { it !in r.without(Part.WIFI) }
         val fields = arrayOf(
             "over" to over,
             "wifi" to name,
-            "router" to wifi?.bssid?.takeIf { it != "02:00:00:00:00:00" },
+            "router" to wifi?.bssid?.takeIf { it != "02:00:00:00:00:00" && name == seen },
             "metered" to now?.let { !it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) },
         )
         val text = Json.obj(*fields)
         if (text == before) return
         before = text
-        r.event("phone.network", *fields)
+        r.event(Doors.NETWORK, "phone.network", *fields)
     }
 }
 
 @SuppressLint("MissingPermission") // only started once Bluetooth is allowed
-class Bluetooth : Announced(
-    "bluetooth", "Bluetooth devices", "When earbuds, the car or the watch connect and disconnect.", Group.PLACES,
-    BluetoothDevice.ACTION_ACL_CONNECTED, BluetoothDevice.ACTION_ACL_DISCONNECTED,
-) {
+class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds, the car or the watch connect and disconnect.", Group.PLACES) {
     override val needs get() = listOf(PhoneNeed.BLUETOOTH)
+    override val part get() = Part.DEVICE
 
     override fun missing(context: Context): String? = when {
         !context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) -> "This phone has no Bluetooth"
@@ -171,8 +177,9 @@ class Bluetooth : Announced(
     @Suppress("DEPRECATION")
     override fun heard(r: Recording, intent: Intent) {
         val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE) ?: return
+        if (r.without(Part.DEVICE).any { it.substringBefore('|') == device.address }) return
         r.event(
-            "phone.bluetooth",
+            door, "phone.bluetooth",
             "connected" to (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED),
             "name" to runCatching { device.name }.getOrNull(),
             "address" to device.address,
@@ -203,6 +210,7 @@ class PhoneSettings : Source("settings", "Settings you change", "Brightness, fon
     override fun visit(r: Recording) = note(r)
 
     private fun note(r: Recording) {
+        r.saw(Doors.SETTINGS)
         val c = r.context.contentResolver
         fun system(name: String) = runCatching { Settings.System.getInt(c, name) }.getOrNull()
         fun global(name: String) = runCatching { Settings.Global.getInt(c, name) }.getOrNull()
@@ -220,7 +228,7 @@ class PhoneSettings : Source("settings", "Settings you change", "Brightness, fon
         val now = Json.obj(*fields)
         if (now == before) return
         before = now
-        r.event("phone.settings", *fields)
+        r.event(Doors.SETTINGS, "phone.settings", *fields)
     }
 
     private companion object {
@@ -235,12 +243,10 @@ class PhoneSettings : Source("settings", "Settings you change", "Brightness, fon
 }
 
 /** Changes of the clock and the time zone, which every other time in the ledger leans on. */
-class Clock : Announced(
-    "clock", "Clock and time zone", "Travel across time zones, and corrections of the clock.", Group.DEVICE,
-    Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED,
-) {
+class Clock : Announced(Doors.CLOCK, "Clock and time zone", "Travel across time zones, and corrections of the clock.", Group.DEVICE) {
     override fun start(r: Recording) {
         super.start(r)
+        r.saw(door)
         note(r, "started")
     }
 
@@ -250,6 +256,6 @@ class Clock : Announced(
 
     private fun note(r: Recording, why: String) {
         val automatic = runCatching { Settings.Global.getInt(r.context.contentResolver, Settings.Global.AUTO_TIME) == 1 }.getOrNull()
-        r.event("phone.clock", "why" to why, "zone" to TimeZone.getDefault().id, "automatic" to automatic, "up_ms" to android.os.SystemClock.elapsedRealtime())
+        r.event(door, "phone.clock", "why" to why, "zone" to TimeZone.getDefault().id, "automatic" to automatic, "up_ms" to android.os.SystemClock.elapsedRealtime())
     }
 }

@@ -7,6 +7,8 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.SystemClock
+import app.aniki.core.Door
+import app.aniki.core.Doors
 import app.aniki.core.Json
 import app.aniki.core.MotionBinner
 import app.aniki.core.SeriesBuffer
@@ -25,13 +27,14 @@ private const val SECOND_US = 1_000_000
 private const val HOUR = 60 * 60_000L
 
 /**
- * A source fed by one of the phone's sensors, which it listens to only for as long as it has to.
+ * A source fed by the sensor behind [door], which it listens to only for as long as it has to.
  *
  * What a sensor notices while the phone sleeps waits in the sensor's own memory until the phone is awake for
  * another reason. None of these sources wakes it.
  */
-abstract class SensorSource(id: String, title: String, about: String, group: Group, way: Way, private val type: Int) :
-    Source(id, title, about, group, way), SensorEventListener {
+abstract class SensorSource(protected val door: Door, title: String, about: String, group: Group, way: Way) :
+    Source(door.source, title, about, group, way), SensorEventListener {
+    private val type = checkNotNull(door.sensor) { "${door.id} is no sensor" }
     protected var recording: Recording? = null
     private var since: Long? = null
     private var sensor: Sensor? = null
@@ -55,6 +58,7 @@ abstract class SensorSource(id: String, title: String, about: String, group: Gro
         if (listening) return
         val one = r.context.sensors.run { getDefaultSensor(type, false) ?: getDefaultSensor(type) } ?: error("the sensor is gone")
         check(r.context.sensors.registerListener(this, one, everyUs, batchUs, r.handler)) { "the sensor did not start" }
+        r.saw(door, 0)
         sensor = one
         since = SystemClock.elapsedRealtime()
     }
@@ -87,6 +91,7 @@ abstract class SensorSource(id: String, title: String, about: String, group: Gro
 
     final override fun onSensorChanged(event: SensorEvent) {
         val r = recording ?: return
+        r.saw(door)
         reading(r, r.time(event.timestamp), event.values)
     }
 
@@ -97,7 +102,7 @@ abstract class SensorSource(id: String, title: String, about: String, group: Gro
 
 /** The step counter. It counts on its own chip whether anyone listens or not, so listening costs next to nothing. */
 class Steps(stream: String, override val needs: List<Need>, private val strides: Strides) :
-    SensorSource("steps", "Steps", "Steps counted by the phone itself, to the minute.", Group.BODY, Way.ARRIVES, Sensor.TYPE_STEP_COUNTER) {
+    SensorSource(Doors.STEPS, "Steps", "Steps counted by the phone itself, to the minute.", Group.BODY, Way.ARRIVES) {
     private var thin = thinner()
     private val buffer = SeriesBuffer(Streams[stream], { recording?.zone(it) ?: 0 }, maxSpanMs = 12 * HOUR)
 
@@ -116,14 +121,14 @@ class Steps(stream: String, override val needs: List<Need>, private val strides:
 
     override fun reading(r: Recording, t: Long, v: FloatArray) {
         val total = v[0].toDouble()
-        thin.offer(t, total) { at, n -> r.write(buffer.add(at, n)) }
+        thin.offer(t, total) { at, n -> r.write(door, buffer.add(at, n)) }
         strides.add(t, total)
         if (strides.walking(r.now())) walking()
     }
 
     override fun handOver(r: Recording) {
-        thin.settle { at, n -> r.write(buffer.add(at, n)) }
-        r.write(buffer.flush())
+        thin.settle { at, n -> r.write(door, buffer.add(at, n)) }
+        r.write(door, buffer.flush())
     }
 
     private companion object {
@@ -136,15 +141,14 @@ class Steps(stream: String, override val needs: List<Need>, private val strides:
  * is awake in any case.
  */
 class Glance(
-    id: String,
+    door: Door,
     title: String,
     about: String,
-    type: Int,
     stream: String,
     /** How many readings to take the mean of. A pressure sensor needs a moment to settle. */
     private val of: Int = 1,
     private val live: (() -> Thinner)? = null,
-) : SensorSource(id, title, about, Group.PLACES, Way.ASKED, type) {
+) : SensorSource(door, title, about, Group.PLACES, Way.ASKED) {
     private var thin = live?.invoke()
     private val buffer = SeriesBuffer(Streams[stream], { recording?.zone(it) ?: 0 }, maxSpanMs = 12 * HOUR)
     private var wanted = 0
@@ -191,18 +195,18 @@ class Glance(
         if (wanted > 0) {
             sum += v[0]
             if (--wanted == 0) {
-                r.write(buffer.add(t, sum / of))
+                r.write(door, buffer.add(t, sum / of))
                 r.handler.removeCallbacks(enough)
                 r.handler.post(enough)
             }
         } else {
-            thin?.offer(t, v[0].toDouble()) { at, n -> r.write(buffer.add(at, n)) }
+            thin?.offer(t, v[0].toDouble()) { at, n -> r.write(door, buffer.add(at, n)) }
         }
     }
 
     override fun handOver(r: Recording) {
-        thin?.settle { at, n -> r.write(buffer.add(at, n)) }
-        r.write(buffer.flush())
+        thin?.settle { at, n -> r.write(door, buffer.add(at, n)) }
+        r.write(door, buffer.flush())
     }
 
     private companion object {
@@ -213,10 +217,10 @@ class Glance(
 
 /** How the phone is held while it is looked at. Android turns the picture by the same sensor, so it runs then anyway. */
 class Hold(stream: String) : SensorSource(
-    "hold", "How you hold it", "Which way the phone is held and how steadily, per minute, while the screen is on.", Group.PHONE, Way.ASKED, Sensor.TYPE_ACCELEROMETER,
+    Doors.HOLD, "How you hold it", "Which way the phone is held and how steadily, per minute, while the screen is on.", Group.PHONE, Way.ASKED,
 ) {
     private val buffer = SeriesBuffer(Streams[stream], { recording?.zone(it) ?: 0 }, maxSpanMs = 12 * HOUR)
-    private val bins = MotionBinner { t, v -> recording?.write(buffer.add(t, *v)) }
+    private val bins = MotionBinner { t, v -> recording?.write(door, buffer.add(t, *v)) }
 
     override fun start(r: Recording) {
         super.start(r)
@@ -240,7 +244,7 @@ class Hold(stream: String) : SensorSource(
 
     override fun reading(r: Recording, t: Long, v: FloatArray) = bins.add(t, v[0].toDouble(), v[1].toDouble(), v[2].toDouble())
 
-    override fun handOver(r: Recording) = r.write(buffer.flush())
+    override fun handOver(r: Recording) = r.write(door, buffer.flush())
 }
 
 /**
@@ -249,7 +253,7 @@ class Hold(stream: String) : SensorSource(
  * [Steps] says when a walk is going on. It can only say so while the phone is awake, so many walks pass unseen.
  */
 class Walk(private val stream: String, override val needs: List<Need>) : SensorSource(
-    "walk", "How you walk", "A minute of the phone's full movement during a walk, three times a day at most.", Group.BODY, Way.ASKED, Sensor.TYPE_ACCELEROMETER,
+    Doors.WALK, "How you walk", "A minute of the phone's full movement during a walk, three times a day at most.", Group.BODY, Way.ASKED,
 ) {
     override val dear get() = true
     override val large get() = true
@@ -284,18 +288,18 @@ class Walk(private val stream: String, override val needs: List<Need>) : SensorS
     }
 
     override fun reading(r: Recording, t: Long, v: FloatArray) {
-        if (t < until) r.write(buffer.add(t, v[0].toDouble(), v[1].toDouble(), v[2].toDouble())) else close(r)
+        if (t < until) r.write(door, buffer.add(t, v[0].toDouble(), v[1].toDouble(), v[2].toDouble())) else close(r)
     }
 
     private fun close(r: Recording) {
         r.handler.removeCallbacks(enough)
         quiet(r)
-        r.write(buffer.flush())
+        r.write(door, buffer.flush())
         sleep()
     }
 
     // The window is kept in one piece, so it is handed over when it closes and not before.
-    override fun handOver(r: Recording) = if (listening) Unit else r.write(buffer.flush())
+    override fun handOver(r: Recording) = if (listening) Unit else r.write(door, buffer.flush())
 
     private companion object {
         const val WINDOW = 60_000L
@@ -304,12 +308,12 @@ class Walk(private val stream: String, override val needs: List<Need>) : SensorS
     }
 }
 
-/** Notes which sensors the device has. Reads the list only; it takes no readings. [more] is stored beside it. */
-class SensorList(private val stream: String, private val more: (Context) -> Map<String, Any?> = { emptyMap() }) :
-    Source("sensors", "List of sensors", "Which sensors there are and what they can do.", Group.DEVICE, Way.KEPT) {
+/** Notes which sensors the device has. Reads the list only; it takes no readings. */
+class SensorList(private val stream: String) :
+    Source(Doors.SENSORS.source, "List of sensors", "Which sensors there are and what they can do.", Group.DEVICE, Way.KEPT) {
     override val every get() = ONCE_A_DAY
 
-    override fun visit(r: Recording) = r.snapshot(stream, Json.write(more(r.context) + ("sensors" to list(r.context))))
+    override fun visit(r: Recording) = r.snapshot(Doors.SENSORS, stream) { Json.obj("sensors" to list(r.context)) }
 
     companion object {
         private fun list(context: Context): List<Map<String, Any?>> =
@@ -345,8 +349,8 @@ class SensorList(private val stream: String, private val more: (Context) -> Map<
 
 /** Which device this is, stored again after every system update. */
 class DeviceFacts(private val stream: String) :
-    Source("device", "The device itself", "Model and software versions, so a jump in the data can be traced to an update.", Group.DEVICE, Way.KEPT) {
-    override fun visit(r: Recording) = r.snapshot(stream, Json.write(facts().toMap()))
+    Source(Doors.DEVICE.source, "The device itself", "Model and software versions, so a jump in the data can be traced to an update.", Group.DEVICE, Way.KEPT) {
+    override fun visit(r: Recording) = r.snapshot(Doors.DEVICE, stream) { Json.write(facts().toMap()) }
 
     companion object {
         fun facts(): List<Pair<String, String>> = listOfNotNull(

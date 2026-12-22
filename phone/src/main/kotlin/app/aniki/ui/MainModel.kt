@@ -18,9 +18,11 @@ import app.aniki.core.Report
 import app.aniki.core.SamsungExport
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
+import app.aniki.record.Backup
 import app.aniki.record.Capacity
 import app.aniki.record.CostBook
 import app.aniki.record.Need
+import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.RecorderService
 import app.aniki.record.Rounds
@@ -69,6 +71,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     private val message = MutableStateFlow<String?>(null)
     val said: StateFlow<String?> = message
 
+    /** What was read, and what came of it. */
+    val log = Log(app)
+
     /** The cost of the last days, and the entry it was worked out from. A new one comes once an hour. */
     @Volatile private var cost: Pair<Long?, Double?>? = null
 
@@ -90,14 +95,12 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun pause() {
-        app.prefs.recording = false
-        RecorderService.end(app)
+        app.pause()
         refresh()
     }
 
     fun go() {
-        app.prefs.recording = true
-        RecorderService.ensure(app, "started")
+        app.go()
         refresh()
     }
 
@@ -107,6 +110,16 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         app.prefs.turn(source, on)
         app.recorder.review()
     }
+
+    /** Leaves something out of the sources that know it, or takes it in again. */
+    fun leave(part: Part, key: String, out: Boolean) {
+        app.prefs.leave(part, key, out)
+        app.recorder.review()
+    }
+
+    fun left(part: Part): Int = app.prefs.without(part).size
+
+    fun isMet(need: Need): Boolean = need.met(app)
 
     fun asked(need: Need): Boolean = need.id in app.prefs.asked
 
@@ -123,7 +136,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         val today = ledger.totals("phone", CostBook.day(now))
             .filterNot { it.stream.startsWith("recorder.") || it.stream.startsWith(SamsungExport.PREFIX) || it.stream in QUIET }
         return Numbers(
-            coverage(now), today.map { it.tally() }.sortedByDescending { it.last }, PhoneNeed.entries.filterNot { it.met(app) || hidden(it) },
+            coverage(now), today.map { it.tally() }.sortedByDescending { it.last }, PhoneNeed.entries.filter { !it.met(app) && !hidden(it) && app.prefs.asks(it) },
             cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, ledger.sizeOnDisk(),
         )
     }
@@ -178,7 +191,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         val exports = ledger.totals("phone").filter { it.stream.startsWith(SamsungExport.PREFIX) && it.stream != "samsung.export" }
         return listOf(
             Checks.recording(coverage, ::clock),
-            Checks.battery(CostBook.days(ledger, now), ::sourceName, power(now)),
+            Checks.battery(CostBook.days(ledger, now), ::sourceName, power(now), byDiary(now)),
             Checks.export(exports.associate { it.stream to it.records }, if (PhoneNeed.EXPORT.met(app)) null else "Aniki hasn't been shown the folder yet"),
             Checks.health(Health.writers(ledger), if (PhoneNeed.HEALTH.met(app)) null else "Health Connect isn't allowed yet"),
             Checks.storage(perDay),
@@ -205,6 +218,20 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    /**
+     * What the app took by Android's own diary, in percent of a full battery a day, once that covers most of a day.
+     * Each diary runs from one full charge to the next and is read more than once, so the largest figure of each counts.
+     */
+    private fun byDiary(now: Long): Double? {
+        class Span(val began: Long, val to: Long, val took: Double)
+        val spans = ledger.read("phone.diary", now - 7 * DAY, now).mapNotNull { stored ->
+            val o = runCatching { JSONObject(Entry.text(stored.entry.enc, stored.entry.body)) }.getOrNull() ?: return@mapNotNull null
+            if (o.has("began")) Span(o.getLong("began"), stored.entry.t1, o.optJSONObject("took")?.optDouble(app.packageName, 0.0) ?: 0.0) else null
+        }.groupBy { it.began }.values.map { same -> Span(same[0].began, same.maxOf { it.to }, same.maxOf { it.took }) }
+        val hours = spans.sumOf { it.to - it.began } / 3_600_000.0
+        return if (hours < 20) null else spans.sumOf { it.took } / hours * 24 * 100 / Capacity.best(app)
+    }
+
     private fun charges(stream: String, from: Long, to: Long): List<Charge> = ledger.read(stream, from, to).flatMap { stored ->
         val s = SeriesCodec.decode(stored.entry.body, stored.entry.t0)
         List(s.size) { i -> Charge(s.times[i], s.channels[0][i], s.channels[4][i] > 0, s.channels[5][i] > 0) }
@@ -227,11 +254,16 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun useFolder(folder: Uri) {
+        if (!Backup.onPhone(folder)) return say("That folder isn't on the phone itself. Choose one that no online service keeps.")
         app.prefs.backupFolder = folder
         viewModelScope.launch(Dispatchers.IO) {
             message.value = attempt { app.backup.piece()?.let { "Backup written, ${Checks.size(it.toDouble())}" } ?: "Nothing to back up yet" }
             refresh()
         }
+    }
+
+    fun say(text: String) {
+        message.value = text
     }
 
     /** The folder in which Samsung Health leaves its exports. */

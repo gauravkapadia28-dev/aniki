@@ -1,11 +1,17 @@
 package app.aniki
 
+import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon as Picture
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -32,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.aniki.record.Need
+import app.aniki.record.PauseTile
 import app.aniki.record.PhoneNeed
 import app.aniki.record.ownPage
 import app.aniki.record.sources.Health
@@ -39,9 +47,22 @@ import app.aniki.ui.Actions
 import app.aniki.ui.AnikiTheme
 import app.aniki.ui.ChecksScreen
 import app.aniki.ui.MainModel
+import app.aniki.ui.PageOf
+import app.aniki.ui.ReadsScreen
 import app.aniki.ui.RecorderScreen
 import app.aniki.ui.SourcesScreen
 import kotlinx.coroutines.delay
+
+/** A folder on the phone itself. Folders of online services aren't offered; [app.aniki.record.Backup] refuses them as well. */
+private class LocalFolder : ActivityResultContracts.OpenDocumentTree() {
+    override fun createIntent(context: Context, input: Uri?) = super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+}
+
+private class LocalFile : ActivityResultContracts.CreateDocument("application/gzip") {
+    override fun createIntent(context: Context, input: String) = super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+}
+
+private fun onPhone(path: String): Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$path")
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<MainModel>()
@@ -60,6 +81,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screens() {
         var tab by rememberSaveable { mutableIntStateOf(0) }
+        var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val board by model.board.collectAsState()
         val numbers by model.numbers.collectAsState()
         val checks by model.checks.collectAsState()
@@ -69,19 +91,19 @@ class MainActivity : ComponentActivity() {
 
         val several = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { model.wake() }
         val health = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { model.healthAllowed(it.size) }
-        val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val folder = rememberLauncherForActivityResult(remember { LocalFolder() }) { uri ->
             if (uri != null) {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 model.useFolder(uri)
             }
         }
-        val exports = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val exports = rememberLauncherForActivityResult(remember { LocalFolder() }) { uri ->
             if (uri != null) {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 model.useExports(uri)
             }
         }
-        val copy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) { uri: Uri? ->
+        val copy = rememberLauncherForActivityResult(remember { LocalFile() }) { uri: Uri? ->
             if (uri != null) model.wholeCopy(uri)
         }
 
@@ -89,8 +111,8 @@ class MainActivity : ComponentActivity() {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
                     model.refresh()
-                    if (tab == 2) model.loadChecks()
-                    delay(if (tab == 2) 30_000 else 5_000)
+                    if (tab == CHECKS) model.loadChecks()
+                    delay(if (tab == CHECKS) 30_000 else 5_000)
                 }
             }
         }
@@ -107,7 +129,7 @@ class MainActivity : ComponentActivity() {
                     when {
                         need == PhoneNeed.HEALTH -> health.launch(Health.permissions)
                         // Samsung Health has only one place for its exports, so the picker opens there.
-                        need == PhoneNeed.EXPORT -> exports.launch(DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download/Samsung Health"))
+                        need == PhoneNeed.EXPORT -> exports.launch(onPhone("Download/Samsung Health"))
                         need.permissions.isEmpty() || turnedDown(need) -> {
                             model.ask(need)
                             open(need.page(this))
@@ -123,26 +145,38 @@ class MainActivity : ComponentActivity() {
                 roundNow = model::roundNow,
                 turn = model::turn,
                 isOn = model::isOn,
+                change = { need -> if (need == PhoneNeed.EXPORT) exports.launch(onPhone("Download/Samsung Health")) else open(need.page(this)) },
+                open = { pages = pages + it },
                 share = ::share,
-                pickFolder = { folder.launch(null) },
+                pickFolder = { folder.launch(onPhone("Documents")) },
                 wholeCopy = { copy.launch("aniki-full.db.gz") },
+                tile = if (Build.VERSION.SDK_INT >= 33) ::offerTile else null,
                 nameOf = model::sourceName,
             )
         }
+
+        BackHandler(pages.isNotEmpty()) { pages = pages.dropLast(1) }
 
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {
-                    listOf("Recorder" to R.drawable.ic_eye, "Sources" to R.drawable.ic_sources, "Checks" to R.drawable.ic_checks).forEachIndexed { i, (name, icon) ->
-                        NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(painterResource(icon), null) }, label = { Text(name) })
+                    listOf("Recorder" to R.drawable.ic_eye, "Reads" to R.drawable.ic_reads, "Sources" to R.drawable.ic_sources, "Checks" to R.drawable.ic_checks).forEachIndexed { i, (name, icon) ->
+                        val go = {
+                            tab = i
+                            pages = emptyList()
+                        }
+                        NavigationBarItem(selected = tab == i, onClick = go, icon = { Icon(painterResource(icon), null) }, label = { Text(name) })
                     }
                 }
             },
         ) { inset ->
-            when (tab) {
-                0 -> RecorderScreen(board, numbers, actions, inset)
-                1 -> SourcesScreen(board, actions, inset)
+            val page = pages.lastOrNull()
+            when {
+                page != null -> PageOf(page, board, model, actions, inset)
+                tab == 0 -> RecorderScreen(board, numbers, actions, inset)
+                tab == 1 -> ReadsScreen(model, actions, inset)
+                tab == 2 -> SourcesScreen(board, actions, inset)
                 else -> ChecksScreen(checks, numbers, actions, inset)
             }
         }
@@ -159,8 +193,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun share() {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Aniki test report").putExtra(Intent.EXTRA_TEXT, model.report())
+    private fun share(report: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Aniki test report").putExtra(Intent.EXTRA_TEXT, report)
         startActivity(Intent.createChooser(send, "Share the report"))
+    }
+
+    /** Android asks its owner whether the tile may go into the quick settings. */
+    private fun offerTile() {
+        if (Build.VERSION.SDK_INT < 33) return
+        getSystemService(StatusBarManager::class.java).requestAddTileService(
+            ComponentName(this, PauseTile::class.java), getString(R.string.app_name), Picture.createWithResource(this, R.drawable.ic_eye), mainExecutor,
+        ) { answer -> if (answer == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) model.say("The tile is there already.") }
+    }
+
+    private companion object {
+        const val CHECKS = 3
     }
 }

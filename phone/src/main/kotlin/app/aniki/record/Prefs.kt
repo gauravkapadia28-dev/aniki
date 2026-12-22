@@ -16,6 +16,12 @@ class Prefs(context: Context) {
 
     fun turn(source: String, on: Boolean) = store.edit().putBoolean("on.$source", on).apply()
 
+    /** What is left out of the sources, by the names they give it. */
+    fun without(part: Part): Set<String> = store.getStringSet("without.${part.name}", emptySet()).orEmpty()
+
+    fun leave(part: Part, name: String, out: Boolean) =
+        store.edit().putStringSet("without.${part.name}", if (out) without(part) + name else without(part) - name).apply()
+
     /** The folder for backups, if one was picked. */
     var backupFolder: Uri?
         get() = store.getString("backup", null)?.let(Uri::parse)
@@ -31,8 +37,25 @@ class Prefs(context: Context) {
         get() = store.getInt("health", 0)
         set(value) = store.edit().putInt("health", value).apply()
 
-    /** Permissions already asked for, so the app doesn't open a dialog that Android will no longer show. */
+    /** What was already asked for, so the app neither asks twice by itself nor opens a dialog that Android will no longer show. */
     var asked: Set<String>
         get() = store.getStringSet("asked", emptySet()).orEmpty()
         set(value) = store.edit().putStringSet("asked", value).apply()
+
+    /** What was allowed at some time. When it no longer is, the owner has taken it back. */
+    var had: Set<String>
+        get() = store.getStringSet("had", emptySet()).orEmpty()
+        set(value) = store.edit().putStringSet("had", value).apply()
+
+    /** Whether to ask for [need] on the first screen: only for what was never asked for and never allowed. */
+    fun asks(need: PhoneNeed): Boolean = need.action != null && need.id !in asked && (need.forItself || need.id !in had)
+
+    /** Remembers what is allowed now. What Android itself took back, such as the battery setting after an update, may be asked for once more. */
+    fun note(context: Context) {
+        val met = PhoneNeed.entries.filter { it.met(context) }
+        val now = had + met.map { it.id }
+        if (now != had) had = now
+        val again = asked - met.filter { it == PhoneNeed.BATTERY }.map { it.id }.toSet()
+        if (again != asked) asked = again
+    }
 }

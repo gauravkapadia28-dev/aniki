@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.PowerManager
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Coverage
+import app.aniki.core.Door
 import app.aniki.core.Entry
 import app.aniki.core.Pace
 import app.aniki.store.Ledger
@@ -23,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowActivityManager
+import org.robolectric.shadows.ShadowPowerManager
 import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
@@ -63,6 +65,9 @@ class RecorderTest {
         override val heavy: Boolean = false,
         override val dear: Boolean = false,
     ) : Source(id, id, "", Group.DEVICE, way) {
+        private val door = Door("door of $id", id, "A door", brings = listOf("recorder.note"))
+        override val doors = listOf(door)
+        override var part: Part? = null
         var broken = false
         var absent: String? = null
         var starts = 0
@@ -86,7 +91,8 @@ class RecorderTest {
 
         override fun visit(r: Recording) {
             check(!broken) { "it broke" }
-            r.event("recorder.note", "from" to id)
+            r.saw(door, 3)
+            r.event(door, "recorder.note", "from" to id)
         }
     }
 
@@ -343,7 +349,7 @@ class RecorderTest {
 
     @Test
     fun aRoundThatFailsAtTheEndIsNotedAndTheRestIsKept() {
-        val r = Recorder(context, ledger, listOf(Clerk("one")), "0.1", time = time, free = { free }, power = { battery }) { error("the folder is gone") }
+        val r = Recorder(context, ledger, listOf(Clerk("one")), "0.1", time = time, free = { free }, power = { battery }, afterRounds = { error("the folder is gone") })
         r.start("test")
         r.settle()
         assertEquals(1, lines("one"))
@@ -470,6 +476,143 @@ class RecorderTest {
         repeat(2) { sleep() }
         r.settle()
         assertEquals("two seconds, and saying it twice changes nothing", 2_000, r.taken(one).awakeMs - before)
+    }
+
+    @Test
+    fun whatArrivesIsLoggedByTheHourAndEveryEntryKnowsItsLine() {
+        val r = recorder(Clerk("ear"), Clerk("other"))
+        r.start("test")
+        r.settle()
+        val began = time.wall
+        repeat(10) {
+            time.move(15 * minute)
+            r.round()
+        }
+        val log = ledger.reads("ear")
+        assertEquals("eleven visits in two hours and a half", 3, log.size)
+        assertTrue(log.all { it.to - it.from < hour })
+        assertEquals(began, log.last().from)
+        assertEquals(time.wall, log.first().to)
+        assertEquals(33, log.sumOf { it.seen })
+        assertEquals("what was looked at, and what was kept of it", 11, log.sumOf { it.kept })
+        val brought = log.flatMap { ledger.brought(it) }
+        assertEquals(11, brought.size)
+        assertTrue(brought.all { """"from":"ear"""" in Entry.text(it.entry.enc, it.entry.body) })
+        assertEquals("door of ear", ledger.look(ledger.record(brought[0].id)!!.read!!)!!.door)
+        assertNull("the recorder's own words came through no door", ledger.newest("recorder.start")!!.read)
+        r.stop("paused")
+        r.settle()
+        val lines = ledger.reads().size
+        time.move(5 * minute)
+        r.start("test")
+        r.settle()
+        assertEquals("after a pause each door has a line of its own again", lines + 2, ledger.reads().size)
+    }
+
+    @Test
+    fun aLookIsLoggedWhateverComesOfIt() {
+        val r = recorder()
+        val door = Door("shelf", "books", "A shelf", rights = listOf("the key", "READ_CALENDAR"), brings = emptyList(), looked = true)
+        val t = time.wall
+        val entry = { n: Int -> Entry("phone.calls", t, t, 0, 1, 0, """{"n":$n}""".toByteArray(), "$n") }
+        val new = r.look(door, "the first row") { look ->
+            look.saw(3)
+            look.keep(listOf(entry(1), entry(2)), "books", "2") + look.keep(listOf(entry(2), entry(3)), "books", "3")
+        }
+        assertEquals("one was there before", 3, new)
+        r.look(door) { }
+        val broken = runCatching { r.look<Unit>(door, "the last row") { throw SecurityException("the shelf is locked") } }
+        assertTrue(broken.isFailure)
+        val (last, empty, first) = ledger.reads("books")
+        assertEquals(listOf("the first row", 3L, 3L, null), listOf(first.about, first.seen, first.kept, first.trouble))
+        assertEquals("only rights that it has, and those without a name", "the key", first.rights)
+        assertEquals(listOf(0L, 0L, null), listOf(empty.seen, empty.kept, empty.about))
+        assertEquals("the shelf is locked", last.trouble)
+        assertEquals(3, ledger.brought(first).size)
+        assertEquals("3", ledger.mark("books"))
+    }
+
+    @Test
+    fun aSourceThatIsOffIsNotRead() {
+        val ear = Clerk("ear")
+        val r = recorder(ear, Clerk("other"))
+        r.start("test")
+        r.settle()
+        switches["ear"] = false
+        r.review()
+        r.settle()
+        val before = ledger.reads("ear").sumOf { it.seen }
+        repeat(8) {
+            time.move(15 * minute)
+            r.round()
+        }
+        assertEquals(before, ledger.reads("ear").sumOf { it.seen })
+        assertEquals(9 * 3, ledger.reads("other").sumOf { it.seen })
+        r.stop("paused")
+        r.settle()
+        r.round()
+        assertEquals("paused, nothing is", 9 * 3, ledger.reads("other").sumOf { it.seen })
+    }
+
+    @Test
+    fun theLedgerSaysHowMuchIsLeftOutAndNotWhat() {
+        var out = emptySet<String>()
+        val shelf = Clerk("shelf").apply { part = Part.WIFI }
+        val r = Recorder(context, ledger, listOf(shelf), "0.1", time = time, free = { free }, power = { battery }, leftOut = { out })
+        r.start("test")
+        r.settle()
+        out = setOf("Secret network")
+        r.review()
+        r.settle()
+        val told = ledger.read("recorder.source", 0, Long.MAX_VALUE / 2).map { Entry.text(it.entry.enc, it.entry.body) }
+        assertTrue(told.last(), """"left_out":1""" in told.last())
+        assertTrue(told.none { "Secret" in it })
+    }
+
+    @Test
+    fun theDiaryIsReadOnceACharge() {
+        val diary = object : Source("diary", "Diary", "", Group.DEVICE, Way.KEPT) {
+            var visits = 0
+            override val heavy get() = true
+            override val atCharge get() = true
+            override fun visit(r: Recording) {
+                visits++
+            }
+        }
+        val r = recorder(diary)
+        r.start("test")
+        r.settle()
+        fun at(charging: Boolean, after: Long) {
+            battery = Power(60.0, charging, saver = false)
+            time.move(after)
+            r.round()
+        }
+        at(false, hour)
+        assertEquals("it waits for the charger", 0, diary.visits)
+        at(true, hour)
+        repeat(4) { at(true, hour) }
+        assertEquals(1, diary.visits)
+        repeat(2) { at(true, hour) }
+        assertEquals("and again when it stays there long", 2, diary.visits)
+        at(false, 15 * minute)
+        at(true, 15 * minute)
+        assertEquals("the next charge brings the next one", 3, diary.visits)
+    }
+
+    @Test
+    fun takenOffTheChargerItLetsThePhoneSleep() {
+        val r = recorder(Clerk("one"))
+        r.start("test")
+        r.settle()
+        context.sendBroadcast(Intent(Intent.ACTION_POWER_CONNECTED))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        r.settle()
+        val lock = ShadowPowerManager.getLatestWakeLock()
+        assertTrue("it waits a moment for the charger to stay", lock.isHeld)
+        context.sendBroadcast(Intent(Intent.ACTION_POWER_DISCONNECTED))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        r.settle()
+        assertFalse(lock.isHeld)
     }
 
     @Test

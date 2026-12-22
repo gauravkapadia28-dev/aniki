@@ -13,6 +13,7 @@ import android.os.PowerManager
 import android.os.Process
 import app.aniki.core.BootClock
 import app.aniki.core.Budget
+import app.aniki.core.Door
 import app.aniki.core.Entry
 import app.aniki.core.Pace
 import app.aniki.core.Taken
@@ -45,6 +46,8 @@ class Board(
  *
  * It is made to cost little. A round is made once an hour while the phone rests, and every quarter of an hour
  * while it is awake or on its way anyway. When the battery is low, the sources stop asking for things.
+ *
+ * Whatever a source reads passes through here with the door it came in by, and is counted in the log of reads.
  */
 class Recorder(
     override val context: Context,
@@ -59,14 +62,30 @@ class Recorder(
     private val power: () -> Power = { Power.of(context) },
     /** Called at the end of every round. */
     private val afterRounds: (Power) -> Unit = {},
+    /** What the owner has left out of the sources, by the names they give it. */
+    private val leftOut: (Part) -> Set<String> = { emptySet() },
 ) : Recording {
     private class Failure(val message: String, val times: Int, val again: Long)
+
+    /** Something to store, and the door it came in by. The recorder's words about itself have none. */
+    private class Waiting(val door: Door?, val entry: Entry)
+
+    /** What has come in through a door since it was last written down. */
+    private class Counted(val from: Long) {
+        var to = from
+        var seen = 0
+    }
+
+    /** A line of the log of reads that still counts. */
+    private class Hour(val line: Long, val from: Long)
 
     private val thread = HandlerThread("recorder", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
     override val handler = Handler(thread.looper)
     private val clock = BootClock(time::now, time::nanos)
     private val costs = CostBook(context)
-    private val waiting = ArrayList<Entry>()
+    private val waiting = ArrayList<Waiting>()
+    private val counted = LinkedHashMap<Door, Counted>()
+    private val hours = HashMap<Door, Hour>()
     private val working = LinkedHashMap<Source, List<Boolean>>()
     private val failures = HashMap<Source, Failure>()
     private val noted = HashMap<String, String>()
@@ -88,6 +107,9 @@ class Recorder(
     private var countedFrom = 0L
     private var pace = Pace.FULL
     private var plugged = false
+
+    /** When the charger was seen for the first time since it was last away, by the time since the device started. */
+    private var connected = 0L
     private var held = emptyMap<String, Long>()
     private var heldFor = Long.MIN_VALUE
 
@@ -111,17 +133,39 @@ class Recorder(
 
     override fun zone(t: Long): Int = TimeZone.getDefault().getOffset(t) / 60_000
 
-    override fun write(entry: Entry?) {
-        if (entry != null) waiting += entry
+    override fun saw(door: Door, n: Int) {
+        val now = now()
+        val count = counted.getOrPut(door) { Counted(now) }
+        count.to = maxOf(count.to, now)
+        count.seen += n
     }
 
-    override fun snapshot(stream: String, json: String) {
-        val mark = "snapshot.$stream"
-        val print = "${json.length}:${json.hashCode()}"
-        if (ledger.mark(mark) == print) return
-        val t = now()
-        ledger.appendAndMark(listOf(Entry.packed(stream, t, t, zone(t), 1, json)), mark, print)
+    override fun write(door: Door, entry: Entry?) {
+        if (entry == null) return
+        saw(door, 0)
+        waiting += Waiting(door, entry)
     }
+
+    /** Something about the recorder itself. */
+    private fun say(stream: String, vararg fields: Pair<String, Any?>) {
+        val t = now()
+        waiting += Waiting(null, Entry.json(stream, t, zone(t), *fields))
+    }
+
+    override val looks = Looks(ledger, ::now, context::rights)
+
+    override fun snapshot(door: Door, stream: String, json: () -> String) = look(door) { look ->
+        val text = json()
+        look.saw(1)
+        val mark = "snapshot.$stream"
+        val print = "${text.length}:${text.hashCode()}"
+        if (ledger.mark(mark) != print) {
+            val t = now()
+            look.keep(listOf(Entry.packed(stream, t, t, zone(t), 1, text)), mark, print)
+        }
+    }
+
+    override fun without(part: Part): Set<String> = leftOut(part)
 
     override fun spares(source: Source): Boolean = pace != Pace.FULL || source.id in held
 
@@ -137,7 +181,7 @@ class Recorder(
             if (counts) taken(source).awakeMs += ms
         }
         return {
-            locks[source.id]?.release()
+            release(source.id)
             val spared = ms - (time.up() - from)
             handler.post {
                 if (counts && spared > 0) taken(source).run { awakeMs = maxOf(0, awakeMs - spared) }
@@ -145,6 +189,8 @@ class Recorder(
             }
         }
     }
+
+    private fun release(name: String) = locks[name]?.takeIf { it.isHeld }?.release()
 
     private fun hold(name: String, ms: Long) = locks.getOrPut(name) {
         context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aniki:$name").apply { setReferenceCounted(false) }
@@ -167,12 +213,14 @@ class Recorder(
         if (life == null) return@post
         for (source in working.keys.toList()) guard(source) { source.stop(this) }
         working.clear()
-        write(costs.close(now(), ::zone))
+        waiting += Waiting(null, costs.close(now(), ::zone))
         commit()
+        hours.clear()
         life?.let { ledger.ended(it, why) }
         runCatching { context.unregisterReceiver(ears) }
         handler.removeCallbacks(tick)
         handler.removeCallbacks(onCharger)
+        release(CHARGER)
         life = null
         since = null
         publish()
@@ -215,7 +263,7 @@ class Recorder(
         interactive = context.getSystemService(PowerManager::class.java).isInteractive
         val end = ledger.openEnded(id)?.let { explain(it) }
         time.starts(context)?.let { ledger.mark(STARTS, it) }
-        event("recorder.start", "reason" to reason, "app" to version, "last_end" to end, "up_ms" to time.up())
+        say("recorder.start", "reason" to reason, "app" to version, "last_end" to end, "up_ms" to time.up())
         costs.open(t)
         countedFrom = t
         val filter = IntentFilter()
@@ -277,6 +325,7 @@ class Recorder(
         val up = time.up()
         visitedUp = up
         val battery = power()
+        if (battery.charging && !plugged) connected = up
         plugged = battery.charging
         val left = free()
         crowded = left < FULL
@@ -300,7 +349,7 @@ class Recorder(
             if (well) failures.remove(source)
         }
         if (now() - countedFrom >= COUNTS) {
-            write(costs.close(now(), ::zone))
+            waiting += Waiting(null, costs.close(now(), ::zone))
             countedFrom = now()
         }
         commit()
@@ -321,6 +370,7 @@ class Recorder(
             pace == Pace.BARE && source.way != Way.ARRIVES -> false
             source.heavy && !battery.ample -> false
             last == null -> true
+            source.atCharge -> last < connected || up - last >= source.every
             // On the charger it costs nothing to be up to date.
             battery.charging -> up - last >= minOf(source.every, HOURLY)
             else -> up - last >= source.every
@@ -337,7 +387,7 @@ class Recorder(
         held = back
         heldFor = today
         if (pace == before && !changed) return
-        event(
+        say(
             "recorder.pace", "pace" to pace.name.lowercase(), "level" to battery.level, "saver" to battery.saver, "charging" to battery.charging,
             "held" to held.keys.sorted().ifEmpty { null },
         )
@@ -387,11 +437,13 @@ class Recorder(
     }
 
     private fun log(standing: Standing) {
-        val print = "${standing.state}/${standing.need?.id}/${standing.detail}"
+        // How many parts are left out is worth knowing later. Which ones is the owner's business.
+        val without = standing.source.part?.let { leftOut(it).size }?.takeIf { it > 0 }
+        val print = "${standing.state}/${standing.need?.id}/${standing.detail}/$without"
         if (noted.put(standing.source.id, print) == print) return
-        event(
+        say(
             "recorder.source", "source" to standing.source.id, "state" to standing.state.name.lowercase(),
-            "need" to standing.need?.id, "detail" to standing.detail,
+            "need" to standing.need?.id, "detail" to standing.detail, "left_out" to without,
         )
     }
 
@@ -410,19 +462,34 @@ class Recorder(
         false
     }
 
-    private fun note(text: String) = event("recorder.note", "note" to text)
+    private fun note(text: String) = say("recorder.note", "note" to text)
 
     /** Brings what is waiting to disk. When the disk refuses, it stays in memory for the next try, up to a limit. */
     private fun commit() {
         try {
             signIn()
-            ledger.append(waiting)
+            if (waiting.isNotEmpty() || counted.isNotEmpty()) ledger.together(::book)
             waiting.clear()
+            counted.clear()
+            hours.keys.retainAll(working.keys.flatMapTo(HashSet()) { it.doors })
             trouble = null
         } catch (e: Exception) {
             trouble = "Can't write: ${e.message ?: e.javaClass.simpleName}"
+            hours.clear() // their lines may have been taken back
             if (waiting.size > LIMIT) waiting.subList(0, waiting.size - LIMIT).clear()
         }
+    }
+
+    /** Writes down what came in, door by door, each with its line in the log of reads. */
+    private fun book() {
+        for ((door, count) in counted) {
+            val going = hours[door]?.takeIf { count.to - it.from < HOUR && ledger.counted(it.line, count.to, count.seen) }
+            if (going != null) continue
+            val line = ledger.opened(door.source, door.id, context.rights(door), null, count.from)
+            ledger.counted(line, count.to, count.seen)
+            hours[door] = Hour(line, count.from)
+        }
+        for ((door, some) in waiting.groupBy { it.door }) ledger.append(some.map { it.entry }, door?.let { hours.getValue(it).line })
     }
 
     /**
@@ -441,6 +508,7 @@ class Recorder(
         if (slept || moved || lost) {
             if (!slept) ledger.alive(id, signedAt + up - signed)
             ledger.ended(id, if (slept) "held back by the device" else "the clock was moved")
+            hours.clear()
             if (moved) {
                 costs.open(now)
                 countedFrom = now
@@ -475,7 +543,10 @@ class Recorder(
         publish()
     }
 
-    private val onCharger = Runnable { if (life != null) rounds(asked = false) }
+    private val onCharger = Runnable {
+        if (life != null) rounds(asked = false)
+        release(CHARGER)
+    }
 
     private val ears = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -489,13 +560,17 @@ class Recorder(
                 }
                 Intent.ACTION_POWER_CONNECTED -> {
                     // Long work waits for the charger. A phone that is only moved from one to another is left in peace.
-                    hold("charger", SETTLED + MINUTE)
+                    hold(CHARGER, SETTLED + MINUTE)
                     handler.removeCallbacks(onCharger)
                     handler.postDelayed(onCharger, SETTLED)
                 }
                 else -> {
+                    if (intent.action == Intent.ACTION_POWER_DISCONNECTED) {
+                        handler.removeCallbacks(onCharger)
+                        release(CHARGER)
+                    }
                     val battery = power()
-                    plugged = battery.charging
+                    plugged = plugged && battery.charging
                     repace(battery)
                     publish()
                 }
@@ -521,6 +596,9 @@ class Recorder(
         private const val HOURLY = 55 * MINUTE
         private const val COUNTS = 55 * MINUTE
 
+        /** How long a line of the log of reads goes on counting. */
+        private const val HOUR = 60 * MINUTE
+
         /** After this long on the charger, long work may begin. */
         private const val SETTLED = 2 * MINUTE
         private const val WAKING = 1_500L
@@ -537,6 +615,7 @@ class Recorder(
 
         private const val LIMIT = 20_000
         private const val STARTS = "recorder.starts"
+        private const val CHARGER = "charger"
         private const val MB = 1_000_000L
         const val LOW = 2_000 * MB
         const val FULL = 500 * MB

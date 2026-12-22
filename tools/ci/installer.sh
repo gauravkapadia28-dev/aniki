@@ -8,6 +8,7 @@ cat > "$work/bin/adb" <<END
 #!/bin/sh
 echo "\$*" >> "$work/adb.txt"
 [ "\$*" = devices ] && printf 'List of devices attached\n192.168.1.20:41234\tdevice\nTEST123\tdevice\n'
+case "\$*" in *app.aniki.LIST*) printf 'Broadcasting: Intent { act=app.aniki.LIST }\nBroadcast completed: result=0, data="Aniki is recording.\non   screen: Screen"\n' ;; *app.aniki.OFF*) printf 'Broadcast completed: result=0, data="Places is off."\n' ;; esac
 exit 0
 END
 chmod +x "$work/bin/adb"
@@ -17,8 +18,12 @@ bad=0
 
 try() {
   rm -f "$work/adb.txt"; touch "$work/adb.txt"
-  /bin/bash "$work/app/install.sh" "$@" </dev/null
+  said=$(/bin/bash "$work/app/install.sh" "$@" </dev/null 2>&1)
   code=$?
+  printf '%s\n' "$said"
+}
+answers() { # what, the last line it says
+  if [ "$code" = 0 ] && [ "$(printf '%s\n' "$said" | tail -1)" = "$2" ]; then echo "ok   $1"; else echo "FAIL $1"; bad=$((bad + 1)); fi
 }
 expect() { # what, pattern
   if [ "$code" = 0 ] && grep -qE -- "$2" "$work/adb.txt"; then echo "ok   $1"; else echo "FAIL $1"; cat "$work/adb.txt"; bad=$((bad + 1)); fi
@@ -35,6 +40,13 @@ expect "It is allowed what a cable can allow" 'pm grant app\.aniki android\.perm
 expect "Use of apps too" 'GET_USAGE_STATS allow'
 expect "And it may run without battery limits" 'whitelist \+app\.aniki'
 expect "And it is started" 'am start -n app\.aniki/\.MainActivity'
+try sources
+answers "It lists the sources, line by line" "on   screen: Screen"
+try off places
+expect "It switches one off" 'am broadcast -a app\.aniki\.OFF -n app\.aniki/\.record\.Switchboard --es source places$'
+answers "And says what became of it" "Places is off."
+try off 'places; reboot'
+if [ "$code" != 0 ] && [ ! -s "$work/adb.txt" ]; then echo "ok   Nothing but a name reaches the phone"; else echo "FAIL Nothing but a name reaches the phone"; bad=$((bad + 1)); fi
 
 # A computer with nothing on it: the script fetches adb by itself.
 export PATH="$work/bin:/usr/bin:/bin:/usr/sbin:/sbin"

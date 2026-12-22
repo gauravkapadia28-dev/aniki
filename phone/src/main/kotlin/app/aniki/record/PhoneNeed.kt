@@ -9,7 +9,10 @@ import android.os.Process
 import android.provider.Settings
 import app.aniki.record.sources.Health
 
-/** What the phone app asks for. [HEALTH] has a page of its own, in Health Connect; for [EXPORT] the owner picks a folder. */
+/**
+ * What the phone app asks for. [HEALTH] has a page of its own, in Health Connect; for [EXPORT] the owner picks a folder,
+ * and [DUMP] can only be given by a computer.
+ */
 enum class PhoneNeed(override val title: String, override val why: String) : Need {
     BATTERY("Run without battery limits", "Otherwise the phone puts the recorder to sleep and days go missing. It doesn't make the recorder use more."),
     NEVER_SLEEP("Stay off Samsung's sleeping list", "Samsung puts apps to sleep that you haven't opened for a few days. On the page that opens, add Aniki."),
@@ -22,13 +25,18 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     CALENDAR("Read the calendar", "For meetings, busy hours and free days."),
     BLUETOOTH("See Bluetooth devices", "When earbuds, the car or the watch connect and disconnect."),
     HEALTH("Read Health Connect", "Sleep, heart rate and the rest, as your health apps share them on the phone."),
+    DUMP("Read Android's own diary", "Only the install script can give this, over the cable. Run it once more if it is missing."),
     EXPORT("Read Samsung Health's export", "Make one first: in Samsung Health, Settings, Download personal data. Then choose the folder Samsung Health, under Download."),
     ;
 
     override val id get() = name.lowercase()
 
-    override val action: String
+    /** Whether it is about recording as such, and not about something that is read. */
+    val forItself get() = this == BATTERY || this == NEVER_SLEEP || this == NOTIFY
+
+    override val action: String?
         get() = when (this) {
+            DUMP -> null
             NEVER_SLEEP -> "Open"
             EXPORT -> "Choose"
             else -> "Allow"
@@ -36,7 +44,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
 
     override val permissions: List<String>
         get() = when (this) {
-            BATTERY, NEVER_SLEEP, USAGE, HEALTH, EXPORT -> emptyList()
+            BATTERY, NEVER_SLEEP, USAGE, HEALTH, EXPORT, DUMP -> emptyList()
             NOTIFY -> if (Build.VERSION.SDK_INT >= 33) listOf(permission.POST_NOTIFICATIONS) else emptyList()
             LOCATION -> listOf(permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION)
             LOCATION_ALWAYS -> listOf(permission.ACCESS_BACKGROUND_LOCATION)
@@ -49,6 +57,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     override fun met(context: Context): Boolean = when (this) {
         BATTERY -> context.unlimited
         USAGE -> usageAccess(context)
+        DUMP -> context.has(permission.DUMP)
         HEALTH -> Health.allowed(context)
         // Samsung tells no app whether it is on the list, so the page is offered once.
         NEVER_SLEEP -> !Build.MANUFACTURER.equals("samsung", ignoreCase = true) || id in Prefs(context).asked
@@ -63,6 +72,12 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
         // As Samsung describes it for the makers of apps. The number stands for the list of apps that never sleep.
         NEVER_SLEEP -> Intent("com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY").setPackage("com.samsung.android.lool").putExtra("activity_type", 2)
         USAGE -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        // Android 14 and later have a page for what one app may read. Before that, Health Connect shows all of them.
+        HEALTH -> if (Build.VERSION.SDK_INT >= 34) {
+            Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName)
+        } else {
+            Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS")
+        }
         else -> context.ownPage()
     }
 }

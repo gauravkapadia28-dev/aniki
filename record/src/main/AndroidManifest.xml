@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What phone and watch both need to keep recording. -->
+<!-- What it takes to keep recording. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -11,6 +11,7 @@
 
     <application>
         <receiver android:name="app.aniki.record.RoundsReceiver" android:exported="false" />
+        <receiver android:name="app.aniki.record.Turn" android:exported="false" />
         <receiver android:name="app.aniki.record.BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

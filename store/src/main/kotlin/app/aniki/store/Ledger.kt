@@ -16,8 +16,30 @@ import java.util.UUID
 /** Totals of one stream over some days. [last] is the time of the newest record. */
 class Total(val stream: String, val records: Long, val samples: Long, val bytes: Long, val last: Long)
 
-/** A record as stored. */
-class Stored(val id: Long, val entry: Entry, val seen: Long)
+/** A record as stored. [seen] is when, [read] the look that brought it, or null for the recorder's words about itself. */
+class Stored(val id: Long, val entry: Entry, val seen: Long, val read: Long? = null)
+
+/**
+ * A line of the log of reads: one look through a door, or an hour of what arrived there by itself. [seen] is how much
+ * was looked at, [kept] how much of it was stored, [first] and [last] the records between which it lies.
+ */
+class Read(
+    val id: Long,
+    val source: String,
+    val door: String,
+    val rights: String?,
+    val about: String?,
+    val from: Long,
+    val to: Long,
+    val seen: Long,
+    val kept: Long,
+    val first: Long?,
+    val last: Long?,
+    val trouble: String?,
+)
+
+/** How far a file of the backup reaches: the last record in it, and the last line of the log of reads that is complete. */
+class Reach(val records: Long, val reads: Long)
 
 /** A device that records, as the ledger knows it. [uid] is made up on first use and says nothing about the hardware. */
 class Device(val uid: String, val kind: String, val label: String)
@@ -57,23 +79,65 @@ class Ledger(
 
     // Records
 
-    /** Stores [entries] together. Returns how many were new; an import seen before is skipped. */
-    fun append(entries: List<Entry>): Int = if (entries.isEmpty()) 0 else db.atomically {
+    /**
+     * Stores [entries] together, as brought by the look numbered [read]. Returns how many were new; an import seen
+     * before is skipped.
+     */
+    fun append(entries: List<Entry>, read: Long? = null): Int = if (entries.isEmpty()) 0 else db.atomically {
         val device = deviceId(device)
         var stored = 0
+        var samples = 0L
+        var first: Long? = null
+        var last: Long? = null
         compileStatement(
-            "INSERT OR IGNORE INTO record(device, stream, t0, t1, zone, n, enc, body, key, seen) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO record(device, stream, t0, t1, zone, n, enc, body, key, seen, read) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
         ).use { insert ->
             for (e in entries) {
                 val stream = streamId(e.stream)
-                if (insert.bind(arrayOf(device, stream, e.t0, e.t1, e.zone, e.n, e.enc, e.body, e.key, now())).executeInsert() != -1L) {
-                    stored++
-                    tally(this, device, stream, e)
-                }
+                val id = insert.bind(arrayOf(device, stream, e.t0, e.t1, e.zone, e.n, e.enc, e.body, e.key, now(), read)).executeInsert()
+                if (id == -1L) continue
+                stored++
+                samples += e.n
+                if (first == null) first = id
+                last = id
+                tally(this, device, stream, e)
             }
         }
+        if (read != null && stored > 0) execSQL("UPDATE read SET kept = kept + ?, first = coalesce(first, ?), last = ? WHERE id = ?", arrayOf(samples, first, last, read))
         stored
     }
+
+    /** Everything that [work] stores, or nothing of it. */
+    fun <T> together(work: () -> T): T = db.atomically { work() }
+
+    // The log of reads
+
+    /** Begins a line of the log: [source] looks through [door] at [at]. Returns its number. */
+    fun opened(source: String, door: String, rights: String?, about: String?, at: Long): Long = db.compileStatement(
+        "INSERT INTO read(device, source, door, rights, about, t0, t1, seen, kept) VALUES(?,?,?,?,?,?,?,0,0)",
+    ).use { it.bind(arrayOf(deviceId(device), source, door, rights, about, at, at)).executeInsert() }
+
+    /** Counts [seen] more for a line of the log, up to [at]. False when this ledger has no such line. */
+    fun counted(read: Long, at: Long, seen: Int, trouble: String? = null): Boolean = db.compileStatement(
+        "UPDATE read SET t1 = max(t1, ?), seen = seen + ?, trouble = coalesce(trouble, ?) WHERE id = ?",
+    ).use { it.bind(arrayOf(at, seen, trouble, read)).executeUpdateDelete() } > 0
+
+    /** The log of reads before line [before], newest first: all of it, or that of one [source]. */
+    fun reads(source: String? = null, before: Long = Long.MAX_VALUE, limit: Int = 50): List<Read> = db.rawQuery(
+        "$READS WHERE ${if (source == null) "" else "source = ? AND "}id < ? ORDER BY id DESC LIMIT ?",
+        listOfNotNull(source, "$before", "$limit").toTypedArray(),
+    ).map { read() }
+
+    /** One line of the log by its number. */
+    fun look(id: Long): Read? = db.rawQuery("$READS WHERE id = ?", arrayOf("$id")).map { read() }.firstOrNull()
+
+    /** What the look [read] brought, newest first. */
+    fun brought(read: Read, limit: Int = 50): List<Stored> = if (read.first == null || read.last == null) emptyList() else db.rawQuery(
+        "$RECORDS WHERE r.id BETWEEN ? AND ? AND r.read = ? ORDER BY r.id DESC LIMIT ?", arrayOf("${read.first}", "${read.last}", "${read.id}", "$limit"),
+    ).map { stored() }
+
+    /** One record by its number. */
+    fun record(id: Long): Stored? = db.rawQuery("$RECORDS WHERE r.id = ?", arrayOf("$id")).map { stored() }.firstOrNull()
 
     private fun tally(db: SQLiteDatabase, device: Long, stream: Long, e: Entry) {
         val day = Math.floorDiv(e.t0 + e.zone * 60_000L, DAY)
@@ -91,18 +155,15 @@ class Ledger(
         val id = streams()[stream] ?: return emptyList()
         // A record spans at most a few hours, so looking a day back finds the ones that began earlier.
         return db.rawQuery(
-            "SELECT id, t0, t1, zone, n, enc, body, key, seen FROM record WHERE stream = ? AND t0 BETWEEN ? AND ? AND t1 >= ? ORDER BY t0 LIMIT ?",
+            "$RECORDS WHERE r.stream = ? AND r.t0 BETWEEN ? AND ? AND r.t1 >= ? ORDER BY r.t0 LIMIT ?",
             arrayOf("$id", "${from - DAY}", "$to", "$from", "$limit"),
-        ).map { Stored(getLong(0), entry(stream, 1), getLong(8)) }
+        ).map { stored() }
     }
 
     /** The newest record of [stream], or null. */
     fun newest(stream: String): Stored? {
         val id = streams()[stream] ?: return null
-        return db.rawQuery(
-            "SELECT id, t0, t1, zone, n, enc, body, key, seen FROM record WHERE stream = ? ORDER BY t0 DESC LIMIT 1",
-            arrayOf("$id"),
-        ).map { Stored(getLong(0), entry(stream, 1), getLong(8)) }.firstOrNull()
+        return db.rawQuery("$RECORDS WHERE r.stream = ? ORDER BY r.t0 DESC LIMIT 1", arrayOf("$id")).map { stored() }.firstOrNull()
     }
 
     /** Which of [keys] the ledger already holds for [stream]. */
@@ -158,20 +219,22 @@ class Ledger(
     fun mark(name: String, value: String) = db.execSQL("INSERT OR REPLACE INTO mark(name, value) VALUES(?,?)", arrayOf(name, value))
 
     /** Stores [entries] and moves the mark in one step, so a crash can neither lose nor repeat them. */
-    fun appendAndMark(entries: List<Entry>, name: String, value: String): Int = db.atomically {
-        append(entries).also { mark(name, value) }
+    fun appendAndMark(entries: List<Entry>, name: String, value: String, read: Long? = null): Int = db.atomically {
+        append(entries, read).also { mark(name, value) }
     }
 
     // Backup
 
     /**
-     * Writes everything after record [after] into a new, self-contained SQLite file. Returns the number of
-     * the last record in it, or null when there is nothing new. Devices, streams and lives go along whole,
-     * so any piece can be read without the others.
+     * Writes everything beyond [after] into a new, self-contained SQLite file. Returns how far it reaches, or null
+     * when there is nothing new. Devices, streams and lives go along whole, so any piece can be read without the
+     * others. A line of the log of reads that may still be counting goes along again next time.
      */
-    fun copyTo(file: File, after: Long): Long? {
+    fun copyTo(file: File, after: Reach): Reach? {
         val top = newestId
-        if (top <= after) return null
+        if (top <= after.records) return null
+        val log = DatabaseUtils.longForQuery(db, "SELECT coalesce(max(id), 0) FROM read", null)
+        val counting = DatabaseUtils.longForQuery(db, "SELECT coalesce(min(id), ${log + 1}) FROM read WHERE id > ? AND t1 >= ?", arrayOf("${after.reads}", "${now() - COUNTING}"))
         SQLiteDatabase.deleteDatabase(file)
         val out = SQLiteDatabase.openOrCreateDatabase(file, null)
         try {
@@ -179,12 +242,13 @@ class Ledger(
                 Schema.tables.filterNot { it.startsWith("CREATE TRIGGER") }.forEach(::execSQL)
                 execSQL("PRAGMA user_version = ${Schema.VERSION}")
                 for (table in listOf("meta", "device", "stream", "life", "tally")) copy(db, this, table, null, null)
-                copy(db, this, "record", "id > ? AND id <= ?", arrayOf("$after", "$top"))
+                copy(db, this, "read", "id > ? AND id <= ?", arrayOf("${after.reads}", "$log"))
+                copy(db, this, "record", "id > ? AND id <= ?", arrayOf("${after.records}", "$top"))
             }
         } finally {
             out.close()
         }
-        return top
+        return Reach(top, counting - 1)
     }
 
     private fun copy(from: SQLiteDatabase, to: SQLiteDatabase, table: String, where: String?, args: Array<String>?) {
@@ -278,11 +342,23 @@ class Ledger(
     private companion object {
         const val DAY = 24 * 60 * 60_000L
         const val DAMAGED = "-damaged-"
+
+        /** The longest that a line of the log of reads may still count up. An hour ends sooner; a long import may not. */
+        const val COUNTING = 3 * 60 * 60_000L
+        const val RECORDS = "SELECT r.id, r.t0, r.t1, r.zone, r.n, r.enc, r.body, r.key, r.seen, r.read, s.name FROM record r JOIN stream s ON s.id = r.stream"
+        const val READS = "SELECT id, source, door, rights, about, t0, t1, seen, kept, first, last, trouble FROM read"
     }
 }
 
-private fun Cursor.entry(stream: String, at: Int) =
-    Entry(stream, getLong(at), getLong(at + 1), getInt(at + 2), getInt(at + 3), getInt(at + 4), getBlob(at + 5), getString(at + 6))
+private fun Cursor.stored() = Stored(
+    getLong(0), Entry(getString(10), getLong(1), getLong(2), getInt(3), getInt(4), getInt(5), getBlob(6), getString(7)), getLong(8), number(9),
+)
+
+private fun Cursor.read() = Read(
+    getLong(0), getString(1), getString(2), getString(3), getString(4), getLong(5), getLong(6), getLong(7), getLong(8), number(9), number(10), getString(11),
+)
+
+private fun Cursor.number(i: Int): Long? = if (isNull(i)) null else getLong(i)
 
 private inline fun <T> Cursor.map(read: Cursor.() -> T): List<T> = use {
     val out = ArrayList<T>(it.count)

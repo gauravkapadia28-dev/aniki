@@ -17,6 +17,7 @@ RIGHTS = {
     "ACCESS_FINE_LOCATION",
     "ACCESS_COARSE_LOCATION",
     "ACCESS_BACKGROUND_LOCATION",
+    "DUMP",  # Android's own battery diary; the build refuses any other report (T2)
 }
 COMMANDS = {
     "install -r APK",
@@ -24,11 +25,14 @@ COMMANDS = {
     "shell appops set APP GET_USAGE_STATS allow",
     "shell dumpsys deviceidle whitelist +APP",  # the recorder may go on while the phone sleeps
     "shell am start -n APP/.MainActivity",
+    # Orders to Aniki itself: which sources there are, and which to switch off or on.
+    "shell am broadcast -a APP.ORDER -n APP/.record.Switchboard",
+    "shell am broadcast -a APP.ORDER -n APP/.record.Switchboard --es source WHICH",
 }
 
 
 def tidy(command: str) -> str:
-    for name, stands_for in (("APK", r'\S*aniki-phone\.apk|\$apk'), ("APP", r"\$app\b"), ("RIGHT", r"\$right\b")):
+    for name, stands_for in (("APK", r'\S*aniki-phone\.apk|\$apk'), ("APP", r"\$app\b"), ("RIGHT", r"\$right\b"), ("ORDER", r"\$1|\$action\b"), ("WHICH", r"\$2|\$source\b")):
         command = re.sub(stands_for, name, command, flags=re.I)
     return " ".join(command.split())
 
@@ -46,6 +50,7 @@ class Rights(unittest.TestCase):
         text = (HERE / "install.ps1").read_text()
         self.assertEqual(set(re.findall(r"'([A-Z_]+)'", re.search(r"foreach \(\$right in (.+?)\)", text)[1])), RIGHTS)
         found = {tidy(" ".join(p.strip(" '\"") for p in line.split(","))) for line in re.findall(r"On @\((.+?)\)", text)}
+        self.assertEqual(set(re.findall(r"Order '?([\w$.]+)", text)), {"LIST", "$What.ToUpper"})
         self.assertEqual(found, COMMANDS)
         self.assertEqual(set(re.findall(r"Run \$script:Adb @\('([\w-]+)'\)", text)), {"devices", "start-server"})
 

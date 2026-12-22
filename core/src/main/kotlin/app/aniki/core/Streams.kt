@@ -71,6 +71,7 @@ object Streams {
         event("phone.cells", "Mobile cells", "Mobile cells in reach"),
         event("phone.bluetooth", "Bluetooth", "Bluetooth devices that connect and disconnect"),
         import("phone.apps", "App use", "Which app and screen came to the front, to the millisecond"),
+        import("phone.diary", "Android's diary", "Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery"),
         import("phone.calls", "Calls", "The phone's call list"),
         import("phone.calendar", "Calendar", "Calendar events from yesterday to two weeks ahead, stored again when they change"),
         event("phone.moves", "Setting off and resting", "When the phone began to move and when it came to rest, and what gave it away"),

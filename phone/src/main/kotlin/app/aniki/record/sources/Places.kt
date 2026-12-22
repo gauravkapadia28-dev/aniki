@@ -3,7 +3,6 @@ package app.aniki.record.sources
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.hardware.TriggerEvent
 import android.hardware.TriggerEventListener
@@ -24,6 +23,8 @@ import android.telephony.CellInfoLte
 import android.telephony.CellInfoNr
 import android.telephony.CellInfoWcdma
 import android.telephony.TelephonyManager
+import app.aniki.core.Door
+import app.aniki.core.Doors
 import app.aniki.core.Fix
 import app.aniki.core.Moves
 import app.aniki.core.SeriesBuffer
@@ -105,28 +106,28 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
         val locations = r.context.locations
         val fresh = SystemClock.elapsedRealtimeNanos() - OLD * 1_000_000
         locations.getProviders(true).mapNotNull(locations::getLastKnownLocation)
-            .filter { it.elapsedRealtimeNanos > fresh }.sortedBy { it.elapsedRealtimeNanos }.forEach { taken(it, bidden = false) }
+            .also { r.saw(Doors.LOCATION, 0) }.filter { it.elapsedRealtimeNanos > fresh }.sortedBy { it.elapsedRealtimeNanos }.forEach { taken(it, bidden = false) }
         val steps = strides.total
         val rest = stepsAtRest
         when {
-            moves.wait(r.now()) -> turned(r, "no position came")
+            moves.wait(r.now()) -> turned(r, Doors.LOCATION, "no position came")
             // Without a sensor for it, a walk gives the move away, though only at the next round.
-            !moves.asking && anchor == null && !armed && steps != null && rest != null && steps - rest > FEW_STEPS -> signed(r, "steps")
+            !moves.asking && anchor == null && !armed && steps != null && rest != null && steps - rest > FEW_STEPS -> signed(r, Doors.LOCATION, "steps")
         }
         follow(r)
         if (Build.VERSION.SDK_INT >= 31) asked?.takeIf(locations::isProviderEnabled)?.let { locations.requestFlush(it, answers, 0) }
     }
 
-    /** Something suggests that the phone has moved. */
-    private fun signed(r: Recording, what: String) {
+    /** Something that came through [door] suggests that the phone has moved. */
+    private fun signed(r: Recording, door: Door, what: String) {
         if (!moves.sign(r.now())) return
-        turned(r, what)
+        turned(r, door, what)
         r.stir()
     }
 
     /** The phone has set off or come to rest. */
-    private fun turned(r: Recording, why: String) {
-        r.event("phone.moves", "moving" to moves.asking, "sign" to why)
+    private fun turned(r: Recording, door: Door, why: String) {
+        r.event(door, "phone.moves", "moving" to moves.asking, "sign" to why)
         follow(r)
     }
 
@@ -145,17 +146,20 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
 
     private fun on(network: Network, fixed: Boolean) {
         val r = recording ?: return
+        r.saw(Doors.ANCHOR)
         val before = anchor
         when {
             fixed && network != before -> {
                 anchor = network
-                signed(r, "another Wi-Fi")
+                signed(r, Doors.ANCHOR, "another Wi-Fi")
                 moves.joined(r.now())
+                // Asked for anew, the one position that is still wanted comes at once and not in some minutes.
+                hush(r)
                 follow(r)
             }
             !fixed && before != null -> {
                 anchor = null
-                signed(r, "the Wi-Fi is gone")
+                signed(r, Doors.ANCHOR, "the Wi-Fi is gone")
                 follow(r)
             }
         }
@@ -171,6 +175,7 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
         if (provider == asked) return
         hush(r)
         asked = provider
+        r.saw(Doors.LOCATION, 0) // Android notes the asking itself as an access
         if (Build.VERSION.SDK_INT >= 31) {
             val request = LocationRequest.Builder(Moves.EVERY).setQuality(LocationRequest.QUALITY_BALANCED_POWER_ACCURACY)
                 .setMinUpdateIntervalMillis(Moves.EVERY / 2).setMaxUpdateDelayMillis(Moves.EVERY * 2).build()
@@ -203,14 +208,15 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
             r.awake(this@Places, 5_000)
             r.handler.post {
                 armed = false
-                if (recording != null) signed(r, "movement")
+                r.saw(Doors.MOTION)
+                if (recording != null) signed(r, Doors.MOTION, "movement")
             }
         }
     }
 
     private fun arm(r: Recording) {
         if (armed) return
-        val sensor = r.context.sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION) ?: return
+        val sensor = r.context.sensors.getDefaultSensor(checkNotNull(Doors.MOTION.sensor)) ?: return
         armed = r.context.sensors.requestTriggerSensor(alarm, sensor)
     }
 
@@ -221,6 +227,7 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
 
     private fun taken(location: Location, bidden: Boolean) {
         val r = recording ?: return
+        r.saw(Doors.LOCATION)
         // By the phone's own clock, like everything else here: a satellite's clock can be years out.
         val t = r.time(location.elapsedRealtimeNanos)
         // The same position can come in several ways; a repeat of the last one says nothing new.
@@ -228,6 +235,7 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
         newest = t
         val accuracy = if (location.hasAccuracy()) location.accuracy.toDouble() else Double.NaN
         r.write(
+            Doors.LOCATION,
             buffer.add(
                 t, location.latitude, location.longitude, accuracy,
                 if (location.hasAltitude()) location.altitude else Double.NaN,
@@ -243,12 +251,12 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
         if (bidden) r.taken(this).run { if (location.provider == LocationManager.GPS_PROVIDER) satelliteFixes++ else fixes++ }
         val before = moves.asking
         if (moves.fix(Fix(t, location.latitude, location.longitude, if (accuracy.isNaN()) VAGUE else accuracy))) {
-            turned(r, if (before) "it stayed" else "seen elsewhere")
+            turned(r, Doors.LOCATION, if (before) "it stayed" else "seen elsewhere")
         }
         r.stir()
     }
 
-    override fun flush(r: Recording) = r.write(buffer.flush())
+    override fun flush(r: Recording) = r.write(Doors.LOCATION, buffer.flush())
 
     /** Android 10 calls all of these, even though later versions dropped the last three. */
     private class Ear(private val hear: (Location) -> Unit) : LocationListener {
@@ -280,10 +288,11 @@ class Cells : Source("cells", "Mobile cells", "Which mobile cells are in reach: 
 
     override fun visit(r: Recording) {
         val cells = r.context.getSystemService(TelephonyManager::class.java).allCellInfo.orEmpty().mapNotNull(::describe)
+        r.saw(Doors.CELLS, cells.size)
         val registered = cells.filter { it["registered"] == true }.map { it["cell"] }.toString()
         if (cells.isEmpty() || registered == before) return
         before = registered
-        r.event("phone.cells", "cells" to cells)
+        r.event(Doors.CELLS, "phone.cells", "cells" to cells)
     }
 
     /** Each kind is taken by itself: Android 10 knows the strength of a 4G cell, but not of cells in general. */

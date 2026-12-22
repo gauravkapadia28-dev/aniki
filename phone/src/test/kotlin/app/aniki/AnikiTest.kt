@@ -1,14 +1,23 @@
 package app.aniki
 
 import android.app.AppOpsManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.net.Uri
 import android.os.Process
 import androidx.test.core.app.ApplicationProvider
+import app.aniki.core.Doors
 import app.aniki.core.Entry
 import app.aniki.core.Json
+import app.aniki.record.Backup
+import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.State
+import app.aniki.record.Switchboard
+import app.aniki.record.Turn
 import app.aniki.record.Way
 import app.aniki.record.sources.HEALTH_TYPES
 import app.aniki.record.sources.Health
@@ -54,6 +63,97 @@ class AnikiTest {
         // What may be held back for costing too much has to know how to do without.
         assertEquals(listOf("walk", "places"), sources.filter { it.dear }.map { it.id })
         assertTrue(sources.filter { it.dear }.all { it.way == Way.ASKED })
+    }
+
+    /** T2: whatever is read comes through a door on the list, and each door belongs to one source. */
+    @Test
+    fun everySourceHasItsDoors() {
+        val sources = app.recorder.state.value.sources.map { it.source }
+        assertEquals(sources.map { it.id }.toSet(), Doors.all.map { it.source }.toSet())
+        assertTrue(sources.all { it.doors.isNotEmpty() })
+        // The list has Android's numbers without its names. These are the names.
+        val sensors = mapOf(
+            "step_counter" to Sensor.TYPE_STEP_COUNTER, "movement_on_a_walk" to Sensor.TYPE_ACCELEROMETER, "movement_in_the_hand" to Sensor.TYPE_ACCELEROMETER,
+            "motion_alarm" to Sensor.TYPE_SIGNIFICANT_MOTION, "light" to Sensor.TYPE_LIGHT, "near" to Sensor.TYPE_PROXIMITY, "pressure" to Sensor.TYPE_PRESSURE,
+            "temperature" to Sensor.TYPE_AMBIENT_TEMPERATURE, "humidity" to Sensor.TYPE_RELATIVE_HUMIDITY,
+        )
+        assertEquals(sensors, Doors.all.filter { it.sensor != null }.associate { it.id to it.sensor })
+        val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
+        for (door in Doors.all) for (right in door.rights) if (right == right.uppercase()) assertTrue("${door.id} by $right", "android.permission.$right" in asked)
+    }
+
+    /** T3: orders over the cable, and the button of the notice. */
+    @Test
+    fun itCanBeSwitchedFromOutside() {
+        app.recorder.start("test")
+        settle()
+        fun order(action: String, source: String? = null): String {
+            val intent = Intent(action).apply { source?.let { putExtra("source", it) } }
+            var said = ""
+            // Android hands the answer on to whoever listens last.
+            app.registerReceiver(Switchboard(), android.content.IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
+            app.sendOrderedBroadcast(intent.setPackage(app.packageName), null, object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    said = resultData.orEmpty()
+                }
+            }, null, 0, null, null)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            settle()
+            return said
+        }
+        val list = order(Switchboard.LIST)
+        assertTrue(list, "on   screen: Screen" in list)
+        assertEquals("Screen is off.", order(Switchboard.OFF, "screen"))
+        assertEquals(State.OFF, app.recorder.state.value.sources.single { it.source.id == "screen" }.state)
+        assertTrue("off  screen: Screen" in order(Switchboard.LIST))
+        assertTrue("no source called" in order(Switchboard.OFF, "nonsense"))
+        order(Switchboard.ON, "screen")
+        assertEquals(State.WORKING, app.recorder.state.value.sources.single { it.source.id == "screen" }.state)
+        order(Switchboard.OFF, Switchboard.EVERYTHING)
+        assertFalse(app.recording)
+        Turn().onReceive(app, Intent(Turn.GO))
+        assertTrue(app.recording)
+        Turn().onReceive(app, Intent(Turn.PAUSE))
+        assertFalse(app.recording)
+    }
+
+    /** T4: what was declined or taken back is not asked for on the first screen. */
+    @Test
+    fun itAsksOnceAndNoMore() {
+        val prefs = app.prefs
+        assertTrue(prefs.asks(PhoneNeed.CALENDAR))
+        prefs.asked = prefs.asked + "calendar"
+        assertFalse("declined", prefs.asks(PhoneNeed.CALENDAR))
+        shadowOf(app).grantPermissions(android.Manifest.permission.READ_CALL_LOG)
+        prefs.note(app)
+        shadowOf(app).denyPermissions(android.Manifest.permission.READ_CALL_LOG)
+        assertFalse(PhoneNeed.CALLS.met(app))
+        assertFalse("taken back", prefs.asks(PhoneNeed.CALLS))
+        assertFalse("no tap can give this one", prefs.asks(PhoneNeed.DUMP))
+    }
+
+    /** T5: a Wi-Fi that is left out keeps its name to itself. */
+    @Test
+    fun whatIsLeftOutStaysOut() {
+        app.prefs.leave(Part.APP, "com.example.private", true)
+        assertEquals(setOf("com.example.private"), app.recorder.without(Part.APP))
+        assertEquals(emptySet<String>(), app.recorder.without(Part.WIFI))
+        app.prefs.leave(Part.APP, "com.example.private", false)
+        assertEquals(emptySet<String>(), app.recorder.without(Part.APP))
+    }
+
+    /** G9: a backup stays on the phone. */
+    @Test
+    fun aFolderOfAnOnlineServiceIsRefused() {
+        assertTrue(Backup.onPhone(Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments")))
+        for (online in listOf("com.google.android.apps.docs.storage", "com.microsoft.skydrive.content.StorageAccessProvider", "com.dropbox.product.android.dbapp.document_provider.documents")) {
+            val place = Uri.parse("content://$online/tree/root")
+            assertFalse(Backup.onPhone(place))
+            app.prefs.backupFolder = place
+            assertTrue(runCatching { app.backup.piece() }.exceptionOrNull()?.message.orEmpty().contains("isn't on the phone"))
+            assertTrue(runCatching { app.backup.whole(place) }.exceptionOrNull()?.message.orEmpty().contains("isn't on the phone"))
+        }
+        app.prefs.backupFolder = null
     }
 
     @Test

@@ -1,10 +1,15 @@
 package app.aniki.record
 
 import android.content.Context
+import android.os.Debug
 import android.os.Handler
+import app.aniki.core.Door
+import app.aniki.core.Doors
 import app.aniki.core.Entry
 import app.aniki.core.Taken
 import app.aniki.store.Ledger
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 /** Where a source belongs on the screen. */
 enum class Group(val title: String) {
@@ -27,6 +32,14 @@ enum class Way(val title: String) {
     ASKED("Asked for, sparingly"),
 }
 
+/** What the owner can leave out of a source, one by one. */
+enum class Part(val title: String, val about: String) {
+    APP("Apps", "An app that is off here is dropped as soon as Android names it: from app use, from the list of apps and from Android's diary."),
+    CALENDAR("Calendars", "A calendar that is off here is not asked for."),
+    DEVICE("Devices", "A device that is off here is dropped as soon as Android names it. If sound goes to it, that is noted without its name."),
+    WIFI("Wi-Fi names", "A Wi-Fi that is off here is recorded as Wi-Fi, without its name."),
+}
+
 /**
  * One thing the device can tell. Every source stands alone: it checks for itself whether this device has
  * what it takes, and when it can't work the others don't notice.
@@ -34,6 +47,12 @@ enum class Way(val title: String) {
  * All calls come on the recorder's thread. A source may throw; the recorder notes it and tries again later.
  */
 abstract class Source(val id: String, val title: String, val about: String, val group: Group, val way: Way) {
+    /** What it reads through. It has no other way to anything. */
+    open val doors: List<Door> get() = Doors.of(id)
+
+    /** What can be left out of it one by one. */
+    open val part: Part? get() = null
+
     /** What the owner has to allow first. */
     open val needs: List<Need> get() = emptyList()
 
@@ -51,6 +70,9 @@ abstract class Source(val id: String, val title: String, val about: String, val 
 
     /** Whether a visit is long work. It then waits for the charger, and for a battery that isn't warm. */
     open val heavy: Boolean get() = false
+
+    /** Whether each charge brings something to read, however short the time since the last visit. */
+    open val atCharge: Boolean get() = false
 
     /** Why this device can't provide it, or null if it can. Asked again on every round. */
     open fun missing(context: Context): String? = null
@@ -79,11 +101,100 @@ abstract class Source(val id: String, val title: String, val about: String, val 
     }
 }
 
+/**
+ * A source whose visits are long, so that they are made on a thread of their own.
+ *
+ * What goes wrong there is told at the next visit, when the recorder is there to hear it.
+ */
+abstract class Errand(id: String, title: String, about: String, group: Group, way: Way) : Source(id, title, about, group, way) {
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, id).apply { isDaemon = true } }
+    private var running: Future<*>? = null
+    @Volatile private var trouble: Exception? = null
+
+    /** How long one errand may keep the phone awake. */
+    protected abstract val patience: Long
+
+    protected abstract fun run(r: Recording)
+
+    override fun start(r: Recording) {
+        trouble = null
+    }
+
+    final override fun visit(r: Recording) {
+        trouble?.let {
+            trouble = null
+            throw it
+        }
+        if (running?.isDone == false) return
+        val sleep = r.awake(this, patience)
+        running = worker.submit {
+            val before = Debug.threadCpuTimeNanos()
+            try {
+                run(r)
+            } catch (e: InterruptedException) {
+                // The source was stopped. That is no trouble.
+            } catch (e: Exception) {
+                trouble = e
+            }
+            val busy = Debug.threadCpuTimeNanos() - before
+            r.handler.post { r.taken(this).busyNs += busy }
+            sleep()
+        }
+    }
+
+    override fun stop(r: Recording) {
+        running?.cancel(true)
+    }
+}
+
+/** One look at something that is kept elsewhere, as the log of reads has it. */
+class Look(private val ledger: Ledger, private val door: Door, private val rights: String?, private val about: String?, private val now: () -> Long) {
+    private var id: Long? = null
+    private val began = now()
+    private var seen = 0
+
+    private fun line(): Long = id ?: ledger.opened(door.source, door.id, rights, about, began).also { id = it }
+
+    /** So many more were looked at. */
+    fun saw(n: Int) {
+        seen += n
+    }
+
+    /** Stores what is new among [entries] and, in the same step, how far the import has got. Returns how many were new. */
+    fun keep(entries: List<Entry>, mark: String? = null, upTo: String = ""): Int = ledger.together {
+        val line = line()
+        ledger.counted(line, now(), seen)
+        seen = 0
+        if (mark == null) ledger.append(entries, line) else ledger.appendAndMark(entries, mark, upTo, line)
+    }
+
+    /** A look that brought nothing has its line as well. */
+    internal fun close(trouble: String?) {
+        if (id != null && seen == 0 && trouble == null) return
+        ledger.together { ledger.counted(line(), now(), seen.also { seen = 0 }, trouble) }
+    }
+}
+
+/** Puts looks into the log of reads. */
+class Looks(private val ledger: Ledger, private val now: () -> Long, private val rights: (Door) -> String?) {
+    fun <T> look(door: Door, about: String? = null, rights: String? = null, work: (Look) -> T): T {
+        val look = Look(ledger, door, rights ?: this.rights(door), about, now)
+        try {
+            return work(look).also { look.close(null) }
+        } catch (e: Throwable) {
+            val why = if (e is InterruptedException) "broken off" else (e.message ?: e.javaClass.simpleName).take(300)
+            runCatching { look.close(why) }.exceptionOrNull()?.let(e::addSuppressed)
+            throw e
+        }
+    }
+}
+
 /** What the recorder offers its sources. */
 interface Recording {
     val context: Context
     val handler: Handler
     val ledger: Ledger
+    val looks: Looks
 
     /** Whether the screen is on. The phone is awake then in any case, so listening costs little. */
     val interactive: Boolean
@@ -114,17 +225,30 @@ interface Recording {
     /** For a source that was woken anyway: makes a round if one is due. */
     fun stir()
 
-    /** Stores [entry] with the next batch; null is ignored, so buffers can hand over directly. */
-    fun write(entry: Entry?)
+    /** So many readings have come in through [door], which is counted by the hour. With none, only that it was looked at. */
+    fun saw(door: Door, n: Int = 1)
 
-    /** An event that happened now. Fields without a value are left out. */
-    fun event(stream: String, vararg fields: Pair<String, Any?>) {
+    /** Stores [entry], which came in through [door], with the next batch. Null is ignored, so buffers can hand over directly. */
+    fun write(door: Door, entry: Entry?)
+
+    /** An event that happened now and came in through [door]. Fields without a value are left out. */
+    fun event(door: Door, stream: String, vararg fields: Pair<String, Any?>) {
         val t = now()
-        write(Entry.json(stream, t, zone(t), *fields))
+        write(door, Entry.json(stream, t, zone(t), *fields))
     }
 
-    /** Stores the state of something when it differs from the last time. */
-    fun snapshot(stream: String, json: String)
+    /**
+     * One look at something that is kept elsewhere. [work] says what it saw and hands over what is worth keeping. The
+     * look goes into the log of reads whatever comes of it. [rights] is only given where [door] can't know it. May be
+     * called from any thread.
+     */
+    fun <T> look(door: Door, about: String? = null, rights: String? = null, work: (Look) -> T): T = looks.look(door, about, rights, work)
+
+    /** Looks at the state of something, and stores it when it differs from the last time. */
+    fun snapshot(door: Door, stream: String, json: () -> String)
+
+    /** What the owner has left out, by the names that the sources give it. */
+    fun without(part: Part): Set<String>
 }
 
 /** How a source is doing. */
@@ -149,3 +273,6 @@ enum class State {
 }
 
 class Standing(val source: Source, val state: State, val need: Need? = null, val detail: String? = null)
+
+/** What [door] is open by at this moment: those of its rights that the app has. Null where Android asks for none. */
+fun Context.rights(door: Door): String? = door.rights.filter { it != it.uppercase() || has("android.permission.$it") }.joinToString(", ").ifEmpty { null }

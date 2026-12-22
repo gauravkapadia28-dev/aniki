@@ -56,12 +56,16 @@ object Checks {
         return Check(question, verdict, finding, rows.toSortedMap().map { (stream, n) -> "${stream.removePrefix(SamsungExport.PREFIX)}: $n" })
     }
 
-    /** [days] is the recorder's own estimate. [more] is what else there is to say, such as Android's count. */
-    fun battery(days: List<DayCost>, name: (String) -> String, more: List<String> = emptyList()): Check {
+    /**
+     * [days] is the recorder's own estimate, and [android] what Android's diary says, in percent a day. Where there is
+     * one, it decides. [more] is what else there is to say.
+     */
+    fun battery(days: List<DayCost>, name: (String) -> String, more: List<String> = emptyList(), android: Double? = null): Check {
         val question = "What does Aniki take from the battery?"
         val whole = days.filter { it.hours >= 20 }
         if (whole.isEmpty()) return Check(question, Verdict.WAITING, "Needs a whole day first", more)
-        val mean = whole.sumOf { it.total } / whole.size
+        val own = whole.sumOf { it.total } / whole.size
+        val mean = android ?: own
         val bySource = whole.flatMap { it.bySource.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.sum() / whole.size }
             .entries.sortedByDescending { it.value }
         val verdict = when {
@@ -69,7 +73,7 @@ object Checks {
             whole.size < DAYS -> Verdict.WAITING
             else -> Verdict.PASSED
         }
-        val finding = "About ${two(mean)}% a day" + (bySource.firstOrNull()?.let { ", most of it for ${name(it.key).lowercase()}" } ?: "")
+        val finding = (if (android == null) "About ${two(own)}% a day" else "${two(android)}% a day by Android's own count, ${two(own)}% by Aniki's") + (bySource.firstOrNull()?.let { ", most of it for ${name(it.key).lowercase()}" } ?: "")
         return Check(question, verdict, finding, bySource.map { "${name(it.key)}: ${two(it.value)}% a day" } + more)
     }
 

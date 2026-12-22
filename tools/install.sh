@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Puts Aniki on a phone over the cable, from a Mac or a Linux computer. On Windows, use install.ps1.
 #
-#   bash install.sh
+#   bash install.sh                  installs it, or a newer version over it
+#   bash install.sh sources          lists what it reads, and what is off
+#   bash install.sh off places       switches one source off; it is then not read
+#   bash install.sh on places        and on again
+#   bash install.sh off everything   pauses Aniki, until "on everything"
 #
-# aniki-phone.apk has to lie beside this script. If the computer has no adb, Google's is fetched into ~/.aniki.
-# The rights it gives only let the app read. They stay when developer options are switched off again.
+# To install, aniki-phone.apk has to lie beside this script. If the computer has no adb, Google's is fetched into
+# ~/.aniki. The rights it gives only let the app read. They stay when developer options are switched off again.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -47,14 +51,37 @@ find_phone() {
 # Runs adb on the phone.
 on() { "$adb" -s "$device" "$@"; }
 
-case "${1:-}" in ''|phone) ;; *) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
+# Passes an order on to the app, and says what it answers. Android lets only the cable do this.
+order() {
+  local said
+  said=$(
+    if [ -n "${2:-}" ]; then
+      on shell am broadcast -a "$app.$1" -n "$app/.record.Switchboard" --es source "$2"
+    else
+      on shell am broadcast -a "$app.$1" -n "$app/.record.Switchboard"
+    fi | sed -n '/data="/,$p' | sed '1s/.*data="//; $s/"$//'
+  )
+  [ -n "$said" ] || fail "No answer. Is this version of Aniki on the phone?"
+  printf '%s\n' "$said"
+}
+
+case "${1:-}" in
+  ''|phone) ;;
+  sources) find_adb; find_phone; order LIST; exit 0 ;;
+  on|off)
+    case "${2:-}" in ''|*[!a-z]*) fail "Which source? \"install.sh sources\" lists their names." ;; esac
+    find_adb; find_phone
+    if [ "$1" = on ]; then order ON "$2"; else order OFF "$2"; fi
+    exit 0 ;;
+  *) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 0 ;;
+esac
 [ -f "$here/aniki-phone.apk" ] || fail "aniki-phone.apk is not here. Download it from the same page as this script and put it beside it."
 find_adb
 find_phone
 echo "Installing"
 on install -r "$here/aniki-phone.apk" || fail "The install was refused. If it speaks of signatures, an older test version is still there: copy its backups first, remove it, then try again. On a Samsung phone, Auto Blocker has to be off: Settings, Security and privacy."
 if yes "Allow it everything it can use now? You can also do that one by one in the app."; then
-  for right in ACTIVITY_RECOGNITION BLUETOOTH_CONNECT POST_NOTIFICATIONS READ_CALL_LOG READ_CALENDAR ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION; do
+  for right in ACTIVITY_RECOGNITION BLUETOOTH_CONNECT POST_NOTIFICATIONS READ_CALL_LOG READ_CALENDAR ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION DUMP; do
     # One that this Android doesn't know is no loss.
     on shell pm grant "$app" "android.permission.$right" >/dev/null 2>&1 || true
   done

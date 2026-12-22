@@ -3,6 +3,7 @@ package app.aniki
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Entry
+import app.aniki.record.Looks
 import app.aniki.record.sources.ExportReader
 import app.aniki.record.sources.Files
 import app.aniki.store.Ledger
@@ -48,7 +49,7 @@ class ExportReaderTest {
         File(top, name).setLastModified(now - 3_600_000)
     }
 
-    private fun read(files: Files = OnDisk(top)) = ExportReader(ledger, files, { 570 }, now).all()
+    private fun read(files: Files = OnDisk(top)) = ExportReader(ledger, Looks(ledger, { now }, { "the folder you chose" }), files, { 570 }, now).all()
 
     private fun report() = ledger.newest("samsung.export")!!.entry.let { JSONObject(Entry.text(it.enc, it.body)) }
 
@@ -73,6 +74,11 @@ class ExportReaderTest {
         assertEquals("readme.html", found.getJSONArray("unread").getString(0))
         assertEquals(nights.first().entry.t0, found.getLong("from"))
         assertEquals(nights.last().entry.t1, found.getLong("to"))
+
+        val log = ledger.reads("export").associateBy { it.about }
+        assertEquals("each table is a look of its own", setOf("the folder", "com.samsung.health.hrv", "com.samsung.new.thing", "the export as a whole"), log.keys)
+        assertEquals(listOf(3L, 3L), log.getValue("com.samsung.health.hrv").run { listOf(seen, kept) })
+        assertEquals(log.getValue("com.samsung.health.hrv").id, nights.last().read)
 
         val again = OnDisk(top)
         assertEquals(0, read(again))

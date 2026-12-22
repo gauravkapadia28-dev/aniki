@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Reads finished apps and fails when one of them could do what Aniki must never do (G1, G2, L14)."""
+"""Takes finished apps apart and fails when one of them could do what Aniki must never do (G1, G2, G6, G9, T2, L14)."""
 import os
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
+
+import dex
+import doors
 
 NEVER = {
     "INTERNET": "it could send or fetch something",
@@ -19,7 +23,26 @@ NEVER = {
 }
 KEY = "0db25f64eafe93259eee306a4f1d7ad13d96372f4e9fbdb17c0892c7777f5eac"
 
+# Machine code that comes with the libraries of the screens. A library that runs a model would bring its own.
+NATIVE = {"libandroidx.graphics.path.so", "libdatastore_shared_counter.so"}
+MODELS = (".tflite", ".litertlm", ".task", ".onnx", ".ort", ".gguf", ".ggml", ".pte", ".pt", ".mnn", ".ncnn", ".param", ".safetensors", ".mlmodel", ".pb", ".bin")
+
 tools = max((Path(os.environ["ANDROID_HOME"]) / "build-tools").iterdir(), key=lambda p: [int(n) for n in re.findall(r"\d+", p.name)])
+
+
+def contents(apk: str) -> list:
+    """What in the app is a model, runs one, or is too large to be anything a screen needs (G6)."""
+    problems = []
+    with zipfile.ZipFile(apk) as packed:
+        for part in packed.infolist():
+            name = part.filename
+            if name.lower().endswith(MODELS):
+                problems.append(f"{name} may be a model")
+            elif name.endswith(".so") and Path(name).name not in NATIVE:
+                problems.append(f"{name} is machine code that is on no list")
+            elif part.file_size > 1_000_000 and not re.fullmatch(r"classes\d*\.dex|resources\.arsc", name):
+                problems.append(f"{name} has {part.file_size / 1e6:.1f} MB, and nothing says what for")
+    return problems
 
 
 def run(tool: str, *args) -> str:
@@ -40,6 +63,9 @@ for apk in sys.argv[1:]:
     signer = re.search(r"SHA-256 digest: ([0-9a-f]{64})", run("apksigner", "verify", "--print-certs", apk))
     if not signer or signer[1] != KEY:
         problems.append(f"signed with another key ({signer and signer[1]}), so it would not install as an update")
+    parts = dex.take_apart(apk)
+    problems += contents(apk) + doors.strangers(parts) + doors.compare(parts, doors.PAGE.read_text())
+    print(f"  {len(parts.uses)} classes compared with {doors.PAGE.name}")
     for p in problems:
         print("  FAIL " + p)
     bad += len(problems)

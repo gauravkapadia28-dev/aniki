@@ -31,6 +31,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.cells` | event | Mobile cells in reach |  |
 | `phone.bluetooth` | event | Bluetooth devices that connect and disconnect |  |
 | `phone.apps` | import | Which app and screen came to the front, to the millisecond |  |
+| `phone.diary` | import | Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery |  |
 | `phone.calls` | import | The phone's call list |  |
 | `phone.calendar` | import | Calendar events from yesterday to two weeks ahead, stored again when they change |  |
 | `phone.moves` | event | When the phone began to move and when it came to rest, and what gave it away |  |

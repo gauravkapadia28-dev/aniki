@@ -1,10 +1,15 @@
 # Puts Aniki on a phone over the cable, from a Windows computer. On a Mac or Linux, use install.sh.
 #
-#   powershell -ExecutionPolicy Bypass -File .\install.ps1
+#   powershell -ExecutionPolicy Bypass -File .\install.ps1                  installs it, or a newer version over it
+#   powershell -ExecutionPolicy Bypass -File .\install.ps1 sources          lists what it reads, and what is off
+#   powershell -ExecutionPolicy Bypass -File .\install.ps1 off places       switches one source off; it is then not read
+#   powershell -ExecutionPolicy Bypass -File .\install.ps1 on places        and on again
+#   powershell -ExecutionPolicy Bypass -File .\install.ps1 off everything   pauses Aniki, until "on everything"
 #
-# aniki-phone.apk has to lie beside this script. If the computer has no adb, Google's is fetched into .aniki in
-# your user folder. The rights it gives only let the app read. They stay when developer options are switched off again.
-param([string]$What = 'phone')
+# To install, aniki-phone.apk has to lie beside this script. If the computer has no adb, Google's is fetched into
+# .aniki in your user folder. The rights it gives only let the app read. They stay when developer options are
+# switched off again.
+param([string]$What = 'phone', [string]$Which = '')
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -63,8 +68,24 @@ function Find-Phone {
     }
 }
 
+# Passes an order on to the app, and says what it answers. Android lets only the cable do this.
+function Order($Action, $Source) {
+    $said = if ($Source) {
+        On @('shell', 'am', 'broadcast', '-a', "$App.$Action", '-n', "$App/.record.Switchboard", '--es', 'source', $Source)
+    } else {
+        On @('shell', 'am', 'broadcast', '-a', "$App.$Action", '-n', "$App/.record.Switchboard")
+    }
+    if (($said -join "`n") -notmatch '(?s)data="(.*)"') { Fail 'No answer. Is this version of Aniki on the phone?' }
+    Write-Host $Matches[1]
+}
+
+if ($What -eq 'sources') { Find-Adb; Find-Phone; Order 'LIST'; exit 0 }
+if ($What -in 'on', 'off') {
+    if ($Which -cnotmatch '^[a-z]+$') { Fail 'Which source? "install.ps1 sources" lists their names.' }
+    Find-Adb; Find-Phone; Order $What.ToUpper() $Which; exit 0
+}
 if ($What -ne 'phone') {
-    Get-Content $MyInvocation.MyCommand.Path | Select-Object -First 6 | ForEach-Object { $_ -replace '^# ?', '' }
+    Get-Content $MyInvocation.MyCommand.Path | Select-Object -First 11 | ForEach-Object { $_ -replace '^# ?', '' }
     exit 0
 }
 $apk = Join-Path $Here 'aniki-phone.apk'
@@ -78,7 +99,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 if (Yes 'Allow it everything it can use now? You can also do that one by one in the app.') {
     # One that this Android doesn't know is no loss.
-    foreach ($right in 'ACTIVITY_RECOGNITION', 'BLUETOOTH_CONNECT', 'POST_NOTIFICATIONS', 'READ_CALL_LOG', 'READ_CALENDAR', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION') {
+    foreach ($right in 'ACTIVITY_RECOGNITION', 'BLUETOOTH_CONNECT', 'POST_NOTIFICATIONS', 'READ_CALL_LOG', 'READ_CALENDAR', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'DUMP') {
         On @('shell', 'pm', 'grant', $App, "android.permission.$right") | Out-Null
     }
     On @('shell', 'appops', 'set', $App, 'GET_USAGE_STATS', 'allow') | Out-Null

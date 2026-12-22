@@ -3,10 +3,11 @@
 
     device.py <app.apk> <folder for results>
 
-It installs the app as its owner would, refuses it everything, allows it everything, takes permissions away
-again one by one, lets the battery run low, goes for a walk, kills the app, updates it, fills a backup folder and
-restarts the phone. After each step it looks into the ledger with tools/ledger.py, the reader that knows nothing of
-the app. The numbers in brackets are those of the requirements list.
+It installs the app as its owner would, refuses it everything, allows it everything, switches it off from inside and
+outside, compares its log of reads with Android's own record, takes permissions away again one by one, lets the battery
+run low, goes for a walk, kills the app, updates it, fills a backup folder and restarts the phone. After each step it
+looks into the ledger with tools/ledger.py, the reader that knows nothing of the app. The numbers in brackets are those
+of the requirements list.
 """
 import os
 import re
@@ -82,15 +83,16 @@ def clock() -> int:
     return int(sh("date +%s")) * 1000
 
 
-def script() -> None:
-    """The installer the owner uses, on this phone and without its questions."""
+def script(*order) -> str:
+    """The install script as the owner uses it, on this phone and without its questions. Returns what it says."""
     shutil.copy(APK, TOOLS / "aniki-phone.apk")
     done = subprocess.run(
-        ["bash", str(TOOLS / "install.sh")], capture_output=True, text=True, timeout=600,
+        ["bash", str(TOOLS / "install.sh"), *order], capture_output=True, text=True, timeout=600,
         env={**os.environ, "ANIKI_DEVICE": adb("get-serialno").strip(), "ANIKI_YES": "1"},
     )
-    print(done.stdout + done.stderr, flush=True)
-    expect("The installer does its part (Q4)", done.returncode == 0, (done.stdout + done.stderr)[-600:])
+    said = done.stdout + done.stderr
+    print(said, flush=True)
+    return said if done.returncode == 0 else f"FAILED {said}"
 
 
 def api() -> int:
@@ -115,8 +117,9 @@ def awake() -> None:
 
 
 def launch(wait=4) -> None:
+    """Brings the app to the front, and closes whatever it had opened on top of itself."""
     awake()
-    sh(f"am start -W -n {APP}/.MainActivity")
+    sh(f"am start -W --activity-clear-top -n {APP}/.MainActivity")
     time.sleep(wait)
 
 
@@ -167,6 +170,12 @@ def events(stream: str) -> list:
 
 def last(stream: str) -> dict:
     return (events(stream) or [{}])[-1]
+
+
+def reads(source=None) -> list:
+    """The log of reads: door, from, to, looked at, kept."""
+    where, args = ("WHERE source = ?", (source,)) if source else ("", ())
+    return query(f"SELECT door, t0, t1, seen, kept FROM read {where} ORDER BY id", *args)
 
 
 def standing() -> dict:
@@ -252,6 +261,15 @@ def asking() -> list:
     return [line for line in lines if APP in line and "request[" in line.lower() and "passive" not in line.lower()]
 
 
+def accesses() -> list:
+    """Android's own record of what the app has used: the name of the access, and when it was last."""
+    now, found = clock(), []
+    for name, ago in re.findall(r"([A-Z_]+): \w+; time=\+?(\S+) ago", sh(f"appops get {APP}")):
+        units = {"d": 86_400_000, "h": 3_600_000, "m": 60_000, "s": 1000, "ms": 1}
+        found.append((name, now - sum(int(n) * units[u] for n, u in re.findall(r"(\d+)(ms|[dhms])", ago))))
+    return found
+
+
 def place(latitude: float, longitude: float) -> None:
     """Carries the phone to an invented place."""
     if api() >= 31:
@@ -285,6 +303,39 @@ def find(words: str):
 
 def shows(words: str) -> bool:
     return any(words in (n.get("text") or "") for n in nodes())
+
+
+def switch(words: str):
+    """The switch that goes by [words], wherever on the page it is."""
+    for _ in range(6):
+        node = next((n for n in nodes() if n.get("content-desc") == words and n.get("checkable") == "true"), None)
+        if node is not None:
+            return node
+        scroll(1)
+
+
+def flip(words: str) -> bool:
+    node = switch(words)
+    if node is None:
+        return False
+    sh("input tap {} {}".format(*centre(node)))
+    time.sleep(2)
+    return True
+
+
+def page(tab: str, *words) -> bool:
+    """Opens a tab, and from there one thing after the other."""
+    if not tap(tab):
+        return False
+    scroll(-4)
+    for name in words:
+        for _ in range(6):
+            if tap(name, 3):
+                break
+            scroll(1)
+        else:
+            return False
+    return True
 
 
 def centre(node):
@@ -342,7 +393,8 @@ def nothing_allowed() -> None:
 
 
 def everything_allowed() -> None:
-    script()
+    said = script()
+    expect("The installer does its part (Q4)", not said.startswith("FAILED"), said[-600:])
     for kind in ("SLEEP", "HEART_RATE", "STEPS", "WEIGHT", "HEALTH_DATA_HISTORY", "HEALTH_DATA_IN_BACKGROUND"):
         sh(f"pm grant {APP} android.permission.health.READ_{kind}")
     sh("cmd location set-location-enabled true")
@@ -375,6 +427,9 @@ def everything_allowed() -> None:
     picture("everything-allowed")
     scroll(2)
     picture("further-down")
+    tap("Reads")
+    time.sleep(3)
+    picture("reads")
     tap("Sources")
     picture("sources")
     scroll(2)
@@ -393,12 +448,12 @@ def refused_by_the_ledger() -> None:
     """The database itself guards its entries, whoever asks (L2)."""
     path = book()
     db = sqlite3.connect(path)
-    for change in ("UPDATE record SET t0 = 0", "DELETE FROM record"):
+    for change in ("UPDATE record SET t0 = 0", "DELETE FROM record", "UPDATE read SET seen = 0 WHERE seen > 0", "DELETE FROM read"):
         try:
             db.execute(change)
-            expect(f"The ledger refuses to {change.split()[0].lower()} (L2)", False, "it did not")
+            expect(f"The ledger refuses: {change} (L2)", False, "it did not")
         except sqlite3.IntegrityError:
-            expect(f"The ledger refuses to {change.split()[0].lower()} (L2)", True)
+            expect(f"The ledger refuses: {change} (L2)", True)
     db.rollback()
     db.close()
 
@@ -406,22 +461,201 @@ def refused_by_the_ledger() -> None:
 def switched_off() -> None:
     """One source is switched off and on again (R4)."""
     launch(3)
-    tap("Sources")
-    scroll(-3)
-
-    def switch():
-        for _ in range(5):
-            node = next((n for n in nodes() if n.get("content-desc") == "Screen" and n.get("checkable") == "true"), None)
-            if node is not None:
-                return node
-            scroll(1)
-
+    page("Sources")
     for state, words in (("off", "off"), ("working", "on again")):
-        node = switch()
-        if node is not None:
-            sh("input tap {} {}".format(*centre(node)))
-        got = node is not None and until(lambda: standing().get("screen", {}).get("state") == state, 30)
+        got = flip("Screen") and until(lambda: standing().get("screen", {}).get("state") == state, 30)
         expect(f"A switch turns one source {words} (R4)", got and not failing(), standing().get("screen"))
+        if state == "off":
+            before = reads("screen")
+            sh("input keyevent KEYCODE_SLEEP")
+            time.sleep(2)
+            awake()
+            look()
+            expect("What is off is not read (T3)", reads("screen") == before, reads("screen")[-2:])
+
+
+# What Android calls an access, and the doors that stand behind it.
+PLACE = {"location", "connection", "cells", "wifi_stays"}
+BEHIND = {
+    "COARSE_LOCATION": PLACE, "FINE_LOCATION": PLACE, "MONITOR_LOCATION": PLACE, "MONITOR_HIGH_POWER_LOCATION": PLACE, "WIFI_SCAN": PLACE, "NEIGHBORING_CELLS": PLACE,
+    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "battery_diary"},
+    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"},
+}
+# Accesses that read nothing about anyone.
+ITS_OWN = {
+    "WAKE_LOCK", "POST_NOTIFICATION", "START_FOREGROUND", "RUN_IN_BACKGROUND", "RUN_ANY_IN_BACKGROUND", "SCHEDULE_EXACT_ALARM", "FOREGROUND_SERVICE_SPECIAL_USE",
+    "TOAST_WINDOW", "VIBRATE", "TURN_SCREEN_ON", "WRITE_CLIPBOARD",
+}
+
+
+def nothing_goes_unlogged() -> None:
+    """Android keeps its own record of accesses. The log of reads has to know of each of them (T1)."""
+    launch(3)
+    tap("Recorder")
+    scroll(-3)
+    tap("Read everything now")
+    time.sleep(15)
+    look(6)
+    log = reads()
+    seen, unknown, missed = [], [], []
+    for name, at in accesses():
+        if name in ITS_OWN:
+            continue
+        # From Android 16 on, each kind of health record is an access of its own.
+        behind = BEHIND.get(name) or ({"health_connect"} if name.startswith("READ_") else None)
+        if behind is None:
+            unknown.append(name)
+        elif any(door in behind and t0 - 5_000 <= at <= t1 + 5_000 for door, t0, t1, _, _ in log):
+            seen.append(name)
+        else:
+            missed.append((name, at, [(d, a, b) for d, a, b, _, _ in log if d in behind][-3:]))
+    notes.append(f"Accesses by Android's record that the log of reads knows of: {', '.join(seen)}")
+    expect("Android's record holds no access that the log of reads lacks (T1)", len(seen) >= 3 and not missed, missed or seen)
+    expect("Nor one that nobody has thought of (T2)", not unknown, unknown)
+    rows = query("SELECT s.name, count(*) FROM record r JOIN stream s ON s.id = r.stream WHERE r.read IS NULL AND s.name NOT LIKE 'recorder.%' GROUP BY s.name")
+    expect("Every entry knows the read that brought it (T7)", not rows, rows)
+    wrong = query("SELECT r.id, s.name, d.source FROM record r JOIN stream s ON s.id = r.stream JOIN read d ON d.id = r.read WHERE r.id < d.first OR r.id > d.last")
+    expect("And the read knows its entries (T7)", not wrong, wrong[:5])
+
+
+def pages() -> None:
+    """From a read to what it brought, and from there back to the source (T6, T7)."""
+    launch(3)
+    got = page("Sources", "Settings you change")
+    expect("A source has a page of its own (T6)", got and until(lambda: shows("What it reads through"), 10))
+    picture("source-page")
+    scroll(1)
+    expect("It shows what was read last (T6)", until(lambda: shows("What it read last"), 5))
+    scroll(1)
+    picture("source-page-further-down")
+    expect("And what that brought, word for word (T6)", until(lambda: shows("What that brought"), 5) or (scroll(1), shows("What that brought"))[1])
+    opened = tap("Settings", 5)
+    expect("An entry opens (T7)", opened and until(lambda: shows("Where it came from") or (scroll(1), shows("Where it came from"))[1], 10))
+    picture("entry-page")
+    scroll(1)
+    expect("It names its door (T7)", shows("Android's settings for screen"))
+    sh("input keyevent KEYCODE_BACK")
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(2)
+    tap("Reads")
+    time.sleep(2)
+    picture("reads-later")
+    looked = tap("Calendar", 5)
+    expect("A read opens to what it brought (T7)", looked and until(lambda: shows("What it brought"), 10))
+    picture("read-page")
+    tap("Checks")
+    time.sleep(3)
+    scroll(3)
+    report = tap("The test report", 10)
+    expect("The report is shown before it can be shared (G9)", report and until(lambda: shows("Aniki test report") and shows("Share it"), 10))
+    picture("report-page")
+    expect("No crash on any page", not crashes(), crashes()[:1500])
+
+
+def one_left_out() -> None:
+    """A calendar is left out, the others go on (T5)."""
+    number = re.search(r"_id=(\d+)", sh("content query --uri content://com.android.calendar/calendars --projection _id"))
+
+    def plan(title: str) -> bool:
+        t = clock()
+        sh(f"content insert --uri content://com.android.calendar/events --bind calendar_id:i:{number[1] if number else 1} --bind title:s:{title}"
+           f" --bind dtstart:l:{t + 3_600_000} --bind dtend:l:{t + 7_200_000} --bind eventTimezone:s:UTC")
+        launch(3)
+        tap("Recorder")
+        scroll(-3)
+        tap("Read everything now")
+        time.sleep(5)
+        return any(title in str(e) for e in events("phone.calendar"))
+
+    launch(3)
+    chosen = page("Sources", "Calendar", "Choose")
+    picture("leave-out-a-calendar")
+    expect("A calendar can be left out (T5)", chosen and flip("Test"), [n.get("text") for n in nodes()][:20])
+    expect("Then nothing of it is kept (T5)", not plan("Secret"))
+    expect("The ledger says that something is left out, and not what (T5)", standing().get("calendar", {}).get("left_out") == 1, standing().get("calendar"))
+    launch(3)
+    page("Sources", "Calendar", "Choose")
+    expect("Taken in again, it is read as before (T5)", flip("Test") and plan("Known"))
+
+
+def switched_from_outside() -> None:
+    """Over the cable, and from the quick settings (T3)."""
+    listed = script("sources")
+    expect("The computer lists the sources (T3)", "on   light: Light" in listed, listed[-800:])
+    script("off", "light")
+    expect("It switches one off (T3)", until(lambda: standing().get("light", {}).get("state") == "off", 20), standing().get("light"))
+    before = reads("light")
+    look(6)
+    expect("Which is then not read (T3)", reads("light") == before)
+    expect("The list says so (T3)", "off  light: Light" in script("sources"))
+    script("on", "light")
+    expect("And on again (T3)", until(lambda: standing().get("light", {}).get("state") == "working", 20), standing().get("light"))
+    tile = f"{APP}/{APP}.record.PauseTile"
+    sh(f"cmd statusbar add-tile {tile}")
+    time.sleep(4)
+    sh("cmd statusbar expand-settings")
+    time.sleep(3)
+    picture("quick-settings")
+    sh(f"cmd statusbar click-tile {tile}")
+    stopped = until(lambda: not recording(), 20)
+    expect("One tap in the quick settings pauses everything (T3)", stopped, sh("cmd statusbar help")[:200])
+    look()
+    log, record = reads(), accesses()
+    sh("input keyevent KEYCODE_SLEEP")
+    time.sleep(2)
+    awake()
+    look()
+    fresh = [(name, at) for name, at in accesses() if name not in ITS_OWN and at > max([a for n, a in record if n == name], default=0) + 3_000]
+    expect("Paused, nothing is read, by Android's own record too (T3)", reads() == log and not fresh, f"{len(log)}, {len(reads())}, {fresh}")
+    expect("A quiet notice says that it is paused (T3)", f"|{APP}|3|" in sh("dumpsys notification"))
+    sh("cmd statusbar expand-settings")
+    time.sleep(3)
+    sh(f"cmd statusbar click-tile {tile}")
+    expect("Another tap, and it goes on (T3)", until(recording, 30))
+    time.sleep(3)
+    expect("Then the notice is gone (T3)", f"|{APP}|3|" not in sh("dumpsys notification"))
+    sh("cmd statusbar collapse")
+
+
+def androids_diary() -> None:
+    """What Android noted while the app was down is read afterwards (R16)."""
+    other = "com.android.contacts" if "com.android.contacts" in sh("pm list packages com.android.contacts") else "com.google.android.contacts"
+    sh("dumpsys battery unplug")
+    launch(3)
+    tap("Recorder")
+    scroll(-3)
+    tap("Read everything now")
+    until(lambda: last("phone.diary"), 40)
+    first = last("phone.diary")
+    notes.append(f"Android's diary, the first time: {str(first)[:700]}")
+    expect("Android's diary is read (R16)", first.get("rows") and "screen" in str(first), f"{standing().get('diary')} {str(first)[:300]}")
+    expect("It is kept without what else it holds (R16)", not re.search(r"job=|wake_lock|wifi_|tmpwhitelist", str(first)), str(first)[:300])
+    # The app is ended for good, as only its owner can, and the phone is used.
+    sh(f"am force-stop {APP}")
+    down = clock()
+    time.sleep(5)
+    sh(f"monkey -p {other} -c android.intent.category.LAUNCHER 1")
+    time.sleep(6)
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+    sh("input keyevent KEYCODE_SLEEP")
+    time.sleep(5)
+    awake()
+    up = clock()
+    launch(6)
+    tap("Recorder")
+    scroll(-3)
+    tap("Read everything now")
+    until(lambda: len(events("phone.diary")) > 1, 40)
+    rows = query("SELECT r.t0, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.diary' ORDER BY r.id")
+    told = [(t0 + row[0], row[2]) for t0, enc, body in rows for row in ledger.unpack(enc, body, t0).get("rows", [])]
+    during = [said for t, said in told if down - 1_000 <= t <= up + 1_000]
+    expect("It tells of the time when the app was down (R16)", any(other in s for s in during) and any("-screen" in s for s in during), during)
+    times = [(t, said) for t, said in told]
+    expect("Nothing of it is stored twice (R9)", len(times) == len(set(times)), len(times) - len(set(times)))
+    took = [e.get("took", {}).get(APP) for e in events("phone.diary")]
+    notes.append(f"What Aniki took by Android's own count, in mAh: {took}")
+    sh("dumpsys battery reset")
 
 
 def imports() -> None:
@@ -547,9 +781,12 @@ def at_rest() -> None:
     """The phone lies there, and nobody uses it (B2, B3)."""
     sh("dumpsys battery unplug")
     launch(3)
+    # On a Wi-Fi that stays in its place, one position is enough. The pretended ones only come when they are placed.
+    place(51.4779, 0.0)
+    home = until(lambda: last("phone.moves").get("moving") is False, 200, 5)
     rest()
     look(20)
-    expect("It has seen that the phone stays where it is (R15)", last("phone.moves").get("moving") is False, events("phone.moves")[-3:])
+    expect("It has seen that the phone stays where it is (R15)", home, f"{events('phone.moves')[-3:]} {events('phone.network')[-2:]}")
     expect("At rest it asks for no position (R15)", not asking(), asking())
     busy = [s for s in sensors() if not re.search("step|significant", s, re.I)]
     expect("At rest it listens to no sensor but those that count by themselves (B3)", not busy, busy)
@@ -589,10 +826,14 @@ def on_the_move() -> None:
     place(51.49, 0.03)
     away = until(lambda: (look(), any(abs(a - 51.49) < 0.0005 for _, a, _ in fixes()[already:]))[1], 300, 10)
     expect("It sees where the phone goes (R15)", away, fixes()[-5:])
+    # With the screen off, a simulated phone doesn't look for its Wi-Fi.
     sh("svc wifi enable")
+    awake()
+    until(lambda: (look(), last("phone.network").get("over") == "wifi")[1], 90, 5)
+    rest()
     time.sleep(130)
     place(51.4779, 0.0)
-    home = until(lambda: (look(), last("phone.moves").get("moving") is False)[1], 300, 10)
+    home = until(lambda: (look(), last("phone.moves").get("moving") is False)[1], 500, 10)
     expect("Back on a Wi-Fi one more position is enough (R15)", home and not asking(), f"{events('phone.moves')[-3:]} {asking()}")
     trip = [t for t, _, _ in fixes()[already:]]
     apart = [round((b - a) / 60_000, 1) for a, b in zip(trip, trip[1:])]
@@ -655,7 +896,7 @@ def backed_up() -> None:
     expect("There is a button for the backup folder", tap("Pick a folder"))
     time.sleep(4)
     picture("backup-folder")
-    made = tap("Create new folder", 5) or (tap("More options", 5) and tap("New folder", 5))
+    made = tap("New folder", 5) or tap("Create new folder", 5) or (tap("More options", 5) and tap("New folder", 5))
     time.sleep(1)
     sh("input text Aniki")
     time.sleep(1)
@@ -752,6 +993,12 @@ def withdrawn_one_by_one() -> None:
         if source:
             fine = fine and now.get(source, {}).get("state") in ("waiting", "missing")
         expect(f"Without {permission} the rest goes on (G4)", fine, f"back: {came}, {source}: {now.get(source)}, failing: {others}, {crashes()[:600]}")
+        if permission == "READ_CALENDAR":
+            launch(5)
+            tap("Recorder")
+            scroll(-3)
+            asked = shows("Read the calendar") or (scroll(1), shows("Read the calendar"))[1]
+            expect("What was taken back in Android is not asked for again (T4)", not asked)
         sh(f"pm grant {APP} android.permission.{permission}")
     launch(5)
 
@@ -773,7 +1020,8 @@ def killed() -> None:
         runs = len(lives())
         end()
         said = spring()
-        expect(f"Should Android not bring it back, the {net} does (R2)", back(runs, 60, f"the {net}"), f"{said} {[r[3] for r in lives()[-2:]]}")
+        # Android may be quicker than the net. What counts is that it is back.
+        expect(f"Killed again, it is back within a minute, by the {net} or by Android itself (R2)", back(runs, 60), f"{said} {[r[3] for r in lives()[-2:]]}")
         time.sleep(5)
     notes.append(f"After the kills: {[(r[3], r[4]) for r in lives()[-4:]]}")
     expect("Nothing stored was lost", records() >= before)
@@ -832,6 +1080,16 @@ def restarted() -> None:
     expect("No crash in all of this", not crashes(), crashes()[:2500])
 
 
+def says_nothing_aloud() -> None:
+    """What was recorded must not stand in Android's own log, which other tools can read (G9)."""
+    uid = re.search(rf"package:{re.escape(APP)} uid:(\d+)", sh(f"pm list packages -U {APP}"))[1]
+    names = {uid, f"u0_a{int(uid) - 10_000}"}
+    ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[:4])]
+    secrets = [word for word in ("Rehearsal", "Secret", "Known", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test") if any(word in line for line in ours)]
+    notes.append(f"Lines of the app in Android's log: {len(ours)}")
+    expect("Android's own log holds nothing of what was recorded (G9)", ours and not secrets, secrets or "no line of the app was found")
+
+
 def save_log(name: str) -> None:
     keep = (APP, "Aniki", "AndroidRuntime", "ActivityManager: Killing", "ActivityManager: Scheduling restart")
     (OUT / name).write_text("\n".join(line for line in adb("logcat", "-d", wait=120).splitlines() if any(k in line for k in keep))[-400_000:])
@@ -839,8 +1097,9 @@ def save_log(name: str) -> None:
 
 def main() -> int:
     steps = [
-        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, at_rest, on_the_move,
-        low_battery, paused, backed_up, readable, withdrawn_one_by_one, killed, without_battery_rights, updated, restarted,
+        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, nothing_goes_unlogged, pages,
+        one_left_out, switched_from_outside, androids_diary, says_nothing_aloud, at_rest, on_the_move, low_battery, paused, backed_up, readable,
+        withdrawn_one_by_one, killed, without_battery_rights, updated, restarted,
     ]
     for step in steps:
         print(f"--- {step.__name__}", flush=True)

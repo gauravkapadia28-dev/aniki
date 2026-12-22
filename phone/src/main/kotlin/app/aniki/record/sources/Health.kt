@@ -2,27 +2,27 @@ package app.aniki.record.sources
 
 import android.content.Context
 import android.os.Build
-import android.os.Debug
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import app.aniki.core.Doors
 import app.aniki.core.Entry
 import app.aniki.core.Json
 import app.aniki.core.Streams
+import app.aniki.record.Errand
 import app.aniki.record.Group
+import app.aniki.record.Look
+import app.aniki.record.Looks
 import app.aniki.record.PhoneNeed
 import app.aniki.record.Prefs
 import app.aniki.record.Recording
-import app.aniki.record.Source
 import app.aniki.record.Way
 import app.aniki.record.has
 import app.aniki.store.Ledger
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
-import java.util.concurrent.Executors
-import java.util.concurrent.Future
 
 /**
  * What other apps, Samsung Health above all, have put into Health Connect, Android's own health store.
@@ -30,13 +30,11 @@ import java.util.concurrent.Future
  * It lives on the phone; reading it needs no internet. Each kind of record has its own permission and is
  * read on its own, so refusing one leaves the rest.
  */
-class Health : Source(
+class Health : Errand(
     "health", "Health Connect", "Sleep, heart rate, steps, weight and whatever else your health apps share on the phone.", Group.BODY, Way.KEPT,
 ) {
     override val needs get() = listOf(PhoneNeed.HEALTH)
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "health").apply { isDaemon = true } }
-    private var running: Future<*>? = null
-    @Volatile private var trouble: Exception? = null
+    override val patience get() = 60_000L
 
     override fun missing(context: Context): String? = when (HealthConnectClient.getSdkStatus(context)) {
         HealthConnectClient.SDK_AVAILABLE -> null
@@ -44,35 +42,14 @@ class Health : Source(
         else -> "This Android version has no Health Connect"
     }
 
-    override fun visit(r: Recording) {
-        trouble?.let {
-            trouble = null
-            throw it
-        }
-        if (running?.isDone == false) return
-        val sleep = r.awake(this, 60_000)
-        running = worker.submit {
-            val before = Debug.threadCpuTimeNanos()
-            try {
-                runBlocking { Import(r.context, r.ledger, r.now()).all() }
-            } catch (e: Exception) {
-                trouble = e
-            }
-            val busy = Debug.threadCpuTimeNanos() - before
-            r.handler.post { r.taken(this).busyNs += busy }
-            sleep()
-        }
-    }
+    override fun run(r: Recording) = Import(r.context, r.ledger, r.looks, r.now()).all()
 
-    override fun stop(r: Recording) {
-        running?.cancel(true)
-    }
-
-    private class Import(private val context: Context, private val ledger: Ledger, private val now: Long) {
+    /** Each kind of record is a look of its own, with a right of its own. */
+    private class Import(private val context: Context, private val ledger: Ledger, private val looks: Looks, private val now: Long) {
         private val client = HealthConnectClient.getOrCreate(context)
 
-        suspend fun all() {
-            val granted = client.permissionController.getGrantedPermissions()
+        fun all() {
+            val granted = runBlocking { client.permissionController.getGrantedPermissions() }
             Prefs(context).healthGranted = HEALTH_TYPES.count { it.permission in granted }
             // Once a day it looks two weeks back, for records that were corrected or came in late.
             val deep = now - (ledger.mark(DEEP)?.toLongOrNull() ?: 0) > 20 * HOUR
@@ -81,8 +58,10 @@ class Health : Source(
             for (type in HEALTH_TYPES) {
                 if (type.permission !in granted) continue
                 try {
-                    one(type, deep, HISTORY in granted)
+                    looks.look(Doors.HEALTH, type.name, type.permission.substringAfterLast('.')) { look -> runBlocking { one(type, look, deep, HISTORY in granted) } }
                     worked++
+                } catch (e: InterruptedException) {
+                    throw e
                 } catch (e: Exception) {
                     failure = IllegalStateException("${type.name}: ${e.message ?: e.javaClass.simpleName}", e)
                 }
@@ -91,7 +70,7 @@ class Health : Source(
             failure?.let { throw it }
         }
 
-        private suspend fun one(type: HealthType<*>, deep: Boolean, history: Boolean) {
+        private suspend fun one(type: HealthType<*>, look: Look, deep: Boolean, history: Boolean) {
             val mark = "health.${type.name}.until"
             val until = ledger.mark(mark)?.toLongOrNull()
             if (until == null) {
@@ -99,26 +78,27 @@ class Health : Source(
                 var to = now
                 var empty = 0
                 repeat(if (history) 60 else 1) {
-                    if (empty < 6) empty = if (window(type, to - 30 * DAY, to) == 0) empty + 1 else 0
+                    if (empty < 6) empty = if (window(type, look, to - 30 * DAY, to) == 0) empty + 1 else 0
                     to -= 30 * DAY
                 }
             } else {
-                window(type, if (deep) minOf(until, now - 14 * DAY) else until - DAY, now)
+                window(type, look, if (deep) minOf(until, now - 14 * DAY) else until - DAY, now)
             }
-            ledger.mark(mark, "$now")
+            look.keep(emptyList(), mark, "$now")
         }
 
-        private suspend fun <T : Record> window(type: HealthType<T>, from: Long, to: Long): Int {
+        private suspend fun <T : Record> window(type: HealthType<T>, look: Look, from: Long, to: Long): Int {
             var page: String? = null
             var seen = 0
             do {
                 val answer = client.readRecords(
                     ReadRecordsRequest(type.kind, TimeRangeFilter.between(Instant.ofEpochMilli(from), Instant.ofEpochMilli(to)), pageToken = page),
                 )
+                look.saw(answer.records.size)
                 seen += answer.records.size
                 val known = ledger.known(Streams.HEALTH + type.name, answer.records.map(::key))
                 for ((app, records) in answer.records.filter { key(it) !in known }.groupBy { it.metadata.dataOrigin.packageName }) {
-                    val stored = ledger.append(records.map { entry(type, it) })
+                    val stored = look.keep(records.map { entry(type, it) })
                     if (stored > 0) count(ledger, type.name, app, stored)
                 }
                 page = answer.pageToken

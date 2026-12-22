@@ -17,7 +17,8 @@ CREATE TABLE meta(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE device(id INTEGER PRIMARY KEY, uid TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, label TEXT NOT NULL, first_seen INTEGER NOT NULL);
 CREATE TABLE life(id INTEGER PRIMARY KEY, device INTEGER NOT NULL, origin INTEGER, started INTEGER NOT NULL, alive INTEGER NOT NULL, app TEXT NOT NULL, reason TEXT NOT NULL, ended TEXT, UNIQUE(device, origin));
 CREATE TABLE stream(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, columns TEXT NOT NULL, about TEXT NOT NULL);
-CREATE TABLE record(id INTEGER PRIMARY KEY AUTOINCREMENT, device INTEGER NOT NULL, origin INTEGER, stream INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, zone INTEGER NOT NULL, n INTEGER NOT NULL, enc INTEGER NOT NULL, body BLOB NOT NULL, key TEXT, seen INTEGER NOT NULL, UNIQUE(device, origin), UNIQUE(stream, key));
+CREATE TABLE record(id INTEGER PRIMARY KEY AUTOINCREMENT, device INTEGER NOT NULL, origin INTEGER, stream INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, zone INTEGER NOT NULL, n INTEGER NOT NULL, enc INTEGER NOT NULL, body BLOB NOT NULL, key TEXT, seen INTEGER NOT NULL, read INTEGER, UNIQUE(device, origin), UNIQUE(stream, key));
+CREATE TABLE read(id INTEGER PRIMARY KEY AUTOINCREMENT, device INTEGER NOT NULL, source TEXT NOT NULL, door TEXT NOT NULL, rights TEXT, about TEXT, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, seen INTEGER NOT NULL, kept INTEGER NOT NULL, first INTEGER, last INTEGER, trouble TEXT);
 CREATE TABLE tally(device INTEGER NOT NULL, stream INTEGER NOT NULL, day INTEGER NOT NULL, records INTEGER NOT NULL, samples INTEGER NOT NULL, bytes INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY(device, stream, day)) WITHOUT ROWID;
 CREATE TABLE mark(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 """
@@ -52,7 +53,7 @@ class Pieces(unittest.TestCase):
     def tearDown(self):
         self.work.cleanup()
 
-    def ledger(self, name, rows, streams=("phone.screen",), alive=NOON):
+    def ledger(self, name, rows, streams=("phone.screen",), alive=NOON, seen=3):
         path = self.folder / name
         db = sqlite3.connect(path)
         db.executescript(SCHEMA)
@@ -60,8 +61,9 @@ class Pieces(unittest.TestCase):
         db.execute("INSERT INTO life VALUES(1, 1, NULL, ?, ?, '0.1', 'started', NULL)", (NOON, alive))
         for i, s in enumerate(streams, 1):
             db.execute("INSERT INTO stream VALUES(?, ?, 'event', '', '')", (i, s))
+        db.execute("INSERT INTO read VALUES(1, 1, 'screen', 'screen', NULL, NULL, ?, ?, ?, 1, 1, 1, NULL)", (NOON, NOON + 60_000, seen))
         for i, stream in rows:
-            db.execute("INSERT INTO record VALUES(?, 1, NULL, ?, ?, ?, 570, 1, 0, ?, NULL, ?)", (i, stream, NOON + i, NOON + i, b'{"is":"on"}', NOON))
+            db.execute("INSERT INTO record VALUES(?, 1, NULL, ?, ?, ?, 570, 1, 0, ?, NULL, ?, ?)", (i, stream, NOON + i, NOON + i, b'{"is":"on"}', NOON, 1 if stream == 1 else None))
         db.commit()
         db.close()
         return path
@@ -70,7 +72,7 @@ class Pieces(unittest.TestCase):
         whole = self.ledger("whole.db", [(i, 1 + (i > 12)) for i in range(1, 16)], ("phone.screen", "phone.power"), NOON + 9)
         # Ten comes before two in the alphabet, but not in the ledger.
         for start, end, streams, alive in ((1, 2, 1, NOON), (3, 9, 1, NOON + 5), (10, 15, 2, NOON + 9)):
-            piece = self.ledger("piece.db", [(i, 1 + (i > 12)) for i in range(start, end + 1)], ("phone.screen", "phone.power")[:streams], alive)
+            piece = self.ledger("piece.db", [(i, 1 + (i > 12)) for i in range(start, end + 1)], ("phone.screen", "phone.power")[:streams], alive, seen=start)
             with gzip.open(self.folder / f"aniki-3f2a-2026-12-22-{start}.db.gz", "wb") as f:
                 f.write(piece.read_bytes())
             piece.unlink()
@@ -80,6 +82,7 @@ class Pieces(unittest.TestCase):
             self.assertEqual(ledger.main(["same", str(whole), str(joined)]), 0)
         self.assertIn("15 and 15 entries", said.getvalue())
         self.assertEqual(sqlite3.connect(joined).execute("SELECT alive FROM life").fetchall(), [(NOON + 9,)])
+        self.assertEqual(sqlite3.connect(joined).execute("SELECT seen FROM read").fetchall(), [(10,)], "the line that went on counting is there once, as it stood last")
 
     def test_does_not_mix_two_ledgers(self):
         for mark in ("3f2a", "9c1e"):
@@ -92,6 +95,21 @@ class Pieces(unittest.TestCase):
         two = self.ledger("two.db", [(1, 1), (3, 1)])
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(ledger.main(["same", str(one), str(two)]), 1)
+
+    def test_finds_the_way_back_to_the_source(self):
+        path = self.ledger("one.db", [(1, 1), (2, 2)], ("phone.screen", "recorder.note"))
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            ledger.main(["trace", str(path), "1"])
+            ledger.main(["trace", str(path), "2"])
+            ledger.main(["reads", str(path)])
+            ledger.main(["reads", str(path), "light"])
+        lines = said.getvalue().splitlines()
+        self.assertEqual(lines[0], "Entry 1 of phone.screen, for 2026-12-22 12:30:00.001+09:30")
+        self.assertEqual(lines[3], "Brought by read 1: 2026-12-22 03:00:00 UTC to 2026-12-22 03:01:00 UTC, screen through screen: looked at 3, kept 1")
+        self.assertIn("own words about itself", lines[7])
+        self.assertEqual(lines[8:], [lines[3].removeprefix("Brought by read ")], "and nothing was read by the source light")
+        with self.assertRaises(SystemExit):
+            ledger.main(["trace", str(path), "3"])
 
     def test_writes_tables_anyone_can_open(self):
         path = self.ledger("one.db", [(1, 1)])

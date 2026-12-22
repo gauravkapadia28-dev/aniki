@@ -12,6 +12,11 @@ interface Host {
     /** False while the owner has paused recording. */
     val recording: Boolean
 
+    /** Stops all reading until [go]. A pause holds through restarts. */
+    fun pause()
+
+    fun go()
+
     /** The service as declared in the app's manifest. */
     val service: Class<out RecorderService>
 

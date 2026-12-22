@@ -5,20 +5,24 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import app.aniki.core.Door
 import app.aniki.record.Group
 import app.aniki.record.Recording
 import app.aniki.record.Source
 import app.aniki.record.Way
 
-/** A source that hears what the system announces. */
-abstract class Announced(id: String, title: String, about: String, group: Group, private vararg val actions: String) : Source(id, title, about, group, Way.ARRIVES) {
+/** A source that hears what the system announces, as far as [door] lists it. */
+abstract class Announced(protected val door: Door, title: String, about: String, group: Group) : Source(door.source, title, about, group, Way.ARRIVES) {
     private var receiver: BroadcastReceiver? = null
 
     override fun start(r: Recording) {
         val listener = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = heard(r, intent)
+            override fun onReceive(context: Context, intent: Intent) {
+                r.saw(door)
+                heard(r, intent)
+            }
         }
-        r.context.listen(listener, IntentFilter().apply { actions.forEach(::addAction) }, r)
+        r.context.listen(listener, IntentFilter().apply { door.announced.forEach(::addAction) }, r)
         receiver = listener
     }
 

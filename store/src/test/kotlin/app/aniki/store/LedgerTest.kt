@@ -129,7 +129,7 @@ class LedgerTest {
         phone.append(listOf(light(noon), call(1, noon)))
         phone.begin(noon, "started")
         val file = File(context.cacheDir, "piece.db")
-        val last = phone.copyTo(file, 0)!!
+        val last = phone.copyTo(file, Reach(0, 0))!!
         assertNull("nothing new", phone.copyTo(file, last))
         phone.append(listOf(light(noon + hour)))
         val second = File(context.cacheDir, "piece2.db")
@@ -143,5 +143,49 @@ class LedgerTest {
         assertEquals(2, count(file, "SELECT count(*) FROM record r JOIN device d ON d.id = r.device WHERE d.kind = 'phone'"))
         assertEquals(1, count(second, "SELECT count(*) FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.light' AND s.columns = 'light|lux|1'"))
         assertEquals(1, count(second, "SELECT count(*) FROM life"))
+    }
+
+    @Test
+    fun theLogOfReadsOnlyCountsUp() {
+        val line = phone.opened("light", "light", null, null, noon)
+        assertEquals(true, phone.counted(line, noon + 5, 7))
+        phone.append(listOf(light(noon), light(noon + 1)), line)
+        phone.counted(line, noon, 1) // a clock that was set back
+        val read = phone.reads("light").single()
+        assertEquals(listOf(noon, noon + 5, 8L, 6L), listOf(read.from, read.to, read.seen, read.kept))
+        assertEquals(listOf(2L, 1L), phone.brought(read).map { it.id })
+        assertEquals(line, phone.record(1)!!.read)
+        assertEquals("this ledger has no such line", false, phone.counted(99, noon, 1))
+        val db = phone.writableDatabase
+        for (change in listOf("UPDATE read SET seen = 0", "UPDATE read SET kept = 1", "UPDATE read SET source = 'dark'", "UPDATE read SET t0 = 0", "UPDATE read SET last = 1", "DELETE FROM read")) {
+            assertThrows(change, SQLiteConstraintException::class.java) { db.execSQL(change) }
+        }
+    }
+
+    @Test
+    fun aLineThatStillCountsGoesIntoTheNextPieceAgain() {
+        var t = noon
+        val ledger = Ledger(context, "phone", "Test phone", "0.1", name = "pieces.db") { t }
+        val old = ledger.opened("calls", "call_list", "READ_CALL_LOG", null, noon)
+        ledger.append(listOf(call(1, noon)), old)
+        t = noon + 5 * hour
+        val going = ledger.opened("light", "light", null, null, t)
+        ledger.append(listOf(light(t)), going)
+        ledger.counted(going, t, 3)
+        val first = ledger.copyTo(File(context.cacheDir, "one.db"), Reach(0, 0))!!
+        assertEquals("the second line may go on counting", listOf(2L, old), listOf(first.records, first.reads))
+        ledger.counted(going, t + 60_000, 4)
+        ledger.append(listOf(light(t + 60_000)), going)
+        t += 24 * hour
+        val second = File(context.cacheDir, "two.db")
+        assertEquals(going, ledger.copyTo(second, first)!!.reads)
+        SQLiteDatabase.openDatabase(second.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT id, seen FROM read", null).use {
+                assertEquals(1, it.count)
+                it.moveToFirst()
+                assertEquals(listOf(going, 7L), listOf(it.getLong(0), it.getLong(1)))
+            }
+        }
+        ledger.close()
     }
 }

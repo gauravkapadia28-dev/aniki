@@ -11,6 +11,12 @@ if "%~1"=="devices" (
   echo 192.168.1.20:41234	device
   echo TEST123	device
 )
+if "%~7"=="app.aniki.LIST" (
+  echo Broadcasting: Intent { act=app.aniki.LIST }
+  echo Broadcast completed: result=0, data="Aniki is recording.
+  echo on   screen: Screen"
+)
+if "%~7"=="app.aniki.OFF" echo Broadcast completed: result=0, data="Places is off."
 exit /b 0
 "@ | Set-Content -Encoding ascii "$work\bin\adb.cmd"
 $env:PATH = "$work\bin;$env:PATH"
@@ -25,10 +31,12 @@ function Expect($What, $Good) {
 
 function Try-It([string[]]$With) {
     Remove-Item $log -ErrorAction SilentlyContinue
-    # The Windows PowerShell that every Windows has, not the newer one of this machine.
-    $said = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$work\app\install.ps1" @With 2>&1 | ForEach-Object { "$_" }
-    Write-Host ($said -join "`n")
+    # The Windows PowerShell that every Windows has, not the newer one of this machine. Its words go to a file, because
+    # adb stays behind in the background and would hold a pipe open for ever.
+    & cmd /c "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ""$work\app\install.ps1"" $With > ""$work\said.txt"" 2>&1"
     $script:done = $LASTEXITCODE -eq 0
+    $script:said = (Get-Content -Raw "$work\said.txt") + ''
+    Write-Host $script:said
     $script:asked = if (Test-Path $log) { Get-Content $log } else { @() }
 }
 
@@ -41,6 +49,12 @@ Try-It @()
 Expect 'The app goes to the phone, and not to what is there by Wi-Fi' ($done -and ($asked -match '^-s TEST123 install -r .*aniki-phone\.apk'))
 Expect 'It is allowed what a cable can allow' (($asked -match 'pm grant app\.aniki android\.permission\.READ_CALENDAR') -and ($asked -match 'GET_USAGE_STATS allow') -and ($asked -match 'whitelist \+app\.aniki'))
 Expect 'And started' ($asked -match 'am start -n app\.aniki/\.MainActivity')
+Try-It @('sources')
+Expect 'It lists the sources, line by line' ($done -and $said -match '(?m)^on   screen: Screen\s*$')
+Try-It @('off', 'places')
+Expect 'It switches one off and says so' ($done -and $said -match 'Places is off\.' -and ($asked -match 'am broadcast -a app\.aniki\.OFF -n app\.aniki/\.record\.Switchboard --es source places'))
+Try-It @('off', 'places;reboot')
+Expect 'Nothing but a name reaches the phone' (-not $done -and $asked.Count -eq 0)
 
 # A computer with nothing on it: the script fetches adb by itself.
 Remove-Item "$work\bin\adb.cmd"
@@ -48,5 +62,6 @@ $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\W
 $env:ANIKI_DEVICE = 'NOBODY'
 Try-It @()
 Expect 'Without adb it fetches Google''s, and says when nobody is there' (-not $done -and (Test-Path "$work\home\platform-tools\adb.exe"))
+& "$work\home\platform-tools\adb.exe" kill-server
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 exit $bad

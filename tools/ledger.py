@@ -4,11 +4,13 @@
     ledger.py join  <backup folder> <ledger.db>     put the nightly backup files together again
     ledger.py list  <ledger.db>                     what is in it
     ledger.py show  <ledger.db> <stream> [count]    the newest entries of one stream
+    ledger.py reads <ledger.db> [source] [count]    the log of reads: what was looked at, through which door
+    ledger.py trace <ledger.db> <number>            one entry, and the way back to where it came from
     ledger.py csv   <ledger.db> <folder>            everything, one CSV file per stream
     ledger.py same  <ledger.db> <ledger.db>         whether two ledgers hold the same entries
 
 A ledger and its backup files are ordinary SQLite databases. Times are UTC, in milliseconds since 1970, with
-the local offset in minutes beside them. docs/data.md describes the streams.
+the local offset in minutes beside them. docs/data.md describes the streams, docs/doors.md the doors.
 """
 import csv
 import gzip
@@ -98,12 +100,13 @@ def local(t: int, offset: int) -> str:
     return datetime.fromtimestamp(t / 1000, timezone(timedelta(minutes=offset))).isoformat(sep=" ", timespec="milliseconds")
 
 
+def plain(t: int) -> str:
+    return datetime.fromtimestamp(t / 1000, timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
 def names(db) -> dict:
     """The columns of each series stream, as the ledger itself describes them."""
     return {name: [c.split("|")[0] for c in columns.split(";") if c] for name, columns in db.execute("SELECT name, columns FROM stream")}
-
-
-TABLES = ("meta", "device", "stream", "life", "tally", "mark", "record")
 
 
 def join(folder: Path, target: Path) -> int:
@@ -129,7 +132,8 @@ def join(folder: Path, target: Path) -> int:
             out.execute("ATTACH ? AS piece", (str(plain),))
             with out:
                 # Devices, streams and runs only grow or move forward, so the later file has the last word.
-                for table in ("meta", "device", "stream", "life", "tally"):
+                # So do the lines of the log of reads that still counted when the earlier file was made.
+                for table in ("meta", "device", "stream", "life", "tally", "read"):
                     out.execute(f"INSERT OR REPLACE INTO main.{table} SELECT * FROM piece.{table}")
                 out.execute("INSERT OR IGNORE INTO main.record SELECT * FROM piece.record")
             out.execute("DETACH piece")
@@ -141,7 +145,7 @@ def join(folder: Path, target: Path) -> int:
 def contents(path) -> dict:
     db = connect(path)
     rows = db.execute(
-        """SELECT d.uid, coalesce(r.origin, r.id), s.name, r.t0, r.t1, r.zone, r.n, r.enc, r.body, r.key, r.seen
+        """SELECT d.uid, coalesce(r.origin, r.id), s.name, r.t0, r.t1, r.zone, r.n, r.enc, r.body, r.key, r.seen, r.read
            FROM record r JOIN device d ON d.id = r.device JOIN stream s ON s.id = r.stream"""
     )
     return {(row[0], row[1]): row[2:] for row in rows}
@@ -188,6 +192,46 @@ def show(path, stream: str, count: int) -> None:
             print(local(t0, zone), json.dumps(content, ensure_ascii=False))
 
 
+def line(read) -> str:
+    """A line of the log of reads in words."""
+    number, source, door, rights, about, t0, t1, seen, kept, trouble = read
+    said = f"{number}: {plain(t0)}" + (f" to {plain(t1)}" if t1 - t0 >= 1000 else "") + f", {source} through {door}"
+    return said + (f" ({about})" if about else "") + (f" by {rights}" if rights else "") + f": looked at {seen}, kept {kept}" + (f"; {trouble}" if trouble else "")
+
+
+READS = "SELECT id, source, door, rights, about, t0, t1, seen, kept, trouble FROM read"
+
+
+def reads(path, source: str | None, count: int) -> None:
+    db = connect(path)
+    where, args = (" WHERE source = ?", (source, count)) if source else ("", (count,))
+    for read in reversed(db.execute(f"{READS}{where} ORDER BY id DESC LIMIT ?", args).fetchall()):
+        print(line(read))
+
+
+def trace(path, number: int) -> None:
+    db = connect(path)
+    found = db.execute(
+        """SELECT s.name, d.label, r.t0, r.t1, r.zone, r.enc, r.body, r.seen, r.read FROM record r
+           JOIN stream s ON s.id = r.stream JOIN device d ON d.id = r.device WHERE r.id = ?""", (number,)).fetchone()
+    if not found:
+        raise SystemExit(f"no entry has the number {number}")
+    stream, label, t0, t1, zone, enc, body, seen, read = found
+    content = unpack(enc, body, t0)
+    print(f"Entry {number} of {stream}, for {local(t0, zone)}" + (f" to {local(t1, zone)}" if t1 > t0 else ""))
+    if enc == SERIES:
+        print(f"  {len(content[0])} readings of {', '.join(names(db)[stream])}")
+    else:
+        print("  " + json.dumps(content, ensure_ascii=False)[:2000])
+        if stream.startswith("health."):
+            print(f"Written by {content.get('app')}" + (f" on {content['device']}" if content.get("device") else ""))
+    print(f"Stored on {label} at {plain(seen)}")
+    if read is None:
+        print("Aniki's own words about itself, so nothing was read for it")
+    else:
+        print("Brought by read " + line(db.execute(f"{READS} WHERE id = ?", (read,)).fetchone()))
+
+
 def export(path, folder: Path) -> None:
     db = connect(path)
     folder.mkdir(parents=True, exist_ok=True)
@@ -215,6 +259,16 @@ def main(args) -> int:
             show(path, stream, 20)
         case ["show", path, stream, count]:
             show(path, stream, int(count))
+        case ["reads", path]:
+            reads(path, None, 50)
+        case ["reads", path, count] if count.isdigit():
+            reads(path, None, int(count))
+        case ["reads", path, source]:
+            reads(path, source, 50)
+        case ["reads", path, source, count]:
+            reads(path, source, int(count))
+        case ["trace", path, number]:
+            trace(path, int(number))
         case ["csv", path, folder]:
             export(path, Path(folder))
         case ["same", one, two]:

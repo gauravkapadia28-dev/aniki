@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import app.aniki.store.Ledger
+import app.aniki.store.Reach
 import java.io.File
 import java.io.OutputStream
 import java.text.SimpleDateFormat
@@ -12,19 +13,21 @@ import java.util.Locale
 import java.util.zip.GZIPOutputStream
 
 /**
- * Copies the ledger into a folder the owner picked.
+ * Copies the ledger into a folder the owner picked. This is the only way for it out of the app, and it ends on the
+ * phone: a folder that belongs to an online service is refused.
  *
  * Each day adds one file with everything that is new since the last one; earlier files are never touched.
  * Every file is an ordinary SQLite database, compressed, so it can be read without this app. Together they
  * are the whole ledger. The files are plain: whoever has them can read them.
  */
 class Backup(private val context: Context, private val ledger: Ledger, private val prefs: Prefs) {
-    class Last(val at: Long, val through: Long)
+    class Last(val at: Long, val through: Reach)
 
     val last: Last? get() {
         val folder = prefs.backupFolder ?: return null
         if (ledger.mark(FOLDER) != folder.toString()) return null
-        return Last(ledger.mark(AT)?.toLongOrNull() ?: return null, ledger.mark(THROUGH)?.toLongOrNull() ?: return null)
+        val records = ledger.mark(THROUGH)?.toLongOrNull() ?: return null
+        return Last(ledger.mark(AT)?.toLongOrNull() ?: return null, Reach(records, ledger.mark(READS)?.toLongOrNull() ?: 0))
     }
 
     /** Once a day, while the phone charges. */
@@ -38,25 +41,34 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
     /** Adds what is new since the last file. Returns how many bytes it wrote, or null when there was nothing new. */
     fun piece(now: Long = System.currentTimeMillis()): Long? {
         val folder = prefs.backupFolder ?: return null
-        val after = last?.through ?: 0
+        check(onPhone(folder)) { ONLINE }
+        val after = last?.through ?: NOTHING
         // The ledger's own mark keeps the files of two ledgers in one folder apart, say of an old and a new phone.
-        val name = "aniki-${ledger.device.uid.take(4)}-${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(now))}-${after + 1}.db.gz"
+        val name = "aniki-${ledger.device.uid.take(4)}-${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(now))}-${after.records + 1}.db.gz"
         val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
         return copy(after) { file, top ->
             val target = DocumentsContract.createDocument(context.contentResolver, parent, "application/gzip", name)
                 ?: error("the backup folder is gone; pick it again")
             val bytes = write(file, target)
             ledger.mark(FOLDER, folder.toString())
-            ledger.mark(THROUGH, "$top")
+            ledger.mark(THROUGH, "${top.records}")
+            ledger.mark(READS, "${top.reads}")
             ledger.mark(AT, "$now")
             bytes
         }
     }
 
     /** The whole ledger in one file. */
-    fun whole(target: Uri): Long? = copy(0) { file, _ -> write(file, target) }
+    fun whole(target: Uri): Long? {
+        if (!onPhone(target)) {
+            // The empty file is there already: the picker makes it before the app learns where.
+            runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }
+            error(ONLINE)
+        }
+        return copy(NOTHING) { file, _ -> write(file, target) }
+    }
 
-    private fun copy(after: Long, use: (File, Long) -> Long): Long? {
+    private fun copy(after: Reach, use: (File, Reach) -> Long): Long? {
         val file = File(context.cacheDir, "piece.db")
         return try {
             ledger.copyTo(file, after)?.let { use(file, it) }
@@ -84,10 +96,19 @@ class Backup(private val context: Context, private val ledger: Ledger, private v
         return written
     }
 
-    private companion object {
-        const val HOUR = 60 * 60_000L
-        const val FOLDER = "backup.folder"
-        const val THROUGH = "backup.through"
-        const val AT = "backup.at"
+    companion object {
+        private const val HOUR = 60 * 60_000L
+        private const val FOLDER = "backup.folder"
+        private const val THROUGH = "backup.through"
+        private const val READS = "backup.reads"
+        private const val AT = "backup.at"
+        private const val ONLINE = "that folder isn't on the phone itself. Choose one that no online service keeps"
+        private val NOTHING = Reach(0, 0)
+
+        /** The keepers of files that Android itself brings along: the phone's storage and a card in it, and the list of downloads. */
+        private val KEEPERS = setOf("com.android.externalstorage.documents", "com.android.providers.downloads.documents")
+
+        /** Whether [place] lies on the phone. Online services keep files under names of their own. */
+        fun onPhone(place: Uri): Boolean = place.authority in KEEPERS
     }
 }

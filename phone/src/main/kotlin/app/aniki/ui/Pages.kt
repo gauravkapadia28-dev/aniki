@@ -1,0 +1,348 @@
+package app.aniki.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import app.aniki.core.Door
+import app.aniki.record.Board
+import app.aniki.record.Need
+import app.aniki.record.Part
+import app.aniki.record.Standing
+import app.aniki.record.State
+import app.aniki.store.Read
+import kotlinx.coroutines.delay
+import java.text.DateFormat
+import java.util.Date
+
+/** A page that lies on top of the tabs. It is a line of text, so that it survives when Android puts the app away. */
+object Page {
+    fun source(id: String) = "source:$id"
+    fun look(id: Long) = "look:$id"
+    fun entry(id: Long) = "entry:$id"
+    fun leave(part: Part) = "leave:${part.name}"
+    const val REPORT = "report:"
+}
+
+/** What [load] says, asked again every few seconds for as long as someone is looking. Null until it has answered. */
+@Composable
+private fun <T> fresh(key: Any?, every: Long = 5_000, load: suspend () -> T): T? {
+    val owner = LocalLifecycleOwner.current
+    var answer by remember(key) { mutableStateOf<T?>(null) }
+    LaunchedEffect(key) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                answer = load()
+                delay(every)
+            }
+        }
+    }
+    return answer
+}
+
+@Composable
+fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val id = page.substringAfter(':')
+    when (page.substringBefore(':')) {
+        "source" -> board.sources.firstOrNull { it.source.id == id }?.let { SourcePage(it, model, actions, inset) }
+        "look" -> LookPage(id.toLong(), model, actions, inset)
+        "entry" -> EntryPage(id.toLong(), model, actions, inset)
+        "leave" -> LeavePage(Part.valueOf(id), model, actions, inset)
+        else -> ReportPage(model, actions, inset)
+    }
+}
+
+/** The log of reads. */
+@Composable
+fun ReadsScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
+    var limit by rememberSaveable { mutableIntStateOf(150) }
+    val looks = fresh(limit) { model.log.looks(null, limit) }
+    ListPage(inset) {
+        item { Heading("Reads", "Every look Aniki takes, through which door, and what came of it. What arrives by itself is counted by the hour. Tap one to see what it brought.") }
+        if (looks == null) return@ListPage
+        if (looks.isEmpty()) item { Quiet("Nothing read yet.", Modifier.padding(horizontal = EDGE)) }
+        itemsIndexed(looks, key = { _, it -> it.newest.id }) { i, it ->
+            val day = day(it.from)
+            if (i == 0 || day(looks[i - 1].from) != day) Title(day)
+            LookLine(it, actions.nameOf(it.newest.source), actions)
+        }
+        if (looks.sumOf { it.reads.size } >= limit) item { TextButton(onClick = { limit += 300 }, Modifier.padding(horizontal = 8.dp)) { Text("Show earlier ones") } }
+    }
+}
+
+/** One look, or several that were made together and unfold on a tap. */
+@Composable
+private fun LookLine(looked: Looked, title: String, actions: Actions) {
+    var open by rememberSaveable(looked.newest.id) { mutableStateOf(false) }
+    val many = looked.reads.size > 1
+    Column(Modifier.fillMaxWidth().clickable { if (many) open = !open else actions.open(Page.look(looked.newest.id)) }.padding(horizontal = EDGE, vertical = 7.dp)) {
+        Row {
+            Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Quiet(if (looked.door?.looked != false || looked.to - looked.from < 60_000) Log.clock(looked.from) else "${short(looked.from)} to ${short(looked.to)}")
+        }
+        Quiet((if (many) "${looked.reads.size} parts, " else looked.newest.about?.let { "${it.replace('_', ' ')}: " } ?: "") + came(looked.seen, looked.kept, looked.trouble))
+        if (open) {
+            for (read in looked.reads) {
+                Column(Modifier.fillMaxWidth().clickable { actions.open(Page.look(read.id)) }.padding(start = 16.dp, top = 8.dp, bottom = 2.dp)) {
+                    Text(read.about?.replace('_', ' ') ?: "", style = MaterialTheme.typography.bodyMedium)
+                    Quiet(came(read.seen, read.kept, read.trouble))
+                }
+            }
+        }
+    }
+}
+
+private fun came(seen: Long, kept: Long, trouble: String?): String = when {
+    trouble != null -> "Didn't work: $trouble"
+    seen == 0L && kept == 0L -> "nothing there"
+    kept == 0L -> "looked at ${count(seen)}, nothing new"
+    else -> "looked at ${count(maxOf(seen, kept))}, kept ${count(kept)}"
+}
+
+private fun count(n: Long) = String.format("%,d", n)
+
+/** Everything about one source: whether it is on, what it reads through, what it read last and what that brought. */
+@Composable
+private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val source = standing.source
+    val looks = fresh(source.id) { model.log.looks(source.id, 60) }
+    val newest = fresh(source.id) { model.log.newest(source.id) }
+    ListPage(inset) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(source.title, style = MaterialTheme.typography.headlineMedium)
+                    Quiet(source.about, Modifier.padding(top = 4.dp))
+                    StateLine(standing)
+                }
+                Turn(source.id, source.title, actions)
+            }
+        }
+        item { Title("What it reads through") }
+        items(source.doors, key = { "door ${it.id}" }) { DoorLine(it) }
+        items(source.needs + source.helps, key = { "need ${it.id}" }) { NeedLine(it, model, actions) }
+        source.part?.let { part ->
+            item { Title("What is left out") }
+            item {
+                val left = model.left(part)
+                Line(if (left == 0) "Nothing" else "$left ${part.title.lowercase()}", part.about) {
+                    FilledTonalButton(onClick = { actions.open(Page.leave(part)) }) { Text("Choose") }
+                }
+            }
+        }
+        item { Title("What it read last") }
+        if (looks != null && looks.isEmpty()) item { Quiet("Nothing yet.", Modifier.padding(horizontal = EDGE)) }
+        items(looks.orEmpty().take(12), key = { "look ${it.newest.id}" }) { LookLine(it, date(it.from), actions) }
+        item { Title("What that brought, word for word") }
+        if (newest != null && newest.isEmpty()) item { Quiet("Nothing yet.", Modifier.padding(horizontal = EDGE)) }
+        items(newest.orEmpty(), key = { "entry ${it.stored.id}" }) { ToldLine(it, actions) }
+    }
+}
+
+@Composable
+private fun DoorLine(door: Door) = Column(Modifier.padding(horizontal = EDGE, vertical = 6.dp)) {
+    Text(door.title, style = MaterialTheme.typography.titleMedium)
+    Quiet(if (door.rights.isEmpty()) "Android asks for no right here." else "By the right ${door.rights.joinToString(", ")}")
+}
+
+/** Something the source needs, and the way to the setting in Android that gives or takes it. */
+@Composable
+private fun NeedLine(need: Need, model: MainModel, actions: Actions) {
+    val met = fresh(need.id, 2_000) { model.isMet(need) } ?: return
+    Line(need.title, if (met) "Allowed" else "Not allowed. ${need.why}") {
+        if (met) TextButton(onClick = { actions.change(need) }) { Text("Change") } else need.action?.let { FilledTonalButton(onClick = { actions.allow(need) }) { Text(it) } }
+    }
+}
+
+@Composable
+private fun ToldLine(told: Told, actions: Actions) = Column(
+    Modifier.fillMaxWidth().clickable { actions.open(Page.entry(told.stored.id)) }.padding(horizontal = EDGE, vertical = 7.dp),
+) {
+    Row {
+        Text(told.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Quiet("${date(told.stored.entry.t0)}, ${Log.clock(told.stored.entry.t0)}")
+    }
+    Text(told.lines.take(40).joinToString("\n"), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+}
+
+/** One line of the log, and what it brought. */
+@Composable
+private fun LookPage(id: Long, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val read = fresh(id) { model.log.look(id) }
+    val brought = fresh(id) { model.log.look(id)?.let { model.log.brought(it) }.orEmpty() }
+    ListPage(inset) {
+        if (read == null) return@ListPage
+        item { Heading(Looked(listOf(read)).door?.title ?: read.door, came(read.seen, read.kept, read.trouble)) }
+        item { Facts(about(read), "Source" to actions.nameOf(read.source)) { actions.open(Page.source(read.source)) } }
+        item { Title("What it brought") }
+        if (brought != null && brought.isEmpty()) item { Quiet("Nothing that wasn't there before.", Modifier.padding(horizontal = EDGE)) }
+        items(brought.orEmpty(), key = { it.stored.id }) { ToldLine(it, actions) }
+        if (brought != null && brought.size >= 100) item { Quiet("These are the newest hundred.", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+    }
+}
+
+private fun about(read: Read): List<Pair<String, String>> = listOfNotNull(
+    "When" to "${day(read.from)}, ${Log.clock(read.from)}" + if (read.to - read.from >= 1_000) " to ${Log.clock(read.to)}" else "",
+    read.about?.let { "Part" to it.replace('_', ' ') },
+    "Right" to (read.rights ?: "none, Android asks for none"),
+    "Number in the log" to "${read.id}",
+)
+
+/** One entry word for word, and where it came from. */
+@Composable
+private fun EntryPage(id: Long, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val told = fresh(id, 60_000) { model.log.entry(id) }
+    var raw by rememberSaveable(id) { mutableStateOf(false) }
+    ListPage(inset) {
+        if (told == null) return@ListPage
+        val e = told.stored.entry
+        item { Heading(told.title, "${day(e.t0)}, ${Log.clock(e.t0)}" + if (e.t1 - e.t0 >= 1_000) " to ${if (day(e.t1) == day(e.t0)) "" else "${day(e.t1)}, "}${Log.clock(e.t1)}" else "") }
+        val lines = if (raw) told.raw else told.lines
+        item {
+            SelectionContainer(Modifier.padding(horizontal = EDGE)) {
+                Text(lines.take(LINES).joinToString("\n"), style = MaterialTheme.typography.bodyMedium, fontFamily = if (raw) FontFamily.Monospace else null)
+            }
+        }
+        if (lines.size > LINES) item { Quiet("And ${count((lines.size - LINES).toLong())} more lines.", Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
+        if (told.raw != told.lines) item { TextButton(onClick = { raw = !raw }, Modifier.padding(horizontal = 8.dp)) { Text(if (raw) "In plain words" else "As it is stored") } }
+        item { Title("Where it came from") }
+        val read = told.read
+        item {
+            Facts(
+                listOfNotNull(
+                    read?.let { "Door" to (Looked(listOf(it)).door?.title ?: it.door) },
+                    read?.let { "Right" to (it.rights ?: "none, Android asks for none") },
+                    "Written by" to (told.writer ?: if (read == null) "Aniki, about itself" else "this phone"),
+                    "Stored" to "${day(told.stored.seen)}, ${Log.clock(told.stored.seen)}",
+                    "In the ledger" to "number ${count(told.stored.id)}, stream ${e.stream}",
+                    "In a backup" to if (told.backedUp) "yes" else "not yet",
+                ),
+                read?.let { "Read" to "${day(it.from)}, ${Log.clock(it.from)}" },
+            ) { read?.let { actions.open(Page.look(it.id)) } }
+        }
+    }
+}
+
+/** Names with their values. [more] is a last pair that leads on to another page. */
+@Composable
+private fun Facts(facts: List<Pair<String, String>>, more: Pair<String, String>?, follow: () -> Unit) = Column(Modifier.padding(horizontal = EDGE)) {
+    for ((name, value) in facts) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Quiet(name, Modifier.weight(0.4f))
+            Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.6f))
+        }
+    }
+    if (more != null) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = follow).padding(vertical = 8.dp)) {
+            Quiet(more.first, Modifier.weight(0.4f))
+            Text(more.second, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(0.6f))
+        }
+    }
+}
+
+/** Apps, calendars, devices or Wi-Fi names, each with a switch. */
+@Composable
+private fun LeavePage(part: Part, model: MainModel, actions: Actions, inset: PaddingValues) {
+    var choices by remember { mutableStateOf<List<Choice>?>(null) }
+    var trouble by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(part) { runCatching { model.log.choices(part) }.onSuccess { choices = it }.onFailure { trouble = it.message ?: it.javaClass.simpleName } }
+    ListPage(inset) {
+        item { Heading(part.title, part.about) }
+        trouble?.let { item { Notice("The list can't be read: $it") } }
+        val there = choices ?: return@ListPage
+        if (there.isEmpty()) item { Quiet("Nothing here yet. What has been seen once can be left out from then on.", Modifier.padding(horizontal = EDGE)) }
+        items(there, key = { it.key }) { choice ->
+            var on by remember(choice.key) { mutableStateOf(!choice.out) }
+            Line(choice.title, choice.about.orEmpty()) {
+                Switch(
+                    checked = on,
+                    onCheckedChange = {
+                        on = it
+                        model.leave(part, choice.key, !it)
+                    },
+                    modifier = Modifier.semantics { contentDescription = choice.title },
+                )
+            }
+        }
+    }
+}
+
+/** The report as it would leave the phone. Nothing is sent before it was here to be read. */
+@Composable
+private fun ReportPage(model: MainModel, actions: Actions, inset: PaddingValues) {
+    var text by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { text = model.report() }
+    ListPage(inset) {
+        item { Heading("The test report", "This is all of it. It describes the phone and names the apps that write to Health Connect. Places, contacts, readings and other apps stay out of it.") }
+        val report = text ?: return@ListPage
+        item { Button(onClick = { actions.share(report) }, Modifier.padding(horizontal = EDGE, vertical = 8.dp)) { Text("Share it") } }
+        items(report.lines()) { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = EDGE)) }
+    }
+}
+
+@Composable
+internal fun StateLine(standing: Standing) = Text(
+    when (standing.state) {
+        State.WORKING -> standing.source.way.title
+        State.WAITING -> "Waiting: ${standing.need?.title?.replaceFirstChar(Char::lowercase)}"
+        State.MISSING -> standing.detail ?: "Not on this phone"
+        State.OFF -> "Off, and not read"
+        State.FAILING -> "Trouble, will try again: ${standing.detail}"
+        State.IDLE -> standing.detail ?: "Paused"
+    },
+    style = MaterialTheme.typography.labelLarge,
+    color = when (standing.state) {
+        State.WORKING -> MaterialTheme.colorScheme.primary
+        State.FAILING -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    },
+    modifier = Modifier.padding(top = 2.dp),
+)
+
+/** The switch of a source. */
+@Composable
+internal fun Turn(id: String, title: String, actions: Actions) {
+    var on by remember(id) { mutableStateOf(actions.isOn(id)) }
+    Switch(
+        checked = on,
+        onCheckedChange = {
+            on = it
+            actions.turn(id, it)
+        },
+        modifier = Modifier.semantics { contentDescription = title },
+    )
+}
+
+private const val LINES = 400
+
+private fun day(t: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(t))
+private fun short(t: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(t))

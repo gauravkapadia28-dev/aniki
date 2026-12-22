@@ -18,8 +18,8 @@ interface Need {
     val title: String
     val why: String
 
-    /** What the button says. */
-    val action: String get() = "Allow"
+    /** What the button says, or null where a tap on the phone can't do it. */
+    val action: String? get() = "Allow"
 
     /** Asked for in a dialog. Empty for those with a page of their own in the settings. */
     val permissions: List<String>

@@ -26,7 +26,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,23 +61,30 @@ class Actions(
     val roundNow: () -> Unit,
     val turn: (String, Boolean) -> Unit,
     val isOn: (String) -> Boolean,
-    val share: () -> Unit,
+    /** Opens the page in Android where something is allowed or taken back. */
+    val change: (Need) -> Unit,
+    /** Opens one of the pages named by [Page]. */
+    val open: (String) -> Unit,
+    /** Passes on the report that was shown. */
+    val share: (String) -> Unit,
     val pickFolder: () -> Unit,
     val wholeCopy: () -> Unit,
+    /** Offers the switch for the quick settings, or null where this Android has no question for that. */
+    val tile: (() -> Unit)?,
     /** What a source is called, by its id. */
     val nameOf: (String) -> String,
 )
 
-private val EDGE = 20.dp
+internal val EDGE = 20.dp
 
 @Composable
-fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: PaddingValues) = Page(inset) {
+fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: PaddingValues) = ListPage(inset) {
     item { Status(board, numbers, actions) }
     items(board.troubles, key = { it }) { Notice(it) }
     if (numbers.needs.isNotEmpty()) {
         item { Title("To record more") }
         items(numbers.needs, key = { it.id }) { need ->
-            Line(need.title, need.why) { FilledTonalButton(onClick = { actions.allow(need) }) { Text(need.action) } }
+            Line(need.title, need.why) { FilledTonalButton(onClick = { actions.allow(need) }) { Text(need.action.orEmpty()) } }
         }
     }
     item { Title("Samsung Health's export") }
@@ -87,11 +92,11 @@ fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: Padd
     item { Title("Today") }
     item {
         Quiet(
-            if (numbers.today.isEmpty()) "Nothing yet. Readings appear here a few minutes after they are taken." else "How many readings came in, and when the last one did.",
+            if (numbers.today.isEmpty()) "Nothing yet. Readings appear here a few minutes after they are taken." else "How many readings came in, and when the last one did. Tap one to see them.",
             Modifier.padding(horizontal = EDGE).padding(bottom = 6.dp),
         )
     }
-    items(numbers.today, key = { it.stream }) { Amount(it) }
+    items(numbers.today, key = { it.stream }) { Amount(it, actions) }
 }
 
 @Composable
@@ -101,7 +106,7 @@ private fun Status(board: Board, numbers: Numbers, actions: Actions) = Column(Mo
         Dot(if (board.recording) Color(0xFF2E9E5B) else MaterialTheme.colorScheme.outline)
         Spacer(Modifier.width(12.dp))
         Text(
-            if (board.recording) "Recording" else "Paused",
+            if (board.recording) "Recording" else "Paused, nothing is read",
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
@@ -157,67 +162,52 @@ private fun Export(numbers: Numbers) {
 }
 
 @Composable
-fun SourcesScreen(board: Board, actions: Actions, inset: PaddingValues) = Page(inset) {
-    item { Heading("Sources", "Each one works on its own. What is missing or not allowed is left out; the rest goes on. None of them runs a sensor all day.") }
+fun SourcesScreen(board: Board, actions: Actions, inset: PaddingValues) = ListPage(inset) {
+    item { Heading("Sources", "Each one works on its own, and one that is off isn't read. Tap one for what it reads, what it brought and what to leave out.") }
     for (group in Group.entries) {
         val here = board.sources.filter { it.source.group == group }
         if (here.isEmpty()) continue
         item(key = group.name) { Title(group.title) }
         items(here, key = { it.source.id }) { SourceLine(it, actions) }
     }
+    item { Title("Switches outside Aniki") }
+    item {
+        val tile = actions.tile
+        Line("In the quick settings", "A tile called Aniki pauses everything and lets it go on.") { if (tile != null) FilledTonalButton(onClick = tile) { Text("Add") } }
+    }
+    item { Line("In Android's settings", "Whatever is taken back there stays off, and Aniki doesn't ask for it again.") {} }
+    item { Line("On the computer", "Over the cable: \"install.sh off places\" switches one source off, \"install.sh sources\" lists them. On Windows it is install.ps1.") {} }
 }
 
+/** A tap opens the page of the source; the button or the switch works from here as well. */
 @Composable
-private fun SourceLine(standing: Standing, actions: Actions) {
-    var on by rememberSaveable(standing.source.id) { mutableStateOf(actions.isOn(standing.source.id)) }
-    val state = when (standing.state) {
-        State.WORKING -> standing.source.way.title
-        State.WAITING -> "Waiting: ${standing.need?.title?.lowercase()}"
-        State.MISSING -> standing.detail ?: "Not on this phone"
-        State.OFF -> "Off"
-        State.FAILING -> "Trouble, will try again: ${standing.detail}"
-        State.IDLE -> standing.detail ?: "Paused"
+private fun SourceLine(standing: Standing, actions: Actions) = Row(
+    Modifier.fillMaxWidth().clickable { actions.open(Page.source(standing.source.id)) }.padding(horizontal = EDGE, vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        Text(standing.source.title, style = MaterialTheme.typography.titleMedium)
+        Quiet(standing.source.about)
+        StateLine(standing)
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(standing.source.title, style = MaterialTheme.typography.titleMedium)
-            Quiet(standing.source.about)
-            Text(
-                state,
-                style = MaterialTheme.typography.labelLarge,
-                color = when (standing.state) {
-                    State.WORKING -> MaterialTheme.colorScheme.primary
-                    State.FAILING -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        val need = standing.need
-        when {
-            standing.state == State.MISSING -> Unit
-            standing.state == State.WAITING && need != null -> FilledTonalButton(onClick = { actions.allow(need) }) { Text(need.action) }
-            else -> Switch(
-                checked = on,
-                onCheckedChange = {
-                    on = it
-                    actions.turn(standing.source.id, it)
-                },
-                modifier = Modifier.semantics { contentDescription = standing.source.title },
-            )
-        }
+    val need = standing.need
+    val action = need?.action
+    when {
+        standing.state == State.MISSING -> Unit
+        standing.state == State.WAITING -> if (need != null && action != null) FilledTonalButton(onClick = { actions.allow(need) }) { Text(action) }
+        else -> Turn(standing.source.id, standing.source.title, actions)
     }
 }
 
 @Composable
-fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset: PaddingValues) = Page(inset) {
+fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset: PaddingValues) = ListPage(inset) {
     item { Heading("Checks", "What this build has to find out about your phone.") }
     if (checks.isEmpty()) item { Quiet("Working it out…", Modifier.padding(horizontal = EDGE)) }
     items(checks, key = { it.question }) { CheckCard(it) }
     item {
         Column(Modifier.padding(horizontal = EDGE, vertical = 12.dp)) {
-            Button(onClick = actions.share) { Text("Share the report") }
-            Quiet("It describes the phone and names the apps that write to Health Connect. Places, contacts, readings and other apps stay out of it.", Modifier.padding(top = 6.dp))
+            Button(onClick = { actions.open(Page.REPORT) }) { Text("The test report") }
+            Quiet("You see all of it before you share it.", Modifier.padding(top = 6.dp))
         }
     }
     item { Title("Backup") }
@@ -278,17 +268,17 @@ private fun CheckCard(check: Check) {
 // Pieces
 
 @Composable
-private fun Page(inset: PaddingValues, content: LazyListScope.() -> Unit) =
+internal fun ListPage(inset: PaddingValues, content: LazyListScope.() -> Unit) =
     LazyColumn(Modifier.fillMaxSize().padding(inset), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), content = content)
 
 @Composable
-private fun Heading(title: String, about: String) = Column(Modifier.padding(horizontal = EDGE, vertical = 8.dp)) {
+internal fun Heading(title: String, about: String) = Column(Modifier.padding(horizontal = EDGE, vertical = 8.dp)) {
     Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
     Quiet(about, Modifier.padding(top = 4.dp))
 }
 
 @Composable
-private fun Title(text: String) = Column(Modifier.padding(top = 18.dp)) {
+internal fun Title(text: String) = Column(Modifier.padding(top = 18.dp)) {
     HorizontalDivider(Modifier.padding(bottom = 14.dp))
     Text(
         text,
@@ -299,7 +289,7 @@ private fun Title(text: String) = Column(Modifier.padding(top = 18.dp)) {
 }
 
 @Composable
-private fun Line(title: String, about: String, action: @Composable () -> Unit) =
+internal fun Line(title: String, about: String, action: @Composable () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -309,7 +299,9 @@ private fun Line(title: String, about: String, action: @Composable () -> Unit) =
     }
 
 @Composable
-private fun Amount(tally: Tally) = Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 5.dp)) {
+private fun Amount(tally: Tally, actions: Actions) = Row(
+    Modifier.fillMaxWidth().clickable { Log.sourceOf(tally.stream)?.let { actions.open(Page.source(it)) } }.padding(horizontal = EDGE, vertical = 5.dp),
+) {
     Text(tally.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
     Text(String.format("%,d", tally.samples), style = MaterialTheme.typography.bodyLarge)
     Text(
@@ -324,7 +316,7 @@ private fun Amount(tally: Tally) = Row(Modifier.fillMaxWidth().padding(horizonta
 }
 
 @Composable
-private fun Notice(text: String) = Text(
+internal fun Notice(text: String) = Text(
     text,
     style = MaterialTheme.typography.bodyLarge,
     color = MaterialTheme.colorScheme.error,
@@ -332,7 +324,7 @@ private fun Notice(text: String) = Text(
 )
 
 @Composable
-private fun Quiet(text: String, modifier: Modifier = Modifier) =
+internal fun Quiet(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
@@ -345,7 +337,7 @@ private fun moment(t: Long): String = DateUtils.formatDateTime(
 )
 
 @Composable
-private fun date(t: Long): String = DateUtils.formatDateTime(LocalContext.current, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
+internal fun date(t: Long): String = DateUtils.formatDateTime(LocalContext.current, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
 
 /** [day] counts from 1970, so it is a day in UTC. */
 @Composable

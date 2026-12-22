@@ -1,0 +1,74 @@
+# What Aniki can read, and through what
+
+Written from `Doors.kt`; change it there. The build takes the finished app apart and compares it with these tables. It
+fails when a class uses something that is listed for another, or that is listed nowhere.
+
+## Doors
+
+| Door | Source | What it is | Right | Fills | Uses | In |
+| --- | --- | --- | --- | --- | --- | --- |
+| `health_connect` | `health` | Health Connect | one right for each kind of record | `health.*` | `androidx.health.connect.client` | `Health`, `HealthType`, `HealthTypesKt` |
+| `export_folder` | `export` | The folder with Samsung Health's exports | the folder you chose | `samsung.*` | `android.provider.DocumentsContract`, `android.content.ContentResolver.openInputStream` | `OwnersFolder`, `SamsungExports` |
+| `step_counter` | `steps` | The step counter | ACTIVITY_RECOGNITION | `phone.steps` | sensor number 19 |  |
+| `movement_on_a_walk` | `walk` | The movement sensor, for a minute of a walk | none | `phone.walk` | sensor number 1 |  |
+| `screen` | `screen` | Screen on, off and unlocked, as Android calls it out | none | `phone.screen` | the call `android.intent.action.SCREEN_ON`, the call `android.intent.action.SCREEN_OFF`, the call `android.intent.action.USER_PRESENT`, the call `android.intent.action.DREAMING_STARTED`, the call `android.intent.action.DREAMING_STOPPED` |  |
+| `usage_log` | `apps` | Android's log of app use | usage access | `phone.apps` | `android.app.usage` | `Apps` |
+| `sound` | `audio` | Where sound goes, never the sound itself | none | `phone.audio` | the call `android.media.VOLUME_CHANGED_ACTION`, the call `android.media.RINGER_MODE_CHANGED`, `android.media` | `Audio` |
+| `movement_in_the_hand` | `hold` | The movement sensor, while the screen is on | none | `phone.hold` | sensor number 1 |  |
+| `settings` | `settings` | Android's settings for screen, sound and flight mode | none | `phone.settings` | `android.provider.Settings.System`, `android.provider.Settings.Global`, `android.content.res.Configuration`, `android.database.ContentObserver`, `android.content.ContentResolver.registerContentObserver` | `PhoneSettings` |
+| `location` | `places` | Android's location service | ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, ACCESS_BACKGROUND_LOCATION | `phone.location`, `phone.moves` | `android.location` | `Places` |
+| `motion_alarm` | `places` | The sensor that rings once when the phone is moved | none | `phone.moves` | sensor number 17, `android.hardware.TriggerEvent`, `android.hardware.TriggerEventListener`, `android.hardware.SensorManager.requestTriggerSensor`, `android.hardware.SensorManager.cancelTriggerSensor`, `android.hardware.SensorManager.getDefaultSensor` | `Places` |
+| `wifi_stays` | `places` | Whether the phone is on a Wi-Fi that stays in its place, without its name | none | `phone.moves` | `android.net.ConnectivityManager`, `android.net.Network`, `android.net.NetworkCapabilities` | `Places` |
+| `connection` | `network` | Which connection is in use, and the name of the Wi-Fi | ACCESS_FINE_LOCATION | `phone.network` | `android.net.ConnectivityManager`, `android.net.Network`, `android.net.NetworkCapabilities`, `android.net.wifi` | `NetworkState` |
+| `cells` | `cells` | The mobile cells in reach | ACCESS_FINE_LOCATION | `phone.cells` | `android.telephony` | `Cells` |
+| `light` | `light` | The light sensor | none | `phone.light` | sensor number 5 |  |
+| `near` | `near` | The sensor for something close to the screen | none | `phone.near` | sensor number 8 |  |
+| `pressure` | `pressure` | The barometer | none | `phone.pressure` | sensor number 6 |  |
+| `temperature` | `temperature` | The thermometer | none | `phone.temperature` | sensor number 13 |  |
+| `humidity` | `humidity` | The humidity sensor | none | `phone.humidity` | sensor number 12 |  |
+| `bluetooth` | `bluetooth` | Bluetooth devices, as Android calls them out | BLUETOOTH_CONNECT | `phone.bluetooth` | the call `android.bluetooth.device.action.ACL_CONNECTED`, the call `android.bluetooth.device.action.ACL_DISCONNECTED`, `android.bluetooth` | `Bluetooth` |
+| `call_list` | `calls` | The phone's call list | READ_CALL_LOG | `phone.calls` | the store `call_log`, `android.provider.CallLog` | `Calls` |
+| `calendar` | `calendar` | The phone's calendar | READ_CALENDAR | `phone.calendar` | the store `com.android.calendar`, `android.provider.CalendarContract` | `CalendarEvents` |
+| `battery` | `battery` | What Android says of the battery | none | `phone.battery`, `phone.power`, `phone.capacity` | the call `android.intent.action.BATTERY_CHANGED`, the call `android.intent.action.ACTION_POWER_CONNECTED`, the call `android.intent.action.ACTION_POWER_DISCONNECTED`, the call `android.os.action.POWER_SAVE_MODE_CHANGED`, the call `android.os.action.DEVICE_IDLE_MODE_CHANGED`, `android.os.BatteryManager`, `android.content.Context.registerReceiver`, `android.os.PowerManager.isDeviceIdleMode`, `android.os.PowerManager.isPowerSaveMode`, `android.os.PowerManager.isInteractive`, `android.os.PowerManager.addThermalStatusListener`, `android.os.PowerManager.removeThermalStatusListener`, `android.os.PowerManager.OnThermalStatusChangedListener` | `Battery`, `BatteryKt` |
+| `battery_diary` | `diary` | Android's own battery diary | DUMP, usage access | `phone.diary` | the report `batterystats` |  |
+| `clock` | `clock` | The clock and the time zone | none | `phone.clock` | the call `android.intent.action.TIMEZONE_CHANGED`, the call `android.intent.action.TIME_SET`, `android.provider.Settings.Global` | `Clock` |
+| `installed_apps` | `installed` | The list of installed apps | QUERY_ALL_PACKAGES | `phone.installed` | `android.content.pm.PackageManager.getInstalledPackages`, `android.content.pm.PackageManager.getApplicationLabel` | `Installed` |
+| `sensor_list` | `sensors` | The list of sensors | none | `phone.sensors` | `android.hardware.SensorManager.getSensorList` | `SensorList` |
+| `about_the_phone` | `device` | Model and software version | none | `phone.device` | `android.os.Build`, `java.lang.Class.getField`, `java.lang.reflect.Field` | `DeviceFacts` |
+
+## What opens them
+
+These classes open what the table above names, and nothing else.
+
+| What | Uses | In |
+| --- | --- | --- |
+| Sensors, by their numbers | `android.hardware.SensorManager`, `android.hardware.SensorEventListener`, `android.hardware.SensorEvent` | `SensorSource`, `Steps`, `Glance`, `Hold`, `Walk` |
+| What Android calls out | `android.content.Context.registerReceiver`, `android.content.Context.unregisterReceiver` | `Announced`, `AnnouncedKt` |
+| Lists that the phone or another app keeps | `android.content.ContentResolver.query` | `KeptKt`, `OwnersFolder` |
+| Reports of the system | `java.lang.ProcessBuilder`, `java.lang.Process` | `SystemReport` |
+
+## What Aniki looks at for its own running
+
+Also while every source is off. It reaches the ledger only as words about the recorder, such as its pace. While recording is paused, nothing is looked at.
+
+| What | Uses | In |
+| --- | --- | --- |
+| How full the battery is, whether it charges, how warm it is and what it holds | `android.os.BatteryManager`, `android.os.PowerManager.isPowerSaveMode`, `android.content.Context.registerReceiver`, `java.lang.Class.forName`, `java.lang.Class.getConstructor`, `java.lang.Class.getMethod`, `java.lang.reflect` | `Power`, `Capacity` |
+| Whether the screen is on and the charger connected | `android.os.PowerManager.isInteractive`, `android.content.Context.registerReceiver`, `android.content.Context.unregisterReceiver` | `Recorder` |
+| How its last run ended | `android.app.ActivityManager`, `android.app.ApplicationExitInfo` | `Recorder` |
+| How often the phone was started | `android.provider.Settings.Global` | `Time` |
+| What it took from the battery itself | `android.os.health` | `CostBook` |
+| Its own rights, and asking for them | `android.app.AppOpsManager`, `android.os.PowerManager.isIgnoringBatteryOptimizations`, `androidx.health.connect.client.PermissionController` | `PhoneNeedKt`, `NeedKt`, `MainActivity` |
+| Which phone this is, for the name of the ledger and for a page of Samsung's | `android.os.Build.MANUFACTURER`, `android.os.Build.MODEL` | `Aniki`, `PhoneNeed` |
+| Which software it runs, to keep one copy of a diary that can't be read | `android.os.Build.DISPLAY` | `AndroidsDiary` |
+| What an app is called, and whether Samsung Health is there, for the screens | `android.content.pm.PackageManager` | `MainModel` |
+
+## What can leave
+
+Nothing leaves by itself.
+
+| What | Uses | In |
+| --- | --- | --- |
+| The backup, into the folder you chose on the phone | `android.content.ContentResolver.openOutputStream`, `android.provider.DocumentsContract` | `Backup` |
+| The test report, once you have seen it and tapped Share | `android.content.Intent.createChooser`, `android.content.Context.startActivity`, `android.app.Activity.startActivity` | `MainActivity` |
+| One line in Android's own log, when the recorder isn't let start. It says nothing about you | `android.util.Log` | `RecorderService` |
