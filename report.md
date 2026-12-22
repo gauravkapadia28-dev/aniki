@@ -1,0 +1,42 @@
+# Simulated watch: 29 of 30 passed
+
+- Android 14 (API 34), sdk_gwear_x86_64
+- Nothing allowed: {'waiting': ['beats', 'heart', 'phone'], 'missing': ['steps', 'worn'], 'working': ['battery', 'device', 'light', 'motion', 'pressure', 'sensors']}
+- Everything allowed: {'working': ['battery', 'beats', 'device', 'heart', 'light', 'motion', 'phone', 'pressure', 'sensors'], 'missing': ['steps', 'worn']}
+-   worn: missing, This device has no such sensor
+-   steps: missing, This device has no such sensor
+- It took 65 s to come back after the kill
+- After the kill: [('brought back by Android', 'a permission changed: permissions revoked'), ('brought back by Android', 'killed by the system (signal 9)'), ('brought back by Android', None)]
+- After the update: [('brought back by Android', 'the app was updated: stop app.aniki due to installPackageLI'), ('the app was updated', None)]
+- After the restart: [('brought back by Android', 'the app was updated: stop app.aniki due to installPackageLI'), ('the app was updated', 'the device restarted'), ('the device restarted', None)]
+
+- passed: It opens and records with nothing allowed (G3)
+- passed: No crash with nothing allowed (G3)
+- passed: No source breaks with nothing allowed (G3)
+- passed: What needs a yes waits for it (G3)
+- passed: The installer does its part: watch (Q4)
+- passed: No source breaks with everything allowed
+- passed: Nothing waits once everything is allowed
+- passed: No crash with everything allowed
+- passed: The ledger has watch.battery
+- passed: The ledger has watch.sensors
+- passed: The ledger has watch.device
+- passed: Without Samsung's kit the watch says so and goes on (W3)
+- passed: The ledger refuses to update (L2)
+- passed: The ledger refuses to delete (L2)
+- passed: The installer does its part: kit (Q4)
+- passed: There is a button for a round at once
+- FAILED: A kit that arrives later is loaded and answers (W2) -- {'kit': "Samsung's sensor kit is not on the watch yet", 'kit_offers': []}
+- passed: No crash in the dark and with large letters (S11)
+- passed: Without ACTIVITY_RECOGNITION the rest goes on (G4)
+- passed: Without BLUETOOTH_CONNECT the rest goes on (G4)
+- passed: Without BODY_SENSORS the rest goes on (G4)
+- passed: Killed, it comes back by itself (R2)
+- passed: The gap has a cause (R1)
+- passed: Nothing stored was lost
+- passed: Updated, it goes on by itself (Q2)
+- passed: The update kept the ledger (Q2)
+- passed: After a restart it starts by itself (R2)
+- passed: The restart is the known cause of the gap (R1)
+- passed: The restart lost nothing
+- passed: No crash in all of this
