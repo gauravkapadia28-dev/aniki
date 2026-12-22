@@ -1,0 +1,85 @@
+######## at the start
+Active default network: none
+  NetworkAgentInfo{ ni{[type: MOBILE[LTE], state: CONNECTED/CONNECTED, reason: connected, extra: epc.tmobile.com, failover: false, available: true, roaming: false]}  network{100}  nethandle{432902426637}  lp{{InterfaceName: radio0 LinkAddresses: [ fe80::387f:11ff:fe18:9d94/64,10.0.2.15/24,fec0::387f:11ff:fe18:9d94/64,fec0::6053:cd3f:e8bd:fa94/64 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 1500 TcpBufferSizes: 524288,1048576,2097152,262144,524288,1048576 Routes: [ ::/0 -> fe80::2 radio0,0.0.0.0/0 -> 10.0.2.2 radio0,fe80::/64 -> :: radio0,10.0.2.0/24 -> 0.0.0.0 radio0,fec0::/64 -> :: radio0 ]}}  nc{[ Transports: CELLULAR Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=51200Kbps LinkDnBandwidth>=102400Kbps Specifier: <1>]}  Score{10}  everValidated{false}  lastValidated{false}  created{true} lingering{false} explicitlySelected{false} acceptUnvalidated{false} everCaptivePortalDetected{false} lastCaptivePortalDetected{false} captivePortalValidationPending{false} partialConnectivity{false} acceptPartialConnectivity{false} clat{mBaseIface: null, mIface: null, mState: IDLE} }
+Security exception: Uid 2000 does not have access to wifi commands
+
+java.lang.SecurityException: Uid 2000 does not have access to wifi commands
+	at com.android.server.wifi.WifiShellCommand.checkRootPermission(WifiShellCommand.java:223)
+	at com.android.server.wifi.WifiShellCommand.onCommand(WifiShellCommand.java:61)
+	at android.os.ShellCommand.exec(ShellCommand.java:104)
+	at com.android.server.wifi.WifiServiceImpl.onShellCommand(WifiServiceImpl.java:2714)
+	at android.os.Binder.shellCommand(Binder.java:881)
+	at android.os.Binder.onTransact(Binder.java:765)
+	at android.net.wifi.IWifiManager$Stub.onTransact(IWifiManager.java:1611)
+	at android.os.Binder.execTransactInternal(Binder.java:1021)
+	at android.os.Binder.execTransact(Binder.java:994)
+######## 20 s after wifi enable
+Active default network: 101
+  NetworkAgentInfo{ ni{[type: MOBILE[LTE], state: CONNECTED/CONNECTED, reason: connected, extra: epc.tmobile.com, failover: false, available: true, roaming: false]}  network{100}  nethandle{432902426637}  lp{{InterfaceName: radio0 LinkAddresses: [ fe80::387f:11ff:fe18:9d94/64,10.0.2.15/24,fec0::387f:11ff:fe18:9d94/64,fec0::6053:cd3f:e8bd:fa94/64 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 1500 TcpBufferSizes: 524288,1048576,2097152,262144,524288,1048576 Routes: [ ::/0 -> fe80::2 radio0,0.0.0.0/0 -> 10.0.2.2 radio0,fe80::/64 -> :: radio0,10.0.2.0/24 -> 0.0.0.0 radio0,fec0::/64 -> :: radio0 ]}}  nc{[ Transports: CELLULAR Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=51200Kbps LinkDnBandwidth>=102400Kbps Specifier: <1>]}  Score{50}  everValidated{true}  lastValidated{true}  created{true} lingering{true} explicitlySelected{false} acceptUnvalidated{false} everCaptivePortalDetected{false} lastCaptivePortalDetected{false} captivePortalValidationPending{false} partialConnectivity{false} acceptPartialConnectivity{false} clat{mBaseIface: null, mIface: null, mState: IDLE} }
+  NetworkAgentInfo{ ni{[type: WIFI[], state: CONNECTED/CONNECTED, reason: (unspecified), extra: (none), failover: false, available: true, roaming: false]}  network{101}  nethandle{437197393933}  lp{{InterfaceName: wlan0 LinkAddresses: [ fe80::ff:fe00:0/64,10.0.2.16/24,fec0::ff:fe00:0/64,fec0::90b8:70c5:c0e7:2a3f/64 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 0 TcpBufferSizes: 524288,1048576,2097152,262144,524288,1048576 Routes: [ fe80::/64 -> :: wlan0,::/0 -> fe80::2 wlan0,fec0::/64 -> :: wlan0,10.0.2.0/24 -> 0.0.0.0 wlan0,0.0.0.0/0 -> 10.0.2.2 wlan0 ]}}  nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <WifiNetworkAgentSpecifier [WifiConfiguration=, SSID="AndroidWifi", BSSID=02:00:00:00:01:00, mOriginalRequestorUid=-1, mOriginalRequestorPackageName=]> SignalStrength: -30 SSID: "AndroidWifi"]}  Score{60}  everValidated{true}  lastValidated{true}  created{true} lingering{false} explicitlySelected{false} acceptUnvalidated{false} everCaptivePortalDetected{false} lastCaptivePortalDetected{false} captivePortalValidationPending{false} partialConnectivity{false} acceptPartialConnectivity{false} clat{mBaseIface: null, mIface: null, mState: IDLE} }
+    1 NetworkAgentInfo [WIFI () - 101] CONNECTED/CONNECTED
+Security exception: Uid 2000 does not have access to wifi commands
+
+java.lang.SecurityException: Uid 2000 does not have access to wifi commands
+	at com.android.server.wifi.WifiShellCommand.checkRootPermission(WifiShellCommand.java:223)
+	at com.android.server.wifi.WifiShellCommand.onCommand(WifiShellCommand.java:61)
+	at android.os.ShellCommand.exec(ShellCommand.java:104)
+	at com.android.server.wifi.WifiServiceImpl.onShellCommand(WifiServiceImpl.java:2714)
+	at android.os.Binder.shellCommand(Binder.java:881)
+	at android.os.Binder.onTransact(Binder.java:765)
+	at android.net.wifi.IWifiManager$Stub.onTransact(IWifiManager.java:1611)
+	at android.os.Binder.execTransactInternal(Binder.java:1021)
+	at android.os.Binder.execTransact(Binder.java:994)
+######## 10 s after wifi disable
+Active default network: 100
+  NetworkAgentInfo{ ni{[type: MOBILE[LTE], state: CONNECTED/CONNECTED, reason: connected, extra: epc.tmobile.com, failover: false, available: true, roaming: false]}  network{100}  nethandle{432902426637}  lp{{InterfaceName: radio0 LinkAddresses: [ fe80::387f:11ff:fe18:9d94/64,10.0.2.15/24,fec0::387f:11ff:fe18:9d94/64,fec0::6053:cd3f:e8bd:fa94/64 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 1500 TcpBufferSizes: 524288,1048576,2097152,262144,524288,1048576 Routes: [ ::/0 -> fe80::2 radio0,0.0.0.0/0 -> 10.0.2.2 radio0,fe80::/64 -> :: radio0,10.0.2.0/24 -> 0.0.0.0 radio0,fec0::/64 -> :: radio0 ]}}  nc{[ Transports: CELLULAR Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=51200Kbps LinkDnBandwidth>=102400Kbps Specifier: <1>]}  Score{50}  everValidated{true}  lastValidated{true}  created{true} lingering{false} explicitlySelected{false} acceptUnvalidated{false} everCaptivePortalDetected{false} lastCaptivePortalDetected{false} captivePortalValidationPending{false} partialConnectivity{false} acceptPartialConnectivity{false} clat{mBaseIface: null, mIface: null, mState: IDLE} }
+    0 NetworkAgentInfo [MOBILE (LTE) - 100] CONNECTED/CONNECTED
+  2026-12-22T17:38:11.968 - ACQUIRE for NetworkAgentInfo [WIFI () - 101]
+Security exception: Uid 2000 does not have access to wifi commands
+
+java.lang.SecurityException: Uid 2000 does not have access to wifi commands
+	at com.android.server.wifi.WifiShellCommand.checkRootPermission(WifiShellCommand.java:223)
+	at com.android.server.wifi.WifiShellCommand.onCommand(WifiShellCommand.java:61)
+	at android.os.ShellCommand.exec(ShellCommand.java:104)
+	at com.android.server.wifi.WifiServiceImpl.onShellCommand(WifiServiceImpl.java:2714)
+	at android.os.Binder.shellCommand(Binder.java:881)
+	at android.os.Binder.onTransact(Binder.java:765)
+	at android.net.wifi.IWifiManager$Stub.onTransact(IWifiManager.java:1611)
+	at android.os.Binder.execTransactInternal(Binder.java:1021)
+	at android.os.Binder.execTransact(Binder.java:994)
+######## 30 s after wifi enable
+Active default network: 102
+  NetworkAgentInfo{ ni{[type: MOBILE[LTE], state: CONNECTED/CONNECTED, reason: connected, extra: epc.tmobile.com, failover: false, available: true, roaming: false]}  network{100}  nethandle{432902426637}  lp{{InterfaceName: radio0 LinkAddresses: [ fe80::387f:11ff:fe18:9d94/64,10.0.2.15/24,fec0::387f:11ff:fe18:9d94/64,fec0::6053:cd3f:e8bd:fa94/64 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 1500 TcpBufferSizes: 524288,1048576,2097152,262144,524288,1048576 Routes: [ ::/0 -> fe80::2 radio0,0.0.0.0/0 -> 10.0.2.2 radio0,fe80::/64 -> :: radio0,10.0.2.0/24 -> 0.0.0.0 radio0,fec0::/64 -> :: radio0 ]}}  nc{[ Transports: CELLULAR Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=51200Kbps LinkDnBandwidth>=102400Kbps Specifier: <1>]}  Score{50}  everValidated{true}  lastValidated{true}  created{true} lingering{true} explicitlySelected{false} acceptUnvalidated{false} everCaptivePortalDetected{false} lastCaptivePortalDetected{false} captivePortalValidationPending{false} partialConnectivity{false} acceptPartialConnectivity{false} clat{mBaseIface: null, mIface: null, mState: IDLE} }
+  NetworkAgentInfo{ ni{[type: WIFI[], state: CONNECTED/CONNECTED, reason: (unspecified), extra: (none), failover: false, available: true, roaming: false]}  network{102}  nethandle{441492361229}  lp{{InterfaceName: wlan0 LinkAddresses: [ fe80::ff:fe00:0/64,10.0.2.16/24,fec0::ff:fe00:0/64,fec0::90b8:70c5:c0e7:2a3f/64 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 0 TcpBufferSizes: 524288,1048576,2097152,262144,524288,1048576 Routes: [ fe80::/64 -> :: wlan0,::/0 -> fe80::2 wlan0,fec0::/64 -> :: wlan0,10.0.2.0/24 -> 0.0.0.0 wlan0,0.0.0.0/0 -> 10.0.2.2 wlan0 ]}}  nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <WifiNetworkAgentSpecifier [WifiConfiguration=, SSID="AndroidWifi", BSSID=02:00:00:00:01:00, mOriginalRequestorUid=-1, mOriginalRequestorPackageName=]> SignalStrength: -30 SSID: "AndroidWifi"]}  Score{60}  everValidated{true}  lastValidated{true}  created{true} lingering{false} explicitlySelected{false} acceptUnvalidated{false} everCaptivePortalDetected{false} lastCaptivePortalDetected{false} captivePortalValidationPending{false} partialConnectivity{false} acceptPartialConnectivity{false} clat{mBaseIface: null, mIface: null, mState: IDLE} }
+    1 NetworkAgentInfo [WIFI () - 102] CONNECTED/CONNECTED
+  2026-12-22T17:38:11.968 - ACQUIRE for NetworkAgentInfo [WIFI () - 101]
+Security exception: Uid 2000 does not have access to wifi commands
+
+java.lang.SecurityException: Uid 2000 does not have access to wifi commands
+	at com.android.server.wifi.WifiShellCommand.checkRootPermission(WifiShellCommand.java:223)
+	at com.android.server.wifi.WifiShellCommand.onCommand(WifiShellCommand.java:61)
+	at android.os.ShellCommand.exec(ShellCommand.java:104)
+	at com.android.server.wifi.WifiServiceImpl.onShellCommand(WifiServiceImpl.java:2714)
+	at android.os.Binder.shellCommand(Binder.java:881)
+	at android.os.Binder.onTransact(Binder.java:765)
+	at android.net.wifi.IWifiManager$Stub.onTransact(IWifiManager.java:1611)
+	at android.os.Binder.execTransactInternal(Binder.java:1021)
+	at android.os.Binder.execTransact(Binder.java:994)
+######## 90 s after wifi enable
+Active default network: 102
+  NetworkAgentInfo{ ni{[type: MOBILE[LTE], state: CONNECTED/CONNECTED, reason: connected, extra: epc.tmobile.com, failover: false, available: true, roaming: false]}  network{100}  nethandle{432902426637}  lp{{InterfaceName: radio0 LinkAddresses: [ fe80::387f:11ff:fe18:9d94/64,10.0.2.15/24,fec0::387f:11ff:fe18:9d94/64,fec0::6053:cd3f:e8bd:fa94/64 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 1500 TcpBufferSizes: 524288,1048576,2097152,262144,524288,1048576 Routes: [ ::/0 -> fe80::2 radio0,0.0.0.0/0 -> 10.0.2.2 radio0,fe80::/64 -> :: radio0,10.0.2.0/24 -> 0.0.0.0 radio0,fec0::/64 -> :: radio0 ]}}  nc{[ Transports: CELLULAR Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=51200Kbps LinkDnBandwidth>=102400Kbps Specifier: <1>]}  Score{50}  everValidated{true}  lastValidated{true}  created{true} lingering{false} explicitlySelected{false} acceptUnvalidated{false} everCaptivePortalDetected{false} lastCaptivePortalDetected{false} captivePortalValidationPending{false} partialConnectivity{false} acceptPartialConnectivity{false} clat{mBaseIface: null, mIface: null, mState: IDLE} }
+  NetworkAgentInfo{ ni{[type: WIFI[], state: CONNECTED/CONNECTED, reason: (unspecified), extra: (none), failover: false, available: true, roaming: false]}  network{102}  nethandle{441492361229}  lp{{InterfaceName: wlan0 LinkAddresses: [ fe80::ff:fe00:0/64,10.0.2.16/24,fec0::ff:fe00:0/64,fec0::90b8:70c5:c0e7:2a3f/64 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 0 TcpBufferSizes: 524288,1048576,2097152,262144,524288,1048576 Routes: [ fe80::/64 -> :: wlan0,::/0 -> fe80::2 wlan0,fec0::/64 -> :: wlan0,10.0.2.0/24 -> 0.0.0.0 wlan0,0.0.0.0/0 -> 10.0.2.2 wlan0 ]}}  nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <WifiNetworkAgentSpecifier [WifiConfiguration=, SSID="AndroidWifi", BSSID=02:00:00:00:01:00, mOriginalRequestorUid=-1, mOriginalRequestorPackageName=]> SignalStrength: -30 SSID: "AndroidWifi"]}  Score{60}  everValidated{true}  lastValidated{true}  created{true} lingering{false} explicitlySelected{false} acceptUnvalidated{false} everCaptivePortalDetected{false} lastCaptivePortalDetected{false} captivePortalValidationPending{false} partialConnectivity{false} acceptPartialConnectivity{false} clat{mBaseIface: null, mIface: null, mState: IDLE} }
+    1 NetworkAgentInfo [WIFI () - 102] CONNECTED/CONNECTED
+  2026-12-22T17:38:11.968 - ACQUIRE for NetworkAgentInfo [WIFI () - 101]
+Security exception: Uid 2000 does not have access to wifi commands
+
+java.lang.SecurityException: Uid 2000 does not have access to wifi commands
+	at com.android.server.wifi.WifiShellCommand.checkRootPermission(WifiShellCommand.java:223)
+	at com.android.server.wifi.WifiShellCommand.onCommand(WifiShellCommand.java:61)
+	at android.os.ShellCommand.exec(ShellCommand.java:104)
+	at com.android.server.wifi.WifiServiceImpl.onShellCommand(WifiServiceImpl.java:2714)
+	at android.os.Binder.shellCommand(Binder.java:881)
+	at android.os.Binder.onTransact(Binder.java:765)
+	at android.net.wifi.IWifiManager$Stub.onTransact(IWifiManager.java:1611)
+	at android.os.Binder.execTransactInternal(Binder.java:1021)
+	at android.os.Binder.execTransact(Binder.java:994)

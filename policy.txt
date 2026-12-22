@@ -1,0 +1,60 @@
+System ready: true
+Restrict background: false
+Restrict power: false
+Device idle: false
+Metered ifaces: {radio0}
+
+Network policies:
+  NetworkPolicy{template=NetworkTemplate: matchRule=MOBILE, subscriberId=310260..., matchSubscriberIds=[310260...] cycleRule=RecurrenceRule{start=2025-01-22T00:00Z[Etc/UTC] end=null period=P1M} warningBytes=2147483648 limitBytes=-1 lastWarningSnooze=-1 lastLimitSnooze=-1 lastRapidSnooze=-1 metered=true inferred=true}
+
+Subscription plans:
+
+Active subscriptions:
+  1=310260...
+
+Merged subscriptions: []
+
+Policy for UIDs:
+  UID=10056 policy=4 (ALLOW_METERED_BACKGROUND|NONE)
+  UID=10119 policy=4 (ALLOW_METERED_BACKGROUND|NONE)
+  UID=10120 policy=4 (ALLOW_METERED_BACKGROUND|NONE)
+Power save whitelist (except idle) app ids:
+  UID=2000: true
+  UID=10054: true
+  UID=10055: true
+  UID=10056: true
+  UID=10059: true
+  UID=10061: true
+  UID=10088: true
+  UID=10114: true
+  UID=10119: true
+  UID=10120: true
+Power save whitelist app ids:
+  UID=2000: true
+  UID=10056: true
+  UID=10059: true
+  UID=10114: true
+  UID=10119: true
+  UID=10120: true
+App idle whitelist app ids:
+  UID=10107: true
+Default restrict background whitelist uids:
+  UID=10056
+  UID=10119
+  UID=10120
+Status for all known UIDs:
+  UID=1001 state=0 (fg) rules=0 (NONE)
+  UID=1068 state=0 (fg) rules=0 (NONE)
+  UID=1073 state=0 (fg) rules=0 (NONE)
+  UID=10054 state=16 (bg) rules=0 (NONE)
+  UID=10056 state=16 (bg) rules=0 (NONE)
+  UID=10061 state=16 (bg) rules=0 (NONE)
+  UID=10070 state=6 (fg svc) rules=0 (NONE)
+  UID=10074 state=11 (bg) rules=0 (NONE)
+  UID=10107 state=12 (bg) rules=0 (NONE)
+  UID=10108 state=6 (fg svc) rules=0 (NONE)
+  UID=10118 state=16 (bg) rules=0 (NONE)
+  UID=10119 state=6 (fg svc) rules=1 (ALLOW_METERED|NONE)
+  UID=10122 state=3 (fg svc) rules=0 (NONE)
+  UID=10129 state=11 (bg) rules=0 (NONE)
+  UID=10130 state=11 (bg) rules=0 (NONE)

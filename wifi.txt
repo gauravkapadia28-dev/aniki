@@ -1,0 +1,40 @@
+ rec[18]: time=12-22 17:37:50.779 processed=ConnectModeState org=DisconnectedState dest=<null> what=SUPPLICANT_STATE_CHANGE_EVENT screen=on 0 0 SSID: AndroidWifi BSSID: 02:00:00:00:01:00 nid: 0 state: AUTHENTICATING
+ rec[19]: time=12-22 17:37:50.779 processed=ConnectModeState org=DisconnectedState dest=<null> what=SUPPLICANT_STATE_CHANGE_EVENT screen=on 0 0 SSID: AndroidWifi BSSID: 02:00:00:00:01:00 nid: 0 state: ASSOCIATING
+ rec[20]: time=12-22 17:37:50.800 processed=ConnectModeState org=DisconnectedState dest=<null> what=SUPPLICANT_STATE_CHANGE_EVENT screen=on 0 0 SSID: AndroidWifi BSSID: 02:00:00:00:01:00 nid: 0 state: ASSOCIATED
+ rec[21]: time=12-22 17:37:50.800 processed=DefaultState org=DisconnectedState dest=<null> what=CMD_ASSOCIATED_BSSID screen=on 0 0 BSSID=02:00:00:00:01:00 Target=02:00:00:00:01:00 roam=false
+ rec[23]: time=12-22 17:37:50.901 processed=ConnectModeState org=ObtainingIpState dest=<null> what=SUPPLICANT_STATE_CHANGE_EVENT screen=on 0 0 SSID: AndroidWifi BSSID: 02:00:00:00:01:00 nid: 0 state: COMPLETED
+ rec[49]: time=12-22 17:38:26.176 processed=ConnectModeState org=DisconnectedState dest=<null> what=SUPPLICANT_STATE_CHANGE_EVENT screen=on 0 0 SSID: AndroidWifi BSSID: 02:00:00:00:01:00 nid: 0 state: AUTHENTICATING
+ rec[50]: time=12-22 17:38:26.183 processed=ConnectModeState org=DisconnectedState dest=<null> what=SUPPLICANT_STATE_CHANGE_EVENT screen=on 0 0 SSID: AndroidWifi BSSID: 02:00:00:00:01:00 nid: 0 state: ASSOCIATING
+ rec[51]: time=12-22 17:38:26.202 processed=ConnectModeState org=DisconnectedState dest=<null> what=SUPPLICANT_STATE_CHANGE_EVENT screen=on 0 0 SSID: AndroidWifi BSSID: 02:00:00:00:01:00 nid: 0 state: ASSOCIATED
+ rec[52]: time=12-22 17:38:26.208 processed=DefaultState org=DisconnectedState dest=<null> what=CMD_ASSOCIATED_BSSID screen=on 0 0 BSSID=02:00:00:00:01:00 Target=02:00:00:00:01:00 roam=false
+ rec[54]: time=12-22 17:38:26.251 processed=ConnectModeState org=ObtainingIpState dest=<null> what=SUPPLICANT_STATE_CHANGE_EVENT screen=on 0 0 SSID: AndroidWifi BSSID: 02:00:00:00:01:00 nid: 0 state: COMPLETED
+mWifiInfo SSID: AndroidWifi, BSSID: 02:00:00:00:01:00, MAC: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -30, Link speed: 13Mbps, Tx Link speed: 13Mbps, Rx Link speed: 13Mbps, Frequency: 2447MHz, Net ID: 0, Metered hint: false, score: 60
+mLastBssid 02:00:00:00:01:00
+{WifiNetworkFactory - mSerialNumber=3, ScoreFilter=60, Filter=[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0>], requests=8, refCount=0}
+{UntrustedWifiNetworkFactory - mSerialNumber=4, ScoreFilter=2147483647, Filter=[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0>], requests=8, refCount=0}
+ID: 0 SSID: "AndroidWifi" PROVIDER-NAME: null BSSID: null FQDN: null PRIO: 0 HIDDEN: false PMF: false
+StoreData => Name: DeletedEphemeralSSIDList, File Id: 1, File Name: WifiConfigStore.xml
+           <...>-2200  [002] ....    22.472048: rdev_auth: phy0, netdev:wlan0(3), auth type: 0, bssid: 02:00:00:00:01:00
+           <...>-2200  [000] ....    22.480737: rdev_assoc: phy0, netdev:wlan0(3), bssid: 02:00:00:00:01:00, previous bssid: 00:00:00:00:00:00, use mfp: false, flags: 0
+           <...>-4963  [000] ....    57.860321: rdev_auth: phy0, netdev:wlan0(3), auth type: 0, bssid: 02:00:00:00:01:00
+           <...>-4963  [001] ....    57.879456: rdev_assoc: phy0, netdev:wlan0(3), bssid: 02:00:00:00:01:00, previous bssid: 00:00:00:00:00:00, use mfp: false, flags: 0
+2026-12-22T17:37:50.807 - trackBssid: enable 02:00:00:00:01:00 reason code 0
+[ AndroidWifi 02:00:00:00:01:00 RSSI:-30 ]  RSSI score: 100, Same network bonus: 16, Same BSSID bonus: 24, ## Total score: 140
+2026-12-22T17:38:26.212 - trackBssid: enable 02:00:00:00:01:00 reason code 0
+[ AndroidWifi 02:00:00:00:01:00 RSSI:-30 ]  RSSI score: 100, Same network bonus: 16, Same BSSID bonus: 24, ## Total score: 140
+[ AndroidWifi 02:00:00:00:01:00 RSSI:-30 ]  RSSI score: 100, Same network bonus: 16, Same BSSID bonus: 24, ## Total score: 140
+mBlacklistedSsids: {}
+mBlacklistedSsids: {}
+ScanResultMatchInfo: ssid: "AndroidWifi", type: 0, scans to evict: 5
+startTime=12-22 17:37:50.487, SSID="AndroidWifi", BSSID=02:00:00:00:01:00, durationMillis=870, roamType=ROAM_UNRELATED, connectionResult=1, level2FailureCode=NONE, connectivityLevelFailureCode=NONE, signalStrength=-30, wifiState=WIFI_DISCONNECTED, screenOn=true, mRouterFingerprint=mConnectionEvent.roamType=0, mChannelInfo=2447, mDtim=0, mAuthentication=1, mHidden=false, mRouterTechnology=4, mSupportsIpv6=false, useRandomizedMac=false, connectionNominator=NOMINATOR_SAVED, networkSelectorExperimentId=42504592, level2FailureReason=FAILURE_REASON_UNKNOWN
+startTime=12-22 17:38:26.038, SSID="AndroidWifi", BSSID=02:00:00:00:01:00, durationMillis=314, roamType=ROAM_UNRELATED, connectionResult=1, level2FailureCode=NONE, connectivityLevelFailureCode=NONE, signalStrength=-30, wifiState=WIFI_DISCONNECTED, screenOn=true, mRouterFingerprint=mConnectionEvent.roamType=0, mChannelInfo=2447, mDtim=0, mAuthentication=1, mHidden=false, mRouterTechnology=4, mSupportsIpv6=false, useRandomizedMac=false, connectionNominator=NOMINATOR_SAVED, networkSelectorExperimentId=42504592, level2FailureReason=FAILURE_REASON_UNKNOWN
+12-22 17:37:50.769 CMD_START_CONNECT, ConfigInfo: allowed_key_management=1 allowed_protocols=3 allowed_auth_algorithms=1 allowed_pairwise_ciphers=6 allowed_group_ciphers=15 hidden_ssid=false is_passpoint=false is_ephemeral=false has_ever_connected=false scan_rssi=-30 scan_freq=2447
+12-22 17:37:50.800 CMD_ASSOCIATED_BSSID, supplicantStateChangeEvents: { AUTHENTICATING ASSOCIATING ASSOCIATED }
+12-22 17:38:26.159 CMD_START_CONNECT, ConfigInfo: allowed_key_management=1 allowed_protocols=3 allowed_auth_algorithms=1 allowed_pairwise_ciphers=6 allowed_group_ciphers=15 hidden_ssid=false is_passpoint=false is_ephemeral=false has_ever_connected=true scan_rssi=-30 scan_freq=2447
+12-22 17:38:26.208 CMD_ASSOCIATED_BSSID, supplicantStateChangeEvents: { AUTHENTICATING ASSOCIATING ASSOCIATED }
+mTotalSsidsInScanHistogram:{1=6}
+mTotalBssidsInScanHistogram:{1=6}
+mAvailableOpenSsidsInScanHistogram:{1=6}
+mAvailableOpenBssidsInScanHistogram:{1=6}
+mAvailableSavedSsidsInScanHistogram:{1=6}
+mAvailableSavedBssidsInScanHistogram:{1=6}
