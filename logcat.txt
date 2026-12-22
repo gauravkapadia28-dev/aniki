@@ -1,0 +1,46 @@
+12-22 18:44:56.346  1703  1703 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-22 18:44:56.408  1703  1703 I AndroidRuntime: Using default boot image
+12-22 18:44:56.408  1703  1703 I AndroidRuntime: Leaving lock profiling enabled
+12-22 18:44:56.433  1704  1704 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-22 18:44:56.456  1704  1704 I AndroidRuntime: Using default boot image
+12-22 18:44:56.456  1704  1704 I AndroidRuntime: Leaving lock profiling enabled
+12-22 18:44:58.401  1944  2024 W PackageParser: Unknown element under <manifest>: queries at /data/app/app.aniki-ZbTxB8s63lST-kr25GUaBA==/base.apk Binary XML file line #98
+12-22 18:44:58.401  1944  2024 W PackageParser: Unknown element under <service>: property at /data/app/app.aniki-ZbTxB8s63lST-kr25GUaBA==/base.apk Binary XML file line #188
+12-22 18:44:58.406  1944  1944 I PackageManager: Un-granting permission android.permission.PACKAGE_USAGE_STATS from package app.aniki (protectionLevel=114 flags=0x20483e44)
+12-22 18:44:58.912  1944  1944 I PackageManager: Un-granting permission android.permission.PACKAGE_USAGE_STATS from package app.aniki (protectionLevel=114 flags=0x20c83e44)
+12-22 18:44:59.071  2126  2126 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-22 18:44:59.096  2146  2146 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-22 18:45:03.217  1944  1978 I ActivityManager: Start proc 2850:app.aniki/u0a146 for service {app.aniki/app.aniki.record.PauseTile}
+12-22 18:45:03.229  2850  2850 W app.aniki: Unexpected CPU variant for X86 using defaults: x86_64
+12-22 18:45:08.845  1944  2780 I ActivityManager: Killing 2636:com.google.android.deskclock/u0a143 (adj 985): empty #17
+12-22 18:45:09.187  2850  3852 D ProfileInstaller: Skipping profile installation for app.aniki
+12-22 18:45:09.699  3947  3947 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-22 18:45:09.704  3947  3947 I AndroidRuntime: Using default boot image
+12-22 18:45:09.704  3947  3947 I AndroidRuntime: Leaving lock profiling enabled
+12-22 18:45:09.780  3947  3947 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 18:45:09.786  3947  3947 D AndroidRuntime: Shutting down VM
+12-22 18:45:09.962  1944  1967 I ActivityManager: Killing 3015:com.android.keychain/1000 (adj 985): empty #17
+12-22 18:45:10.043  4020  4020 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-22 18:45:10.045  4020  4020 I AndroidRuntime: Using default boot image
+12-22 18:45:10.045  4020  4020 I AndroidRuntime: Leaving lock profiling enabled
+12-22 18:45:10.103  4020  4020 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 18:45:10.121  4020  4020 D AndroidRuntime: Shutting down VM
+12-22 18:45:10.370  1944  2028 I ActivityManager: Killing 3339:com.android.contacts/u0a111 (adj 985): empty #17
+12-22 18:45:11.130  1944  2763 I ActivityManager: Killing 3323:com.android.localtransport/1000 (adj 985): empty #17
+12-22 18:45:11.269  1944  2762 I ActivityManager: Killing 3406:com.android.dynsystem/1000 (adj 985): empty #17
+12-22 18:45:11.371  1944  3835 I ActivityManager: Killing 3447:com.android.managedprovisioning/u0a62 (adj 985): empty #17
+12-22 18:45:11.773  1944  2783 I ActivityManager: Killing 3482:com.android.omadm.service/u0a114 (adj 985): empty #17
+12-22 18:45:12.006  1944  2333 I ActivityManager: Killing 2285:com.android.settings/1000 (adj 995): empty #17
+12-22 18:45:12.014  1944  1967 I ActivityManager: Killing 3567:com.android.traceur/u0a81 (adj 995): empty #17
+12-22 18:45:12.233  1944  2763 I ActivityManager: Killing 3592:com.google.android.angle/u0a107 (adj 995): empty #17
+12-22 18:45:12.425  1944  2778 I ActivityManager: Killing 3620:com.google.android.apps.maps/u0a138 (adj 995): empty #17
+12-22 18:45:12.519  1944  4478 I ActivityManager: Killing 2477:com.android.cellbroadcastreceiver/u0a57 (adj 985): empty #17
+12-22 18:45:12.681  1944  2762 I ActivityManager: Killing 2560:com.android.dialer/u0a106 (adj 985): empty #17
+12-22 18:45:13.852  1944  2028 I ActivityManager: Killing 2912:com.android.printspooler/u0a78 (adj 985): empty #17
+12-22 18:45:17.492  1944  4378 I ActivityManager: Killing 3892:com.google.android.apps.messaging:rcs/u0a133 (adj 985): empty #17
+12-22 18:45:19.211  1944  2388 I ActivityManager: Killing 3956:com.google.android.apps.wallpaper/u0a105 (adj 985): empty #17
+12-22 18:45:20.980  3152  4953 I MediaProvider: Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///storage/emulated/0/Download/Aniki/aniki-bc2c-2026-12-22-3521.db.gz flg=0x1000010 cmp=com.android.providers.media/.MediaService }
+12-22 18:45:20.984  3152  4953 I MediaProvider: End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///storage/emulated/0/Download/Aniki/aniki-bc2c-2026-12-22-3521.db.gz flg=0x1000010 cmp=com.android.providers.media/.MediaService }
+12-22 18:45:21.000  1944  4478 I ActivityManager: Killing 4158:com.google.android.configupdater/u0a103 (adj 985): empty #17
+12-22 18:45:27.008  1944  1967 I ActivityManager: Killing 4207:com.google.android.deskclock/u0a143 (adj 985): empty #17
+12-22 18:45:30.019  1944  2388 I ActivityManager: Killing 4246:com.android.chrome/u0a135 (adj 985): empty #17
