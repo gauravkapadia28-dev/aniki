@@ -74,8 +74,11 @@ object Streams {
         import("phone.diary", "Android's diary", "Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery"),
         import("phone.calls", "Calls", "The phone's call list"),
         event("phone.notices", "Notifications", "Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation"),
-        event("phone.words", "Words of messages", "What notifications and texts said, apart from who and when, so that it can be erased by itself. `of` names the entry it belongs to. One-time codes, passwords and card numbers are replaced"),
+        event("phone.notice_words", "Words of notifications", "What notifications said, apart from who and when, so that it can be erased by itself. `of` names the entry in `phone.notices`. One-time codes, passwords and card numbers are taken out"),
         event("phone.notices_gone", "Notifications gone", "How a notification went away, and how many seconds after it came"),
+        event("phone.playing", "Playing", "What a player says it plays: when a piece begins, stops and goes on. `at_s` is how far into the piece"),
+        import("phone.texts", "Text messages", "With whom a text message was exchanged, and when. `way` is `in` or `out`"),
+        import("phone.text_words", "Words of text messages", "What text messages said, apart from who and when. `of` names the entry in `phone.texts`. One-time codes, passwords and card numbers are taken out"),
         import("phone.calendar", "Calendar", "Calendar events from yesterday to two weeks ahead, stored again when they change"),
         event("phone.moves", "Setting off and resting", "When the phone began to move and when it came to rest, and what gave it away"),
         series(

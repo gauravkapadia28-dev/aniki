@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Never here: INTERNET, RECORD_AUDIO, CAMERA. The build fails if one of them appears.
+        This app exists because Android's guards against fraud turn away an app with the rights below. The recorder does without them.
+    -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <!-- To see whether Aniki is there, and that it is Aniki that asks. -->
+    <queries>
+        <package android:name="app.aniki" />
+    </queries>
+
+    <application
+        android:name=".Aide"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/no_transfer"
+        android:fullBackupContent="@xml/no_backup"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true">
+
+        <!-- Only Android itself may bind this, and only once the owner has given notification access. -->
+        <service
+            android:name=".Ears"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Open to Aniki alone, which the code checks: a permission of our own would depend on which app was installed first. -->
+        <provider
+            android:name=".Hatch"
+            android:authorities="app.aniki.companion"
+            android:exported="true" />
+    </application>
+</manifest>

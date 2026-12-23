@@ -1,6 +1,6 @@
 # What Aniki can read, and through what
 
-Written from `Doors.kt`; change it there. The build takes the finished app apart and compares it with these tables. It
+Written from `Doors.kt`; change it there. The build takes the finished app `app.aniki` apart and compares it with these tables. It
 fails when a class uses something that is listed for another, or that is listed nowhere.
 
 ## Doors
@@ -37,6 +37,8 @@ fails when a class uses something that is listed for another, or that is listed 
 | `about_the_phone` | `device` | Model and software version | none | `phone.device` | `android.os.Build`, `java.lang.Class.getField`, `java.lang.reflect.Field` | `DeviceFacts` |
 | `guna_entries` | `guna` | What you entered in Guna, as far as Guna hands it over | the switch in Guna's settings | `guna.*` | the store `app.guna.tracker.handover` |  |
 
+The doors `notifications`, `players`, `text_messages` are opened by the companion. They have a page of their own, doors-companion.md.
+
 ## What opens them
 
 These classes open what the table above names, and nothing else.
@@ -48,7 +50,7 @@ These classes open what the table above names, and nothing else.
 | Lists that the phone or another app keeps | `android.content.ContentResolver.query` | `KeptKt`, `OwnersFolder` |
 | Reports of the system | `java.lang.ProcessBuilder`, `java.lang.Process` | `SystemReport` |
 
-## What Aniki looks at for its own running
+## What it looks at for its own running
 
 Also while every source is off. It reaches the ledger only as words about the recorder, such as its pace. While recording is paused, nothing is looked at.
 
@@ -64,10 +66,11 @@ Also while every source is off. It reaches the ledger only as words about the re
 | Which software it runs, to keep one copy of a diary that can't be read | `android.os.Build.DISPLAY` | `AndroidsDiary` |
 | Whether Samsung Health is installed, for the first screen | `android.content.pm.PackageManager.getPackageInfo` | `MainModel` |
 | Whether Guna is installed, and whether it hands anything over | `android.content.pm.PackageManager.getPackageInfo`, `android.content.pm.PackageManager.resolveContentProvider` | `Guna` |
+| Whether its companion is installed and what that may do, telling it what to listen to, and fetching what it has heard | `android.content.pm.PackageManager.getPackageInfo`, `android.content.pm.PackageManager.checkPermission`, `android.provider.Settings.Secure`, `android.content.ContentResolver.call` | `Mate`, `FromMateKt` |
 
 ## What can leave
 
-Nothing leaves by itself.
+Nothing leaves the phone by itself.
 
 | What | Uses | In |
 | --- | --- | --- |

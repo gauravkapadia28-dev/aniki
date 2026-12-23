@@ -31,7 +31,7 @@ private const val DAY = 24 * HOUR
  */
 class Apps : Source("apps", "App use", "Which app came to the front and for how long, to the millisecond.", Group.PHONE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.USAGE)
-    override val part get() = Part.APP
+    override val parts get() = listOf(Part.APP)
 
     override fun visit(r: Recording) = r.look(Doors.APPS) { look ->
         val usage = r.context.getSystemService(UsageStatsManager::class.java)
@@ -81,6 +81,7 @@ class Apps : Source("apps", "App use", "Which app came to the front and for how 
 
 class Calls : Source("calls", "Calls", "Who called or was called, when and for how long.", Group.PEOPLE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.CALLS)
+    override val parts get() = listOf(Part.PERSON)
 
     override fun missing(context: Context): String? =
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) null else "This device makes no phone calls"
@@ -121,7 +122,7 @@ class Calls : Source("calls", "Calls", "Who called or was called, when and for h
 /** The calendar from yesterday to two weeks ahead. An event that is moved or renamed is stored again; the earlier version stays. */
 class CalendarEvents : Source("calendar", "Calendar", "Meetings and plans, and how they change.", Group.PEOPLE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.CALENDAR)
-    override val part get() = Part.CALENDAR
+    override val parts get() = listOf(Part.CALENDAR)
 
     override fun visit(r: Recording) = r.look(Doors.CALENDAR) { look ->
         val without = r.without(Part.CALENDAR)
@@ -173,7 +174,7 @@ class CalendarEvents : Source("calendar", "Calendar", "Meetings and plans, and h
 class Installed : Source("installed", "Apps and their versions", "Which apps are installed and when each was updated.", Group.DEVICE, Way.KEPT) {
     override val every get() = ONCE_A_DAY
     override val heavy get() = true
-    override val part get() = Part.APP
+    override val parts get() = listOf(Part.APP)
 
     override fun visit(r: Recording) = r.look(Doors.INSTALLED) { look ->
         val packages = r.context.packageManager

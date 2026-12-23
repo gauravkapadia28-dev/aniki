@@ -453,7 +453,7 @@ class Recorder(
 
     private fun log(standing: Standing) {
         // How many parts are left out is worth knowing later. Which ones is the owner's business.
-        val without = standing.source.part?.let { leftOut(it).size }?.takeIf { it > 0 }
+        val without = standing.source.parts.sumOf { leftOut(it).size }.takeIf { it > 0 }
         val print = "${standing.state}/${standing.need?.id}/${standing.detail}/$without"
         if (noted.put(standing.source.id, print) == print) return
         say(

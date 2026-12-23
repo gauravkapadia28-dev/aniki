@@ -9,9 +9,11 @@ class DoorsTest {
     /** The build compares the finished app with this page, so the page has to be what the app reads from. */
     @Test
     fun theListOfDoorsMatchesItsPage() {
-        val page = File("../docs/doors.md")
-        if (System.getenv("ANIKI_WRITE_PAGES") == "1") page.writeText(Doors.markdown())
-        assertEquals(page.readText(), Doors.markdown())
+        for ((app, name) in listOf(App.ANIKI to "doors.md", App.COMPANION to "doors-companion.md")) {
+            val page = File("../docs/$name")
+            if (System.getenv("ANIKI_WRITE_PAGES") == "1") page.writeText(Doors.markdown(app))
+            assertEquals(page.readText(), Doors.markdown(app))
+        }
     }
 
     @Test

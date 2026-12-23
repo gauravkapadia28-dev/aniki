@@ -26,7 +26,7 @@ class AndroidsDiary : Errand(
     Group.PHONE, Way.KEPT,
 ) {
     override val needs get() = listOf(PhoneNeed.USAGE, PhoneNeed.DUMP)
-    override val part get() = Part.APP
+    override val parts get() = listOf(Part.APP)
     override val heavy get() = true
     override val atCharge get() = true
     override val patience get() = 60_000L

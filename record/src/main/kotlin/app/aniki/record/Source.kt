@@ -6,6 +6,7 @@ import android.os.Handler
 import app.aniki.core.Door
 import app.aniki.core.Doors
 import app.aniki.core.Entry
+import app.aniki.core.Parcel
 import app.aniki.core.Taken
 import app.aniki.store.Ledger
 import java.util.concurrent.Executors
@@ -39,6 +40,7 @@ enum class Part(val title: String, val about: String) {
     CALENDAR("Calendars", "A calendar that is off here is not asked for."),
     DEVICE("Devices", "A device that is off here is dropped as soon as Android names it. If sound goes to it, that is noted without its name."),
     WIFI("Wi-Fi names", "A Wi-Fi that is off here is recorded as Wi-Fi, without its name."),
+    PERSON("People", "Someone who is off here leaves no trace: no message, notification, text or call of theirs is kept. A person can be here more than once, by name and by number."),
 }
 
 /**
@@ -52,7 +54,7 @@ abstract class Source(val id: String, val title: String, val about: String, val 
     open val doors: List<Door> get() = Doors.of(id)
 
     /** What can be left out of it one by one. */
-    open val part: Part? get() = null
+    open val parts: List<Part> get() = emptyList()
 
     /** What the owner has to allow first. */
     open val needs: List<Need> get() = emptyList()
@@ -169,6 +171,15 @@ class Look(private val ledger: Ledger, private val door: Door, private val right
 
 /** Puts looks into the log of reads. */
 class Looks(private val ledger: Ledger, private val now: () -> Long, private val rights: (Door) -> String?) {
+    /** Takes over what the companion has heard through [door], under the times at which it did. */
+    fun brought(door: Door, parcel: Parcel, mark: String, upTo: String): Int = ledger.together {
+        val stranger = parcel.entries.firstOrNull { it.stream !in door.brings }
+        require(stranger == null) { "${door.id} doesn't bring ${stranger?.stream}" }
+        val line = ledger.opened(door.source, door.id, rights(door), null, parcel.from)
+        ledger.counted(line, parcel.to, parcel.seen)
+        ledger.appendAndMark(parcel.entries, mark, upTo, line)
+    }
+
     fun <T> look(door: Door, about: String? = null, rights: String? = null, work: (Look) -> T): T {
         val look = Look(ledger, door, rights ?: this.rights(door), about, now)
         try {

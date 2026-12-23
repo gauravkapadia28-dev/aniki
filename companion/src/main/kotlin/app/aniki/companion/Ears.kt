@@ -1,0 +1,126 @@
+package app.aniki.companion
+
+import android.app.Notification
+import android.app.Person
+import android.content.ComponentName
+import android.os.Build
+import android.os.Bundle
+import android.os.Parcelable
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import app.aniki.core.App
+import app.aniki.core.Doors
+import app.aniki.core.Notices
+import app.aniki.core.Posted
+
+/**
+ * Hears notifications, for as long as Aniki wants them. Android binds it once the owner has given notification access,
+ * and lets go of it when nobody wants anything, so that nothing is heard then.
+ */
+class Ears : NotificationListenerService() {
+    private val aide get() = Aide.of(this)
+    private val notices = Notices(Aide::zone)
+    private var players: Players? = null
+
+    override fun onListenerConnected() {
+        current = this
+        follow()
+        // What is on the screen already may have come while nobody listened.
+        if (wanted()) for (one in activeNotifications.orEmpty()) runCatching { onNotificationPosted(one, currentRanking) }
+    }
+
+    override fun onListenerDisconnected() {
+        if (current === this) current = null
+        quiet()
+    }
+
+    override fun onDestroy() {
+        onListenerDisconnected()
+        super.onDestroy()
+    }
+
+    /** Does as Aniki has said. */
+    fun follow() {
+        val wants = aide.wants
+        notices.withoutApps = wants.withoutApps
+        notices.withoutPeople = wants.withoutPeople
+        if (!wants.listening) {
+            quiet()
+            current = null
+            requestUnbind()
+            return
+        }
+        if (!wants.on(Doors.PLAYERS)) quietPlayers() else if (players == null) players = Players(this, aide.players).apply { start(ComponentName(this@Ears, Ears::class.java)) }
+        players?.withoutApps = wants.withoutApps
+        if (!wants.on(Doors.NOTICES)) aide.notices.close()
+    }
+
+    private fun quiet() {
+        quietPlayers()
+        aide.notices.close()
+    }
+
+    private fun quietPlayers() {
+        players?.stop()
+        players = null
+        aide.players.close()
+    }
+
+    private fun wanted() = current === this && aide.wants.on(Doors.NOTICES)
+
+    override fun onNotificationPosted(one: StatusBarNotification, ranking: RankingMap?) {
+        if (!wanted() || one.packageName in OWN) return
+        if (!aide.wants.listening) return follow()
+        val rank = Ranking()
+        val loud = if (ranking?.getRanking(one.key, rank) == true) rank.importance >= android.app.NotificationManager.IMPORTANCE_DEFAULT else null
+        aide.notices.heard(notices.posted(posted(one, loud)))
+    }
+
+    override fun onNotificationRemoved(one: StatusBarNotification, ranking: RankingMap?, reason: Int) {
+        if (!wanted() || one.packageName in OWN) return
+        aide.notices.heard(notices.removed(one.key, one.packageName, reason, System.currentTimeMillis()))
+    }
+
+    private fun posted(one: StatusBarNotification, loud: Boolean?): Posted {
+        val n = one.notification
+        val x = n.extras
+        val lines = lines(x)
+        return Posted(
+            id = one.key,
+            app = one.packageName,
+            at = one.postTime,
+            kind = n.category,
+            channel = n.channelId,
+            title = x.words(Notification.EXTRA_TITLE),
+            text = x.words(Notification.EXTRA_BIG_TEXT) ?: x.words(Notification.EXTRA_TEXT) ?: x.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n"),
+            lines = lines,
+            chat = x.words(Notification.EXTRA_CONVERSATION_TITLE),
+            lasting = one.isOngoing,
+            moving = x.getInt(Notification.EXTRA_PROGRESS_MAX) > 0 || x.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE),
+            stands = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+            loud = loud,
+        )
+    }
+
+    /** The messages of a conversation, for apps that show them one by one. */
+    private fun lines(x: Bundle): List<Posted.Line> {
+        @Suppress("DEPRECATION")
+        val messages = runCatching { x.getParcelableArray(Notification.EXTRA_MESSAGES) }.getOrNull() ?: return emptyList<Posted.Line>()
+        val self = if (Build.VERSION.SDK_INT >= 33) x.getParcelable(Notification.EXTRA_MESSAGING_PERSON, Person::class.java) else @Suppress("DEPRECATION") x.getParcelable<Parcelable>(Notification.EXTRA_MESSAGING_PERSON) as? Person
+        return Notification.MessagingStyle.Message.getMessagesFromBundleArray(messages).map {
+            val who = it.senderPerson
+            // Android leaves the name out for the owner's own messages. Some apps give it all the same.
+            val own = who?.name == null || (who.key != null && who.key == self?.key) || (self?.name != null && who.name.toString() == self.name.toString())
+            Posted.Line(if (own) null else who?.name.toString(), it.text?.toString(), it.timestamp)
+        }
+    }
+
+    private fun Bundle.words(name: String): String? = getCharSequence(name)?.toString()?.trim()?.ifEmpty { null }
+
+    companion object {
+        /** The listener that Android has bound, if it has. */
+        @Volatile var current: Ears? = null
+            private set
+        private val OWN = App.entries.map { it.id }.toSet()
+    }
+}

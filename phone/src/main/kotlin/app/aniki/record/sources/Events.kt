@@ -47,7 +47,7 @@ class Screen : Announced(Doors.SCREEN, "Screen", "When the screen goes on and of
 class Audio : Announced(
     Doors.AUDIO, "Listening", "Headphones, speaker, volume, and whether something is playing or a call is on. It uses no microphone.", Group.PHONE,
 ) {
-    override val part get() = Part.DEVICE
+    override val parts get() = listOf(Part.DEVICE)
     private var devices: AudioDeviceCallback? = null
     private var playing: AudioManager.AudioPlaybackCallback? = null
     private var mode: Any? = null
@@ -112,7 +112,7 @@ class Audio : Announced(
 /** Which kind of connection the phone is on. Reading this doesn't connect to anything; the app can't. */
 class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the phone uses. With location allowed, the Wi-Fi's name too, which tells places apart indoors.", Group.PLACES, Way.ARRIVES) {
     override val helps get() = listOf(PhoneNeed.LOCATION)
-    override val part get() = Part.WIFI
+    override val parts get() = listOf(Part.WIFI)
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var before = ""
 
@@ -166,7 +166,7 @@ class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the 
 @SuppressLint("MissingPermission") // only started once Bluetooth is allowed
 class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds, the car or the watch connect and disconnect.", Group.PLACES) {
     override val needs get() = listOf(PhoneNeed.BLUETOOTH)
-    override val part get() = Part.DEVICE
+    override val parts get() = listOf(Part.DEVICE)
 
     override fun missing(context: Context): String? = when {
         !context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) -> "This phone has no Bluetooth"

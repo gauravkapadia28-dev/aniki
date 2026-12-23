@@ -1,11 +1,17 @@
 package app.aniki.core
 
+/** Aniki is two apps: the recorder, and a companion with the rights that Android's guards like least. */
+enum class App(val id: String) {
+    ANIKI("app.aniki"),
+    COMPANION("app.aniki.companion"),
+}
+
 /**
- * A way by which the app can learn something from the phone, and the one source that may use it.
+ * A way by which one of the apps can learn something from the phone, and the one source that may use it.
  *
- * The app reads from this list. A sensor, an announcement, a provider or a report that isn't named here can't be
+ * The apps read from this list. A sensor, an announcement, a provider or a report that isn't named here can't be
  * opened, because the code that opens them takes their names from here. Where Android has calls of its own for
- * something, [by] names them and [where] the classes that may use them. The build takes the finished app apart and
+ * something, [by] names them and [where] the classes that may use them. The build takes each finished app apart and
  * fails when another class does, or when it finds a call that is on no list at all: see tools/ci/apk.py.
  */
 class Door(
@@ -30,10 +36,12 @@ class Door(
     val provider: String? = null,
     /** The one report of the system that is asked for. */
     val report: String? = null,
+    /** The app that opens it. What the companion hears, it hands to the recorder. */
+    val app: App = App.ANIKI,
 )
 
 /** Calls of Android that some classes may use, and what for. */
-class Use(val what: String, val by: List<String>, val where: List<String>)
+class Use(val what: String, val by: List<String>, val where: List<String>, val app: App = App.ANIKI)
 
 object Doors {
     private const val COARSE = "ACCESS_COARSE_LOCATION"
@@ -128,6 +136,19 @@ object Doors {
         "about_the_phone", "device", "Model and software version", brings = listOf("phone.device"),
         by = listOf("android.os.Build", "java.lang.Class.getField", "java.lang.reflect.Field"), where = listOf("DeviceFacts"), looked = true,
     )
+    val NOTICES = Door(
+        "notifications", "notices", "Notifications, as Android hands them to a listener", listOf("notification access for the companion"),
+        listOf("phone.notices", "phone.notice_words", "phone.notices_gone"),
+        listOf("android.service.notification", "android.app.Notification", "android.app.Person"), listOf("Ears"), app = App.COMPANION,
+    )
+    val PLAYERS = Door(
+        "players", "playing", "What players tell Android about what they play, never the sound itself", listOf("notification access for the companion"), listOf("phone.playing"),
+        listOf("android.media.session", "android.media.MediaMetadata"), listOf("Players"), app = App.COMPANION,
+    )
+    val TEXTS = Door(
+        "text_messages", "texts", "The phone's text messages", listOf("the companion's right to read them"), listOf("phone.texts", "phone.text_words"),
+        listOf("android.provider.Telephony", "android.content.ContentResolver.query"), listOf("Texts"), looked = true, provider = "sms", app = App.COMPANION,
+    )
     val GUNA = Door(
         "guna_entries", "guna", "What you entered in Guna, as far as Guna hands it over", listOf("the switch in Guna's settings"), listOf("guna.*"),
         provider = "app.guna.tracker.handover", looked = true,
@@ -136,7 +157,7 @@ object Doors {
     /** In the order in which the app shows its sources. */
     val all = listOf(
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, CALLS, CALENDAR, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, CALLS, CALENDAR, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */
@@ -159,6 +180,12 @@ object Doors {
         Use("Which software it runs, to keep one copy of a diary that can't be read", listOf("android.os.Build.DISPLAY"), listOf("AndroidsDiary")),
         Use("Whether Samsung Health is installed, for the first screen", listOf("android.content.pm.PackageManager.getPackageInfo"), listOf("MainModel")),
         Use("Whether Guna is installed, and whether it hands anything over", listOf("android.content.pm.PackageManager.getPackageInfo", "android.content.pm.PackageManager.resolveContentProvider"), listOf("Guna")),
+        Use(
+            "Whether its companion is installed and what that may do, telling it what to listen to, and fetching what it has heard",
+            listOf("android.content.pm.PackageManager.getPackageInfo", "android.content.pm.PackageManager.checkPermission", "android.provider.Settings.Secure", "android.content.ContentResolver.call"),
+            listOf("Mate", "FromMateKt"),
+        ),
+        Use("Whether Aniki is on the phone, and whether it is Aniki that asks", listOf("android.content.pm.PackageManager.getPackagesForUid", "android.content.pm.PackageManager.checkSignatures", "android.content.pm.PackageManager.getPackageInfo", "android.os.Binder.getCallingUid"), listOf("Hatch", "Wants"), App.COMPANION),
     )
 
     /** All that leaves the app, and only when its owner sets it going. */
@@ -171,24 +198,30 @@ object Doors {
         Use("A full copy, locked as well, in the place you chose on the phone", listOf("android.provider.DocumentsContract"), listOf("Backup")),
         Use("The test report, once you have seen it and tapped Share", listOf("android.content.Intent.createChooser", "android.content.Context.startActivity", "android.app.Activity.startActivity"), listOf("MainActivity")),
         Use("One line in Android's own log, when the recorder isn't let start. It says nothing about you", listOf("android.util.Log"), listOf("RecorderService")),
+        Use("What it has heard, to Aniki and to no other app", listOf("android.content.ContentProvider", "android.content.ContentValues", "android.database.MatrixCursor"), listOf("Hatch"), App.COMPANION),
     )
 
     fun of(source: String): List<Door> = all.filter { it.source == source }
 
     fun find(id: String): Door? = all.firstOrNull { it.id == id }
 
-    /** docs/doors.md is this text; a test keeps the two the same, and the build reads it when it takes the app apart. */
-    fun markdown(): String = buildString {
-        appendLine("# What Aniki can read, and through what")
+    /** docs/doors.md and docs/doors-companion.md are this text; a test keeps them the same, and the build reads them when it takes the apps apart. */
+    fun markdown(app: App): String = buildString {
+        appendLine(if (app == App.ANIKI) "# What Aniki can read, and through what" else "# What Aniki's companion can read, and through what")
         appendLine()
-        appendLine("Written from `Doors.kt`; change it there. The build takes the finished app apart and compares it with these tables. It")
+        appendLine("Written from `Doors.kt`; change it there. The build takes the finished app `${app.id}` apart and compares it with these tables. It")
         appendLine("fails when a class uses something that is listed for another, or that is listed nowhere.")
+        if (app == App.COMPANION) {
+            appendLine()
+            appendLine("The companion has no screen. It listens only to what is switched on in Aniki, takes out codes, passwords and card numbers before")
+            appendLine("anything is stored, and hands the rest to Aniki, which writes it into the ledger with the door it came through.")
+        }
         appendLine()
         appendLine("## Doors")
         appendLine()
         appendLine("| Door | Source | What it is | Right | Fills | Uses | In |")
         appendLine("| --- | --- | --- | --- | --- | --- | --- |")
-        for (d in all) {
+        for (d in all.filter { it.app == app }) {
             val names = listOfNotNull(
                 d.sensor?.let { "sensor number $it" }, d.provider?.let { "the store `$it`" }, d.report?.let { "the report `$it`" },
                 d.announced.takeIf { it.isNotEmpty() }?.joinToString(", ") { "the call `$it`" },
@@ -196,11 +229,18 @@ object Doors {
             val uses = names + d.by.map { "`$it`" }
             appendLine("| `${d.id}` | `${d.source}` | ${d.title} | ${d.rights.joinToString(", ").ifEmpty { "none" }} | ${d.brings.joinToString(", ") { "`$it`" }} | ${uses.joinToString(", ")} | ${d.where.joinToString(", ") { "`$it`" }} |")
         }
-        for ((title, about, uses) in listOf(
+        if (app == App.ANIKI) {
+            val others = all.filter { it.app != app }
+            appendLine()
+            appendLine("The doors ${others.joinToString(", ") { "`${it.id}`" }} are opened by the companion. They have a page of their own, doors-companion.md.")
+        }
+        for ((title, about, whole) in listOf(
             Triple("What opens them", "These classes open what the table above names, and nothing else.", openers),
-            Triple("What Aniki looks at for its own running", "Also while every source is off. It reaches the ledger only as words about the recorder, such as its pace. While recording is paused, nothing is looked at.", own),
-            Triple("What can leave", "Nothing leaves by itself.", out),
+            Triple("What it looks at for its own running", "Also while every source is off. It reaches the ledger only as words about the recorder, such as its pace. While recording is paused, nothing is looked at.", own),
+            Triple("What can leave", "Nothing leaves the phone by itself.", out),
         )) {
+            val uses = whole.filter { it.app == app }
+            if (uses.isEmpty()) continue
             appendLine()
             appendLine("## $title")
             appendLine()
