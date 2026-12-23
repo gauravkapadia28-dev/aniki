@@ -25,8 +25,10 @@ class Kept(
         override val days = all.flatMap { it.days }
         override val zones = Zones(java.util.TreeMap(all.flatMap { it.zones.entries }.associate { it.key to it.value }))
         override fun figures(measure: String) = all.flatMap { it.figures }.filter { it.measure == measure }
-        override fun episodes(kind: Kind) = all.flatMap { c -> c.episodes.filter { it.kind == kind && !c.wrong.holds(it) } }
-        override fun stays(role: Role) = all.flatMap { c -> c.episodes.filter { it.kind == Kind.STAY && !c.wrong.holds(it) && c.roles[it.what?.toIntOrNull()]?.first == role } }
+        private val atlas by lazy { Atlas(all.map(::Sighted)) }
+        override val places get() = atlas.places
+        override fun episodes(kind: Kind) = all.flatMap { c -> c.episodes.filter { it.kind == kind && !c.wrong.holds(it) }.map { atlas.across(c.number, it) } }
+        override fun stays(role: Role) = all.flatMap { c -> c.episodes.filter { it.kind == Kind.STAY && !c.wrong.holds(it) && c.roles[it.what?.toIntOrNull()]?.first == role }.map { atlas.across(c.number, it) } }
     }
 
     override fun stamp(side: Side) = "$state"

@@ -36,8 +36,10 @@ class Both(private val context: Context, name: String? = NAME) : Results {
         override fun figures(measure: String) = made.figures(measure)
         override val sources get() = if (made.lessened()) SOURCES else emptyList()
         override fun without(source: String, measure: String) = made.without(source, measure)
-        override fun episodes(kind: Kind) = made.right(kind).map { it.episode }
-        override fun stays(role: Role): List<Episode> = made.roles().filterValues { it.first == role }.keys.let { places -> made.right(Kind.STAY).filter { k -> k.episode.what?.let { k.chapter to it.toInt() } in places }.map { it.episode } }
+        override fun episodes(kind: Kind) = made.right(kind).map { atlas.across(it.chapter, it.episode) }
+        private val atlas by lazy { made.atlas() }
+        override val places get() = atlas.places
+        override fun stays(role: Role): List<Episode> = made.roles().filterValues { it.first == role }.keys.let { places -> made.right(Kind.STAY).filter { k -> k.episode.what?.let { k.chapter to it.toInt() } in places }.map { atlas.across(it.chapter, it.episode) } }
     }
 
     override fun stamp(side: Side) = "${of(side).changes()}"
