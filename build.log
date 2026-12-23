@@ -1,0 +1,596 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :store:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :record:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :record:preBuild UP-TO-DATE
+> Task :store:preBuild UP-TO-DATE
+> Task :record:preDebugBuild UP-TO-DATE
+> Task :store:preDebugBuild UP-TO-DATE
+> Task :store:generateDebugResValues FROM-CACHE
+> Task :record:generateDebugResValues FROM-CACHE
+> Task :record:generateDebugResources FROM-CACHE
+> Task :store:generateDebugResources FROM-CACHE
+> Task :engine:processResources
+> Task :engine:processTestResources NO-SOURCE
+> Task :phone:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :phone:preBuild UP-TO-DATE
+> Task :phone:preDebugBuild UP-TO-DATE
+> Task :phone:generateDebugBuildConfig
+> Task :phone:generateDebugResValues FROM-CACHE
+> Task :phone:generateDebugResources
+> Task :store:packageDebugResources
+> Task :record:packageDebugResources
+> Task :phone:packageDebugResources
+> Task :store:parseDebugLocalResources FROM-CACHE
+> Task :core:processResources NO-SOURCE
+> Task :record:parseDebugLocalResources FROM-CACHE
+> Task :store:generateDebugRFile FROM-CACHE
+> Task :core:processTestResources
+> Task :store:javaPreCompileDebug FROM-CACHE
+> Task :store:preDebugUnitTestBuild UP-TO-DATE
+> Task :record:generateDebugRFile FROM-CACHE
+> Task :record:javaPreCompileDebug FROM-CACHE
+> Task :record:preDebugUnitTestBuild UP-TO-DATE
+> Task :store:writeDebugAarMetadata
+> Task :record:writeDebugAarMetadata
+> Task :record:checkDebugUnitTestAarMetadata
+> Task :store:checkDebugUnitTestAarMetadata
+> Task :phone:mapDebugSourceSetPaths
+> Task :record:compileDebugLibraryResources FROM-CACHE
+> Task :store:compileDebugLibraryResources FROM-CACHE
+> Task :record:generateDebugUnitTestResValues FROM-CACHE
+> Task :store:generateDebugUnitTestResValues FROM-CACHE
+> Task :record:mapDebugUnitTestSourceSetPaths
+> Task :record:generateDebugUnitTestResources FROM-CACHE
+> Task :store:mapDebugUnitTestSourceSetPaths
+> Task :phone:checkDebugAarMetadata
+> Task :store:generateDebugUnitTestResources FROM-CACHE
+> Task :record:mergeDebugUnitTestResources
+> Task :store:mergeDebugUnitTestResources
+> Task :store:extractDeepLinksDebug FROM-CACHE
+> Task :record:extractDeepLinksDebug FROM-CACHE
+> Task :store:processDebugManifest
+> Task :record:processDebugManifest
+> Task :record:processDebugUnitTestManifest
+> Task :store:processDebugUnitTestManifest
+> Task :record:processDebugUnitTestResources
+> Task :store:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :store:processDebugUnitTestResources
+> Task :record:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :store:mergeDebugShaders
+> Task :record:mergeDebugShaders
+> Task :store:compileDebugShaders NO-SOURCE
+> Task :store:generateDebugAssets UP-TO-DATE
+> Task :record:compileDebugShaders NO-SOURCE
+> Task :record:generateDebugAssets UP-TO-DATE
+> Task :record:generateDebugUnitTestAssets UP-TO-DATE
+> Task :record:packageDebugAssets
+> Task :store:mergeDebugAssets
+> Task :store:generateDebugUnitTestAssets UP-TO-DATE
+> Task :store:packageDebugAssets
+> Task :store:mergeDebugUnitTestAssets
+> Task :phone:parseDebugLocalResources
+> Task :record:mergeDebugAssets
+> Task :store:packageDebugUnitTestForUnitTest
+> Task :record:mergeDebugUnitTestAssets
+> Task :record:packageDebugUnitTestForUnitTest
+> Task :store:generateDebugUnitTestConfig
+> Task :record:generateDebugUnitTestConfig
+> Task :companion:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :companion:preBuild UP-TO-DATE
+> Task :companion:preDebugBuild UP-TO-DATE
+> Task :phone:createDebugCompatibleScreenManifests
+> Task :companion:checkDebugAarMetadata
+> Task :phone:extractDeepLinksDebug FROM-CACHE
+> Task :companion:generateDebugResValues FROM-CACHE
+> Task :companion:mapDebugSourceSetPaths
+> Task :companion:generateDebugResources
+> Task :phone:mergeDebugResources
+> Task :companion:mergeDebugResources
+> Task :record:preReleaseBuild UP-TO-DATE
+> Task :companion:packageDebugResources
+> Task :record:writeReleaseAarMetadata
+> Task :companion:createDebugCompatibleScreenManifests
+> Task :companion:extractDeepLinksDebug FROM-CACHE
+> Task :companion:parseDebugLocalResources
+> Task :store:preReleaseBuild UP-TO-DATE
+> Task :store:writeReleaseAarMetadata
+> Task :record:generateReleaseResValues FROM-CACHE
+> Task :companion:processDebugMainManifest
+> Task :record:generateReleaseResources FROM-CACHE
+> Task :record:packageReleaseResources
+> Task :companion:processDebugManifest
+> Task :store:generateReleaseResValues FROM-CACHE
+> Task :store:generateReleaseResources FROM-CACHE
+> Task :companion:processDebugManifestForPackage
+> Task :store:packageReleaseResources
+> Task :record:extractDeepLinksRelease FROM-CACHE
+> Task :phone:processDebugMainManifest
+> Task :phone:processDebugManifest
+> Task :record:processReleaseManifest FROM-CACHE
+> Task :phone:javaPreCompileDebug FROM-CACHE
+> Task :phone:processDebugManifestForPackage
+> Task :companion:javaPreCompileDebug FROM-CACHE
+> Task :companion:preDebugUnitTestBuild UP-TO-DATE
+> Task :companion:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :companion:mergeDebugShaders
+> Task :companion:compileDebugShaders NO-SOURCE
+> Task :companion:generateDebugAssets UP-TO-DATE
+> Task :companion:mergeDebugAssets
+> Task :store:extractDeepLinksRelease FROM-CACHE
+> Task :store:processReleaseManifest FROM-CACHE
+> Task :record:compileReleaseLibraryResources FROM-CACHE
+> Task :record:parseReleaseLocalResources FROM-CACHE
+> Task :record:generateReleaseRFile FROM-CACHE
+> Task :store:compileReleaseLibraryResources FROM-CACHE
+> Task :store:parseReleaseLocalResources FROM-CACHE
+> Task :store:generateReleaseRFile FROM-CACHE
+> Task :companion:processDebugResources
+> Task :store:javaPreCompileRelease FROM-CACHE
+> Task :phone:preDebugUnitTestBuild UP-TO-DATE
+> Task :companion:packageDebugUnitTestForUnitTest
+> Task :companion:generateDebugUnitTestConfig
+> Task :phone:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :record:javaPreCompileRelease FROM-CACHE
+> Task :phone:mergeDebugShaders
+> Task :phone:compileDebugShaders NO-SOURCE
+> Task :phone:generateDebugAssets UP-TO-DATE
+> Task :record:extractProguardFiles
+> Task :store:extractProguardFiles
+> Task :store:prepareLintJarForPublish
+> Task :record:prepareLintJarForPublish
+> Task :record:mergeReleaseJniLibFolders
+> Task :record:mergeReleaseNativeLibs NO-SOURCE
+> Task :record:stripReleaseDebugSymbols NO-SOURCE
+> Task :record:copyReleaseJniLibsProjectAndLocalJars
+> Task :record:extractDeepLinksForAarRelease FROM-CACHE
+> Task :record:mergeReleaseShaders
+> Task :phone:mergeDebugAssets
+> Task :record:compileReleaseShaders NO-SOURCE
+> Task :record:generateReleaseAssets UP-TO-DATE
+> Task :record:packageReleaseAssets
+> Task :record:prepareReleaseArtProfile
+> Task :store:mergeReleaseJniLibFolders
+> Task :store:mergeReleaseNativeLibs NO-SOURCE
+> Task :store:stripReleaseDebugSymbols NO-SOURCE
+> Task :store:copyReleaseJniLibsProjectAndLocalJars
+> Task :store:extractDeepLinksForAarRelease FROM-CACHE
+> Task :store:mergeReleaseShaders
+> Task :store:compileReleaseShaders NO-SOURCE
+> Task :store:generateReleaseAssets UP-TO-DATE
+> Task :store:packageReleaseAssets
+> Task :phone:buildKotlinToolingMetadata
+> Task :phone:preReleaseBuild UP-TO-DATE
+> Task :phone:generateReleaseBuildConfig
+> Task :store:prepareReleaseArtProfile
+> Task :record:writeReleaseLintModelMetadata
+> Task :store:writeReleaseLintModelMetadata
+> Task :record:preReleaseUnitTestBuild UP-TO-DATE
+> Task :store:preReleaseUnitTestBuild UP-TO-DATE
+> Task :companion:buildKotlinToolingMetadata
+> Task :companion:preReleaseBuild UP-TO-DATE
+> Task :phone:processDebugResources
+> Task :companion:checkReleaseAarMetadata
+> Task :companion:generateReleaseResValues FROM-CACHE
+> Task :phone:checkReleaseAarMetadata
+> Task :companion:mapReleaseSourceSetPaths
+> Task :record:copyReleaseJniLibsProjectOnly
+> Task :companion:generateReleaseResources
+> Task :store:copyReleaseJniLibsProjectOnly
+> Task :invented:buildKotlinToolingMetadata
+> Task :invented:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :companion:packageReleaseResources
+> Task :companion:mergeReleaseResources
+> Task :invented:preBuild UP-TO-DATE
+> Task :invented:preReleaseBuild UP-TO-DATE
+> Task :companion:parseReleaseLocalResources FROM-CACHE
+> Task :companion:createReleaseCompatibleScreenManifests
+> Task :invented:checkReleaseAarMetadata
+> Task :companion:extractDeepLinksRelease FROM-CACHE
+> Task :invented:generateReleaseResValues FROM-CACHE
+> Task :invented:mapReleaseSourceSetPaths
+> Task :invented:generateReleaseResources FROM-CACHE
+> Task :invented:mergeReleaseResources FROM-CACHE
+> Task :companion:processReleaseMainManifest
+> Task :invented:packageReleaseResources FROM-CACHE
+> Task :companion:processReleaseManifest
+> Task :invented:parseReleaseLocalResources FROM-CACHE
+> Task :invented:createReleaseCompatibleScreenManifests
+> Task :companion:processReleaseManifestForPackage
+> Task :invented:extractDeepLinksRelease FROM-CACHE
+> Task :invented:processReleaseMainManifest
+> Task :phone:packageDebugUnitTestForUnitTest
+> Task :companion:javaPreCompileRelease FROM-CACHE
+> Task :phone:generateDebugUnitTestConfig
+> Task :phone:generateReleaseResValues FROM-CACHE
+> Task :companion:extractProguardFiles
+> Task :companion:preReleaseUnitTestBuild UP-TO-DATE
+> Task :phone:mapReleaseSourceSetPaths
+> Task :companion:mergeReleaseJniLibFolders
+> Task :phone:generateReleaseResources
+> Task :companion:checkReleaseDuplicateClasses
+> Task :companion:desugarReleaseFileDependencies
+> Task :companion:mergeReleaseStartupProfile
+> Task :companion:processReleaseResources
+> Task :invented:processReleaseManifest
+> Task :invented:processReleaseManifestForPackage
+> Task :phone:packageReleaseResources
+> Task :phone:parseReleaseLocalResources FROM-CACHE
+> Task :phone:createReleaseCompatibleScreenManifests
+> Task :phone:extractDeepLinksRelease FROM-CACHE
+> Task :phone:processReleaseMainManifest
+> Task :phone:processReleaseManifest
+> Task :phone:processReleaseManifestForPackage
+> Task :phone:javaPreCompileRelease FROM-CACHE
+> Task :phone:extractProguardFiles
+> Task :phone:preReleaseUnitTestBuild UP-TO-DATE
+> Task :phone:mergeReleaseJniLibFolders
+> Task :phone:mergeReleaseResources
+> Task :phone:checkReleaseDuplicateClasses
+> Task :invented:processReleaseResources
+> Task :phone:desugarReleaseFileDependencies FROM-CACHE
+> Task :phone:mergeReleaseStartupProfile
+> Task :phone:processReleaseResources
+
+> Task :core:compileKotlin
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+e: The daemon has terminated unexpectedly on startup attempt #2 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+Problems may have occurred during auto-selection of GC. The preferred GC is Parallel GC.
+If the problems persist, try adding the JVM option to the Kotlin daemon JVM arguments: -XX:-UseParallelGC.
+GC auto-selection logic is disabled temporary for the next daemon startup.
+
+> Task :invented:compileReleaseKotlin FROM-CACHE
+> Task :companion:mergeExtDexRelease
+> Task :phone:mergeExtDexRelease
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+> Task :companion:mergeReleaseArtProfile
+> Task :store:compileDebugKotlin
+> Task :store:compileDebugJavaWithJavac NO-SOURCE
+> Task :store:bundleLibRuntimeToJarDebug
+> Task :store:bundleLibCompileToJarDebug
+> Task :core:compileTestKotlin
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses
+> Task :store:compileDebugUnitTestKotlin
+> Task :store:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :store:processDebugJavaRes
+> Task :store:processDebugUnitTestJavaRes
+> Task :core:test
+> Task :engine:compileKotlin
+> Task :engine:compileJava NO-SOURCE
+> Task :engine:classes
+> Task :engine:jar
+> Task :companion:compileDebugKotlin
+> Task :companion:compileDebugJavaWithJavac NO-SOURCE
+> Task :companion:bundleDebugClassesToRuntimeJar
+> Task :companion:bundleDebugClassesToCompileJar
+> Task :companion:compileDebugUnitTestKotlin
+> Task :companion:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :companion:processDebugJavaRes
+> Task :companion:processDebugUnitTestJavaRes
+> Task :record:compileDebugKotlin
+> Task :record:compileDebugJavaWithJavac NO-SOURCE
+> Task :record:bundleLibRuntimeToJarDebug
+> Task :record:bundleLibCompileToJarDebug
+> Task :record:compileDebugUnitTestKotlin
+> Task :record:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :record:processDebugJavaRes
+> Task :record:processDebugUnitTestJavaRes
+> Task :store:testDebugUnitTest
+> Task :engine:compileTestKotlin
+> Task :engine:compileTestJava NO-SOURCE
+> Task :engine:testClasses UP-TO-DATE
+> Task :companion:testDebugUnitTest
+> Task :store:compileReleaseKotlin
+> Task :store:compileReleaseJavaWithJavac NO-SOURCE
+> Task :store:bundleLibCompileToJarRelease
+> Task :store:bundleLibRuntimeToJarRelease
+> Task :store:processReleaseJavaRes
+> Task :store:createFullJarRelease
+> Task :store:generateReleaseLintModel
+> Task :store:extractReleaseAnnotations
+> Task :store:mergeReleaseGeneratedProguardFiles
+> Task :store:mergeReleaseConsumerProguardFiles
+> Task :store:mergeReleaseJavaResource
+> Task :store:syncReleaseLibJars
+> Task :store:bundleReleaseLocalLintAar
+> Task :record:testDebugUnitTest
+> Task :record:compileReleaseKotlin
+> Task :record:compileReleaseJavaWithJavac NO-SOURCE
+> Task :record:bundleLibCompileToJarRelease
+> Task :phone:compileDebugKotlin
+> Task :engine:test
+> Task :store:lintAnalyzeRelease
+> Task :record:bundleLibRuntimeToJarRelease
+> Task :record:processReleaseJavaRes
+> Task :record:createFullJarRelease
+> Task :record:generateReleaseLintModel
+> Task :record:extractReleaseAnnotations
+> Task :record:mergeReleaseGeneratedProguardFiles
+> Task :record:mergeReleaseConsumerProguardFiles
+> Task :record:mergeReleaseJavaResource
+> Task :record:syncReleaseLibJars
+> Task :record:bundleReleaseLocalLintAar
+
+> Task :phone:compileDebugKotlin
+w: file:///home/runner/work/aniki/aniki/phone/src/main/kotlin/app/aniki/ui/Story.kt:603:76 'static field FORMAT_UTC: Int' is deprecated. Deprecated in Java.
+
+> Task :phone:compileReleaseKotlin
+> Task :phone:compileDebugJavaWithJavac
+> Task :phone:bundleDebugClassesToRuntimeJar
+> Task :phone:bundleDebugClassesToCompileJar
+
+> Task :phone:compileReleaseKotlin
+w: file:///home/runner/work/aniki/aniki/phone/src/main/kotlin/app/aniki/ui/Story.kt:603:76 'static field FORMAT_UTC: Int' is deprecated. Deprecated in Java.
+
+> Task :phone:processDebugJavaRes
+> Task :phone:compileReleaseJavaWithJavac
+> Task :phone:generateReleaseLintReportModel
+> Task :phone:bundleReleaseClassesToCompileJar
+> Task :phone:generateReleaseUnitTestLintModel
+
+> Task :phone:compileDebugUnitTestKotlin
+w: file:///home/runner/work/aniki/aniki/engine/src/invented/kotlin/app/aniki/engine/Invented.kt:95:60 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'kotlin.collections.(Mutable)Map.(Mutable)Entry<kotlin.Long!, kotlin.Int!>?'.
+w: file:///home/runner/work/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:193:15 'fun addEvent(p0: String!, p1: Long, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:194:15 'fun addEvent(p0: String!, p1: Long, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:248:15 'fun addEvent(p0: String!, p1: Long, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:249:15 'fun addEvent(p0: String!, p1: Long, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:270:57 'field triggerAtTime: Long' is deprecated. Deprecated in Java.
+
+> Task :phone:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :phone:processDebugUnitTestJavaRes
+> Task :record:lintAnalyzeRelease
+> Task :record:generateReleaseUnitTestLintModel
+> Task :record:lintAnalyzeReleaseUnitTest
+> Task :store:generateReleaseUnitTestLintModel
+> Task :store:lintAnalyzeReleaseUnitTest
+> Task :companion:compileReleaseKotlin
+> Task :companion:compileReleaseJavaWithJavac NO-SOURCE
+> Task :companion:generateReleaseLintReportModel
+> Task :companion:bundleReleaseClassesToCompileJar
+> Task :companion:generateReleaseUnitTestLintModel
+> Task :companion:lintAnalyzeRelease
+> Task :phone:lintAnalyzeReleaseUnitTest
+> Task :companion:lintAnalyzeReleaseUnitTest
+> Task :companion:lintReportRelease
+> Task :companion:lintRelease
+> Task :phone:testDebugUnitTest
+> Task :record:lintVitalAnalyzeRelease
+> Task :record:generateReleaseLintVitalModel
+> Task :store:generateReleaseLintVitalModel
+> Task :record:bundleLibRuntimeToDirRelease
+> Task :store:lintVitalAnalyzeRelease
+> Task :store:bundleLibRuntimeToDirRelease
+> Task :companion:generateReleaseLintVitalReportModel
+> Task :companion:mergeReleaseNativeLibs NO-SOURCE
+> Task :companion:stripReleaseDebugSymbols NO-SOURCE
+> Task :companion:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :companion:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :companion:lintVitalAnalyzeRelease
+> Task :invented:javaPreCompileRelease FROM-CACHE
+> Task :invented:compileReleaseJavaWithJavac NO-SOURCE
+> Task :invented:extractProguardFiles
+> Task :invented:generateReleaseLintVitalReportModel
+> Task :companion:dexBuilderRelease
+> Task :companion:lintVitalReportRelease SKIPPED
+> Task :companion:lintVitalRelease SKIPPED
+> Task :invented:lintVitalAnalyzeRelease
+> Task :companion:mergeReleaseGlobalSynthetics
+> Task :companion:mergeReleaseShaders
+> Task :companion:compileReleaseShaders NO-SOURCE
+> Task :companion:generateReleaseAssets UP-TO-DATE
+> Task :companion:mergeReleaseAssets
+> Task :companion:compressReleaseAssets FROM-CACHE
+> Task :companion:extractReleaseVersionControlInfo
+> Task :companion:processReleaseJavaRes
+> Task :companion:mergeReleaseJavaResource
+> Task :companion:optimizeReleaseResources
+> Task :companion:collectReleaseDependencies
+> Task :companion:mergeDexRelease
+> Task :companion:sdkReleaseDependencyData
+> Task :companion:compileReleaseArtProfile
+> Task :companion:validateSigningRelease
+> Task :companion:writeReleaseAppMetadata
+> Task :invented:lintVitalReportRelease
+> Task :companion:writeReleaseSigningConfigVersions
+> Task :invented:lintVitalRelease
+> Task :invented:mergeReleaseJniLibFolders
+> Task :invented:mergeReleaseNativeLibs NO-SOURCE
+> Task :invented:stripReleaseDebugSymbols NO-SOURCE
+> Task :invented:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :invented:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :invented:checkReleaseDuplicateClasses
+> Task :invented:dexBuilderRelease FROM-CACHE
+> Task :invented:desugarReleaseFileDependencies FROM-CACHE
+> Task :invented:mergeReleaseStartupProfile
+> Task :invented:mergeExtDexRelease FROM-CACHE
+> Task :invented:mergeDexRelease FROM-CACHE
+> Task :invented:mergeReleaseArtProfile
+> Task :invented:mergeReleaseGlobalSynthetics FROM-CACHE
+> Task :invented:compileReleaseArtProfile FROM-CACHE
+> Task :invented:mergeReleaseShaders
+> Task :invented:compileReleaseShaders NO-SOURCE
+> Task :invented:generateReleaseAssets UP-TO-DATE
+> Task :invented:mergeReleaseAssets
+> Task :invented:compressReleaseAssets FROM-CACHE
+> Task :invented:extractReleaseVersionControlInfo
+> Task :invented:processReleaseJavaRes
+> Task :companion:packageRelease
+> Task :invented:mergeReleaseJavaResource
+> Task :companion:createReleaseApkListingFileRedirect
+> Task :companion:assembleRelease
+> Task :guna:buildKotlinToolingMetadata
+> Task :invented:collectReleaseDependencies
+> Task :invented:sdkReleaseDependencyData
+> Task :invented:validateSigningRelease
+> Task :invented:writeReleaseAppMetadata
+> Task :guna:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :guna:preBuild UP-TO-DATE
+> Task :guna:preReleaseBuild UP-TO-DATE
+> Task :invented:optimizeReleaseResources
+> Task :guna:checkReleaseAarMetadata
+> Task :invented:writeReleaseSigningConfigVersions
+> Task :guna:generateReleaseResValues FROM-CACHE
+> Task :guna:mapReleaseSourceSetPaths
+> Task :guna:generateReleaseResources FROM-CACHE
+> Task :guna:mergeReleaseResources
+> Task :guna:packageReleaseResources
+> Task :guna:parseReleaseLocalResources FROM-CACHE
+> Task :guna:createReleaseCompatibleScreenManifests
+> Task :invented:packageRelease
+> Task :guna:extractDeepLinksRelease FROM-CACHE
+> Task :invented:createReleaseApkListingFileRedirect
+> Task :invented:assembleRelease
+> Task :neighbour:buildKotlinToolingMetadata
+> Task :neighbour:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :neighbour:preBuild UP-TO-DATE
+> Task :neighbour:preReleaseBuild UP-TO-DATE
+> Task :neighbour:checkReleaseAarMetadata
+> Task :neighbour:generateReleaseResValues FROM-CACHE
+> Task :guna:processReleaseMainManifest
+> Task :neighbour:mapReleaseSourceSetPaths
+> Task :neighbour:generateReleaseResources FROM-CACHE
+> Task :guna:processReleaseManifest
+> Task :guna:processReleaseManifestForPackage
+> Task :neighbour:mergeReleaseResources
+> Task :neighbour:packageReleaseResources
+> Task :guna:javaPreCompileRelease FROM-CACHE
+> Task :guna:extractProguardFiles
+> Task :guna:mergeReleaseJniLibFolders
+> Task :guna:mergeReleaseNativeLibs NO-SOURCE
+> Task :guna:stripReleaseDebugSymbols NO-SOURCE
+> Task :guna:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :guna:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :guna:checkReleaseDuplicateClasses
+> Task :guna:desugarReleaseFileDependencies FROM-CACHE
+> Task :guna:mergeReleaseStartupProfile
+> Task :guna:mergeExtDexRelease FROM-CACHE
+> Task :guna:mergeReleaseArtProfile
+> Task :guna:mergeReleaseShaders
+> Task :guna:compileReleaseShaders NO-SOURCE
+> Task :guna:generateReleaseAssets UP-TO-DATE
+> Task :guna:mergeReleaseAssets
+> Task :guna:compressReleaseAssets FROM-CACHE
+> Task :guna:extractReleaseVersionControlInfo
+> Task :guna:collectReleaseDependencies
+> Task :guna:sdkReleaseDependencyData
+> Task :guna:validateSigningRelease
+> Task :guna:writeReleaseAppMetadata
+> Task :guna:writeReleaseSigningConfigVersions
+> Task :neighbour:parseReleaseLocalResources FROM-CACHE
+> Task :neighbour:createReleaseCompatibleScreenManifests
+> Task :neighbour:extractDeepLinksRelease FROM-CACHE
+> Task :neighbour:processReleaseMainManifest
+> Task :neighbour:processReleaseManifest
+> Task :neighbour:processReleaseManifestForPackage
+> Task :guna:processReleaseResources
+> Task :neighbour:processReleaseResources
+> Task :guna:optimizeReleaseResources
+> Task :guna:compileReleaseKotlin
+> Task :guna:compileReleaseJavaWithJavac NO-SOURCE
+> Task :guna:generateReleaseLintVitalReportModel
+> Task :neighbour:compileReleaseKotlin
+> Task :guna:dexBuilderRelease
+> Task :guna:lintVitalAnalyzeRelease
+> Task :guna:lintVitalReportRelease
+> Task :guna:lintVitalRelease
+> Task :guna:mergeReleaseGlobalSynthetics FROM-CACHE
+> Task :guna:processReleaseJavaRes
+> Task :guna:mergeReleaseJavaResource
+> Task :neighbour:javaPreCompileRelease FROM-CACHE
+> Task :neighbour:compileReleaseJavaWithJavac NO-SOURCE
+> Task :neighbour:extractProguardFiles
+> Task :neighbour:generateReleaseLintVitalReportModel
+> Task :guna:mergeDexRelease
+> Task :guna:compileReleaseArtProfile
+> Task :guna:packageRelease
+> Task :guna:createReleaseApkListingFileRedirect
+> Task :guna:assembleRelease
+> Task :neighbour:mergeReleaseJniLibFolders
+> Task :neighbour:mergeReleaseNativeLibs NO-SOURCE
+> Task :neighbour:stripReleaseDebugSymbols NO-SOURCE
+> Task :neighbour:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :neighbour:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :neighbour:checkReleaseDuplicateClasses
+> Task :neighbour:dexBuilderRelease
+> Task :neighbour:desugarReleaseFileDependencies FROM-CACHE
+> Task :neighbour:mergeReleaseStartupProfile
+> Task :neighbour:mergeExtDexRelease FROM-CACHE
+> Task :neighbour:lintVitalAnalyzeRelease
+> Task :neighbour:lintVitalReportRelease
+> Task :neighbour:lintVitalRelease
+> Task :neighbour:mergeReleaseArtProfile
+> Task :neighbour:mergeReleaseGlobalSynthetics FROM-CACHE
+> Task :neighbour:mergeReleaseShaders
+> Task :neighbour:compileReleaseShaders NO-SOURCE
+> Task :neighbour:generateReleaseAssets UP-TO-DATE
+> Task :neighbour:mergeReleaseAssets
+> Task :neighbour:compressReleaseAssets FROM-CACHE
+> Task :neighbour:extractReleaseVersionControlInfo
+> Task :neighbour:processReleaseJavaRes
+> Task :neighbour:mergeReleaseJavaResource
+> Task :neighbour:optimizeReleaseResources
+> Task :neighbour:collectReleaseDependencies
+> Task :neighbour:sdkReleaseDependencyData
+> Task :neighbour:validateSigningRelease
+> Task :neighbour:writeReleaseAppMetadata
+> Task :neighbour:writeReleaseSigningConfigVersions
+> Task :neighbour:mergeDexRelease
+> Task :neighbour:compileReleaseArtProfile
+> Task :neighbour:packageRelease
+> Task :neighbour:createReleaseApkListingFileRedirect
+> Task :neighbour:assembleRelease
+> Task :phone:generateReleaseLintVitalReportModel
+> Task :phone:mergeReleaseNativeLibs
+
+> Task :phone:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :phone:extractReleaseNativeSymbolTables FROM-CACHE
+> Task :phone:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :phone:lintVitalAnalyzeRelease
+> Task :phone:dexBuilderRelease
+> Task :phone:lintVitalReportRelease SKIPPED
+> Task :phone:lintVitalRelease SKIPPED
+> Task :phone:mergeReleaseArtProfile
+> Task :phone:mergeReleaseGlobalSynthetics FROM-CACHE
+> Task :phone:mergeReleaseShaders
+> Task :phone:compileReleaseShaders NO-SOURCE
+> Task :phone:generateReleaseAssets UP-TO-DATE
+> Task :phone:mergeReleaseAssets
+> Task :phone:compressReleaseAssets
+> Task :phone:extractReleaseVersionControlInfo
+> Task :phone:processReleaseJavaRes
+> Task :phone:mergeReleaseJavaResource
+> Task :phone:optimizeReleaseResources
+> Task :phone:collectReleaseDependencies
+> Task :phone:sdkReleaseDependencyData
+> Task :phone:validateSigningRelease
+> Task :phone:writeReleaseAppMetadata
+> Task :phone:writeReleaseSigningConfigVersions
+> Task :phone:mergeDexRelease
+> Task :phone:compileReleaseArtProfile
+> Task :phone:packageRelease
+> Task :phone:createReleaseApkListingFileRedirect
+> Task :phone:assembleRelease
+> Task :phone:lintAnalyzeRelease
+> Task :phone:lintReportRelease
+> Task :phone:lintRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798045615866.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/aniki/aniki/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 4m 25s
+442 actionable tasks: 351 executed, 91 from cache
