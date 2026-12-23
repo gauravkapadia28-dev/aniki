@@ -27,7 +27,7 @@ enum class By { FOOT, WHEELS, AIR, UNKNOWN }
  * The recorder asks for a position only once the phone has moved, until it rests again, so most of the time there is
  * none, and that silence is a sign too: a phone that sets off gives itself away within minutes. First the spots where
  * it came to rest are gathered into places. Then time is cut into steps of two minutes, and in each somebody is at one
- * of the places or on the way. Positions, the Wi-Fi, steps, signs of a move and silence each fit some of these better
+ * of the places, at rest somewhere else, or on the way. Positions, the Wi-Fi, steps, signs of a move and silence each fit some of these better
  * than others, and all of it together tells how likely each was (a hidden Markov model again, see [Sleeps]).
  *
  * While the recorder was down nothing is heard, and how sure it is of somebody's place fades by itself.
@@ -166,9 +166,10 @@ class Whereabouts private constructor(private val book: Book, private val from: 
 
     // Where somebody was
 
-    /** The logarithm of how well each place, and being on the way ([n] of them, last), fits a step. */
+    /** The logarithm of how well each place, somewhere else and being on the way fit a step, in this order. */
     private fun fit(places: List<Place>): Array<DoubleArray> {
-        val way = places.size
+        val other = places.size
+        val way = other + 1
         val fit = Array(n) { DoubleArray(way + 1) }
         val heard = BooleanArray(n)
         for (k in known) for (i in step(k.from)..step(min(k.to, to - 1))) heard[i] = true
@@ -178,6 +179,8 @@ class Whereabouts private constructor(private val book: Book, private val from: 
             any[i] = true
             val s2 = seen.fix.accuracy * seen.fix.accuracy / 2 + 45.0 * 45.0
             for (p in places) fit[i][p.id - 1] += -min(p.metresTo(seen.fix).let { it * it } / (2 * s2), 7.0)
+            // Where it rested with a good position, there is a place.
+            fit[i][other] += if (seen.fix.vague) -1.2 else -3.0
             fit[i][way] += -2.0
         }
         val usual = places.map { p -> if (p.routers.isEmpty()) 0.0 else 0.93 }
@@ -192,6 +195,7 @@ class Whereabouts private constructor(private val book: Book, private val from: 
                 val owner = places.any { joined.router in it.routers }
                 if (owner) {
                     for (p in places) if (joined.router !in p.routers) fit[i][p.id - 1] += -5.0
+                    fit[i][other] += -5.0
                     fit[i][way] += -3.0
                 } else {
                     fit[i][way] += -1.5
@@ -203,7 +207,7 @@ class Whereabouts private constructor(private val book: Book, private val from: 
             val asking = turns.floorEntry(start(i))?.value ?: true
             val sign = signs.subSet(start(i), start(i + 1)).isNotEmpty()
             when {
-                sign -> for (p in places) fit[i][p.id - 1] += -2.0
+                sign -> for (k in 0..other) fit[i][k] += -2.0
                 any[i] -> Unit
                 asking -> fit[i][way] += -0.3
                 // A phone on its way says so within some minutes.
@@ -211,8 +215,8 @@ class Whereabouts private constructor(private val book: Book, private val from: 
             }
             val pace = steps.pace(start(i), start(i + 1))
             if (pace != null) when {
-                pace >= 60 -> for (p in places) fit[i][p.id - 1] += -2.2
-                pace >= 25 -> for (p in places) fit[i][p.id - 1] += -0.6
+                pace >= 60 -> for (k in 0..other) fit[i][k] += -2.2
+                pace >= 25 -> for (k in 0..other) fit[i][k] += -0.6
             }
         }
         return fit
@@ -239,9 +243,9 @@ class Whereabouts private constructor(private val book: Book, private val from: 
 
     /** How likely each state was in each step. */
     private fun posterior(fit: Array<DoubleArray>, places: List<Place>, leaves: DoubleArray): Array<DoubleArray> {
-        val m = places.size
-        val total = places.sumOf { it.visits } + m
-        val share = DoubleArray(m) { (places[it].visits + 1.0) / total }
+        val m = places.size + 1
+        val total = places.sumOf { it.visits } + m + 1.0
+        val share = DoubleArray(m) { ((places.getOrNull(it)?.visits ?: 1) + 1.0) / total }
         val arrive = STEP / (28.0 * MIN)
         val seen = Array(n) { i ->
             val top = fit[i].max()
@@ -282,7 +286,7 @@ class Whereabouts private constructor(private val book: Book, private val from: 
         listen()
         val places = places()
         if (places.isEmpty()) return Found(emptyList(), emptyList(), emptyList())
-        val way = places.size
+        val way = places.size + 1
         val fit = fit(places)
         var leaves = usual()
         repeat(2) { leaves = learned(posterior(fit, places, leaves)) }
@@ -309,7 +313,7 @@ class Whereabouts private constructor(private val book: Book, private val from: 
             val entries = (seen.map { it.entry } + on.map { it.entry }).distinct()
             val unheard = (b - a - known.sumOf { it.shared(Span(a, b)) }) / MIN
             if (part.state < way) {
-                stays += Episode(Kind.STAY, a, b, sure, "${places[part.state].id}", mapOf("unheard_min" to unheard), entries)
+                stays += Episode(Kind.STAY, a, b, sure, places.getOrNull(part.state)?.let { "${it.id}" }, mapOf("unheard_min" to unheard), entries)
             } else {
                 trips += trip(a, b, sure, places.getOrNull(parts.getOrNull(k - 1)?.state ?: -1), places.getOrNull(parts.getOrNull(k + 1)?.state ?: -1), seen.map { it.fix }, entries, unheard)
             }
@@ -319,7 +323,7 @@ class Whereabouts private constructor(private val book: Book, private val from: 
 
     /** Takes out what is too short to be anything: a stay of some minutes on the way, a move that went nowhere. */
     private fun settle(parts: MutableList<Part>, places: List<Place>) {
-        val way = places.size
+        val way = places.size + 1
         fun join() {
             var k = 1
             while (k < parts.size) if (parts[k].state == parts[k - 1].state) {
@@ -335,8 +339,8 @@ class Whereabouts private constructor(private val book: Book, private val from: 
             val before = parts.getOrNull(k - 1)
             val after = parts.getOrNull(k + 1)
             if (part.state == way && before != null && after != null && before.state == after.state && (part.last - part.first + 1) * STEP <= 20 * MIN) {
-                val here = places[before.state]
-                val far = fixes.count { it.fix.t >= start(part.first) - MIN && it.fix.t < start(part.last + 1) + MIN && here.metresTo(it.fix) > 200 + 1.5 * it.fix.accuracy }
+                val here = places.getOrNull(before.state)
+                val far = fixes.count { it.fix.t >= start(part.first) - MIN && it.fix.t < start(part.last + 1) + MIN && here != null && here.metresTo(it.fix) > 200 + 1.5 * it.fix.accuracy }
                 val walked = steps.count(start(part.first), start(part.last + 1)) ?: 0.0
                 if (far == 0 && walked < 500) parts[k] = Part(before.state, part.first, part.last)
             }
@@ -346,28 +350,39 @@ class Whereabouts private constructor(private val book: Book, private val from: 
         k = 0
         while (k < parts.size) {
             val part = parts[k]
-            if (part.state < way && (part.last - part.first + 1) * STEP < SHORTEST && parts.getOrNull(k - 1)?.state == way && parts.getOrNull(k + 1)?.state == way) parts[k] = Part(way, part.first, part.last)
+            if (part.state < way && (parts.getOrNull(k - 1)?.state == way || parts.getOrNull(k + 1)?.state == way)) {
+                val short = (part.last - part.first + 1) * STEP < SHORTEST
+                // A phone rests on a plane as well. What lies between two ends of the earth is the way.
+                val flown = part.state == places.size && far(start(part.first), start(part.last + 1)) > 150_000
+                if (short || flown) parts[k] = Part(way, part.first, part.last)
+            }
             k++
         }
         join()
     }
 
+    /** Metres between the last position before [a] and the first after [b]. */
+    private fun far(a: Long, b: Long): Double {
+        val before = fixes.lastOrNull { it.fix.t <= a }?.fix ?: return 0.0
+        return fixes.firstOrNull { it.fix.t >= b }?.fix?.metresTo(before) ?: 0.0
+    }
+
     /** When somebody left or came, better than to the step. */
     private fun border(a: Part, b: Part, places: List<Place>): Long {
-        val way = places.size
+        val way = places.size + 1
         val at = start(b.first)
         if (b.state == way && a.state < way) {
             // Leaving. The first position elsewhere tells how long ago it was, and the signs come somewhat late.
-            val here = places[a.state]
-            val gone = wifi.filter { it.router in here.routers && it.to in at - 12 * MIN..at + 8 * MIN }.maxOfOrNull { it.to }?.let { it - MIN }
+            val here = places.getOrNull(a.state)
+            val gone = wifi.filter { here != null && it.router in here.routers && it.to in at - 12 * MIN..at + 8 * MIN }.maxOfOrNull { it.to }?.let { it - MIN }
             val sign = turns.subMap(at - 8 * MIN, at + 8 * MIN).entries.firstOrNull { it.value }?.key?.let { it - 2 * MIN }
-            val away = fixes.asSequence().map { it.fix }.filter { it.t >= at - 6 * MIN && it.t < start(b.last + 1) && here.metresTo(it) > 120 + it.accuracy }.take(2).toList()
-            val back = away.firstOrNull()?.let { f -> f.t - (here.metresTo(f) / speed(away, f, here)).toLong() * 1000 }
+            val away = if (here == null) emptyList() else fixes.asSequence().map { it.fix }.filter { it.t >= at - 6 * MIN && it.t < start(b.last + 1) && here.metresTo(it) > 120 + it.accuracy }.take(2).toList()
+            val back = away.firstOrNull()?.let { f -> f.t - (here!!.metresTo(f) / speed(away, f, here)).toLong() * 1000 }
             val guesses = listOfNotNull(gone, sign, back)
             return (guesses.minOrNull() ?: at).coerceIn(max(start(a.first) + 1, at - 50 * MIN), start(b.last + 1) - 1)
         }
         if (a.state == way && b.state < way) {
-            val there = places[b.state]
+            val there = places.getOrNull(b.state) ?: return at
             val joined = wifi.filter { it.router in there.routers && it.from in at - 10 * MIN..at + 12 * MIN }.minOfOrNull { it.from }?.let { it - MIN }
             val away = fixes.map { it.fix }.filter { it.t < at + 4 * MIN && it.t >= start(a.first) && there.metresTo(it) > 120 + it.accuracy }.takeLast(2)
             val on = away.lastOrNull()?.let { f -> f.t + (there.metresTo(f) / speed(away, f, there)).toLong() * 1000 }
@@ -412,9 +427,9 @@ class Whereabouts private constructor(private val book: Book, private val from: 
         return Episode(Kind.TRIP, a, b, sure, by.name.lowercase(), mapOf("from" to before?.id, "to" to after?.id, "metres" to Math.round(metres), "steps" to walked?.let { Math.round(it) }, "unheard_min" to unheard), entries)
     }
 
-    /** What came of it. A stay names its place by number in [Episode.what]. */
+    /** What came of it. A stay names its place by number in [Episode.what], if it is known where it was. */
     class Found(val places: List<Place>, val stays: List<Episode>, val trips: List<Episode>) {
-        fun place(stay: Episode): Place = places[stay.what!!.toInt() - 1]
+        fun place(stay: Episode): Place? = stay.what?.let { places[it.toInt() - 1] }
     }
 
     companion object {

@@ -23,7 +23,8 @@ class WhereaboutsTest {
             if (left != null && one.trips.none { it.from > left.from && it.b == left.a && it.to <= t }) return left.a
             return one.stays.firstOrNull { t >= it.from && t < it.to }?.spot
         }
-        fun close(p: Place, s: Invented.Spot) = metres(p, s) < 150
+        // To say that it was somewhere is right when none of the places it knows is there.
+        fun close(p: Place?, s: Invented.Spot) = if (p == null) found.places.none { metres(it, s) < 150 } else metres(p, s) < 150
         var right = 0
         var all = 0
         var claimed = 0

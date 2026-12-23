@@ -497,6 +497,12 @@ class Invented(
                 if (sign == "joined") real.joined(at)
             }
             val flying = trips.any { it.to - it.from > 200 * MIN && t in it.from + 60 * MIN..it.to - 30 * MIN }
+            // The motion sensor is set again whenever the phone rests, and rings once it is shaken about.
+            val anchored = joined.floorEntry(t)?.value != null
+            if (!real.asking && !anchored && !flying && up(t) && moves.any { t in it.from until it.to } && chance(0.4)) {
+                real.sign(t)
+                event("phone.moves", t, "moving" to true, "sign" to "movement")
+            }
             if (!flying && up(t)) {
                 if (real.asking && (t - start) / MIN % 4 == 0L && chance(0.92)) taken(fix(t + ms(between(0.0, 0.9))))
                 else if (!real.asking && chance(0.0006)) taken(fix(t))
