@@ -87,6 +87,8 @@ if yes "Allow it everything it can use now? You can also do that one by one in t
   done
   on shell appops set "$app" GET_USAGE_STATS allow
   on shell dumpsys deviceidle whitelist "+$app" >/dev/null
+  # Or Android stops it after some months in which you don't open it. Android 10 doesn't do that and doesn't know the order.
+  on shell appops set "$app" AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore >/dev/null 2>&1 || true
 fi
 on shell am start -n "$app/.MainActivity" >/dev/null
 say "Done. Two things are left:

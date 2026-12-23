@@ -16,6 +16,7 @@ import app.aniki.record.sources.Health
 enum class PhoneNeed(override val title: String, override val why: String) : Need {
     BATTERY("Run without battery limits", "Otherwise the phone puts the recorder to sleep and days go missing. It doesn't make the recorder use more."),
     NEVER_SLEEP("Stay off Samsung's sleeping list", "Samsung puts apps to sleep that you haven't opened for a few days. On the page that opens, add Aniki."),
+    KEEP("Go on when you don't open it", "After some months Android stops an app that nobody opens, and takes back what you allowed. On the page that opens, look for the switch about unused apps and turn it off."),
     NOTIFY("Show the recording notification", "Android wants one while an app records."),
     USAGE("See which apps are used", "A switch in Android's settings, under usage access."),
     LOCATION("Know where the phone is", "For places, trips and time at home."),
@@ -32,19 +33,19 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     override val id get() = name.lowercase()
 
     /** Whether it is about recording as such, and not about something that is read. */
-    val forItself get() = this == BATTERY || this == NEVER_SLEEP || this == NOTIFY
+    val forItself get() = this == BATTERY || this == NEVER_SLEEP || this == KEEP || this == NOTIFY
 
     override val action: String?
         get() = when (this) {
             DUMP -> null
-            NEVER_SLEEP -> "Open"
+            NEVER_SLEEP, KEEP -> "Open"
             EXPORT -> "Choose"
             else -> "Allow"
         }
 
     override val permissions: List<String>
         get() = when (this) {
-            BATTERY, NEVER_SLEEP, USAGE, HEALTH, EXPORT, DUMP -> emptyList()
+            BATTERY, NEVER_SLEEP, KEEP, USAGE, HEALTH, EXPORT, DUMP -> emptyList()
             NOTIFY -> if (Build.VERSION.SDK_INT >= 33) listOf(permission.POST_NOTIFICATIONS) else emptyList()
             LOCATION -> listOf(permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION)
             LOCATION_ALWAYS -> listOf(permission.ACCESS_BACKGROUND_LOCATION)
@@ -56,6 +57,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
 
     override fun met(context: Context): Boolean = when (this) {
         BATTERY -> context.unlimited
+        KEEP -> context.spared
         USAGE -> usageAccess(context)
         // The switch in the settings is enough for the list of apps in use, but the diary wants the right behind it as well.
         DUMP -> context.has(permission.DUMP) && context.has(permission.PACKAGE_USAGE_STATS)

@@ -150,7 +150,7 @@ object Doors {
         Use("How its last run ended", listOf("android.app.ActivityManager", "android.app.ApplicationExitInfo"), listOf("Recorder")),
         Use("How often the phone was started", listOf("android.provider.Settings.Global"), listOf("Time")),
         Use("What it took from the battery itself", listOf("android.os.health"), listOf("CostBook")),
-        Use("Its own rights, and asking for them", listOf("android.app.AppOpsManager", "android.os.PowerManager.isIgnoringBatteryOptimizations", "androidx.health.connect.client.PermissionController"), listOf("PhoneNeedKt", "NeedKt", "MainActivity")),
+        Use("Its own rights, and asking for them", listOf("android.app.AppOpsManager", "android.os.PowerManager.isIgnoringBatteryOptimizations", "android.content.pm.PackageManager.isAutoRevokeWhitelisted", "androidx.health.connect.client.PermissionController"), listOf("PhoneNeedKt", "NeedKt", "MainActivity")),
         Use("Which phone this is, for the name of the ledger and for a page of Samsung's", listOf("android.os.Build.MANUFACTURER", "android.os.Build.MODEL"), listOf("Aniki", "PhoneNeed")),
         Use("Which software it runs, to keep one copy of a diary that can't be read", listOf("android.os.Build.DISPLAY"), listOf("AndroidsDiary")),
         Use("Whether Samsung Health is installed, for the first screen", listOf("android.content.pm.PackageManager.getPackageInfo"), listOf("MainModel")),
