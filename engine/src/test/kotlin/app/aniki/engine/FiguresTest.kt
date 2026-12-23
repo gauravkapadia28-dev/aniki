@@ -194,8 +194,11 @@ class FiguresTest {
         val before = chapters(one).flatMap { it.figures }.map(::said).toSet()
         val then = chapters(one, one.with(Invented.Said("health.heart_rate", t - 6 * HOUR, t + 6 * HOUR, "app" to "com.example.watch", "samples" to (0..72).map { listOf(it * 10 * MIN, 70) }, key = "late"), Invented.Said("health.steps", t, t + 5 * MIN, "app" to "com.example.watch", "count" to 12_345, key = "late"))).flatMap { it.figures }
         val changed = then.filter { said(it) !in before }
-        assertEquals(setOf("steps"), changed.map { it.measure }.toSet())
-        assertEquals("watch" to 12_345.0, changed.single().let { it.way to it.value })
+        // The pulse that came with them belongs to that day as well, and so many steps in five minutes are a walk.
+        val touched = Register.own.measures.filter { m -> m.ways.any { way -> way.reads.any { it == "health.heart_rate" || it == "health.steps" } } }.map { it.id }.toSet()
+        assertEquals(1, changed.map { it.day }.toSet().size)
+        assertEquals(emptySet<String>(), changed.map { it.measure }.toSet() - touched)
+        assertEquals("watch" to 12_345.0, changed.single { it.measure == "steps" }.let { it.way to it.value })
     }
 
     /** Whether nobody was at home or nobody knows where that is are two things. */
