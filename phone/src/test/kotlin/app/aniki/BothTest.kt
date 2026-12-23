@@ -119,6 +119,8 @@ class BothTest {
             assertEquals(method.id, Json.write(a.says), Json.write(b.says))
         }
         assertEquals(memory.known(Side.WITH).stays(Role.HOME).map { "$it" }, both.known(Side.WITH).stays(Role.HOME).map { "$it" })
+        fun told(some: List<app.aniki.engine.Bond>) = some.map { b -> "${b.name} ${b.ways.toSortedMap()} ${b.days.map { listOf(it.day, it.often, it.long) }}" }.sorted()
+        for (tie in Tie.entries) assertEquals(told(memory.known(Side.WITH).ties(tie)), told(both.known(Side.WITH).ties(tie)))
         assertEquals(memory.known(Side.WITH).days.map { it.number to it.from }, both.known(Side.WITH).days.map { it.number to it.from })
     }
 

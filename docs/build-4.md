@@ -43,6 +43,7 @@ Everything else stands on these, so nobody else starts before they are merged in
 | A comparison with others | A `yardstick` with source, people, year, where the number stands, and the numbers | `averages.json`, `Formulas.kt` |
 | A computation | A line in `computes` of your file. It gets a `Work` with the valid figures and with everything else that is known, and returns names with values. It throws `NotYet` when days are missing, calls `go()` now and then if it is slow, and names the days it used with `only()` | `Usual.kt`, `Rhythms.kt`, `Statements.kt` |
 | Where somebody was | `known.places` has the position of every place, by the number that the `what` of a stay and the `from` and `to` of a trip have in `known.episodes` | `FiguresTest.kt` |
+| Whom there was to do with | `known.ties(tie)`: people, groups, apps or devices, once for each chapter, with their days and ways. Somebody has one name in all of them | `BothTest.kt` |
 | Several witnesses, and doubt handed on | `Witnesses.weigh` and `Witnesses.handOn` | `WitnessesTest.kt` |
 | How sure a number is | `Figure.sure`: the certainty of the episodes it comes from, times how sure home or work is. It is 1 for what a device counted by itself | `FiguresTest.kt` |
 | The same with a source taken out | `known.sources` and `known.without(source, measure)`, for the last thirteen finished chapters. Both are empty until a night has worked it out | `Less.kt`, `BothTest.kt` |
@@ -70,7 +71,7 @@ Give each measure the words that somebody would type for it, under `words`: the 
 
 How an entry is written:
 
-- A way has `id`, `title`, `from` (`episodes` with a `kind`, `entries` or `series` with a `stream`, `steps`, or `ties` with a `tie`), `take` (`sum`, `mean`, `median`, `low`, `high`, `spread`, `count`, `first`, `last`, `longest`, `begins`, `ends`, `middle`) and `seen`. `during` is `day`, `night` or `awake`, and `where` narrows it down. A sleep has the fields `asleep_min` and `awake_min`, and with a watch that tells them apart also `deep_min` and `rem_min`.
+- A way has `id`, `title`, `from` (`episodes` with a `kind`, `entries` or `series` with a `stream`, `steps`, or `ties` with a `tie`), `take` (`sum`, `mean`, `median`, `low`, `high`, `spread`, `count`, `first`, `last`, `longest`, `begins`, `ends`, `middle`) and `seen`. `during` is `day`, `night` or `awake`, and `where` narrows it down. A sleep has the field `asleep_min`, and with a watch that tells them apart also `awake_min`, `deep_min` and `rem_min`.
 - `seen` says how it can be told that somebody was looking: `"phone"`, `"value"` when one value stands for the day, or `{"source": …}`, `{"entries": …, "minutes": …}`, `{"episodes": […]}`. `least` is the share of the day below which the number stays blank. `none` is what it is when somebody looked and there was nothing. Without it, that day is blank too.
 - `reads` names measures. A list in the place of a name holds those that stand in for each other, the best first.
 - A measure that reads a stream beginning with `guna.`, `said.` or `file.` is blank in the version alone, or takes the next way.
