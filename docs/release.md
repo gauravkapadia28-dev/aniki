@@ -2,8 +2,9 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 
 ## New in 0.4
 
-- Four tabs at the bottom: *Now*, *Timeline*, *Portrait* and *Recorder*. What had a tab of its own before, *Reads*, *Sources* and *Checks*, stands at the top of *Recorder*. *Now* and *Portrait* are still empty.
+- Four tabs at the bottom: *Now*, *Timeline*, *Portrait* and *Recorder*. What had a tab of its own before, *Reads*, *Sources* and *Checks*, stands at the top of *Recorder*. *Now* is still empty.
 - Aniki works out numbers for each day, such as how long you slept, when you woke and how far you walked. Each says which source it comes from and how much of the day that source saw, and stays blank when it was too little. A source's page lists what rests on it.
+- *Portrait* says what your days say about you, chapter by chapter. Each statement is about the next 28 days, and says how sure it is. Tap one to see how that has moved, what it rests on, what else it could be, what would change it, and what would be left without each source. The days that follow keep the score.
 - *Portrait, How it is worked out* lists every method, what it rests on, whom it compares you with, and what it still waits for.
 - Everything there is in two versions: one from the devices alone, and one with your entries. As soon as you have entered something, a switch at the top goes from one to the other, and the pages say where they differ.
 

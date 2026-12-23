@@ -1,0 +1,65 @@
+package app.aniki
+
+import app.aniki.engine.Register
+import app.aniki.engine.Result
+import app.aniki.engine.Side
+import app.aniki.engine.Standing
+import app.aniki.ui.Portrait
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** S6 and V6: how the statements are put into words. */
+class PortraitTest {
+    private fun result(says: String, sure: Double, vararg more: Pair<String, Any?>) =
+        mapOf("short_nights" to Result("short_nights", 1, Side.WITH, Standing.RUNS, mapOf("says" to says, "sure" to sure, "days" to 90, "rests" to 0.97, "rival" to "It is changing", "rival_sure" to 0.2, "change" to 12) + more))
+
+    private fun portrait(here: Map<String, Result>, there: Map<String, Result>? = null) = Portrait.of(here, there, Side.WITH, Register.own, { "day $it" }, { "\"$it\"" })
+
+    @Test
+    fun aStatementSaysHowSureItIsHowThatMovedAndHowItKept() {
+        val kept = listOf(listOf(100L, 0.4, 20L), listOf(128L, 0.8, 21L), listOf(156L, 0.9, 14L))
+        val portrait = portrait(result("Short nights", 0.88, "kept" to kept, "without" to listOf(listOf("health", null, 0.0, 0L), listOf("apps", 0.3, 1.0, 3L), listOf("steps", 0.7, 2.5, 3L))))
+        val (chapter, said) = portrait.chapters.single()
+        assertEquals("Sleep and rhythm", chapter)
+        val one = said.single()
+        assertEquals("88% sure, from 90 days, right 1.5 of 3 times", one.about)
+        val facts = one.facts.toMap()
+        assertEquals("90% on day 156, 88% now", facts["How that moved"])
+        assertEquals("90 days, which are 97% sure themselves", facts["What it rests on"])
+        assertEquals("12 days in a row that are the other way", facts["What would change it"])
+        assertEquals("Aniki couldn't tell", facts["Without \"health\""])
+        assertEquals("It would say the opposite, 70% sure, and right 1 of 3 times", facts["Without \"apps\""])
+        assertEquals("It would be 70% sure, and right 2.5 of 3 times", facts["Without \"steps\""])
+        assertEquals(4, one.moved!!.all.size)
+        assertEquals("So far 1.5 of 3 were right. As sure as they were, it should have been about 2. Where the days were split evenly it counts as half.", portrait.score)
+        assertNull("a rival that is far behind waits in the details", one.doubt)
+    }
+
+    @Test
+    fun aCloseRivalAndACloseCallAreSaidAtOnce() {
+        val one = portrait(result("Short nights", 0.55, "rival_sure" to 0.8)).chapters.single().second.single()
+        assertEquals("But maybe: It is changing", one.doubt)
+        assertTrue(one.about, "may well be the other way" in one.about)
+    }
+
+    @Test
+    fun theVersionsSayWhereTheyDiffer() {
+        fun about(there: Map<String, Result>) = portrait(result("Short nights", 0.88), there).chapters.single().second.single().about.substringAfter('\n', "")
+        assertEquals("", about(result("Short nights", 0.86)))
+        assertEquals("Devices alone: 70% sure", about(result("Short nights", 0.70)))
+        assertEquals("Devices alone: Long nights, 70% sure", about(result("Long nights", 0.70)))
+        assertEquals("Devices alone: nothing yet", about(emptyMap()))
+        assertEquals("Nothing yet" to "Devices alone: Long nights, 70% sure", portrait(emptyMap(), result("Long nights", 0.70)).chapters.single().second.single().let { it.says to it.about })
+    }
+
+    @Test
+    fun atTheBeginningNothingIsClaimed() {
+        val waits = Result("short_nights", 1, Side.WITH, Standing.WAITS, more = 9)
+        for (here in listOf(emptyMap(), mapOf("short_nights" to waits))) portrait(here).run {
+            assertTrue(chapters.isEmpty() && scores.isEmpty() && score.startsWith("No score yet"))
+            assertEquals(Register.own.methods.count { it.compute == "tendency" }, waiting)
+        }
+    }
+}

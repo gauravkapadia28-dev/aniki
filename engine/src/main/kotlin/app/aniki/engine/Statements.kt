@@ -2,6 +2,7 @@ package app.aniki.engine
 
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -14,40 +15,88 @@ object Statements {
     /** A statement is about so many of the next valid days. */
     const val AHEAD = 28
 
+    /** People change. A day this many days back counts half. */
+    private const val HALF = 90
+
+    /** What is older than this hardly counts any more, and is left out. */
+    private const val WINDOW = 4 * HALF
+
+    /** Nothing is ever called surer than this. */
+    private const val MOST = 0.99
+
+    /** A rival that tells two kinds of days apart needs so many of each. */
+    private const val FEW = 5
+
+    /** A day that is a yes or a no, the way it is known, and how sure that is. */
+    private class One(val day: Long, val yes: Boolean, val way: String?, val sure: Double) {
+        val free get() = free(day)
+    }
+
+    /** What was said at the end of [day], how sure it was of a yes, and how many of the next days were one. */
+    private class Kept(val day: Long, val said: Double, val came: Int) {
+        val outcome get() = outcome(came)
+    }
+
     val computes = mapOf(
-        /** Whether most days lie `below` a number. The entry has the words for `yes` and for `no`. */
+        /**
+         * Whether most days lie `below` a number, or `above` one, or between both. With `on` it looks at `weekdays` or
+         * `weekends` alone. The entry has the words for `yes` and for `no`.
+         */
         "tendency" to Computation { work ->
-            val limit = work.method.number("below", Double.NaN)
-            require(limit.isFinite()) { "it doesn't say below what" }
-            val days = work.first.map { it.day to (checkNotNull(it.value) < limit) }
-            val yes = days.map { it.second }
-            val sure = most(yes)
+            val method = work.method
+            val words = listOf("yes", "no").associateWith { requireNotNull(method.with[it] as? String) { "it has no words for \"$it\"" } }
+            val days = days(method, work.only(like(method, work.first)))
+            if (days.size < method.days) throw NotYet(method.days - days.size)
+            val sure = sure(days)
             val holds = sure >= 0.5
-            // What it would have said at the end of each month, and what came of it.
-            val kept = (work.method.days..yes.size - AHEAD step AHEAD).map { n ->
+            // What it would have said at the end of each four weeks, and what came of it.
+            val kept = (method.days..days.size - AHEAD step AHEAD).map { n ->
                 work.go()
-                val said = most(yes.subList(0, n))
-                val came = yes.subList(n, n + AHEAD).count { it } * 2 > AHEAD
-                listOf(days[n - 1].first, said, came)
+                Kept(days[n - 1].day, sure(days.subList(0, n)), days.subList(n, n + AHEAD).count { it.yes })
             }
-            val (free, other) = days.partition { (day, _) -> Math.floorMod(day + 3, 7L) >= 5 }.let { (a, b) -> a.map { it.second } to b.map { it.second } }
+            val rival = rivals(days, holds).maxBy { it.second }
             mapOf(
-                "says" to work.method.with[if (holds) "yes" else "no"], "sure" to maxOf(sure, 1 - sure), "days" to yes.size, "share" to yes.count { it } / yes.size.toDouble(),
-                "rival" to "It depends on the day: ${hundred(other)} in 100 from Monday to Friday, ${hundred(free)} in 100 on Saturdays and Sundays",
-                "rival_sure" to split(free, other), "change" to turns(yes, holds),
-                "moved" to kept.map { listOf(it[0], it[1]) }, "score" to kept.takeIf { it.isNotEmpty() }?.map { (_, said, came) -> ((said as Double) - (if (came as Boolean) 1 else 0)).let { it * it } }?.average(), "scored" to kept.size,
+                "says" to words.getValue(if (holds) "yes" else "no"), "sure" to maxOf(sure, 1 - sure), "days" to days.size, "share" to days.count { it.yes } / days.size.toDouble(),
+                "rests" to days.map { it.sure }.average(), "rival" to rival.first, "rival_sure" to minOf(rival.second, MOST), "change" to turns(days, holds),
+                "kept" to kept.map { listOf(it.day, if (holds) it.said else 1 - it.said, if (holds) it.came else AHEAD - it.came) },
+                "score" to kept.takeIf { it.isNotEmpty() }?.map { (it.said - it.outcome).pow(2) }?.average(), "scored" to kept.size, "without" to without(work, kept, holds),
             )
         },
     )
 
+    /** Days that were recorded thinly or while sparing the battery aren't mixed with the others (E20): the more common ones of late count. */
+    private fun like(method: Method, all: List<Figure>): List<Figure> {
+        val some = when (val on = method.with["on"]) {
+            null -> all
+            "weekdays" -> all.filterNot { free(it.day) }
+            "weekends" -> all.filter { free(it.day) }
+            else -> throw IllegalArgumentException("nobody knows which days \"$on\" are")
+        }
+        val marks = some.takeLast(Usual.WINDOW).groupingBy { it.marks }.eachCount().maxByOrNull { it.value }?.key ?: return emptyList()
+        return some.filter { it.marks == marks }
+    }
+
+    private fun days(method: Method, some: List<Figure>): List<One> {
+        val below = method.number("below", Double.POSITIVE_INFINITY)
+        val above = method.number("above", Double.NEGATIVE_INFINITY)
+        require(below.isFinite() || above.isFinite()) { "it doesn't say below or above what" }
+        return some.map { f -> One(f.day, checkNotNull(f.value).let { it < below && it > above }, f.way, f.sure) }
+    }
+
+    /** How sure it is of a yes after [days]. It can't be surer than the days that it rests on (E24). */
+    private fun sure(days: List<One>): Double =
+        Witnesses.handOn(most(days.map { it.yes }), 0.5, listOf(Ground("days", days.takeLast(WINDOW).map { it.sure }.average()))).coerceIn(1 - MOST, MOST)
+
     /**
      * How likely it is that more than half of the next days are a yes, after [days]. Neighbouring days resemble each
-     * other, so they count for fewer than they are.
+     * other, so they count for fewer than they are, and old ones count for less than new ones.
      */
     fun most(days: List<Boolean>): Double {
-        val weight = weight(days)
-        val a = days.count { it } * weight + 0.5
-        val b = days.count { !it } * weight + 0.5
+        val some = days.takeLast(WINDOW)
+        val weight = weight(some)
+        val aged = some.mapIndexed { i, yes -> yes to weight * 0.5.pow((some.size - 1 - i) / HALF.toDouble()) }
+        val a = aged.sumOf { (yes, w) -> if (yes) w else 0.0 } + 0.5
+        val b = aged.sumOf { (yes, w) -> if (yes) 0.0 else w } + 0.5
         // The days ahead hang together as well.
         val ahead = (AHEAD * weight).roundToInt().coerceAtLeast(1)
         return (0..ahead).sumOf { k ->
@@ -63,16 +112,57 @@ object Statements {
         return ((1 - r) / (1 + r)).coerceIn(0.1, 1.0)
     }
 
-    /** How likely it is that the two kinds of days differ, if that was as likely as not before. */
-    private fun split(a: List<Boolean>, b: List<Boolean>): Double {
-        fun one(x: List<Boolean>) = beta(x.count { it } + 1.0, x.count { !it } + 1.0)
-        return 1 / (1 + exp(one(a + b) - one(a) - one(b)))
+    /** Whether most of the days ahead were a yes. Half of them is neither. */
+    private fun outcome(came: Int) = if (came * 2 > AHEAD) 1.0 else if (came * 2 == AHEAD) 0.5 else 0.0
+
+    /** What else could be behind it, each with how likely it is if it was as likely as not before. The days are counted the way the statement has it. */
+    private fun rivals(days: List<One>, holds: Boolean): List<Pair<String, Double>> {
+        val some = days.takeLast(WINDOW)
+        val weight = weight(some.map { it.yes })
+        fun parted(one: Collection<One>, other: Collection<One>, words: (Int, Int) -> String): Pair<String, Double>? {
+            if (one.size < FEW || other.size < FEW) return null
+            fun held(x: Collection<One>) = x.count { it.yes == holds }
+            fun fits(x: Collection<One>) = beta(held(x) * weight + 1, (x.size - held(x)) * weight + 1)
+            fun hundred(x: Collection<One>) = (100.0 * held(x) / x.size).roundToInt()
+            return words(hundred(one), hundred(other)) to 1 / (1 + exp(fits(one + other) - fits(one) - fits(other)))
+        }
+        val (free, work) = some.partition { it.free }
+        val way = some.groupingBy { it.way }.eachCount().maxBy { it.value }.key
+        val (usual, others) = some.partition { it.way == way }
+        val yes = some.count { it.yes } * weight
+        return listOfNotNull(
+            "Neither: as many days are like that as aren't" to 1 / (1 + exp(beta(yes + 1, some.size * weight - yes + 1) + some.size * weight * ln(2.0))),
+            parted(work, free) { a, b -> "It depends on the day: it holds on $a in 100 from Monday to Friday, and on $b in 100 on Saturdays and Sundays" },
+            parted(some.dropLast(AHEAD), some.takeLast(AHEAD)) { a, b -> "It is changing: it held on $a in 100 days before, and on $b in 100 of the last $AHEAD" },
+            parted(usual, others) { a, b -> "It lies in the recording: it holds on $a in 100 days from the usual source, and on $b in 100 from another" },
+        )
     }
 
     /** How many days in a row would have to be the other way before it says the opposite. */
-    private fun turns(days: List<Boolean>, holds: Boolean): Int? = (1..200).firstOrNull { n -> most(days + List(n) { !holds }) >= 0.5 != holds }
+    private fun turns(days: List<One>, holds: Boolean): Int? {
+        val yes = days.map { it.yes }
+        return (1..WINDOW).firstOrNull { n -> most(yes + List(n) { !holds }) >= 0.5 != holds }
+    }
 
-    private fun hundred(days: List<Boolean>) = if (days.isEmpty()) 0 else (100.0 * days.count { it } / days.size).roundToInt()
+    /**
+     * The same with one source taken out at a time, for those that matter to it (E9): the source, how sure it still is of
+     * what the statement says, how often that was right on the days that followed, and how often it could be told. The
+     * days are judged by all there is. Without days enough it says nothing.
+     */
+    private fun without(work: Work, kept: List<Kept>, holds: Boolean): List<List<Any?>> = work.known.sources.mapNotNull { source ->
+        work.go()
+        val all = work.first.associateBy { it.day }
+        val figures = work.known.without(source, work.first.first().measure)
+        if (figures.isNotEmpty() && figures.filter { Mark.OPEN !in it.marks }.all { it.value == all[it.day]?.value }) return@mapNotNull null
+        val days = days(work.method, like(work.method, figures.filter { it.valid }))
+        fun after(some: List<One>) = if (some.size < work.method.days) null else sure(some)
+        val said = kept.mapNotNull { k -> after(days.filter { it.day <= k.day })?.let { it to k.outcome } }
+        listOf(source, after(days)?.let { if (holds) it else 1 - it }, said.sumOf { (p, came) -> right(p, came) }, said.size)
+    }
+
+    private fun right(said: Double, came: Double) = if (said >= 0.5) came else 1 - came
+
+    private fun free(day: Long) = Math.floorMod(day + 3, 7L) >= 5
 
     private fun beta(a: Double, b: Double) = gamma(a) + gamma(b) - gamma(a + b)
 
@@ -83,3 +173,50 @@ object Statements {
         return (x + 0.5) * ln(t) - t + ln(sqrt(2 * Math.PI) * (1.000000000190015 + c.withIndex().sumOf { (i, v) -> v / (x + i + 1) }) / x)
     }
 }
+
+/** What was said at the end of a [day]: how [sure] it was of what the statement says today, and how many of the next [Statements.AHEAD] days [held]. */
+class Verdict(val day: Long, val sure: Double, val held: Int) {
+    /** How sure it was of what it said then, whichever that was. */
+    val claimed get() = maxOf(sure, 1 - sure)
+
+    /** 1 if the days bore it out, 0 if they didn't, and a half if they were split evenly. */
+    val right: Double get() = (held * 2).compareTo(Statements.AHEAD).let { if (it == 0) 0.5 else if (it > 0 == sure >= 0.5) 1.0 else 0.0 }
+}
+
+/** What is left of a statement without a [source]. [sure] is null when there would be too few days, and below a half when it would say the opposite. */
+class Lesser(val source: String, val sure: Double?, val right: Double, val scored: Int)
+
+/** A statement as the screens show it. [rests] is how sure the days are that it rests on. */
+class Statement(
+    val method: String, val says: String, val sure: Double, val days: Int, val rests: Double, val rival: String?, val rivalSure: Double, val change: Int?, val kept: List<Verdict>, val without: List<Lesser>,
+) {
+    /** How often the days bore it out so far. */
+    val right get() = kept.sumOf { it.right }
+
+    companion object {
+        /** What a method says of its owner, or null when it says nothing. */
+        fun of(result: Result): Statement? {
+            val all = result.says
+            fun number(name: String) = (all[name] as? Number)?.toDouble()
+            fun rows(name: String) = (all[name] as? List<*>).orEmpty().filterIsInstance<List<*>>()
+            fun Any?.number() = (this as Number).toDouble()
+            return Statement(
+                result.method, all["says"] as? String ?: return null, number("sure") ?: return null, number("days")?.toInt() ?: 0, number("rests") ?: 1.0, all["rival"] as? String, number("rival_sure") ?: 0.0, number("change")?.toInt(),
+                rows("kept").map { (day, sure, held) -> Verdict((day as Number).toLong(), sure.number(), held.number().toInt()) },
+                rows("without").map { (source, sure, right, scored) -> Lesser("$source", (sure as? Number)?.toDouble(), right.number(), scored.number().toInt()) },
+            )
+        }
+
+        /**
+         * How all of them have kept: for those that were as good as sure, fairly sure, or hardly sure, how often they
+         * were right, how often they should have been, and how often there was something to judge.
+         */
+        fun score(all: List<Statement>): List<Score> {
+            val kept = all.flatMap { it.kept }
+            return listOf(0.9, 0.7, 0.5).zip(listOf(1.1, 0.9, 0.7)) { from, to -> kept.filter { it.claimed >= from && it.claimed < to }.let { some -> Score(from, some.sumOf { it.right }, some.sumOf { it.claimed }, some.size) } }.filter { it.times > 0 }
+        }
+    }
+}
+
+/** Of the statements that were at least [from] sure, how many were [right], and how many should have been. */
+class Score(val from: Double, val right: Double, val expected: Double, val times: Int)
