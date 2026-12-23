@@ -11,6 +11,7 @@ import app.aniki.engine.Kind
 import app.aniki.engine.Known
 import app.aniki.engine.NotYet
 import app.aniki.engine.Register
+import app.aniki.engine.Role
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.engine.Statement
@@ -41,7 +42,7 @@ class MindTest {
             override val zones = Zones(TreeMap(mapOf(0L to 0)))
             override fun figures(measure: String) = emptyList<Figure>()
             override fun episodes(kind: Kind) = episodes.filter { it.kind == kind }
-            override fun stays(role: app.aniki.engine.Role) = emptyList<Episode>()
+            override fun stays(role: Role) = emptyList<Episode>()
         }
         val some = figures(values, way, FIRST).filter { it.valid }
         return Computations.all.getValue(method.compute).of(Work(method, method.reads.map { some }, known))
@@ -65,7 +66,6 @@ class MindTest {
             val trained = nights.filterIndexed { i, _ -> i % 5 == 0 || i % 5 == 2 }.map { it.to + 9 * HOUR }
             val kept = Kept.of(one, one.with(*trained.map { Said("health.exercise", it, it + HOUR, "app" to "com.example.watch", "type" to 70, key = "t$it") }.toTypedArray()))
             for (m in methods) kept.result(m.id).let { r ->
-                println("$habit ${m.id} ${r.standing} ${r.more} ${r.trouble} ${r.says.filterKeys { it !in setOf("kept", "without", "began") }}")
                 assertEquals("$habit, ${m.id}: ${r.trouble}, ${r.more}", Standing.RUNS, r.standing)
             }
             val waits = nights.mapNotNull { n -> one.sessions.filter { it.to > n.to }.minByOrNull { it.from }?.let { maxOf(0, it.from - n.to) / MIN.toDouble() } }.sorted()
@@ -185,7 +185,7 @@ class MindTest {
             val now = says["now"] as Int
             verdict((now until values.size).filter { values[it - 1] == 0.0 }.map { values[it] == 0.5 }, says["says"] == yes("walk_return"))
         }
-        kept("workout_part", (System.getenv("MANY") ?: "1500").toInt(), {
+        kept("workout_part", 5000, {
             val weights = List(4) { 0.1 + r.nextDouble().let { x -> x * x * x } }
             val parts = List(400) { var x = r.nextDouble() * weights.sum(); weights.indexOfFirst { w -> x -= w; x < 0 }.coerceAtLeast(0) }
             List(400) { 1.0 } to parts.mapIndexed { i, p -> ((FIRST + i) * DAY + listOf(6, 10, 14, 20)[p] * HOUR).let { Episode(Kind.WORKOUT, it, it + HOUR, 1.0) } }
