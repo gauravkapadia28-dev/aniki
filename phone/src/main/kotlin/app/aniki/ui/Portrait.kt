@@ -66,7 +66,7 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
                 s.rival?.takeIf { s.rivalSure >= 0.5 }?.let { "But maybe: $it" },
                 listOfNotNull(
                     before?.let { "How that moved" to "${percent(it.sure)} on ${date(it.day)}, ${percent(s.sure)} now" },
-                    "What it says of" to "Most of the next ${Statements.AHEAD} days",
+                    "What it says of" to "Most of the next ${Statements.AHEAD} ${method.with["next"] ?: "days"}",
                     "What it rests on" to days(s.days) + if (s.rests < 0.995) ", which are ${percent(s.rests)} sure themselves" else "",
                     before?.let { "In the ${Statements.AHEAD} days after ${date(it.day)}" to "${it.held} of ${Statements.AHEAD} were like that" },
                     s.rival?.let { "What else it could be" to "$it. ${percent(s.rivalSure)} likely" },
