@@ -1526,6 +1526,64 @@ def restarted() -> None:
     expect("No crash in all of this", not crashes(), crashes()[:2500])
 
 
+def brought_back() -> None:
+    """A new phone with the old files and the passphrase has the whole ledger again (L7, L11)."""
+    folder = OUT / "backup"
+    old = OUT / "old.db"
+    old.unlink(missing_ok=True)
+    count = ledger.join(folder, old)
+    before = ledger.contents(old)
+    adb("uninstall", APP)
+    adb("install", "-r", APK, check=True, wait=300)
+    script()
+    sh("rm -rf /sdcard/Documents/Old; mkdir -p /sdcard/Documents/Old")
+    for file in folder.iterdir():
+        if file.name.endswith(".age"):
+            adb("push", str(file), "/sdcard/Documents/Old/", check=True)
+    launch(8)
+    tap("Checks")
+    time.sleep(3)
+    seek(lambda n: is_it(n, "Choose a passphrase"))
+    tap("Choose a passphrase")
+    time.sleep(2)
+    words = "other quiet words for a new phone"
+    write("Passphrase", words)
+    write("Once more", words)
+    tap("Lock the backups")
+    until(lambda: shows("Documents") or shows("Use this folder"), 40)
+    time.sleep(2)
+    tap("Old", 8)
+    time.sleep(2)
+    picture("old-folder")
+    chosen = tap("Use this folder", 10) or tap('Allow access to "Old"', 5) or tap("Select", 5)
+    tap("Allow", 10)
+    time.sleep(10)
+    opened = chosen and seek(lambda n: is_it(n, "Bring back a ledger")) and tap("Bring back a ledger")
+    expect("The files of the other ledger are found (L11)", opened and until(lambda: shows(" files, "), 20), [n.get("text") for n in nodes()][:14])
+    write("Its passphrase", "not these words")
+    tap("Put it together")
+    expect("The wrong passphrase brings nothing back (L12)", until(lambda: shows("this isn't the passphrase"), 60), [n.get("text") for n in nodes()][:14])
+    sh("input keyevent KEYCODE_BACK")
+    seek(lambda n: is_it(n, "Bring back a ledger")) and tap("Bring back a ledger")
+    until(lambda: shows(" files, "), 20)
+    write("Its passphrase", WORDS)
+    tap("Put it together")
+    together = until(lambda: shows("entries are together"), 120)
+    expect("The right one puts them together (L7)", together, [n.get("text") for n in nodes()][:14])
+    picture("brought-back")
+    runs = len(lives())
+    tap("Start Aniki again with it")
+    until(lambda: len(lives()) > runs and recording(), 90, 3)
+    time.sleep(10)
+    after = ledger.contents(book())
+    same = [k for k, v in before.items() if after.get(k) != v]
+    expect("Entry for entry, the old ledger is there again (L11)", count > 100 and not same, f"{count} entries, {len(same)} of them not the same: {same[:3]}")
+    look()
+    expect("And it goes on behind it", ledger.contents(book()).keys() > after.keys() and recording() and not failing(), failing())
+    expect("No crash on the way", not crashes(), crashes()[:2500])
+    old.unlink()
+
+
 def says_nothing_aloud() -> None:
     """What was recorded must not stand in Android's own log, which other tools can read (G9)."""
     uids = re.findall(rf"package:{re.escape(APP)}(?:\.companion)? uid:(\d+)", sh(f"pm list packages -U {APP}"))
@@ -1551,7 +1609,7 @@ HALVES = {
     "look": [install, timeline],
     "lives": [
         install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
-        without_battery_rights, updated, restarted,
+        without_battery_rights, updated, restarted, brought_back,
     ],
 }
 
