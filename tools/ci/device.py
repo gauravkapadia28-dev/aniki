@@ -571,10 +571,12 @@ def nothing_goes_unlogged() -> None:
     top()
     tap("Read everything now")
     time.sleep(15)
-    look(6)
+    # Android's record first, or it could hold an access that is newer than the log.
+    noted = accesses() + accesses(MATE)
+    look(8)
     log = reads()
     seen, unknown, missed = [], [], []
-    for name, at in accesses() + accesses(MATE):
+    for name, at in noted:
         if name in ITS_OWN:
             continue
         # From Android 16 on, each kind of health record is an access of its own.
@@ -693,7 +695,11 @@ def switched_from_outside() -> None:
 def androids_diary() -> None:
     """What Android noted while the app was down is read afterwards (R16)."""
     other = "com.android.settings"
+    # Unplugged with a full battery, Android begins a new diary. The screen gives it something to tell.
     sh("dumpsys battery unplug")
+    time.sleep(3)
+    rest()
+    time.sleep(3)
     launch(3)
     tap("Recorder")
     top()
