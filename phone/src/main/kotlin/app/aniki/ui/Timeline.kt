@@ -183,11 +183,12 @@ private const val DAY = 24 * 60 * 60_000L
 /** A day in full. [pick] asks for another one by its date, where that is offered. */
 internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: Actions, pick: (() -> Unit)? = null) {
     item { Stepper(story.title, "The day before", story.earlier, "The day after", story.later, go, pick) }
-    item { Quiet(story.summary, Modifier.padding(horizontal = EDGE).padding(bottom = if (story.weather == null) 10.dp else 2.dp)) }
+    if (story.summary.isNotEmpty()) item { Quiet(story.summary, Modifier.padding(horizontal = EDGE).padding(bottom = if (story.weather == null) 10.dp else 2.dp)) }
     story.weather?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) } }
     items(story.lanes) { LaneRow(it, story, actions) }
     if (story.heart.size > 6) item { HeartRow(story) }
-    item { Hours(story) }
+    // Lanes without a bar in them would say that nobody slept or went anywhere.
+    if (story.lanes.isNotEmpty()) item { Hours(story) }
     item { Title("Hour by hour") }
     if (story.moments.isEmpty()) item { Quiet("Nothing was recorded on this day.", Modifier.padding(horizontal = EDGE)) }
     items(story.moments) { MomentLine(it, actions) }

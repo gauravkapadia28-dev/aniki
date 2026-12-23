@@ -230,8 +230,9 @@ class MadeTest {
         assertTrue("a day without an hour stands on one date only", story.day(dates.last - 6)!!.files.isEmpty() && story.day(dates.last - 4)!!.files.isEmpty())
         val early = story.day(dates.first - 400)!!
         assertEquals(listOf("Amount 7"), early.files.single().some.map { it.title })
+        assertTrue("no lanes where nobody was watching", early.lanes.isEmpty() && early.summary.startsWith("From before Aniki"))
         assertEquals("one can go on from there", listOf(null, dates.first - 399), listOf(early.earlier, story.day(early.later!!)!!.number))
-        assertTrue(story.day(early.later!!)!!.run { files.isEmpty() && moments.isEmpty() && later == dates.first - 398 })
+        assertTrue(story.day(early.later!!)!!.run { files.isEmpty() && moments.isEmpty() && summary.isEmpty() && later == dates.first - 398 })
         assertEquals(365, story.spread(dates.first - 40, 365)!!.strips.size)
 
         // L5: a word of the owner's is an entry of its own, and changes nothing that was worked out.

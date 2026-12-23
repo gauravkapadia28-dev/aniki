@@ -296,10 +296,16 @@ class Story(private val app: Aniki, private val log: Log) {
                 else -> true
             }
         }
+        val moments = (told.map { it.episode.from to moment(it, names, since = day.from) } + marks.map { it.at to moment(it, names) } + photos(day, names)).sortedBy { it.first }.map { it.second }
+        val files = filed(day)
+        val summary = summary(day, sleeps, stays, phone, names)
+        val silent = all.isEmpty() && marks.isEmpty() && summary.isEmpty()
+        val early = made.dates()?.let { day.number < it.first } != false
         val dates = reach()
         DayStory(
-            day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), summary(day, sleeps, stays, phone, names), weather(day), lanes, heart(span), hours(span, names.zones),
-            (told.map { it.episode.from to moment(it, names, since = day.from) } + marks.map { it.at to moment(it, names) } + photos(day, names)).sortedBy { it.first }.map { it.second }, filed(day), others(day.number, names),
+            day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE),
+            if (silent && early && (moments.isNotEmpty() || files.isNotEmpty())) "From before Aniki. What is here comes from your photos and files." else summary,
+            weather(day), if (silent) emptyList() else lanes, heart(span), hours(span, names.zones), moments, files, others(day.number, names),
             (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last },
         )
     }
@@ -350,7 +356,7 @@ class Story(private val app: Aniki, private val log: Log) {
         val some = strips.count { it.parts.isNotEmpty() }.coerceAtLeast(1)
         val said = listOfNotNull(nights.takeIf { it.isNotEmpty() }?.let { "asleep ${Checks.span(it.sum() / it.size)} a day" }, "away from home ${Checks.span(out / some)} a day")
         Spread(
-            dates(numbers.first, numbers.last), strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}",
+            if (count > 60) "The year to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}" else dates(numbers.first, numbers.last), strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}",
             (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last },
         )
     }
