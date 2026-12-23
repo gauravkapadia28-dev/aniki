@@ -113,13 +113,13 @@
     },
     {
       "id": "sleep_phases", "title": "Phases of long and short nights", "question": "Are there weeks in which you sleep longer or shorter than in others?",
-      "reads": ["sleep_hours"], "compute": "phases", "with": { "over": 365 }, "days": 100,
+      "reads": ["sleep_hours"], "compute": "phases", "with": { "over": 365 }, "days": 100, "version": 2,
       "expects": "The same explanation is still ahead of the others after the next 100 nights.",
       "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
     },
     {
       "id": "timing_phases", "title": "Phases of early and late nights", "question": "Are there weeks in which your nights lie earlier or later than in others?",
-      "reads": ["mid_sleep"], "compute": "phases", "with": { "clock": true, "over": 365 }, "days": 100,
+      "reads": ["mid_sleep"], "compute": "phases", "with": { "clock": true, "over": 365 }, "days": 100, "version": 2,
       "expects": "The same explanation is still ahead of the others after the next 100 nights.",
       "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
     },

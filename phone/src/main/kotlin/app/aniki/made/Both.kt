@@ -39,7 +39,7 @@ class Both(private val context: Context, name: String? = NAME) : Results {
         override fun figures(measure: String) = made.figures(measure)
         override val sources get() = if (made.lessened()) SOURCES else emptyList()
         override fun without(source: String, measure: String) = made.without(source, measure)
-        override fun episodes(kind: Kind) = made.right(kind).map { atlas.across(it.chapter, it.episode) }
+        override fun episodes(kind: Kind) = if (kind == Kind.SESSION) sessions(made) else made.right(kind).map { atlas.across(it.chapter, it.episode) }
         private val atlas by lazy { made.atlas() }
         override val places get() = atlas.places
         override fun ties(tie: Tie): List<Bond> {
@@ -47,6 +47,15 @@ class Both(private val context: Context, name: String? = NAME) : Results {
             return made.ties(tie).map { it.by(directory) }
         }
         override fun stays(role: Role): List<Episode> = made.roles().filterValues { it.first == role }.keys.let { places -> made.right(Kind.STAY).filter { k -> k.episode.what?.let { k.chapter to it.toInt() } in places }.map { atlas.across(it.chapter, it.episode) } }
+    }
+
+    /**
+     * The times at the phone, without their apps and entries. In five years there are more than a hundred thousand of them,
+     * and with everything they would take more memory than Android gives an app.
+     */
+    private fun sessions(made: Made): List<Episode> = made.readableDatabase.rawQuery("SELECT t0, t1, certainty, what FROM episode WHERE kind = ${Kind.SESSION.ordinal} AND wrong = 0 ORDER BY t0", null).use { c ->
+        val names = HashMap<String, String>()
+        ArrayList<Episode>(c.count).apply { while (c.moveToNext()) add(Episode(Kind.SESSION, c.getLong(0), c.getLong(1), c.getDouble(2), if (c.isNull(3)) null else c.getString(3).let { names.getOrPut(it) { it } })) }
     }
 
     override fun stamp(side: Side) = "${of(side).changes()}"

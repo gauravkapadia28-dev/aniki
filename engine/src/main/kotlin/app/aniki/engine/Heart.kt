@@ -10,15 +10,14 @@ object Heart {
     val computes = mapOf(
         /** The last seven days beside the sixty before them. With `log` the days are compared by their logarithms, as is usual for the variation from beat to beat. */
         "lately" to Computation { work ->
-            val shift = shift(work, 0, work.first.last().day, work.method.with["log"] == true)
+            val shift = shift(work, 0, work.today, work.method.with["log"] == true)
             Formulas.told(work, shift.now, shift.days, shift.side, "usual" to shift.usual)
         },
 
         /** The same for two measures at once. The entry has words for each pair of ways to go, as in `down_up`, and `within` for when one of them stays. */
         "lately_both" to Computation { work ->
-            val last = work.inputs.maxOf { it.last().day }
-            val a = shift(work, 0, last, log = true)
-            val b = shift(work, 1, last, log = false)
+            val a = shift(work, 0, work.today, log = true)
+            val b = shift(work, 1, work.today, log = false)
             val side = if ("within" in listOf(a.side, b.side)) "within" else listOf(a, b).joinToString("_") { if (it.side == "above") "up" else "down" }
             Formulas.told(work, a.now, minOf(a.days, b.days), side, "usual" to a.usual, "other" to b.now, "other_usual" to b.usual)
         },

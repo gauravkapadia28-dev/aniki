@@ -228,15 +228,18 @@ internal object Phases {
         val some = all.mapIndexed { i, days -> days.filter { it.first > last - over }.also { if (it.size < work.method.days) throw NotYet(work.method.days - it.size) else Rhythms.rest(work, i, it) } }
         val first = some.minOf { it.first().first }
         // What is always the same tells no day from another.
-        val y = some.map { days -> even(days, first, (last - first + 1).toInt()) }.filter { one -> one.any { !it.isNaN() && abs(it) > 1e-9 } }
+        val size = (last - first + 1).toInt()
+        val lively = some.filter { days -> even(days, first, size).first.any { !it.isNaN() && abs(it) > 1e-9 } }
+        val y = lively.map { even(it, first, size).first }
         if (y.isEmpty()) return mapOf("says" to SAME, "sure" to 0.99, "days" to some.maxOf { it.size })
         val n = (0 until y[0].size).count { t -> y.any { !it[t].isNaN() } }
         val cost = ln(n.toDouble()) / 2
         val found = HashMap<String, Double>()
         fun note(what: String, score: Double) = found.merge(what, score, ::maxOf)
-        note(SAME, y.sumOf { drift(it, 0.0, 0.0) } - 2 * y.size * cost)
-        // Each measure may drift at its own pace.
-        note(DRIFT, y.sumOf { one -> PACES.maxOf { pace -> SHARES.maxOf { share -> drift(one, pace, share) } } } - 4 * y.size * cost)
+        // Each measure may have its own scale, and drift at its own pace.
+        val scales = lively.map { scales(it, first, size) }
+        note(SAME, scales.sumOf { some -> some.maxOf { it.fits(0.0, 0.0) - it.numbers * cost } } - 2 * y.size * cost)
+        note(DRIFT, scales.sumOf { some -> some.maxOf { one -> PACES.maxOf { pace -> SHARES.maxOf { share -> one.fits(pace, share) } } - one.numbers * cost } } - 4 * y.size * cost)
         var best: Pair<Double, States>? = null
         for (k in 2..3) for (lasting in listOf(false, true)) {
             val states = starts(y, k).map { States(y, k, lasting, it, work::go) }.maxBy { it.fits }
@@ -266,8 +269,8 @@ internal object Phases {
         return says
     }
 
-    /** One value for each day, NaN where nobody knows, without the week, around 0 and with a spread of 1. */
-    private fun even(days: List<Pair<Long, Double>>, first: Long, size: Int): DoubleArray {
+    /** One value for each day, NaN where nobody knows, without the week, around 0 and with a spread of 1, and the spread that it had. */
+    private fun even(days: List<Pair<Long, Double>>, first: Long, size: Int): Pair<DoubleArray, Double> {
         val middle = days.map { it.second }.median()
         val week = days.groupBy({ Rhythms.weekday(it.first) }, { it.second }).mapValues { (_, some) -> if (some.size < 5) 0.0 else some.median() - middle }
         val out = DoubleArray(size) { Double.NaN }
@@ -275,9 +278,33 @@ internal object Phases {
         val known = out.filterNot { it.isNaN() }
         val mean = known.average()
         val spread = sqrt(known.sumOf { (it - mean).pow(2) } / known.size)
-        return DoubleArray(size) { if (spread > 0) (out[it] - mean) / spread else out[it] - mean }
+        return DoubleArray(size) { if (spread > 0) (out[it] - mean) / spread else out[it] - mean } to spread
     }
 
+    /** The same days on another scale. [logs] is what that takes from how likely they are, and [numbers] how many it needed to be found. */
+    private class Scale(val y: DoubleArray, val logs: Double, val numbers: Int) {
+        fun fits(pace: Double, share: Double) = drift(y, pace, share) - logs
+    }
+
+    /**
+     * Many measures reach far to one side, such as messages or steps. A few high days among many low ones look like two
+     * kinds of days, and a long tail that drifts looks like phases, so the plainer explanations may bend the scale: the days
+     * as they are, or the logarithm of how far each lies from the lowest or from the highest.
+     */
+    private fun scales(days: List<Pair<Long, Double>>, first: Long, size: Int): List<Scale> {
+        val (plain, spread) = even(days, first, size)
+        return listOf(Scale(plain, 0.0, 0)) + listOf(1, -1).flatMap { side ->
+            val end = days.minOf { it.second * side }
+            BENDS.map { bend ->
+                // The week is taken out of what is bent, or a weekend that has twice as much would leave a trace.
+                val bent = days.map { (day, v) -> day to ln((v * side - end) / spread + bend) }
+                even(bent, first, size).let { (some, narrow) -> Scale(some, bent.sumOf { it.second } + days.size * ln(narrow), 1) }
+            }
+        }
+    }
+
+    /** So many spreads lie between the last day of the short side and where the logarithm would end. */
+    private val BENDS = listOf(0.1, 0.3, 1.0, 3.0)
     private val PACES = listOf(0.3, 0.5, 0.7, 0.8, 0.9, 0.95, 0.98, 0.995)
     private val SHARES = listOf(0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 1.0)
 
