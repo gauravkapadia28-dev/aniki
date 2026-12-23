@@ -92,6 +92,8 @@ class Scribe(
     fun work(may: () -> Boolean = { true }): Int? {
         if (!busy.compareAndSet(false, true)) return null
         try {
+            // Only this counts as a time on the charger. A screen that brings the days up to date doesn't put the methods off.
+            if (may()) last = now()
             return Night(register, made).work(may)
         } catch (e: Exception) {
             failed(e)
