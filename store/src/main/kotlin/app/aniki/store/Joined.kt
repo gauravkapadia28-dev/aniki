@@ -77,12 +77,15 @@ class Joined(private val context: Context) : Closeable {
     fun finish(): Long {
         val found = DatabaseUtils.stringForQuery(db, "PRAGMA quick_check(1)", null)
         check(found == "ok") { "the files don't fit together: $found" }
-        for ((_, note, _) in notes()) {
+        val notes = notes()
+        for ((_, note, _) in notes) {
             // What was erased after some of the pieces were written came back with them.
             for (gone in note.numbers) db.execSQL("DELETE FROM record WHERE id BETWEEN ? AND ?", arrayOf(gone.first, gone.last))
             // And an import that was erased isn't to be read again on this phone either.
             for (print in note.prints) mark(Erased.MARK + print, "")
         }
+        // Then the sums of its days are counted anew.
+        if (notes.isNotEmpty()) RECOUNT.forEach(db::execSQL)
         // From here on it is a ledger of its own. Its backups must not get in among those of the ones it came from.
         db.execSQL("DELETE FROM meta WHERE name = 'uid'")
         Schema.tables.filter { it.startsWith("CREATE TRIGGER") }.forEach(db::execSQL)
@@ -128,6 +131,16 @@ class Joined(private val context: Context) : Closeable {
                 SET t1 = excluded.t1, seen = excluded.seen, kept = excluded.kept, first = excluded.first, last = excluded.last, trouble = excluded.trouble
                 WHERE excluded.t1 >= t1 AND excluded.seen >= seen AND excluded.kept >= kept""",
             "INSERT OR IGNORE INTO main.record SELECT * FROM piece.record",
+        )
+
+        private const val LOCAL = "(o.t0 + o.zone * 60000)"
+        private const val DAY = 86_400_000
+
+        /** As in `ledger.py`. A day before 1970 is one too, so the division rounds down. */
+        private val RECOUNT = listOf(
+            "DELETE FROM tally",
+            """INSERT INTO tally(device, stream, day, records, samples, bytes, last)
+                SELECT o.device, o.stream, ($LOCAL - (($LOCAL % $DAY) + $DAY) % $DAY) / $DAY, count(*), sum(o.n), sum(length(o.body)), max(min(o.t1, o.seen)) FROM record o GROUP BY 1, 2, 3""",
         )
 
         private const val DEVICE = "(SELECT m.id FROM main.device m JOIN piece.device p ON p.uid = m.uid WHERE p.id = o.device)"

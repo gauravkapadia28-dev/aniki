@@ -135,6 +135,13 @@ MERGE = (
     "INSERT OR IGNORE INTO main.record SELECT * FROM piece.record",
 )
 
+LOCAL = "(t0 + zone * 60000)"
+RECOUNT = (
+    "DELETE FROM tally",
+    f"""INSERT INTO tally(device, stream, day, records, samples, bytes, last)
+        SELECT device, stream, ({LOCAL} - (({LOCAL} % 86400000) + 86400000) % 86400000) / 86400000, count(*), sum(n), sum(length(body)), max(min(t1, seen)) FROM record GROUP BY 1, 2, 3""",
+)
+
 
 # Locked files. The format is that of age, version 1: https://c2sp.org/age
 
@@ -406,8 +413,12 @@ def join(folder: Path, target: Path) -> int:
             reached = out.execute("SELECT max(id) FROM record").fetchone()[0]
     with out:
         # What was erased after some of the files were written came back with them.
-        for enc, body in out.execute("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'recorder.erased'").fetchall():
+        notes = out.execute("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'recorder.erased'").fetchall()
+        for enc, body in notes:
             out.executemany("DELETE FROM record WHERE id BETWEEN ? AND ?", unpack(enc, body, 0)["numbers"])
+        if notes:
+            for step in RECOUNT:
+                out.execute(step)
     count = out.execute("SELECT count(*) FROM record").fetchone()[0]
     out.close()
     return count

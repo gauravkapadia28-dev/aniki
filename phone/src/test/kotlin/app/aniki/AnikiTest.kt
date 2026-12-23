@@ -208,6 +208,7 @@ class AnikiTest {
     @Test
     fun aPlaceThatIsLeftOutIsNotKept() {
         shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LOCATION, true)
         val locations = shadowOf(app.getSystemService(LocationManager::class.java))
         locations.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
         app.prefs.leave(Part.PLACE, Hidden(10.0, 20.0, setOf("02:00:00:00:00:77"), "Nowhere").key, true)

@@ -53,3 +53,11 @@ What was decided, why, and what would change it. The requirements themselves are
 25. **Chapters of four weeks.** The engine writes its results in chapters. A chapter follows from the entries of its own time and of some days around it, and from nothing else, so it comes out the same whenever it is written, and an import from last spring only touches last spring. It begins with a waking, so that no night is cut in two.
 
 26. **What disappears is written down.** A calendar doesn't say that a meeting was called off, it only holds it no longer. So each look is compared with what the ledger has of the days ahead, and what is missing is noted as gone.
+
+27. **People are names and numbers, and nothing more.** The phone's list of calls says whose number is whose, and the app that shows text messages says it again. A number is the same with and without the code of its country, so two are taken for one when one ends with the other. No contact list is read, nobody gets a category or a score, and somebody who only writes to a group or by mail isn't counted as a contact.
+
+28. **Erasing is the one exception to a ledger that is only added to.** It lifts the lock on deletions for one transaction, writes over what it deletes, empties the file beside the ledger and throws away everything that was worked out. A note stays: how many entries there were, their numbers, and a print of each import. With the numbers an old backup can't bring them back, and with the prints the phone's own lists can't. The note names the backup files that still hold them, and one button replaces those. One thing can still be told: the phone counts steps without a break, so the sum of those in an erased stretch shows.
+
+29. **A place that is left out is still noticed.** Otherwise it couldn't be left out. A position there is looked at and thrown away, and so are the name of its Wi-Fi and the mobile cells until the phone turns up elsewhere. The log of reads shows that something was looked at and not kept.
+
+30. **Every restored ledger is a new one.** It gets a new mark, so that its backups don't get in among those of the ledgers it was put together from.
