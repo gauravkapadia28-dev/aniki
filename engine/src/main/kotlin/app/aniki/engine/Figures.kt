@@ -1,5 +1,6 @@
 package app.aniki.engine
 
+import app.aniki.core.Json
 import app.aniki.core.Kind as Form
 import app.aniki.core.Streams
 import kotlin.math.max
@@ -210,7 +211,8 @@ class Figures(
             if (page.yes("withdrawn") == true || !way.where.all { (name, value) -> "${field(page, name)}" == value }) continue
             val by = page.text("app").orEmpty()
             val date = date(page)
-            when (val said = way.field?.let { field(page, it) }) {
+            val inside = way.field?.let { inside(page, it) }
+            if (inside != null) told += inside.map { by to it } else when (val said = way.field?.let { field(page, it) }) {
                 null -> if (way.field == null) told += by to Drop(page.t0, page.t1, (page.t1 - page.t0) / HOUR.toDouble(), date = date)
                 is List<*> -> for (row in said) if (row is List<*>) number(row.getOrNull(1))?.let { v -> (page.t0 + (row[0] as Number).toLong()).let { t -> told += by to Drop(t, t, v) } }
                 else -> number(said)?.let { told += by to Drop(page.t0, page.t1, it, date = date) }
@@ -221,6 +223,16 @@ class Figures(
         return told.groupBy { zones.day(it.second.from) }.values.flatMap { some ->
             val by = some.groupBy({ it.first }, { it.second }).entries.sortedBy { it.key }.maxByOrNull { it.value.size }!!.key
             some.filter { it.first == by }.map { it.second }
+        }
+    }
+
+    /** What stands in a file that Samsung keeps beside a row, such as `binning_data.rmssd`: a value for each moment. Null when [name] means nothing of that kind. */
+    private fun inside(page: Page, name: String): List<Drop>? {
+        val file = (page.said["detail"] as? Map<*, *>)?.get(name.substringBefore('.', "")) as? String ?: return null
+        val rows = runCatching { Json.read(file) as? List<*> }.getOrNull().orEmpty()
+        return rows.mapNotNull { row ->
+            val t = ((row as? Map<*, *>)?.get("start_time") as? Number)?.toLong() ?: return@mapNotNull null
+            number(row[name.substringAfter('.')])?.let { Drop(t, t, it) }
         }
     }
 
