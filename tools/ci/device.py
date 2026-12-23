@@ -958,8 +958,7 @@ def without_secrets() -> None:
         lost = [text for (text, *_), said in zip(lines, came) if said is None]
         notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself")
         expect(f"No code, password or card number from a {what} is in the ledger (R13)", there and not leaks, leaks[:5] or "none came")
-        # When many notifications come at once, Android drops one now and then.
-        expect(f"Every {what} comes (R13)", len(lost) <= (2 if what == "notification" else 0), lost)
+        expect(f"Every {what} comes (R13)", not lost, lost)
         expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
     raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
     expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])

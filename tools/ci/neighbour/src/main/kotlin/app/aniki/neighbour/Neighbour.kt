@@ -46,6 +46,8 @@ class Neighbour : ContentProvider() {
                     Thread.sleep(250)
                     if (i >= 15) notices.cancel(1_000 + i - 15)
                 }
+                // The last one has to be up before it goes, or nobody hears of it.
+                Thread.sleep(3_000)
                 notices.cancelAll()
             }
             "cancel" -> notices.cancel(order.toInt())
