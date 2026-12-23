@@ -16,7 +16,7 @@
     {
       "id": "first_look", "title": "How soon you take up the phone", "question": "Is the phone in your hand within a quarter of an hour of waking?",
       "reads": ["woke", "screen_hours"], "compute": "first_look", "days": 28,
-      "with": { "below": 15, "yes": "On most days you take up the phone within a quarter of an hour of waking", "no": "On most days you leave the phone alone for the first quarter of an hour" },
+      "with": { "next": "days that begin with a night the watch saw", "below": 15, "yes": "On most days you take up the phone within a quarter of an hour of waking", "no": "On most days you leave the phone alone for the first quarter of an hour" },
       "expects": "Of the days that follow, as many are like that as the range says.",
       "origin": "Aniki's own: the minutes from the waking that the watch saw to the first time at the phone. Nights without the watch are left out, because waking is then told from the phone itself"
     },
@@ -30,7 +30,7 @@
     {
       "id": "walk_return", "title": "Whether you walk again after a miss", "question": "After a day without a walk, do you walk the next day?",
       "reads": ["walk_hours"], "compute": "return", "days": 28,
-      "with": { "above": 0.1666, "yes": "After a day without a walk you mostly walk again the next day", "no": "After a day without a walk there is mostly another one without" },
+      "with": { "next": "days after a day without a walk", "above": 0.1666, "yes": "After a day without a walk you mostly walk again the next day", "no": "After a day without a walk there is mostly another one without" },
       "expects": "Of the next 28 days that come after one without a walk, most are as it says.",
       "origin": "Aniki's own: a walk is ten minutes in a day. That one miss matters little is what Lally and others found, How are habits formed, European Journal of Social Psychology 40, 998, 2010: right after it, their volunteers' habit was only 0.29 points weaker, of 42"
     },
@@ -52,7 +52,7 @@
     {
       "id": "walk_part", "title": "Whether your walks have their time", "question": "Do you mostly walk in the same part of the day?",
       "reads": ["walk_hours"], "compute": "part_of_day", "days": 28,
-      "with": { "kind": "walk", "above": 0.1666, "yes": "When you walk, it is mostly in the {part}", "no": "You walk at changing times of the day" },
+      "with": { "next": "days with a walk", "kind": "walk", "above": 0.1666, "yes": "When you walk, it is mostly in the {part}", "no": "You walk at changing times of the day" },
       "yardstick": {
         "source": "Schumacher and others, Sustaining regular exercise during weight loss maintenance: the role of consistent exercise timing, Journal of Physical Activity and Health 18(10), 1253",
         "people": "709 people who had lost weight and kept it off, asked twice, a year apart", "year": 2021,
@@ -65,14 +65,14 @@
     {
       "id": "workout_gap", "title": "How soon the next workout follows", "question": "Do you work out again within three days?",
       "reads": ["workout_hours"], "compute": "gap", "days": 28,
-      "with": { "below": 3.5, "yes": "After a workout, the next one mostly follows within three days", "no": "After a workout, it is mostly more than three days until the next" },
+      "with": { "next": "workouts", "below": 3.5, "yes": "After a workout, the next one mostly follows within three days", "no": "After a workout, it is mostly more than three days until the next" },
       "expects": "Of the next 28 workouts, most follow the one before as it says.",
       "origin": "Aniki's own: the days between days with a workout. A pause that is still going on counts as soon as it is longer than three days"
     },
     {
       "id": "workout_part", "title": "Whether your workouts have their time", "question": "Do you mostly work out in the same part of the day?",
       "reads": ["workout_hours"], "compute": "part_of_day", "days": 28,
-      "with": { "kind": "workout", "yes": "When you work out, it is mostly in the {part}", "no": "You work out at changing times of the day" },
+      "with": { "next": "days with a workout", "kind": "workout", "yes": "When you work out, it is mostly in the {part}", "no": "You work out at changing times of the day" },
       "yardstick": {
         "source": "Schumacher and others, Sustaining regular exercise during weight loss maintenance: the role of consistent exercise timing, Journal of Physical Activity and Health 18(10), 1253",
         "people": "709 people who had lost weight and kept it off, asked twice, a year apart", "year": 2021,

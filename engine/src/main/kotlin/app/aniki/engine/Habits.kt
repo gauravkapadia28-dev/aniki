@@ -9,7 +9,7 @@ private const val MIN = 60_000.0
 /**
  * What becomes a habit, and what follows a day without it. A day counts as done when the measure lies `above` a number.
  * Most of these turn the days into other yes or no questions, and leave it to [Statements] to say how sure an answer is
- * and to keep the score. The next 28 days are then the next 28 of the days in question, such as those after a miss.
+ * and to keep the score. The next 28 days are then the next 28 of the days in question, such as those after a miss, and the entry names them in `next`.
  */
 object Habits {
     val computes = mapOf(
