@@ -1566,7 +1566,9 @@ def fill(which: int, words: str, right=None) -> bool:
             break
         sh("input tap {} {}".format(*centre(node)))
         time.sleep(1)
-        sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * (len(node.get("text") or "") + 1))
+        # Android 12 may leave the cursor where the tap put it, so both sides of it are emptied.
+        many = len(node.get("text") or "") + 1
+        sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * many + "KEYCODE_FORWARD_DEL " * many)
         sh(f"input text '{words.replace(' ', '%s')}'")
         time.sleep(1)
         if "mInputShown=true" in sh("dumpsys input_method"):

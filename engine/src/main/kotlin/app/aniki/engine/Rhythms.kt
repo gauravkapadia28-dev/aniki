@@ -11,6 +11,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
@@ -353,7 +354,7 @@ internal object Phases {
                 for (t in 0 until size) if (!one[t].isNaN()) { n += belongs[t][s]; sum += belongs[t][s] * one[t] }
                 middles[s][d] = sum / n
                 var squares = 0.0
-                for (t in 0 until size) if (!one[t].isNaN()) squares += belongs[t][s] * (one[t] - middles[s][d]).pow(2)
+                for (t in 0 until size) if (!one[t].isNaN()) squares += belongs[t][s] * (one[t] - middles[s][d]) * (one[t] - middles[s][d])
                 spreads[s][d] = maxOf(squares / n, NARROW)
             }
         }
@@ -361,9 +362,15 @@ internal object Phases {
         /** Forward and back once. Returns how often it went from each state to each. */
         private fun walk(): Array<DoubleArray> {
             // A day of which nothing is known speaks for no state.
-            val logs = Array(size) { t -> DoubleArray(k) { s -> y.indices.sumOf { d -> y[d][t].let { v -> if (v.isNaN()) 0.0 else -0.5 * (ln(2 * PI * spreads[s][d]) + (v - middles[s][d]).pow(2) / spreads[s][d]) } } } }
+            val logs = Array(size) { DoubleArray(k) }
+            for (s in 0 until k) for ((d, one) in y.withIndex()) {
+                val middle = middles[s][d]
+                val spread = spreads[s][d]
+                val flat = ln(2 * PI * spread)
+                for (t in 0 until size) if (!one[t].isNaN()) logs[t][s] -= 0.5 * (flat + (one[t] - middle) * (one[t] - middle) / spread)
+            }
             val tops = DoubleArray(size) { logs[it].max() }
-            val says = Array(size) { t -> DoubleArray(k) { Math.E.pow(logs[t][it] - tops[t]) } }
+            val says = Array(size) { t -> DoubleArray(k) { exp(logs[t][it] - tops[t]) } }
             val forth = Array(size) { DoubleArray(k) }
             val scale = DoubleArray(size)
             for (t in 0 until size) {
