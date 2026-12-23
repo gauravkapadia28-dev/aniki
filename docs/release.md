@@ -2,7 +2,8 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 
 ## New in 0.4
 
-- Four tabs at the bottom: *Now*, *Timeline*, *Portrait* and *Recorder*. What had a tab of its own before, *Reads*, *Sources* and *Checks*, stands at the top of *Recorder*. *Now* and *Portrait* are still empty.
+- Four tabs at the bottom: *Now*, *Timeline*, *Portrait* and *Recorder*. What had a tab of its own before, *Reads*, *Sources* and *Checks*, stands at the top of *Recorder*. *Portrait* is still empty.
+- *Now* says in one sentence whether anything is unusual for you, and in what. Below it, each figure of today or yesterday stands against your usual range, which comes from up to 60 of your own days and is there after 14. A reading of your body that stays far out for some days comes with the advice to show it to a doctor.
 - Aniki works out numbers for each day, such as how long you slept, when you woke and how far you walked. Each says which source it comes from and how much of the day that source saw, and stays blank when it was too little. A source's page lists what rests on it.
 - *Portrait, How it is worked out* lists every method, what it rests on, whom it compares you with, and what it still waits for.
 - Some methods lay your numbers beside published ones: sleep, steps, pulse and oxygen at night, fitness, weight, hours at home and on the way. Each names the study, whom it looked at and when. They are yardsticks and no verdicts.
