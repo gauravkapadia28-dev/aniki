@@ -64,6 +64,7 @@ Also while every source is off. It reaches the ledger only as words about the re
 | How often the phone was started | `android.provider.Settings.Global` | `Time` |
 | What it took from the battery itself | `android.os.health` | `CostBook` |
 | Its own rights, and asking for them | `android.app.AppOpsManager`, `android.os.PowerManager.isIgnoringBatteryOptimizations`, `android.content.pm.PackageManager.isAutoRevokeWhitelisted`, `androidx.health.connect.client.PermissionController` | `PhoneNeedKt`, `NeedKt`, `MainActivity` |
+| Which file you have just opened with it or shared with it. It is read by the door for your files, and stored once you say so | `android.content.Intent.getData` | `MainActivity` |
 | Which phone this is, for the name of the ledger and for a page of Samsung's | `android.os.Build.MANUFACTURER`, `android.os.Build.MODEL` | `Aniki`, `PhoneNeed` |
 | Which software it runs, to keep one copy of a diary that can't be read | `android.os.Build.DISPLAY` | `AndroidsDiary` |
 | Whether Samsung Health is installed, for the first screen | `android.content.pm.PackageManager.getPackageInfo` | `MainModel` |
