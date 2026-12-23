@@ -52,7 +52,11 @@ class Added(private val files: ContentResolver, private val ledger: Ledger, priv
         check(prefs.isOn(Doors.FILES.source)) { "\"Your own files\" is switched off" }
         val name = files.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "file"
         return looks.look(Doors.FILES) { look ->
-            val bytes = (files.openInputStream(uri) ?: error("the file can't be opened")).use { it.first(MOST + 1) }
+            val bytes = try {
+                (files.openInputStream(uri) ?: error("the file can't be opened")).use { it.first(MOST + 1) }
+            } catch (e: SecurityException) {
+                error("Android doesn't let Aniki open it. Share it once more, or choose it here")
+            }
             check(bytes.size <= MOST) { "the file is larger than ${MOST / 1_000_000} MB" }
             val text = text(bytes) ?: error("this isn't a text file")
             look.saw(1)

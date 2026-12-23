@@ -1030,32 +1030,56 @@ def timeline() -> None:
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
 
 
-def hand_over(name: str, text: str) -> bool:
-    """Puts a file on the phone, and opens it with Aniki as a file manager would."""
+def lay_down(name: str, text: str):
+    """Puts a file on the phone, and returns its number in the phone's list."""
     file = OUT / "hand-over"
     file.write_text(text)
     adb("push", str(file), f"/sdcard/Download/{name}", check=True)
     file.unlink()
     sh("content call --uri content://media --method scan_volume --arg external_primary")
     row = until(lambda: re.search(r"_id=(\d+)", sh(f"content query --uri content://media/external/file --projection _id --where \"_display_name='{name}'\"")), 20)
-    if row is None:
-        return False
-    sh(f"am start -a android.intent.action.VIEW -d content://media/external/file/{row[1]} -t text/csv --grant-read-uri-permission -n {APP}/.MainActivity")
-    return until(lambda: shows("Add it") or shows("It can't be added"), 20) is not None
+    return row and row[1]
+
+
+def reads_it() -> bool:
+    return until(lambda: shows("Add it") or shows("It can't be added"), 20) is not None and not shows("It can't be added")
+
+
+def pick(name: str) -> bool:
+    """Chooses a file as its owner would: on the page of the source, and then in Android's own list."""
+    opened = page("Sources", "Your own files") and tap("Choose", 10)
+    time.sleep(4)
+    picture("choose-a-file")
+    if not until(lambda: shows(name), 8):
+        tap("Show roots", 5)
+        time.sleep(2)
+        tap("Downloads", 5) or tap("Download", 5)
+        time.sleep(3)
+    return opened and tap(name, 10) and reads_it()
+
+
+def hand_over(name: str, number: str) -> bool:
+    """Opens a file with Aniki as a file manager would. Android lets the cable's shell pass on such a right, but not root."""
+    said = sh(f"su shell am start -a android.intent.action.VIEW -d content://media/external/file/{number} -t text/csv --grant-read-uri-permission -n {APP}/.MainActivity")
+    notes.append(f"Handing over {name}: {said[-200:]}")
+    return reads_it()
 
 
 def add_files() -> None:
     """A table and a conversation of the owner's, each added by hand (Y2, Y3)."""
     day = time.gmtime(clock() / 1000 - 86_400)
     date = time.strftime("%Y-%m-%d", day)
-    seen = hand_over("statement.csv", f"Date;Amount;What for\n{date} 12:30;-4,20;Bread\n{date} 13:05;-1.012,00;Tickets\n;0,00;Balance\n") and seek(says("Tickets"))
+    lay_down("statement.csv", f"Date;Amount;What for\n{date} 12:30;-4,20;Bread\n{date} 13:05;-1.012,00;Tickets\n;0,00;Balance\n")
+    seen = pick("statement.csv") and seek(says("Tickets"))
     expect("A table is read before it is added (Y3)", seen, [n.get("text") for n in nodes()][:30])
     picture("a-table")
     added = tap("Add it", 5) and until(lambda: shows("2 are in the ledger now"), 15)
     expect("Its rows go into the ledger (Y3)", added and [e["What for"] for e in events("file.statement")] == ["Bread", "Tickets"], events("file.statement"))
     tap("Done", 5)
     said = "\n".join(f"{time.strftime('%m/%d/%y', day)}, {at} - {who}: {what}" for at, who, what in (("12:01", "Robin", "Your code is 482913"), ("12:02", "Kim", "ok"), ("12:02", "Robin", "bring the map")))
-    seen = hand_over("WhatsApp Chat with Robin.txt", said + "\n") and until(lambda: shows("Which of them are you?"), 10)
+    name = "WhatsApp Chat with Robin.txt"
+    number = lay_down(name, said + "\n")
+    seen = (hand_over(name, number) or pick(name)) and until(lambda: shows("Which of them are you?"), 10)
     expect("A conversation is told from a table (Y2)", seen, [n.get("text") for n in nodes()][:30])
     picture("a-conversation")
     added = seek(lambda n: is_it(n, "Add it")) and tap("Add it", 5) and until(lambda: shows("3 are in the ledger now"), 15)
@@ -1279,7 +1303,11 @@ def photos() -> None:
         adb("push", str(file), f"/sdcard/{folder}/{name}", check=True)
         file.unlink()
     sh("content call --uri content://media --method scan_volume --arg external_primary")
-    time.sleep(3)
+    # It is work for the charger.
+    sh("dumpsys battery set ac 1")
+    sh("dumpsys battery set status 2")
+    launch(5)
+    until(recording, 40)
     look(6)
     expect("Photos wait to be allowed (G3)", standing().get("photos", {}).get("state") == "waiting" and not events("phone.photos"), standing().get("photos"))
     old = int(sh("getprop ro.build.version.sdk")) < 33
@@ -1296,6 +1324,7 @@ def photos() -> None:
     seen = len(reads("photos"))
     look(6)
     expect("A second look brings nothing twice (R9)", len(events("phone.photos")) == 2, f"{seen} {reads('photos')[-2:]}")
+    sh("dumpsys battery reset")
 
 
 def at_rest() -> None:

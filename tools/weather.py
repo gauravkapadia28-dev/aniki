@@ -93,8 +93,9 @@ def rain(h, first, day, zone):
 
 
 def pressure(h, first, day, zone):
+    """The archive has it in pascals, and people read it in hundreds of them."""
     some = part(h, first, *of_day(day, zone))
-    return [None, None] if some is None else [mean(some), max(some) - min(some)]
+    return [None, None] if some is None else [mean(some) / 100, (max(some) - min(some)) / 100]
 
 
 def average(h, first, day, zone):
@@ -303,6 +304,10 @@ def odd(data: bytes) -> list:
             missing = column[:-10].count(0)
             if missing > n * 0.05:
                 out.append(f"{city[0]}: {missing} days without {spec[0]}")
+            # A number in another unit than the one thought of ends at one of the ends.
+            edge = column.count(255) + (column.count(1) if spec[2] == "even" and spec[4] else 0)
+            if edge > n * 0.02:
+                out.append(f"{city[0]}: {edge} days at the end of what {spec[0]} can be")
         low, high = columns[0], columns[1]
         if any(a > b for a, b in zip(low, high) if a and b):
             out.append(f"{city[0]}: a low above the high")

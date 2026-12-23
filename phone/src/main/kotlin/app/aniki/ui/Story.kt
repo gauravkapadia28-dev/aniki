@@ -322,7 +322,7 @@ class Story(private val app: Aniki, private val log: Log) {
             .map { (name, k) -> Triple(name, k, k.sumOf(weight)) }.sortedByDescending { it.third }.take(many).map { (name, k, _) -> Hit(Page.tie(tie, k[0].name), name, says(k.sumOf { it.often }, k.sumOf { it.long })) }
         fun often(n: Long, long: Long) = (if (n == 1L) "once" else "${count(n)} times") + if (long > 0) ", ${Checks.span(long)} of talk" else ""
         return listOf(
-            Hits("People", some(Tie.PERSON, 8, { it.often }, ::often) + some(Tie.GROUP, 4, { it.often }) { n, _ -> "${count(n)} messages in the group" }),
+            Hits("People", some(Tie.PERSON, 8, { it.often }, ::often) + some(Tie.GROUP, 4, { it.often }) { n, _ -> if (n == 1L) "1 message in the group" else "${count(n)} messages in the group" }),
             Hits("Apps", some(Tie.APP, 8, { it.long }) { n, long -> Checks.span(long) + if (n > 1) " in ${count(n)} times" else "" }),
             Hits("Devices", some(Tie.DEVICE, 5, { it.long }) { _, long -> "connected ${Checks.span(long)}" }),
         ).filter { it.some.isNotEmpty() }
@@ -349,7 +349,7 @@ class Story(private val app: Aniki, private val log: Log) {
         val some = strips.count { it.parts.isNotEmpty() }.coerceAtLeast(1)
         val said = listOfNotNull(nights.takeIf { it.isNotEmpty() }?.let { "asleep ${Checks.span(it.sum() / it.size)} a day" }, "away from home ${Checks.span(out / some)} a day")
         Spread(
-            "${date(numbers.first, DateUtils.FORMAT_SHOW_DATE)} to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE)}", strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}",
+            "${date(numbers.first, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)} to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}", strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}",
             (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last },
         )
     }
@@ -492,7 +492,7 @@ class Story(private val app: Aniki, private val log: Log) {
         else -> emptyList()
     } + listOfNotNull((e.detail["unheard_min"] as? Number)?.toLong()?.takeIf { it > 10 }?.let { "Not recorded" to "${Checks.span(it * MIN)} of it" })
 
-    private fun metres(e: Episode): String? = (e.detail["metres"] as? Number)?.toLong()?.let { if (it < 950) "${(it / 50.0).roundToInt() * 50} m" else if (it < 99_500) "%.1f km".format(it / 1000.0) else "${count(it / 1000)} km" }
+    private fun metres(e: Episode): String? = (e.detail["metres"] as? Number)?.toLong()?.takeIf { it >= 25 }?.let { if (it < 950) "${(it / 50.0).roundToInt() * 50} m" else if (it < 99_500) "%.1f km".format(it / 1000.0) else "${count(it / 1000)} km" }
 
     private fun summary(day: Day, sleeps: List<Kept>, stays: List<Kept>, phone: List<Kept>, names: Names): String {
         val span = Span(day.from, day.to)

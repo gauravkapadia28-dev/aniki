@@ -56,6 +56,20 @@ class WeatherTest(unittest.TestCase):
         self.assertEqual([7.5, 1], weather.rain(some, first, DAY, zone))
         self.assertEqual([0, 0], weather.rain(some, first, DAY + timedelta(days=1), zone))
 
+    def test_pressure_is_told_in_hundreds_of_pascals(self):
+        some, first = hours(lambda h: 101_300 if h % 2 else 100_900)
+        middle, wide = weather.pressure(some, first, DAY, ZoneInfo("UTC"))
+        self.assertAlmostEqual(1011, middle)
+        self.assertAlmostEqual(4, wide)
+
+    def test_a_number_in_the_wrong_unit_is_noticed(self):
+        fine = [bytes([60 + k] * 40) for k in range(len(weather.COLUMNS))]
+        def file(columns):
+            return weather.pack(DAY, 40, DAY, [["Exampleville", "Nowhere", 10.0, 20.0, "UTC"], ["Sampleton", "Nowhere", 1.0, 2.0, "UTC"]], [columns, [fine[0], bytes([200] * 40), *fine[2:]]])
+
+        self.assertEqual([], weather.odd(file([fine[0], bytes([150] * 40), *fine[2:]])))
+        self.assertIn("pressure", str(weather.odd(file([fine[0], bytes([150] * 40), *fine[2:6], bytes([255] * 40), *fine[7:]]))))
+
     def test_the_day_on_which_the_clocks_change_is_shorter(self):
         zone, spring = ZoneInfo("Europe/London"), date(2026, 3, 29)
         a, b = weather.of_day(spring, zone)

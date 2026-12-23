@@ -77,6 +77,7 @@ import kotlin.math.max
 private enum class Reach(val title: String, val days: Int) { DAY("Day", 1), WEEK("Week", 7), MONTH("Month", 30), YEAR("Year", 365) }
 
 private val LABEL = 58.dp
+private val HOURS = 40.dp
 
 /** A colour for everything a time can go into, and one for the words on it. Only the first three are colours; they stay apart for every kind of eye. */
 private class Tint(val fill: Color, val words: Color)
@@ -362,7 +363,7 @@ private fun LazyListScope.spreadOf(spread: Spread, go: (Long) -> Unit, ask: () -
     item { Quiet(spread.summary, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
     item { Strips(spread, pick) }
     item {
-        FlowRow(Modifier.padding(start = EDGE + 34.dp, end = EDGE, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(Modifier.padding(start = EDGE + HOURS, end = EDGE, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (tone in Tone.entries) if (tone != Tone.INK) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Mark(tone)
@@ -382,7 +383,7 @@ private fun Strips(spread: Spread, pick: (Long) -> Unit) = Column(Modifier.paddi
     val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val days = spread.strips.size
     Row {
-        Canvas(Modifier.width(34.dp).height(360.dp)) {
+        Canvas(Modifier.width(HOURS).height(360.dp)) {
             for ((i, name) in spread.hours.withIndex()) {
                 val text = measurer.measure(name, style, constraints = Constraints(maxWidth = size.width.toInt()))
                 drawText(text, topLeft = Offset(0f, (size.height * i / 4 - text.size.height / 2).coerceIn(0f, size.height - text.size.height)))
@@ -402,7 +403,7 @@ private fun Strips(spread: Spread, pick: (Long) -> Unit) = Column(Modifier.paddi
         }
     }
     Row {
-        Spacer(Modifier.width(34.dp))
+        Spacer(Modifier.width(HOURS))
         Canvas(Modifier.weight(1f).height(18.dp)) {
             val wide = size.width / days
             for ((i, strip) in spread.strips.withIndex()) strip.label?.let { name ->
