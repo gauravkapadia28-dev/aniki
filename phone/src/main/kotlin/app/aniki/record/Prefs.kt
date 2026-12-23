@@ -30,6 +30,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean("guarded", true)
         set(value) = store.edit().putBoolean("guarded", value).apply()
 
+    /** Whether a day has ever been worked out. From then on the app opens with it, and not with the recorder. */
+    var told: Boolean
+        get() = store.getBoolean("told", false)
+        set(value) = store.edit().putBoolean("told", value).apply()
+
     /** Which version of what was worked out the screens show. */
     var side: Side
         get() = if (store.getBoolean("alone", false)) Side.ALONE else Side.WITH

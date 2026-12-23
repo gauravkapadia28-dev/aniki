@@ -136,6 +136,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
             // A name for a place is only a label.
             parted.value = ledger.names().any { Streams.entered(it) && it != "said.name" }
             shown.value = numbers()
+            if (!told && app.made.of(Side.WITH).dates() != null) app.prefs.told = true
         }
     }
 
@@ -143,6 +144,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         app.prefs.side = to
         side.value = to
     }
+
+    /** Whether a day has been worked out, so that there is something to see. It is asked before the first picture, when the days themselves can't be. */
+    val told: Boolean get() = app.prefs.told
 
     /** Whether the screens ask for the phone's lock. */
     val guarded = MutableStateFlow(app.prefs.guarded)

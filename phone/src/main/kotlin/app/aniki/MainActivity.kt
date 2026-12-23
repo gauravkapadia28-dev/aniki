@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -52,6 +54,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.aniki.engine.Side
+import app.aniki.record.Board
 import app.aniki.record.BackupFolder
 import app.aniki.record.Need
 import app.aniki.record.PauseTile
@@ -67,6 +70,7 @@ import app.aniki.ui.LockedScreen
 import app.aniki.ui.MainModel
 import app.aniki.ui.Page
 import app.aniki.ui.NowScreen
+import app.aniki.ui.Numbers
 import app.aniki.ui.PageOf
 import app.aniki.ui.PortraitScreen
 import app.aniki.ui.ReadsScreen
@@ -142,7 +146,8 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Screens() {
-        var tab by rememberSaveable { mutableIntStateOf(RECORDER) }
+        // Before the first day has been worked out there is nothing to look at but the recorder and what it asks for.
+        var tab by rememberSaveable { mutableIntStateOf(if (model.told) NOW else RECORDER) }
         var part by rememberSaveable { mutableIntStateOf(OVERVIEW) }
         val side by model.side.collectAsState()
         val parted by model.parted.collectAsState()
@@ -254,7 +259,10 @@ class MainActivity : ComponentActivity() {
                             tab = i
                             pages = emptyList()
                         }
-                        NavigationBarItem(selected = tab == i, onClick = go, icon = { Icon(painterResource(icon), null) }, label = { Text(name) })
+                        NavigationBarItem(selected = tab == i, onClick = go, icon = {
+                            val calls = i == RECORDER && calls(board, numbers)
+                            BadgedBox({ if (calls) Badge() }) { Icon(painterResource(icon), if (calls) "Something to look at" else null) }
+                        }, label = { Text(name) })
                     }
                 }
             },
@@ -282,6 +290,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** Whether the recorder has something to say that shouldn't wait until somebody looks there. */
+    private fun calls(board: Board, numbers: Numbers) = board.troubles.isNotEmpty() || numbers.backupTrouble != null || numbers.backupFolder && !numbers.backupLocked
 
     /** Something that stays above the page while it scrolls. */
     @Composable

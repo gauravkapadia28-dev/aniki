@@ -2,7 +2,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 
 ## New in 0.4
 
-- Four tabs at the bottom: *Now*, *Timeline*, *Portrait* and *Recorder*. What had a tab of its own before, *Reads*, *Sources* and *Checks*, stands at the top of *Recorder*.
+- Four tabs at the bottom: *Now*, *Timeline*, *Portrait* and *Recorder*. What had a tab of its own before, *Reads*, *Sources* and *Checks*, stands at the top of *Recorder*. Once a day has been worked out, Aniki opens with *Now*. A dot on *Recorder* means that something there needs you.
 - *Now* says in one sentence whether anything is unusual for you, and in what. Below it, each figure of today or yesterday stands against your usual range, which comes from up to 60 of your own days and is there after 14. A reading of your body that stays far out for some days comes with the advice to show it to a doctor.
 - Aniki works out numbers for each day, such as how long you slept, when you woke and how far you walked. Each says which source it comes from and how much of the day that source saw, and stays blank when it was too little. A source's page lists what rests on it.
 - *Portrait* says what your days say about you, chapter by chapter. Each statement is about the next 28 days, and says how sure it is. Tap one to see how that has moved, what it rests on, what else it could be, what would change it, and what would be left without each source. The days that follow keep the score. Below the statements, each chapter says in a sentence what else was worked out: what is usual, how your week is shaped, and where you stand beside a study.

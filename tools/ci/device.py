@@ -1051,6 +1051,9 @@ def timeline() -> None:
     time.sleep(2)
     picture("timeline-dark-month")
     sh("cmd uimode night no")
+    sh(f"am force-stop {APP}")
+    launch(8)
+    expect("Once there are days, it opens with Now (S5)", until(lambda: shows("Your latest figures"), 20), [n.get("text") for n in nodes()][:12])
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
 
 
