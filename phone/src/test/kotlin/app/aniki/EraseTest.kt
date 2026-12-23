@@ -184,10 +184,13 @@ class EraseTest {
         val spot = Fix(0, job.latitude, job.longitude, 0.0)
         val site = atlas.sites.minByOrNull { it.place.metresTo(spot) }!!
         assertTrue(site.place.metresTo(spot) < 150)
+        val t = one.start + 5 * DAY
+        ledger.append(listOf(entry("phone.photos", t, "a@$t", "kind" to "photo", "latitude" to spot.latitude, "longitude" to spot.longitude), entry("phone.photos", t + 1, "b@$t", "kind" to "photo", "latitude" to spot.latitude + 1, "longitude" to spot.longitude)))
         erasure.erase(Meant.Place(site.id), one.end)
         val near = all().filter { it.entry.stream == "phone.location" }.flatMap { s -> SeriesCodec.decode(s.entry.body, s.entry.t0).let { series -> List(series.size) { i -> Fix(series.times[i], series.channels[0][i], series.channels[1][i], 0.0) } } }
             .count { site.place.metresTo(it) < 200 }
         assertEquals(0, near)
+        assertEquals("a photo from there stays, without the place", listOf(false, true), all().filter { it.entry.stream == "phone.photos" }.sortedBy { it.entry.t0 }.map { "latitude" in Json.fields(Entry.text(it.entry.enc, it.entry.body)) })
         assertTrue(job.wifi == null || job.wifi !in raw("erase.db"))
         assertTrue(scribe.write())
         val then = made.atlas()

@@ -29,6 +29,9 @@ object Page {
     fun add(uri: String) = "add:$uri"
     fun table(stream: String) = "table:$stream"
 
+    /** The entries of one stream that lie between two moments. */
+    fun entries(stream: String, from: Long, to: Long) = "entries:$from:$to:$stream"
+
     /** Erases what [what] stands for: the text of another page, such as `place:3` or `day:20000`. */
     fun erase(what: String) = "erase:$what"
     const val FIND = "find:"

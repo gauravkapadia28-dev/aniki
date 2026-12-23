@@ -66,6 +66,11 @@ class Log(private val app: Aniki) {
         out
     }
 
+    /** The entries of [stream] between two moments, the first ones first. */
+    suspend fun between(stream: String, from: Long, to: Long, limit: Int = 300): List<Told> = withContext(Dispatchers.IO) {
+        ledger.read(stream, from, to, limit).map { told(it, it.read?.let(ledger::look)) }
+    }
+
     suspend fun entry(id: Long): Told? = withContext(Dispatchers.IO) { ledger.record(id)?.let { told(it, it.read?.let(ledger::look)) } }
 
     private fun told(stored: Stored, read: Read?): Told {

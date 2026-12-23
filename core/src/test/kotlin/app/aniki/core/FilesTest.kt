@@ -36,6 +36,7 @@ class FilesTest {
         assertEquals("or the order in which they stand", at("2026-02-01T08:00"), read(*sorted.toTypedArray(), here = Locale.US)!![0])
         assertEquals("and only then the owner's own way", at("2026-01-02T08:00"), read("1/2/2026 08:00", here = Locale.US)!![0])
         assertEquals(at("2026-02-01T08:00"), read("1/2/2026 08:00", here = Locale.UK)!![0])
+        assertEquals("with dots in between the day is first everywhere", at("2026-02-01T08:00"), read("1.2.2026 08:00", here = Locale.US)!![0])
     }
 
     @Test

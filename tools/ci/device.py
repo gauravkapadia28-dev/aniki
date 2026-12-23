@@ -17,6 +17,7 @@ import re
 import shlex
 import shutil
 import sqlite3
+import struct
 import subprocess
 import sys
 import time
@@ -462,7 +463,8 @@ def everything_allowed() -> None:
             notes.append(f"  {s}: {e['state']}, {e.get('detail') or e.get('need')}")
     expect("No source breaks with everything allowed", not failing(), failing())
     waiting = {s: e.get("need") for s, e in now.items() if e["state"] == "waiting"}
-    expect("Nothing waits but for the folder of the export", waiting == {"export": "export"}, waiting)
+    # For photos the app asks by itself. The script leaves them alone, because they reach back so far.
+    expect("Nothing waits but for the folder of the export and for the photos", waiting == {"export": "export", "photos": "photos"}, waiting)
     expect("No crash with everything allowed", not crashes(), crashes()[:1500])
     picture("everything-allowed")
     scroll(2)
@@ -529,6 +531,7 @@ def switched_off() -> None:
 PLACE = {"location", "connection", "cells", "wifi_stays"}
 BEHIND = {
     "COARSE_LOCATION": PLACE, "FINE_LOCATION": PLACE, "MONITOR_LOCATION": PLACE, "MONITOR_HIGH_POWER_LOCATION": PLACE, "GPS": PLACE, "WIFI_SCAN": PLACE, "NEIGHBORING_CELLS": PLACE, "READ_CELL_INFO": PLACE,
+    "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "READ_EXTERNAL_STORAGE": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
     "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "battery_diary"},
     "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"},
 }
@@ -1234,6 +1237,67 @@ def exports() -> None:
     expect("Only what is new is added (H4)", len(events("samsung.health.hrv")) == 5, last("samsung.export"))
 
 
+PICTURE = base64.b64decode(
+    "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmBanGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6T/wAALCAAIAAgBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z")
+
+
+def photo(at: datetime, offset: str, latitude: float, longitude: float) -> bytes:
+    """A small grey picture with the lines that a camera writes: when, by which clock, and where."""
+    def lines(rows: list, begin: int) -> bytes:
+        head, data = struct.pack(">H", len(rows)), b""
+        after = begin + 2 + 12 * len(rows) + 4
+        for tag, kind, count, value in rows:
+            if len(value) > 4:
+                head += struct.pack(">HHLL", tag, kind, count, after + len(data))
+                data += value + b"\0" * (len(value) % 2)
+            else:
+                head += struct.pack(">HHL", tag, kind, count) + value.ljust(4, b"\0")
+        return head + struct.pack(">L", 0) + data
+
+    def degrees(x: float) -> bytes:
+        whole = round(abs(x) * 3_600_000)
+        return struct.pack(">6L", whole // 3_600_000, 1, whole % 3_600_000 // 60_000, 1, whole % 60_000, 1000)
+
+    ascii_, long_, ratio = 2, 4, 5
+    camera = [(0x9003, ascii_, 20, at.strftime("%Y:%m:%d %H:%M:%S").encode() + b"\0"), (0x9011, ascii_, 7, offset.encode() + b"\0")]
+    place_ = [(1, ascii_, 2, b"N\0" if latitude >= 0 else b"S\0"), (2, ratio, 3, degrees(latitude)), (3, ascii_, 2, b"E\0" if longitude >= 0 else b"W\0"), (4, ratio, 3, degrees(longitude))]
+    second = 8 + 2 + 2 * 12 + 4
+    third = second + len(lines(camera, second))
+    text = b"MM\0\x2a" + struct.pack(">L", 8) + lines([(0x8769, long_, 1, struct.pack(">L", second)), (0x8825, long_, 1, struct.pack(">L", third))], 8) + lines(camera, second) + lines(place_, third)
+    body = b"Exif\0\0" + text
+    return PICTURE[:2] + b"\xff\xe1" + struct.pack(">H", len(body) + 2) + body + PICTURE[2:]
+
+
+def photos() -> None:
+    """When and where a photo was taken, and nothing of what is on it (Y2)."""
+    taken = datetime.fromtimestamp(clock() / 1000, timezone.utc).replace(hour=9, minute=30, second=5, microsecond=0) - timedelta(days=1)
+    local = taken + timedelta(hours=2)
+    for folder, name in (("DCIM/Camera", "one.jpg"), ("DCIM/Screenshots", "two.jpg"), ("Pictures", "sent.jpg")):
+        file = OUT / name
+        file.write_bytes(photo(local, "+02:00", 51.5, -0.125))
+        sh(f"mkdir -p /sdcard/{folder}")
+        adb("push", str(file), f"/sdcard/{folder}/{name}", check=True)
+        file.unlink()
+    sh("content call --uri content://media --method scan_volume --arg external_primary")
+    time.sleep(3)
+    look(6)
+    expect("Photos wait to be allowed (G3)", standing().get("photos", {}).get("state") == "waiting" and not events("phone.photos"), standing().get("photos"))
+    old = int(sh("getprop ro.build.version.sdk")) < 33
+    for right in (["READ_EXTERNAL_STORAGE"] if old else ["READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO"]) + ["ACCESS_MEDIA_LOCATION"]:
+        sh(f"pm grant {APP} android.permission.{right}")
+    launch(3)
+    until(lambda: (look(4), events("phone.photos"))[1], 180, 5)
+    kept = query("SELECT r.t0, r.zone FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.photos' ORDER BY r.id")
+    said = sorted(events("phone.photos"), key=lambda e: e["kind"])
+    expect("The camera's folder is read, and nothing that others sent (Y2)", [e["kind"] for e in said] == ["photo", "screenshot"], f"{said} {standing().get('photos')}")
+    there = said and abs(said[0].get("latitude", 0) - 51.5) < 0.0001 and abs(said[0].get("longitude", 0) + 0.125) < 0.0001 and "latitude" not in said[-1]
+    expect("A photo says where it was taken (Y2)", there, said)
+    expect("And when, by the camera's own clock (Y2)", (int(taken.timestamp()) * 1000, 120) in kept, f"{kept} {taken}")
+    seen = len(reads("photos"))
+    look(6)
+    expect("A second look brings nothing twice (R9)", len(events("phone.photos")) == 2, f"{seen} {reads('photos')[-2:]}")
+
+
 def at_rest() -> None:
     """The phone lies there, and nobody uses it (B2, B3)."""
     sh("dumpsys battery unplug")
@@ -1738,11 +1802,11 @@ def save_log(name: str) -> None:
 # What it reads, and how it lives. Neither half needs the other, so two simulated phones can share the work.
 HALVES = {
     "reads": [
-        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, from_guna, from_the_companion,
+        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, from_guna, from_the_companion,
         nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away, timeline,
     ],
     # Not a half but a glance, for the pictures.
-    "look": [install, timeline],
+    "look": [install, photos, timeline],
     "lives": [
         install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted, brought_back,

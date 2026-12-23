@@ -42,6 +42,7 @@ import app.aniki.record.sources.NetworkState
 import app.aniki.record.sources.Notifications
 import app.aniki.record.sources.OwnFiles
 import app.aniki.record.sources.PhoneSettings
+import app.aniki.record.sources.Photos
 import app.aniki.record.sources.Places
 import app.aniki.record.sources.SamsungExports
 import app.aniki.record.sources.Screen
@@ -132,6 +133,7 @@ class Aniki : Application(), Host {
             TextsKept(),
             Calls(),
             CalendarEvents(),
+            Photos(),
             Battery("phone.battery", "phone.power", "phone.capacity"),
             Clock(),
             Installed(),

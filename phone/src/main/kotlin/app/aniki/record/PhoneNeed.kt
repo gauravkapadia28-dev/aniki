@@ -27,6 +27,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     TEXTS("Read text messages", "The right goes to Aniki's companion. On the page that opens, look under Permissions."),
     CALLS("Read the call list", "Who called, when and for how long."),
     CALENDAR("Read the calendar", "For meetings, busy hours and free days."),
+    PHOTOS("See when and where you took photos", "It tells of days before Aniki, too. If Android asks which photos, choose all of them. The pictures themselves aren't looked at."),
     BLUETOOTH("See Bluetooth devices", "When earbuds, the car or the watch connect and disconnect."),
     HEALTH("Read Health Connect", "Sleep, heart rate and the rest, as your health apps share them on the phone."),
     DUMP("Read Android's own diary", "Only the install script can give this, over the cable. Run it once more if it is missing."),
@@ -55,6 +56,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
             ACTIVITY -> listOf(permission.ACTIVITY_RECOGNITION)
             CALLS -> listOf(permission.READ_CALL_LOG)
             CALENDAR -> listOf(permission.READ_CALENDAR)
+            PHOTOS -> (if (Build.VERSION.SDK_INT >= 33) listOf(permission.READ_MEDIA_IMAGES, permission.READ_MEDIA_VIDEO) else listOf(permission.READ_EXTERNAL_STORAGE)) + permission.ACCESS_MEDIA_LOCATION
             BLUETOOTH -> listOf(permission.BLUETOOTH_CONNECT)
         }
 

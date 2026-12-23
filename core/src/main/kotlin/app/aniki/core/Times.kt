@@ -75,6 +75,7 @@ class Times private constructor(private val dayFirst: Boolean, private val names
     companion object {
         private val EPOCH = Regex("""(\d{9,14})(\.\d+)?""")
         private val NUMBERS = Regex("""(\d{1,4})[./-](\d{1,2})[./-](\d{2,4})(?!\d)""")
+        private val DOTS = Regex("""\d{1,2}\.\d{1,2}\.\d{2}""")
         private val DAY_FIRST = Regex("""(\d{1,2})\.?[ -](\p{L}{3,}\.?)[ -](\d{2,4})(?!\d)""")
         private val MONTH_FIRST = Regex("""(\p{L}{3,}\.?) (\d{1,2}),? (\d{2,4})(?!\d)""")
         private val TIME = Regex("""(\d{1,2})[:.](\d{2})(?:[:.](\d{2})(?:[.,](\d{1,9}))?)? ?([AaPp]\.?[Mm]\.?)? ?(Z|UTC|GMT|[+-]\d{2}:?\d{2}|[+-]\d{2})?""")
@@ -98,7 +99,9 @@ class Times private constructor(private val dayFirst: Boolean, private val names
                 val steps = there.zipWithNext { a, b -> b.compareTo(a) }.filter { it != 0 }
                 Tried(times, there.size, minOf(steps.count { it < 0 }, steps.count { it > 0 }))
             }
-            val best = both.sortedWith(compareByDescending<Tried> { it.read }.thenBy { it.back }.thenByDescending { it.times.dayFirst == dayFirst(here) }).first()
+            // Nobody puts the month first and dots in between.
+            val before = DOTS.matchAt(all[0].trim(), 0) != null || dayFirst(here)
+            val best = both.sortedWith(compareByDescending<Tried> { it.read }.thenBy { it.back }.thenByDescending { it.times.dayFirst == before }).first()
             return best.times.takeIf { best.read * 10 >= all.size * 9 }
         }
 

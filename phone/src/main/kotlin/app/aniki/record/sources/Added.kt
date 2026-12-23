@@ -18,6 +18,8 @@ import app.aniki.record.Prefs
 import app.aniki.record.Source
 import app.aniki.record.Way
 import app.aniki.store.Ledger
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.security.MessageDigest
 import java.time.ZoneId
 import java.util.TimeZone
@@ -50,7 +52,7 @@ class Added(private val files: ContentResolver, private val ledger: Ledger, priv
         check(prefs.isOn(Doors.FILES.source)) { "\"Your own files\" is switched off" }
         val name = files.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "file"
         return looks.look(Doors.FILES) { look ->
-            val bytes = (files.openInputStream(uri) ?: error("the file can't be opened")).use { it.readNBytes(MOST + 1) }
+            val bytes = (files.openInputStream(uri) ?: error("the file can't be opened")).use { it.first(MOST + 1) }
             check(bytes.size <= MOST) { "the file is larger than ${MOST / 1_000_000} MB" }
             val text = text(bytes) ?: error("this isn't a text file")
             look.saw(1)
@@ -138,13 +140,24 @@ class Added(private val files: ContentResolver, private val ledger: Ledger, priv
 
     private fun print(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(10).joinToString("") { "%02x".format(it) }
 
+    private fun InputStream.first(most: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val some = ByteArray(64 * 1024)
+        while (out.size() < most) {
+            val n = read(some, 0, minOf(some.size, most - out.size()))
+            if (n < 0) break
+            out.write(some, 0, n)
+        }
+        return out.toByteArray()
+    }
+
     /** The text of a file, or of the first text in an archive, as chat apps make one when there are pictures as well. */
     private fun text(bytes: ByteArray): String? {
         if (bytes.size > 3 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
             ZipInputStream(bytes.inputStream()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: return null
-                    if (entry.name.endsWith(".txt") || entry.name.endsWith(".csv")) return zip.readNBytes(MOST).toString(Charsets.UTF_8)
+                    if (entry.name.endsWith(".txt") || entry.name.endsWith(".csv")) return zip.first(MOST).toString(Charsets.UTF_8)
                 }
             }
         }

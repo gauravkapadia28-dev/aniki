@@ -194,6 +194,16 @@ class MadeTest {
         assertTrue(story.day(dates.last - 5)!!.lanes.none { it.title == "Marks" })
         assertEquals("the ledger keeps every word", 3, app.ledger.read("said.mark", 0, Long.MAX_VALUE / 2).size)
 
+        // Y2: photos stand on their day as well, those of one hour together and with the place's name.
+        val spot = app.made.atlas().sites.first()
+        fun photo(t: Long, kind: String, vararg fields: Pair<String, Any>) = Entry.packed("phone.photos", t, t, 120, 1, Json.obj("kind" to kind, *fields), "$kind@$t")
+        val here = arrayOf<Pair<String, Any>>("latitude" to spot.latitude, "longitude" to spot.longitude)
+        app.ledger.append(listOf(photo(noon, "photo", *here), photo(noon + 60_000, "photo", *here), photo(noon + 120_000, "video"), photo(noon + 130_000, "screenshot"), photo(noon + 2 * HOUR, "photo")))
+        val taken = story.day(dates.last - 5)!!.moments.filter { "phone.photos" in it.page }
+        assertEquals(listOf("2 photos and a video", "A screenshot", "A photo"), taken.map { it.title })
+        assertTrue(taken[0].about, taken[0].about.startsWith("Until ") && taken[0].about.endsWith("Home"))
+        assertEquals(3, Log(app).between("phone.photos", noon, noon + 120_000).size)
+
         // Y3: rows of the owner's files stand on their day, and reach back to before the recorder.
         fun filed(t: Long, long: Long, key: String, vararg fields: Pair<String, Any>) = Entry.packed("file.my_bank", t, t + long, 120, 1, Json.obj(*fields), key)
         val old = (dates.first - 400) * DAY - 2 * HOUR

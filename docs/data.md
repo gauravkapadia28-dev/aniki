@@ -46,6 +46,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.calendar` | import | Calendar events from yesterday to two weeks ahead, stored again when they change |  |
 | `phone.moves` | event | When the phone began to move and when it came to rest, and what gave it away |  |
 | `phone.location` | series | Where the phone was | latitude (°); longitude (°); accuracy (m); altitude (m); speed (m/s); provider (1 satellite, 2 network, 3 fused, 4 passive) |
+| `phone.photos` | import | When the owner took a photo or a video, where as far as the camera wrote it down, and how long a video is. Of the picture itself nothing is kept |  |
 | `file.chat` | import | Who wrote when, in a conversation that a chat app wrote out. `with` is the other one of two, `chat` the name of a group, `own` marks the owner's messages |  |
 | `file.chat_words` | import | What those messages said, apart from who and when. `of` names the entry in `file.chat`. One-time codes, passwords and card numbers are taken out |  |
 | `samsung.export` | event | An export that was read: when it was made, how many rows of each kind it held, and what could not be read |  |

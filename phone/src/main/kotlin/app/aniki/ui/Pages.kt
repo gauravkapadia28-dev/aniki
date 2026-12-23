@@ -103,6 +103,7 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "erase" -> ErasePage(id, model, actions, inset)
         "add" -> AddPage(id, model, actions, inset)
         "table" -> TablePage(id, model, actions, inset)
+        "entries" -> id.split(':', limit = 3).let { (from, to, stream) -> EntriesPage(stream, from.toLong(), to.toLong(), model, actions, inset) }
         "passphrase" -> PassphrasePage(model, actions, inset)
         "try" -> TryPage(model, inset)
         "back" -> BackPage(model, actions, inset)
@@ -292,6 +293,17 @@ private fun EntryPage(id: Long, model: MainModel, actions: Actions, inset: Paddi
                 read?.let { "Read" to "${day(it.from)}, ${Log.clock(it.from)}" },
             ) { read?.let { actions.open(Page.look(it.id)) } }
         }
+    }
+}
+
+/** Several entries of one kind that belong together. */
+@Composable
+private fun EntriesPage(stream: String, from: Long, to: Long, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val some = fresh(listOf(stream, from, to), 60_000) { model.log.between(stream, from, to) }
+    ListPage(inset) {
+        if (some == null) return@ListPage
+        item { Heading(some.firstOrNull()?.title ?: "Nothing there", "${day(from)}, ${short(from)} to ${short(to)}") }
+        items(some, key = { it.stored.id }) { ToldLine(it, actions) }
     }
 }
 

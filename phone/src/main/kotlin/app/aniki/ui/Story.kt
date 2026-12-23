@@ -203,10 +203,10 @@ class Story(private val app: Aniki, private val log: Log) {
     /** The dates there are, or null when nothing has been worked out yet. */
     suspend fun dates(): LongRange? = withContext(Dispatchers.IO) { reach() }
 
-    /** From the first date to the last. Files can tell of times before there was a recorder. */
+    /** From the first date to the last. Files and photos can tell of times before there was a recorder. */
     internal fun reach(): LongRange? {
         val dates = made.dates() ?: return null
-        val first = app.ledger.earliest(files(), OLDEST) ?: return dates
+        val first = app.ledger.earliest(files() + PHOTOS, OLDEST) ?: return dates
         return min(dates.first, Math.floorDiv(first + Adding.zone(first) * MIN, 24 * HOUR))..dates.last
     }
 
@@ -224,6 +224,26 @@ class Story(private val app: Aniki, private val log: Log) {
             if (e.t1 - e.t0 >= Adding.WHOLE) Math.floorDiv(e.t0 + e.zone * MIN, 24 * HOUR) == day.number else e.t0 in day.from until day.to
         }
         if (some.isEmpty()) null else Filed(Streams.describe(stream).title, Page.table(stream), some.take(ROWS).map(::row), max(0, some.size - ROWS))
+    }
+
+    /** Photos that were taken soon after each other are one moment, with the place if it has a name. */
+    private fun photos(day: Day, names: Names): List<Pair<Long, Moment>> {
+        class Taken(val at: Long, val kind: String, val where: Fix?)
+        val all = app.ledger.read(PHOTOS, day.from, day.to, Int.MAX_VALUE).filter { it.entry.t0 in day.from until day.to }.map { s ->
+            val o = Json.fields(Entry.text(s.entry.enc, s.entry.body))
+            val latitude = o["latitude"] as? Number
+            val longitude = o["longitude"] as? Number
+            Taken(s.entry.t0, "${o["kind"]}", if (latitude != null && longitude != null) Fix(0, latitude.toDouble(), longitude.toDouble(), 0.0) else null)
+        }
+        val sites = made.atlas().sites
+        return all.groupBy { "screen" in it.kind }.values.flatMap { some ->
+            some.sortedBy { it.at }.fold(ArrayList<ArrayList<Taken>>()) { groups, one -> groups.also { if (it.isNotEmpty() && one.at - it.last().last().at < 30 * MIN) it.last() += one else it += arrayListOf(one) } }
+        }.map { some ->
+            val title = some.groupingBy { it.kind }.eachCount().entries.joinToString(" and ") { (kind, n) -> if (n == 1) "a $kind" else "$n ${kind}s" }
+            val where = some.mapNotNull { it.where }.let { it.getOrNull(it.size / 2) }?.let { here -> sites.minByOrNull { it.place.metresTo(here) }?.takeIf { it.place.metresTo(here) < NEAR } }?.let { name(it.id, names.known[it.id], names) }
+            val until = some.last().at.takeIf { it - some[0].at >= MIN }?.let { "until ${time(it, names.zones)}" }
+            some[0].at to Moment(Page.entries(PHOTOS, some[0].at, some.last().at), time(some[0].at, names.zones), title.replaceFirstChar { it.uppercase() }, listOfNotNull(until, where).joinToString(", ").replaceFirstChar { it.uppercase() }, Tone.INK)
+        }
     }
 
     /** The first words of a row are its title, and the rest stands below with the names of the columns. */
@@ -265,7 +285,7 @@ class Story(private val app: Aniki, private val log: Log) {
         val dates = reach()
         DayStory(
             day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), summary(day, sleeps, stays, phone, names), lanes, heart(span), hours(span, names.zones),
-            (told.map { it.episode.from to moment(it, names, since = day.from) } + marks.map { it.at to moment(it, names) }).sortedBy { it.first }.map { it.second }, filed(day), others(day.number, names),
+            (told.map { it.episode.from to moment(it, names, since = day.from) } + marks.map { it.at to moment(it, names) } + photos(day, names)).sortedBy { it.first }.map { it.second }, filed(day), others(day.number, names),
             (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last },
         )
     }
@@ -534,6 +554,11 @@ class Story(private val app: Aniki, private val log: Log) {
 
         /** As the scribe has it. */
         const val OLDEST = 1_199_145_600_000L
+
+        const val PHOTOS = "phone.photos"
+
+        /** So close to its middle, a photo was taken at a place. */
+        const val NEAR = 250.0
 
         /** A name belongs to a place no further off than this. Places move a little as more is known of them. */
         const val SAME = 150.0

@@ -111,6 +111,12 @@ object Doors {
         "calendar", "calendar", "The phone's calendar", listOf("READ_CALENDAR"), listOf("phone.calendar"), listOf("android.provider.CalendarContract"), listOf("CalendarEvents"),
         looked = true, provider = "com.android.calendar",
     )
+    val PHOTOS = Door(
+        "photos", "photos", "The phone's list of photos and videos, and in each photo the lines about where it was taken",
+        listOf("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_EXTERNAL_STORAGE", "ACCESS_MEDIA_LOCATION"), listOf("phone.photos"),
+        listOf("android.provider.MediaStore", "android.media.ExifInterface", "android.content.ContentResolver.openFileDescriptor", "android.os.ParcelFileDescriptor"), listOf("Photos"),
+        looked = true, provider = "media",
+    )
     val BATTERY = Door(
         "battery", "battery", "What Android says of the battery", brings = listOf("phone.battery", "phone.power", "phone.capacity"),
         by = listOf("android.os.BatteryManager", "android.content.Context.registerReceiver", "android.os.PowerManager.isDeviceIdleMode", "android.os.PowerManager.isPowerSaveMode", "android.os.PowerManager.isInteractive", "android.os.PowerManager.addThermalStatusListener", "android.os.PowerManager.removeThermalStatusListener", "android.os.PowerManager.OnThermalStatusChangedListener"),
@@ -162,7 +168,7 @@ object Doors {
     /** In the order in which the app shows its sources. */
     val all = listOf(
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, CALLS, CALENDAR, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, CALLS, CALENDAR, PHOTOS, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */
