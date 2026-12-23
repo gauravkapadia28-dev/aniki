@@ -25,7 +25,7 @@ A new call of Android's needs a line in `Doors.kt`, or in the list of harmless o
 
 ## Building and trying it
 
-GitHub Actions does all of it on every push: unit tests, lint, the app, `tools/ci/apk.py`, which takes the finished app apart, and `tools/ci/device.py`, which puts it through refusals, switches, kills, updates, backups and restarts on simulated phones with Android 12, 16 and 17. It compares the app's log of reads with Android's own record of accesses. The installers are tried on Windows and on a Mac when they change. A push to `main` also publishes a release, so work on a branch and merge when everything is green.
+GitHub Actions does all of it on every push: unit tests, lint, the app, `tools/ci/apk.py`, which takes the finished app apart, and `tools/ci/device.py`, which puts it through refusals, switches, kills, updates, backups and restarts on simulated phones with Android 12, 16 and 17. It compares the app's log of reads with Android's own record of accesses. The installers are tried on Windows and on a Mac when they change. A push to `main` also publishes a release, so work on a branch and merge when everything is green. The weather that comes inside the app is made by a workflow of its own, on Mondays and from `main` only: start it by hand before a release, so that the newest days are in it.
 
 The simulated phones take most of an hour, so they run only for `main` and for branches named `build-…`, and not for a commit whose message begins with `WIP`. With `[look]` in the message, on any branch, one phone goes through the timeline and takes pictures. A new push cancels what is still running on the same branch.
 
