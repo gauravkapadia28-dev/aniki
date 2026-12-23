@@ -1014,7 +1014,7 @@ def timeline() -> None:
     sh(f"input tap {w // 2} {h // 2}")
     expect("A strip opens its day (S3)", until(lambda: shows("Hour by hour") or shows("Places"), 15), [n.get("text") for n in nodes()][:20])
     to_timeline()
-    marked = tap("Mark this moment", 5) and until(lambda: shows("Marked"), 10) and write("coffee") and tap("Keep", 5)
+    marked = tap("Mark this moment", 5) and until(lambda: shows("Marked"), 10) and fill(0, "coffee") and tap("Keep", 5)
     expect("A moment is marked, and gets a word (Y1)", marked and until(lambda: (last("said.mark") or {}).get("word") == "coffee", 10), last("said.mark"))
     picture("a-mark")
     to_timeline()
@@ -1063,11 +1063,11 @@ def add_files() -> None:
     expect("It goes in without its secrets, and the owner is known by who else is there (Y2)", added and "482913" not in words and "map" in words and [e.get("own") for e in events("file.chat")] == [None, True, None], events("file.chat"))
     tap("Done", 5)
     to_timeline()
-    opened = tap("Find", 10) and write(date) and until(lambda: shows("The whole day"), 10) and tap("The whole day", 5) and seek(says("From your files"))
+    opened = tap("Find", 10) and fill(0, date) and until(lambda: shows("The whole day"), 10) and tap("The whole day", 5) and seek(says("From your files"))
     expect("The day has what the file says (Y3)", opened and seek(says("Bread")), [n.get("text") for n in nodes()][:40])
     picture("a-day-with-a-file")
     to_timeline()
-    found = tap("Find", 10) and write("Robin") and until(lambda: any(n.get("text") == "Robin" and n.get("class") != "android.widget.EditText" for n in nodes()), 90)
+    found = tap("Find", 10) and fill(0, "Robin") and until(lambda: any(n.get("text") == "Robin" and n.get("class") != "android.widget.EditText" for n in nodes()), 90)
     expect("Whoever is only in a file is found as well (Y2)", found, [n.get("text") for n in nodes()][:30])
 
 
@@ -1079,27 +1079,6 @@ def to_timeline() -> None:
     launch(2)
     tap("Timeline")
     top()
-
-
-def field():
-    return next((n for n in nodes() if n.get("class") == "android.widget.EditText"), None)
-
-
-def write(words: str) -> bool:
-    """Puts [words] into the one field that the page has, in place of what is there."""
-    node = field()
-    if node is None:
-        return False
-    x, y = centre(node)
-    sh(f"input tap {x} {y}")
-    time.sleep(1)
-    sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * (len(node.get("text") or "") + 1))
-    sh(f"input text {words.replace(' ', '%s')}")
-    time.sleep(1)
-    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"):
-        sh("input keyevent KEYCODE_BACK")
-        time.sleep(1)
-    return True
 
 
 def tap_line(words: str) -> bool:
@@ -1119,7 +1098,7 @@ def find_somebody() -> None:
     expect("The search offers what came up most (S4)", opened and shows("People"), [n.get("text") for n in nodes()][:30])
     picture("find")
     for words, wanted in (("sleep", "Sleep"), ("home", "Home"), ("hikers", "The hikers"), ("friend 1", "Friend 1")):
-        found = write(words) and until(lambda: any(n.get("text") == wanted and n.get("class") != "android.widget.EditText" for n in nodes()), 10)
+        found = fill(0, words) and until(lambda: any(n.get("text") == wanted and n.get("class") != "android.widget.EditText" for n in nodes()), 10)
         expect(f'"{words}" finds {wanted} (S4)', found, [n.get("text") for n in nodes()][:30])
     picture("find-a-person")
     opened = tap_line("Friend 1") and until(lambda: shows("From whom") and shows("Mostly between"), 15)
@@ -1143,7 +1122,7 @@ def find_somebody() -> None:
     tap("Done", 5)
     until(lambda: shows("Hour by hour"), 90)
     time.sleep(20)
-    opened = tap("Find", 10) and write("friend 1") and until(lambda: shows("People"), 15)
+    opened = tap("Find", 10) and fill(0, "friend 1") and until(lambda: shows("People"), 15)
     texts = [n.get("text") for n in nodes() if n.get("class") != "android.widget.EditText"]
     expect("Nobody finds them any more (L6)", opened and "Friend 1" not in texts and "Friend 10" in texts, texts[:30])
 

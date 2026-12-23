@@ -96,7 +96,8 @@ class AnikiTest {
         )
         assertEquals(sensors, Doors.all.filter { it.sensor != null }.associate { it.id to it.sensor })
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
-        for (door in Doors.all) for (right in door.rights) if (right == right.uppercase()) assertTrue("${door.id} by $right", "android.permission.$right" in asked)
+        // From Android 13 on, photos have rights of their own, and the one for all files isn't asked for any more.
+        for (door in Doors.all) for (right in door.rights - "READ_EXTERNAL_STORAGE") if (right == right.uppercase()) assertTrue("${door.id} by $right", "android.permission.$right" in asked)
     }
 
     /** P1: after a minute away, or in a new start, the phone has to know its owner again. */
