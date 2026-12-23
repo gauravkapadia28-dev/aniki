@@ -1,0 +1,139 @@
+{
+  "measures": [
+    {
+      "id": "trip_km", "title": "How far you went", "unit": "km", "words": ["km", "far", "distance"],
+      "ways": [
+        { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "trip", "field": "metres", "take": "sum", "times": 0.001, "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "trips", "title": "Trips", "unit": "trips", "words": ["trips", "went out", "go out"],
+      "ways": [
+        { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "trip", "take": "count", "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "night_outside", "title": "Outside at night", "unit": "°C", "words": ["night temperature", "warm night"],
+      "ways": [
+        { "id": "city", "title": "the weather of the nearest city", "from": "entries", "stream": "world.weather", "field": "night", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "fine_dust", "title": "Fine dust in the air", "unit": "µg/m³", "words": ["fine dust", "air", "pm2.5"],
+      "ways": [
+        { "id": "city", "title": "the air of the nearest city", "from": "entries", "stream": "world.weather", "field": "pm2_5", "take": "mean", "seen": ["value"] }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "going_out", "title": "Whether you go out", "question": "Do you leave the place you wake up in on most days?",
+      "reads": ["trips"], "compute": "tendency", "with": { "above": 0.5, "yes": "You go out on most days", "no": "On most days you stay where you are" }, "days": 28,
+      "expects": "Of the next 28 days, more than half have a trip, or don't, as it says.",
+      "origin": "Aniki's own: the share of days with a trip, with the range it may have in the long run. A trip on which the phone stayed behind isn't seen"
+    },
+    {
+      "id": "distance_usual", "title": "How far you usually go", "question": "How many kilometres do you cover in a day, and how much does that vary?",
+      "reads": ["trip_km"], "compute": "usual", "days": 14,
+      "expects": "Half of the days that follow lie within two thirds of the spread around the middle.",
+      "origin": "The total distance of Saeb and others, Journal of Medical Internet Research 17(7), e175, 2015: the way between one position and the next, added up. The middle and the spread are Aniki's own"
+    },
+    {
+      "id": "home_week", "title": "Your week at home", "question": "On which days are you at home most, and on which least?",
+      "reads": ["home_hours"], "compute": "week", "days": 28,
+      "expects": "In the next four weeks the weekend differs from the other days in the same direction.",
+      "origin": "Aniki's own: the middle of each weekday over twelve weeks"
+    },
+    {
+      "id": "home_phases", "title": "Phases at home and phases outside", "question": "Are there stretches in which you stay at home more, and stretches in which you are out more?",
+      "reads": ["home_hours"], "compute": "phases", "days": 56,
+      "expects": "The next days belong to the phase that it names, for about as long as that one usually lasts.",
+      "origin": "Aniki's own: a hidden Markov model of the hours at home, beside three simpler explanations"
+    },
+    {
+      "id": "regular_places", "title": "How regular your places are", "question": "How often are you where you usually are at that hour?",
+      "reads": ["travel_hours"], "compute": "regular_places", "with": { "over": 91 }, "days": 42,
+      "yardstick": {
+        "source": "Song and others, Limits of predictability in human mobility, Science 327, 1018",
+        "people": "45,000 people who used their mobile phone often, over three months", "year": 2010,
+        "stands": "the text on figure 3: the regularity R, the share of time in the most visited place of that hour of the week, was about 0.7 across all, and about 0.9 at night",
+        "numbers": { "regular_in_100": 70 }
+      },
+      "expects": "The next 13 weeks give a share within ten hours in 100 of this one.",
+      "origin": "The regularity of Song and others: each hour of the week with its most frequent place. They knew the nearest mobile mast. Aniki tells places apart that share one, and counts an hour on the way as being nowhere usual, so its number comes out lower"
+    },
+    {
+      "id": "familiar_places", "title": "The places you go back to", "question": "How many places are familiar to you?",
+      "reads": ["travel_hours"], "compute": "familiar_places", "days": 98,
+      "yardstick": {
+        "source": "Alessandretti and others, Evidence for a conserved quantity in human mobility, Nature Human Behaviour 2, 485",
+        "people": "about 40,000 people in four groups, most of them users of an activity app, for 10 to 24 months", "year": 2018,
+        "stands": "the abstract, and evidence 3 in the results: about 25 places. Read in the authors' manuscript, arXiv 1609.03526",
+        "numbers": { "familiar": 25 }
+      },
+      "expects": "The next twenty weeks give about as many places, though not all the same ones.",
+      "origin": "The activity set of Alessandretti and others: places visited at least twice in twenty weeks, for more than ten minutes a week on average. They made up for the time that wasn't seen. Aniki doesn't, so there may be some more"
+    },
+    {
+      "id": "reach", "title": "How far your life reaches", "question": "How far apart are the places where you spend your time?",
+      "reads": ["travel_hours"], "compute": "reach", "with": { "over": 182 }, "days": 28,
+      "yardstick": {
+        "source": "González, Hidalgo and Barabási, Understanding individual human mobility patterns, Nature 453, 779",
+        "people": "100,000 people who used a mobile phone, over six months", "year": 2008,
+        "stands": "equation 2, the curve through the radius of gyration of all of them after six months: r0 = 5.8 km, β = 1.65, κ = 350 km. Read in the authors' manuscript, arXiv 0806.1256",
+        "numbers": { "begins_km": 5.8, "falls": 1.65, "ends_km": 350 }
+      },
+      "expects": "The next half year gives a radius between half and twice this one.",
+      "origin": "The radius of gyration of González and others, weighed by time. Theirs comes from the nearest mobile mast at each call or message, so small distances are coarse. It grows during the first months, and one long journey can make most of it"
+    },
+    {
+      "id": "evenness", "title": "How your time is spread over places", "question": "Do you spend your time in one place, or evenly in several?",
+      "reads": ["travel_hours"], "compute": "evenness", "days": 10,
+      "expects": "The next two weeks lie between the lowest and the highest of the stretches before.",
+      "origin": "The normalised entropy of Saeb and others, Journal of Medical Internet Research 17(7), e175, 2015, over two weeks as there. They put together what lies within 500 metres, Aniki tells it apart. It is held only against your own weeks"
+    },
+    {
+      "id": "warm_nights", "title": "Nights too warm for sleep", "question": "Is it warm enough outside at night to cost people sleep?",
+      "reads": ["night_outside"], "compute": "tendency", "with": { "above": 25, "yes": "On most nights it is warmer than 25 °C outside. In the study people slept less than seven hours more often on such nights", "no": "On most nights it is 25 °C or cooler outside" }, "days": 28,
+      "yardstick": {
+        "source": "Minor and others, Rising temperatures erode human sleep globally, One Earth 5, 534",
+        "people": "47,628 adults in 68 countries who wore a wristband that tells sleep", "year": 2022,
+        "stands": "the results on short nights, figure 2D: above 25 °C, 3.5 more nights in 100 were shorter than seven hours than at 5 to 10 °C",
+        "numbers": { "warm": 25, "more_short_nights_in_100": 3.5 }
+      },
+      "expects": "Of the next 28 nights, more than half are on the same side of 25 °C.",
+      "origin": "The share of warm nights in the city nearest to you. The study took the lowest temperature of the night and Aniki has the mean from ten to six, which is somewhat higher. Neither knows how warm your bedroom is"
+    },
+    {
+      "id": "fine_dust_days", "title": "Fine dust on most days", "question": "Is the air around you within what the WHO advises for a day?",
+      "reads": ["fine_dust"], "compute": "tendency", "with": { "above": 15, "yes": "On most days the air of the city nearest to you has more fine dust than the WHO advises", "no": "On most days the air of the city nearest to you has no more fine dust than the WHO advises" }, "days": 28,
+      "yardstick": {
+        "source": "World Health Organization, WHO global air quality guidelines",
+        "people": "a guideline for everybody, from reviews of studies on air and health", "year": 2021,
+        "stands": "the table of recommended levels: 15 µg/m³ of PM2.5 as the mean of a day, to be passed on no more than three or four days a year. Read in the WHO's own summary for the press",
+        "numbers": { "day": 15 }
+      },
+      "expects": "Of the next 28 days, more than half are on the same side of 15 µg/m³.",
+      "origin": "The share of days above the guideline, from a model of the air over the city nearest to you. Indoors it can be quite different"
+    },
+    {
+      "id": "fine_dust_year", "title": "Fine dust over a year", "question": "How much fine dust is in the air around you in the long run?",
+      "reads": ["fine_dust"], "compute": "against", "days": 180,
+      "with": {
+        "over": 365, "take": "mean",
+        "words": {
+          "within": "The air of the cities nearest to you had {yours} µg/m³ of fine dust on average, within the {high} that the WHO advises for a year",
+          "above": "The air of the cities nearest to you had {yours} µg/m³ of fine dust on average, more than the {high} that the WHO advises for a year"
+        }
+      },
+      "yardstick": {
+        "source": "World Health Organization, WHO global air quality guidelines",
+        "people": "a guideline for everybody, from reviews of studies on air and health", "year": 2021,
+        "stands": "the table of recommended levels: 5 µg/m³ of PM2.5 as the mean of a year. Read in the WHO's own summary for the press",
+        "numbers": { "low": 0, "high": 5 }
+      },
+      "expects": "The mean of the next year lies on the same side of the guideline.",
+      "origin": "The mean of up to 365 days, from 180 on, from a model of the air over the city nearest to you. Less than a full year leaves out a season, and seasons differ"
+    }
+  ]
+}

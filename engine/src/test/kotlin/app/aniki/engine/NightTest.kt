@@ -152,6 +152,7 @@ class NightTest {
         val seconds = (System.nanoTime() - began) / 1e9
         println("a hundred nights' work took %.1f s".format(seconds))
         assertTrue("$seconds", seconds < 60)
-        assertTrue(years.results.values.all { it.standing == Standing.RUNS })
+        // Without episodes, what looks at the places themselves waits.
+        assertEquals(emptyList<String>(), years.results.values.filter { it.standing != Standing.RUNS && !(it.standing == Standing.WAITS && it.method in setOf("regular_places", "familiar_places", "reach", "evenness")) }.map { "${it.method} ${it.standing} ${it.trouble}" })
     }
 }
