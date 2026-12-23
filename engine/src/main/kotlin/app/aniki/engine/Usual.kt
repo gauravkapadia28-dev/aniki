@@ -12,10 +12,12 @@ import kotlin.math.sqrt
 class Usual(val middle: Double, val spread: Double, private val values: List<Double>, val from: Long, val to: Long) {
     val days get() = values.size
 
-    // Where most days are alike, such as days without a workout, the others say how far such a day reaches.
+    // Where most days are alike, such as days without a workout, only the others say how far such a day reaches.
+    private val others = if (values.count { it == middle } * 2 > values.size) values.filter { it != middle } else values
+
     // Many measures reach farther to one side than to the other: a night can end much later than usual, but not much earlier.
-    private val down = maxOf(spread, distance(values.filter { it < middle }, middle))
-    private val up = maxOf(spread, distance(values.filter { it > middle }, middle))
+    private val down = maxOf(spread, distance(others.filter { it <= middle }, middle))
+    private val up = maxOf(spread, distance(others.filter { it >= middle }, middle))
 
     /** Where most days lie. It never goes beyond what there has been, so nobody usually walks fewer than no steps. */
     val low = maxOf(middle - MOST * down, values.first())
