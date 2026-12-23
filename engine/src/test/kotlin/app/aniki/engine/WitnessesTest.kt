@@ -2,6 +2,8 @@ package app.aniki.engine
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Random
@@ -69,5 +71,161 @@ class WitnessesTest {
         val end = Witnesses.handOn(0.95, 0.3, listOf(Ground("second", second)))
         assertEquals(right / n.toDouble(), end, 0.01)
         assertEquals(0.3, Witnesses.handOn(0.95, 0.3, listOf(Ground("second", 0.0))), 1e-9)
+    }
+
+    /** Nights on which something was so [often] or not, and witnesses with these [rights]. Those of one name in [shared] are fooled by the same thing on 15 nights in 100. */
+    private class Told(seed: Long, nights: Int, private val rights: List<Double>, shared: List<String?> = rights.map { null }, often: Double = 0.4, gaps: Double = 0.0) {
+        private val r = Random(seed)
+        val truth = List(nights) { r.nextDouble() < often }
+        val said = truth.map { so ->
+            val fooled = shared.filterNotNull().distinct().associateWith { r.nextDouble() < 0.15 }
+            rights.indices.map { i -> "w$i" to (if (fooled[shared[i]] == true) !so else if (r.nextDouble() < rights[i]) so else !so) }.filter { r.nextDouble() >= gaps }.toMap()
+        }
+        val rests = rights.indices.associate { "w$it" to setOf("s$it") }
+    }
+
+    /** Learns from the first [n] nights of each and is scored on the others. */
+    private fun scored(all: List<Told>, n: Int, rests: Map<String, Set<String>>? = null, hide: String? = null): List<Pair<Double, Boolean>> = all.flatMap { one ->
+        val learnt = Witnesses.learn(one.said.take(n), rests ?: one.rests) ?: return@flatMap emptyList()
+        (n until one.truth.size).map { d -> learnt.sure(one.said[d] - setOfNotNull(hide)).let { p -> if (p >= 0.5) p to one.truth[d] else 1 - p to !one.truth[d] } }
+    }
+
+    private fun List<Pair<Double, Boolean>>.right() = count { it.second } / size.toDouble()
+
+    private fun calibrated(name: String, all: List<Pair<Double, Boolean>>) {
+        assertTrue("$name was never told", all.size > 1_000)
+        println("%s: says %.3f, is %.3f".format(name, all.map { it.first }.average(), all.right()))
+        assertEquals(name, 0.0, off(all), 0.03)
+    }
+
+    private fun calibratedAtEveryStep(name: String, all: List<Pair<Double, Boolean>>) {
+        calibrated(name, all)
+        for ((from, to) in listOf(0.5 to 0.65, 0.65 to 0.75, 0.75 to 0.85, 0.85 to 0.95, 0.95 to 1.0)) all.filter { it.first >= from && it.first < to }.let { some ->
+            println("  %.2f to %.2f: says %.3f, is %.3f, %d times".format(from, to, some.map { it.first }.average(), some.right(), some.size))
+            // With few nights some steps are more often right than they say. What may not be is the other way round.
+            assertTrue("$name, $from to $to", off(some) < 0.05)
+            if (from == 0.75) assertEquals("$name, 80%", 0.0, off(some), 0.05)
+        }
+    }
+
+    @Test
+    fun reliabilityIsLearntFromAgreementAlone() {
+        val three = (0 until 40L).map { Told(700 + it, 400, listOf(0.92, 0.87, 0.82)) }
+        val all = scored(three, 120)
+        calibrated("three", all)
+        assertTrue("together they are right more often than the best of them", all.right() > 0.93)
+        val learnt = Witnesses.learn(Told(740, 3_000, listOf(0.92, 0.87, 0.82)).let { it.said }, three[0].rests)!!
+        val right = learnt.witnesses.map { it.record.run { hits / (hits + misses) } }
+        listOf(0.92, 0.87, 0.82).zip(right).forEach { (known, found) -> assertEquals(known, found, 0.03) }
+        assertEquals(0.4, learnt.before, 0.03)
+    }
+
+    @Test
+    fun aGapSpeaksNeitherWay() {
+        val all = (0 until 40L).map { Told(800 + it, 400, listOf(0.92, 0.87, 0.82, 0.8), gaps = 0.3) }
+        calibrated("with gaps", scored(all, 150))
+        val learnt = Witnesses.learn(all[0].said, all[0].rests)!!
+        assertEquals(learnt.before, learnt.sure(emptyMap()), 1e-9)
+    }
+
+    @Test
+    fun withASourceTakenOutItIsLessSureAndStillRight() {
+        val all = (0 until 40L).map { Told(900 + it, 400, listOf(0.92, 0.87, 0.82)) }
+        val whole = scored(all, 150)
+        val less = scored(all, 150, hide = "w0")
+        calibrated("without the best", less)
+        assertTrue(less.map { it.first }.average() < whole.map { it.first }.average())
+    }
+
+    /** Each of many people has three to five witnesses, some good and some hardly better than a guess. */
+    @Test
+    fun eightyInAHundredIsRightEightyTimes() {
+        for ((i, nights) in listOf(Witnesses.LEAST, 60, 200).withIndex()) {
+            val r = Random(646L + i)
+            val people = List(300) { Told(10_000L * (i + 1) + it, nights + 100, List(3 + it % 3) { 0.65 + 0.32 * r.nextDouble() }, often = 0.2 + 0.6 * r.nextDouble()) }
+            calibratedAtEveryStep("$nights nights", scored(people, nights))
+        }
+    }
+
+    @Test
+    fun whoErrsTogetherIsFoundWithoutTheTruth() {
+        val all = (0 until 20L).map { Told(1_200 + it, 700, listOf(0.95, 0.95, 0.9, 0.85, 0.85), listOf("a", "a", null, null, null)) }
+        val found = all.map { Witnesses.learn(it.said.take(400), it.rests)?.together }
+        println("found together: $found")
+        assertTrue("$found", found.count { it == setOf(setOf("w0", "w1")) } >= 16)
+        calibrated("two of five fooled together", scored(all, 400))
+    }
+
+    @Test
+    fun thoseOnTheSameStreamCountAsOneWhenTheyLearn() {
+        val all = (0 until 40L).map { Told(1_300 + it, 400, listOf(0.95, 0.95, 0.9, 0.85), listOf("a", "a", null, null)) }
+        calibrated("two on one stream", scored(all, 150, mapOf("w0" to setOf("s"), "w1" to setOf("s"), "w2" to setOf("t"), "w3" to setOf("u"))))
+    }
+
+    @Test
+    fun whatAgreementCantTellStaysOpen() {
+        val good = Told(1_400, 300, listOf(0.9, 0.9, 0.9))
+        assertNull("too few nights", Witnesses.learn(good.said.take(Witnesses.LEAST - 1), good.rests))
+        assertNull("two can't show who is wrong", Witnesses.learn(good.said, good.rests - "w2"))
+        assertNull("three on two streams are two", Witnesses.learn(good.said, good.rests + ("w1" to setOf("s0"))))
+        val coins = (0 until 100L).count { Told(1_500 + it, 200, listOf(0.5, 0.5, 0.5)).let { t -> Witnesses.learn(t.said, t.rests) } != null }
+        assertTrue("$coins of 100 that only guess were believed", coins <= 5)
+        // Nobody can tell the copying pair of four from the honest one, so it says nothing, or no more than is right.
+        val four = (0 until 20L).map { Told(1_600 + it, 700, listOf(0.95, 0.95, 0.9, 0.9), listOf("a", "a", null, null)) }
+        val said = scored(four, 400)
+        println("four with a copying pair: ${said.size / 300} of 20 answered")
+        if (said.isNotEmpty()) assertTrue("${off(said)}", off(said) < 0.05)
+    }
+
+    @Test
+    fun nothingIsSurerThanNinetyNine() {
+        val sure = (0 until 20).associate { Witness("w$it", setOf("s$it"), Record(900, 10, 10, 900)) to true }
+        assertEquals(Witnesses.MOST, Witnesses.weigh(0.5, sure), 1e-9)
+        assertEquals("a certainty from before can still be moved", 1 - Witnesses.MOST, Witnesses.weigh(1.0, sure.mapValues { false }), 1e-9)
+    }
+
+    @Test
+    fun aChainIsJudgedAndListsWhatItRestsOn() {
+        val chain = listOf(Inference("c", 0.9, 0.0, listOf("b")), Inference("a", 0.9, 0.0), Inference("b", 0.9, 0.0, listOf("a")))
+        val judged = Witnesses.judge(chain)
+        assertEquals(0.729, judged.getValue("c").sure, 0.02)
+        assertEquals(setOf("a", "b"), judged.getValue("c").rests.keys)
+        assertEquals(0.9, judged.getValue("c").rests.getValue("a"), 1e-9)
+        assertEquals("the same every night", judged.getValue("c").sure, Witnesses.judge(chain.reversed()).getValue("c").sure, 0.0)
+        assertThrows(IllegalArgumentException::class.java) { Witnesses.judge(listOf(Inference("a", 0.9, 0.5, listOf("b")), Inference("b", 0.9, 0.5, listOf("a")))) }
+    }
+
+    @Test
+    fun aDoubtThatComesByTwoWaysCountsOnce() {
+        // Two that rest on one ground: they fall together, so the end is as sure as the ground, and not its square.
+        val all = listOf(Inference("ground", 0.8, 0.0), Inference("left", 1.0, 0.0, listOf("ground")), Inference("right", 1.0, 0.0, listOf("ground")), Inference("end", 1.0, 0.0, listOf("left", "right")))
+        assertEquals(0.8, Witnesses.judge(all).getValue("end").sure, 0.01)
+        assertEquals("taken for independent", 0.64, Witnesses.handOn(1.0, 0.0, listOf(Ground("left", 0.8), Ground("right", 0.8))), 1e-9)
+    }
+
+    /** Random webs of inferences whose truth is played out apart from the engine. */
+    @Test
+    fun websOfInferencesAreRightAsOftenAsTheySay() {
+        val r = Random(645)
+        repeat(20) { web ->
+            val all = List(10) { i -> Inference("web$web-$i", 0.6 + 0.39 * r.nextDouble(), 0.5 * r.nextDouble(), (0 until i).filter { r.nextInt(4) == 0 }.map { "web$web-$it" }) }
+            val right = HashMap<String, Int>()
+            repeat(20_000) {
+                val so = HashMap<String, Boolean>()
+                for (one in all) so[one.id] = (r.nextDouble() < if (one.rests.all(so::getValue)) one.sure else one.before).also { if (it) right.merge(one.id, 1, Int::plus) }
+            }
+            val judged = Witnesses.judge(all)
+            for (one in all) assertEquals(one.id, (right[one.id] ?: 0) / 20_000.0, judged.getValue(one.id).sure, 0.05)
+        }
+    }
+
+    @Test
+    fun whenALinkFallsWhatRestsOnItIsJudgedAgain() {
+        val all = listOf(Inference("first", 0.95, 0.5), Inference("middle", 0.9, 0.5, listOf("first")), Inference("last", 0.9, 0.3, listOf("middle")), Inference("apart", 0.9, 0.3, listOf("first")))
+        val before = Witnesses.judge(all)
+        val after = Witnesses.judge(all.filter { it.id != "middle" })
+        assertEquals("nothing is left but what was thought before", 0.3, after.getValue("last").sure, 1e-9)
+        assertEquals(mapOf("middle" to 0.0), after.getValue("last").rests)
+        assertEquals("what doesn't rest on it stays", before.getValue("apart").sure, after.getValue("apart").sure, 0.0)
     }
 }
