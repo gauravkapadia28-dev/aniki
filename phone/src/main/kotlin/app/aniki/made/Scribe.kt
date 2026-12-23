@@ -88,6 +88,8 @@ class Scribe(
     fun work(may: () -> Boolean = { true }): Int {
         if (!busy.compareAndSet(false, true)) return 0
         try {
+            // Only this counts as a time on the charger. A screen that brings the days up to date doesn't put the methods off.
+            if (may()) last = now()
             return Night(register, made).work(may)
         } catch (e: Exception) {
             failed(e)
@@ -190,7 +192,6 @@ class Scribe(
                 for (view in due) made.of(view.side).put(shared ?: view.chronicle.write(number, t), through, register.print)
                 changed = true
             }
-            last = t
             trouble = null
             return changed
         } catch (e: Exception) {

@@ -18,6 +18,7 @@ import app.aniki.engine.Tie
 import app.aniki.made.Both
 import app.aniki.made.Made
 import app.aniki.made.Scribe
+import app.aniki.record.Power
 import app.aniki.store.Ledger
 import app.aniki.ui.Finder
 import app.aniki.ui.Log
@@ -192,6 +193,22 @@ class BothTest {
         assertEquals(setOf("usual_calls"), both.with.results().keys)
         assertEquals(Standing.RUNS, both.with.results().getValue("usual_calls").standing)
         assertTrue(both.with.figures("sleep_hours").isEmpty())
+    }
+
+    /** E6: whoever opens the app just before the phone is put on the charger finds the methods worked out all the same. */
+    @Test
+    fun aLookAtTheAppDoesNotPutTheMethodsOff() {
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        ledger.fill()
+        val both = Both(app, null)
+        val scribe = Scribe(app, ledger, both) { one.end }
+        assertTrue(scribe.write())
+        assertTrue(both.with.results().isEmpty())
+        scribe.onTheCharger(Power(80.0, charging = true, saver = false))
+        val patience = System.nanoTime() + 120_000_000_000
+        while (Side.entries.any { both.of(it).results().size < Register.own.methods.size } && System.nanoTime() < patience) Thread.sleep(100)
+        assertNull(scribe.trouble)
+        for (side in Side.entries) assertEquals(Register.own.methods.map { it.id }.toSet(), both.of(side).results().keys)
     }
 
     /** V6: each screen can show either, and says where they differ. */
