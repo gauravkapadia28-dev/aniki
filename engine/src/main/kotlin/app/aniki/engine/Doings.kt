@@ -15,19 +15,19 @@ object Doings {
         val minutes = ArrayList<Span>()
         var t = from - Math.floorMod(from, MIN)
         while (t < to) {
-            if ((steps.pace(t, t + MIN) ?: 0.0) >= BRISK) minutes += Span(t, t + MIN)
+            if ((steps.pace(t, t + MIN) ?: 0.0) >= WALKING) minutes += Span(t, t + MIN)
             t += MIN
         }
         // What the watch counted while the phone lay at home.
         for (page in book.read("health.steps", from, to)) {
             val long = page.t1 - page.t0
-            if (long in 1..15 * MIN && (page.long("count") ?: 0) * MIN / long.toDouble() >= BRISK) minutes += Span(page.t0, page.t1)
+            if (long in 1..15 * MIN && (page.long("count") ?: 0) * MIN / long.toDouble() >= WALKING) minutes += Span(page.t0, page.t1)
         }
         return minutes.merged(2 * MIN + 1_000).filter { it.length >= 4 * MIN }.map { w ->
             val counted = steps.count(w.from, w.to)
-            // Where the phone counted hardly any, it wasn't there for all of the walk, and can't say how brisk it was.
-            val pace = counted?.let { Math.round(it * MIN / w.length) }?.takeIf { it >= BRISK }
-            Episode(Kind.WALK, w.from, w.to, 0.95, detail = mapOf("steps" to counted?.let { Math.round(it) }, "pace" to pace, "brisk" to pace?.let { it >= MODERATE }), entries = book.read("phone.steps", w.from, w.to).map { it.id })
+            // Below that the phone wasn't there for all of it.
+            val pace = counted?.let { it * MIN / w.length }?.takeIf { it >= WALKING }
+            Episode(Kind.WALK, w.from, w.to, 0.95, detail = mapOf("steps" to counted?.let { Math.round(it) }) + if (pace == null) emptyMap() else mapOf("pace" to Math.round(pace), "brisk" to (pace >= BRISK)), entries = book.read("phone.steps", w.from, w.to).map { it.id })
         }
     }
 
@@ -125,10 +125,10 @@ object Doings {
         return out
     }
 
-    private const val BRISK = 60.0
+    private const val WALKING = 60.0
 
-    /** From so many steps a minute on, walking is of moderate effort (Tudor-Locke and others, British Journal of Sports Medicine 52, 776, 2018). */
-    private const val MODERATE = 100
+    /** So many steps a minute are moderate effort at least: Tudor-Locke and others 2018, British Journal of Sports Medicine 52, 776. */
+    private const val BRISK = 100.0
     private const val OUTGOING = 2L
     private const val IN_CONVERSATION = 3L
     private const val CANCELLED = 2L

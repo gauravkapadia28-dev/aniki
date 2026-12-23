@@ -17,6 +17,9 @@ interface Known {
     /** Where the places are, by the numbers that stays and trips call them. */
     val places: Map<Int, Place> get() = emptyMap()
 
+    /** Everybody or everything of one kind that there was to do with, once for each chapter. Somebody has the same name in all of them. */
+    fun ties(tie: Tie): List<Bond> = emptyList()
+
     /** The sources that were taken out one at a time, by their names in Doors.kt. None as long as no night has done that. */
     val sources: List<String> get() = emptyList()
 
@@ -171,6 +174,7 @@ class Night(private val register: Register, private val results: Results, privat
         private val figures = HashMap<String, List<Figure>>()
         private val episodes = HashMap<Kind, List<Episode>>()
         private val stays = HashMap<Role, List<Episode>>()
+        private val ties = HashMap<Tie, List<Bond>>()
         private val without = HashMap<Pair<String, String>, List<Figure>>()
         override val days by lazy { known.days }
         override val zones by lazy { known.zones }
@@ -178,6 +182,7 @@ class Night(private val register: Register, private val results: Results, privat
         override fun episodes(kind: Kind) = episodes.getOrPut(kind) { known.episodes(kind) }
         override fun stays(role: Role) = stays.getOrPut(role) { known.stays(role) }
         override val places by lazy { known.places }
+        override fun ties(tie: Tie) = ties.getOrPut(tie) { known.ties(tie) }
         override val sources by lazy { known.sources }
         override fun without(source: String, measure: String) = without.getOrPut(source to measure) { known.without(source, measure) }
     }
