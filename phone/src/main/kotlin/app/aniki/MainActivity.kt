@@ -17,6 +17,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -25,6 +34,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,12 +43,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.aniki.engine.Side
 import app.aniki.record.BackupFolder
 import app.aniki.record.Need
 import app.aniki.record.PauseTile
@@ -48,12 +61,16 @@ import app.aniki.record.sources.Health
 import app.aniki.ui.Actions
 import app.aniki.ui.AnikiTheme
 import app.aniki.ui.ChecksScreen
+import app.aniki.ui.LocalSide
 import app.aniki.ui.LockedScreen
 import app.aniki.ui.MainModel
 import app.aniki.ui.Page
+import app.aniki.ui.NowScreen
 import app.aniki.ui.PageOf
+import app.aniki.ui.PortraitScreen
 import app.aniki.ui.ReadsScreen
 import app.aniki.ui.RecorderScreen
+import app.aniki.ui.SideBar
 import app.aniki.ui.SourcesScreen
 import app.aniki.ui.TimelineScreen
 import kotlinx.coroutines.delay
@@ -125,6 +142,9 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screens() {
         var tab by rememberSaveable { mutableIntStateOf(RECORDER) }
+        var part by rememberSaveable { mutableIntStateOf(OVERVIEW) }
+        val side by model.side.collectAsState()
+        val parted by model.parted.collectAsState()
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val board by model.board.collectAsState()
         val numbers by model.numbers.collectAsState()
@@ -160,12 +180,13 @@ class MainActivity : ComponentActivity() {
             if (uri != null) model.wholeCopy(uri)
         }
 
-        LaunchedEffect(tab) {
+        LaunchedEffect(tab, part) {
+            val checking = tab == RECORDER && part == CHECKS
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
                     model.refresh()
-                    if (tab == CHECKS) model.loadChecks()
-                    delay(if (tab == CHECKS) 30_000 else 5_000)
+                    if (checking) model.loadChecks()
+                    delay(if (checking) 30_000 else 5_000)
                 }
             }
         }
@@ -225,8 +246,10 @@ class MainActivity : ComponentActivity() {
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {
-                    listOf("Timeline" to R.drawable.ic_timeline, "Recorder" to R.drawable.ic_eye, "Reads" to R.drawable.ic_reads, "Sources" to R.drawable.ic_sources, "Checks" to R.drawable.ic_checks).forEachIndexed { i, (name, icon) ->
+                    listOf("Now" to R.drawable.ic_now, "Timeline" to R.drawable.ic_timeline, "Portrait" to R.drawable.ic_portrait, "Recorder" to R.drawable.ic_eye).forEachIndexed { i, (name, icon) ->
                         val go = {
+                            // A second tap goes back to where the tab begins.
+                            if (tab == i && pages.isEmpty()) part = OVERVIEW
                             tab = i
                             pages = emptyList()
                         }
@@ -234,17 +257,47 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             },
-        ) { inset ->
+        ) { all ->
             val page = pages.lastOrNull()
-            when {
-                page != null -> PageOf(page, board, model, actions, inset)
-                tab == TIMELINE -> TimelineScreen(model, actions, inset)
-                tab == RECORDER -> RecorderScreen(board, numbers, actions, inset)
-                tab == READS -> ReadsScreen(model, actions, inset)
-                tab == SOURCES -> SourcesScreen(board, actions, inset)
-                else -> ChecksScreen(checks, numbers, guarded, actions, inset)
+            val chips: (@Composable () -> Unit)? = when {
+                page == null && tab == RECORDER -> { { Parts(part) { part = it } } }
+                // Pages of the recorder tell of the ledger, and there is only one.
+                parted && (if (page == null) tab != RECORDER else Page.isWorkedOut(page)) -> { { SideBar(side, model::turn) } }
+                else -> null
+            }
+            Under(chips, all) { inset ->
+                CompositionLocalProvider(LocalSide provides if (parted) side else Side.WITH) {
+                    when {
+                        page != null -> PageOf(page, board, model, actions, inset)
+                        tab == NOW -> NowScreen(model, actions, inset)
+                        tab == TIMELINE -> TimelineScreen(model, actions, inset)
+                        tab == PORTRAIT -> PortraitScreen(model, actions, inset)
+                        part == READS -> ReadsScreen(model, actions, inset)
+                        part == SOURCES -> SourcesScreen(board, actions, inset)
+                        part == CHECKS -> ChecksScreen(checks, numbers, guarded, actions, inset)
+                        else -> RecorderScreen(board, numbers, actions, inset)
+                    }
+                }
             }
         }
+    }
+
+    /** Something that stays above the page while it scrolls. */
+    @Composable
+    private fun Under(chips: (@Composable () -> Unit)?, inset: PaddingValues, content: @Composable (PaddingValues) -> Unit) {
+        val top = PaddingValues(top = inset.calculateTopPadding())
+        // The page keeps its place in the tree, or it would forget how far it was scrolled when the chips come and go.
+        Column {
+            if (chips != null) Box(Modifier.padding(top).consumeWindowInsets(top).padding(top = 8.dp)) { chips() }
+            content(if (chips == null) inset else PaddingValues(bottom = inset.calculateBottomPadding()))
+        }
+    }
+
+    /** What the recorder does and what it has read. */
+    @OptIn(ExperimentalLayoutApi::class)
+    @Composable
+    private fun Parts(part: Int, go: (Int) -> Unit) = FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Overview", "Reads", "Sources", "Checks").forEachIndexed { i, name -> FilterChip(selected = part == i, onClick = { go(i) }, label = { Text(name) }) }
     }
 
     /** Android shows a permission dialog only so often; after that, only the settings page helps. */
@@ -279,10 +332,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val TIMELINE = 0
-        const val RECORDER = 1
-        const val READS = 2
-        const val SOURCES = 3
-        const val CHECKS = 4
+        const val NOW = 0
+        const val TIMELINE = 1
+        const val PORTRAIT = 2
+        const val RECORDER = 3
+
+        // Within the recorder.
+        const val OVERVIEW = 0
+        const val READS = 1
+        const val SOURCES = 2
+        const val CHECKS = 3
     }
 }

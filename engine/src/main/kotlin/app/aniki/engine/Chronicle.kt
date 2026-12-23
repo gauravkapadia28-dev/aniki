@@ -24,6 +24,9 @@ class Chapter(
     val bonds: List<Bond> = emptyList(),
     /** What the numbers in it are called, so that other chapters can know them too. */
     val names: Map<String, String> = emptyMap(),
+    val figures: List<Figure> = emptyList(),
+    /** What the owner has called wrong. It stays among the episodes, but nothing further rests on it. */
+    val wrong: Wrong = Wrong.NOTHING,
 )
 
 /**
@@ -36,7 +39,7 @@ class Chapter(
  * A chapter begins with a waking, so that no night is cut in two. Both neighbours work out where that is from the same
  * days, and agree. Nothing is written about the time before the ledger [began].
  */
-class Chronicle(private val book: Book, private val began: Long) {
+class Chronicle(private val book: Book, private val began: Long, private val measures: List<Measure> = Register.own.measures) {
     /** The time whose entries chapter [number] rests on. */
     fun reach(number: Long) = Span(nominal(number) - BEFORE, nominal(number + 1) + AFTER)
 
@@ -44,7 +47,8 @@ class Chronicle(private val book: Book, private val began: Long) {
     fun write(number: Long, now: Long): Chapter {
         val from = max(border(number, now), began)
         val whole = now >= nominal(number + 1) + AFTER
-        val to = if (whole) border(number + 1, now) else min(now, nominal(number + 1) + AFTER)
+        // As soon as the next one has begun, this one ends there, or both would tell of the same days.
+        val to = if (now >= nominal(number + 1)) border(number + 1, now) else now
         if (to <= from) return Chapter(number, from, from, false)
         val a = max(nominal(number) - BEFORE, began)
         val b = min(nominal(number + 1) + AFTER, now)
@@ -58,12 +62,15 @@ class Chronicle(private val book: Book, private val began: Long) {
         // What has a middle belongs to the chapter it lies in. A stay can last for weeks, so it is cut, and put together
         // again by whoever reads across the border.
         fun belongs(e: Episode) = (e.from + e.to) / 2 in from until to
-        val episodes = sleeps.filter(::belongs) + (where.stays + where.trips).mapNotNull { it.within(own) } +
-            (Doings.walks(book, a, b) + Doings.workouts(book, a, b) + calls + Doings.meetings(book, a, b, looks, sleeps, where.trips) + Doings.sessions(looks)).filter(::belongs)
+        val short = Doings.walks(book, a, b) + Doings.workouts(book, a, b) + calls + Doings.meetings(book, a, b, looks, sleeps, where.trips) + Doings.sessions(looks)
+        val episodes = (sleeps + short).filter(::belongs) + (where.stays + where.trips).mapNotNull { it.within(own) }
         val inOrder = episodes.sortedWith(compareBy({ it.from }, { it.kind }, { it.to }))
         val days = Days.of(sleeps, zones, from, to)
         val bonds = Ties.of(heard, looks, calls, Ties.devices(book, a, b), where.stays + where.trips, days, zones, own)
-        return Chapter(number, from, to, whole, days, inOrder, where.places, Roles.of(inOrder, own, zones), zones.within(from, to), bonds, heard.names)
+        val roles = Roles.of(inOrder, own, zones)
+        val wrong = Wrong.of(book)
+        val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong).of(measures, days, now)
+        return Chapter(number, from, to, whole, days, inOrder, where.places, roles, zones.within(from, to), bonds, heard.names, figures, wrong)
     }
 
     private fun Episode.within(span: Span): Episode? = when {
@@ -79,18 +86,24 @@ class Chronicle(private val book: Book, private val began: Long) {
         val b = min(at + AFTER, now)
         if (b - a < DAY) return at
         val zones = Zones.of(book, a, b)
-        return Days.of(Sleeps.find(book, a, b, zones), zones, a, b).firstOrNull { it.from >= at }?.from?.takeIf { it < at + DAY + DAY / 2 } ?: at
+        val waking = Days.of(Sleeps.find(book, a, b, zones), zones, a, b).firstOrNull { it.from >= at }?.from?.takeIf { it < at + DAY + DAY / 2 }
+        // Before that waking has come, the old chapter goes on.
+        return waking ?: if (now < at + DAY + DAY / 2) max(at, now) else at
     }
 
     companion object {
         /** Goes up whenever the engine would make something else of the same ledger. Then everything is written anew. */
-        const val VERSION = 1
+        const val VERSION = 2
 
-        /** The streams it reads. What comes in through any other changes nothing here. */
-        val READS = listOf(
+        /** The streams that tell of a life. Where none of them says anything there is no chapter. */
+        val TELLS = listOf(
             "recorder.source", "phone.screen", "phone.apps", "phone.power", "phone.steps", "phone.moves", "phone.location", "phone.network", "phone.light", "phone.near",
             "phone.audio", "phone.calls", "phone.texts", "phone.notices", "file.chat", "phone.bluetooth", "phone.calendar", "health.sleep", "health.heart_rate", "health.steps", "health.exercise",
         )
+
+        /** All streams it reads for [measures]. What comes in through any other changes nothing here. */
+        fun reads(measures: List<Measure>): List<String> = (TELLS + "recorder.pace" + Wrong.STREAM + measures.flatMap { m -> m.ways.flatMap { it.reads } }).distinct()
+        val READS by lazy { reads(Register.own.measures) }
 
         /** What rests on which streams (T8), apart from the recorder's own word on when it was listening. */
         val USES: Map<Kind, Set<String>> = mapOf(

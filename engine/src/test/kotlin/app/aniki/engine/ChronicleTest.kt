@@ -141,4 +141,26 @@ class ChronicleTest {
         val nights = early.episodes.filter { it.kind == Kind.SLEEP && it.length > 3 * HOUR && it.to < half - 2 * DAY }
         assertTrue("a night stays what it was", nights.count { n -> later.episodes.any { it.kind == Kind.SLEEP && abs(it.from - n.from) < 40 * MIN && abs(it.to - n.to) < 40 * MIN } } >= nights.size - 1)
     }
+
+    /** While a new chapter begins, the old one isn't settled yet. No hour may be in both of them, and no date twice. */
+    @Test
+    fun wherePartsAreStillOpenTheyFitTogetherToo() {
+        for (habit in listOf(Invented.Habit.OFFICE, Invented.Habit.SHIFTS)) {
+            val one = Invented(407, 70, habit)
+            val next = Chronicle.number(one.start) + 1
+            val border = Chronicle(one, one.start).reach(next).from + 14 * DAY
+            for (hour in 0..60 step 5) {
+                val now = border + hour * HOUR
+                val book = object : Book {
+                    override fun read(stream: String, from: Long, to: Long) = one.read(stream, from, minOf(to, now)).filter { it.t0 <= now }
+                    override fun lives() = one.lives().filter { it.started < now }
+                }
+                val (a, b) = Chronicle(book, one.start).let { it.write(next - 1, now) to it.write(next, now) }
+                assertEquals("$habit, $hour hours on", a.to, if (b.days.isEmpty()) now else b.from)
+                val dates = (a.days + b.days).map { it.number }
+                assertEquals("$habit, $hour hours on", dates.distinct(), dates)
+                assertEquals("$habit, $hour hours on", now, maxOf(a.to, b.to))
+            }
+        }
+    }
 }

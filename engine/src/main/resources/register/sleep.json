@@ -1,0 +1,28 @@
+{
+  "methods": [
+    {
+      "id": "sleep_usual", "title": "Your usual night", "question": "How long do you usually sleep, and how much does it vary?",
+      "reads": ["sleep_hours"], "compute": "usual", "days": 14,
+      "expects": "Half of the nights that follow lie within two thirds of the spread around the middle.",
+      "origin": "Aniki's own: the middle and the spread of the last 60 valid nights"
+    },
+    {
+      "id": "waking_rhythm", "title": "How regular your waking is", "question": "How far apart are the times at which you wake?",
+      "reads": ["woke"], "compute": "timing", "with": { "over": 14 }, "days": 10,
+      "yardstick": {
+        "source": "Phillips and others, Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing, Scientific Reports 7, 3216",
+        "people": "the 12 most regular and the 12 least regular of 61 students between 18 and 24, over 30 days", "year": 2017,
+        "stands": "the results, under irregular sleepers having delayed sleep timing: the standard deviation of the times of waking in the two groups",
+        "numbers": { "regular": 1.10, "irregular": 2.08 }
+      },
+      "expects": "The next two weeks give a spread closer to this one than to that of a usual sleeper in the study.",
+      "origin": "The standard deviation on the circle of the clock, over 14 days"
+    },
+    {
+      "id": "short_nights", "title": "Whether you sleep short", "question": "Are most of your nights shorter than seven hours?",
+      "reads": ["sleep_hours"], "compute": "tendency", "with": { "below": 7, "yes": "Most of your nights are shorter than seven hours", "no": "Most of your nights are seven hours or longer" }, "days": 28,
+      "expects": "Of the nights that follow, as many are short as the range says.",
+      "origin": "Aniki's own: the share of short nights, with the range it may have in the long run"
+    }
+  ]
+}

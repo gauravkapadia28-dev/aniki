@@ -118,10 +118,11 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
         stamp++
         busy = false
     }
-    val dates by produceState<LongRange?>(null, stamp) { value = model.story.dates() }
+    val side = LocalSide.current
+    val dates by produceState<LongRange?>(null, stamp, side) { value = model.story(side).dates() }
     val number = (chosen ?: dates?.last)?.let { n -> dates?.let { n.coerceIn(it) } }
-    val day by produceState<DayStory?>(null, number, stamp, reach) { if (reach == Reach.DAY && number != null) value = model.story.day(number) }
-    val spread by produceState<Spread?>(null, number, stamp, reach) { value = if (reach != Reach.DAY && number != null) model.story.spread(number, reach.days) else null }
+    val day by produceState<DayStory?>(null, number, stamp, reach, side) { if (reach == Reach.DAY && number != null) value = model.story(side).day(number) }
+    val spread by produceState<Spread?>(null, number, stamp, reach, side) { value = if (reach != Reach.DAY && number != null) model.story(side).spread(number, reach.days) else null }
     val go = { to: Long -> chosen = to }
     dates?.takeIf { picking }?.let { all ->
         DayPicker(all, number ?: all.last) { picked ->
@@ -185,6 +186,7 @@ internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: A
     item { Stepper(story.title, "The day before", story.earlier, "The day after", story.later, go, pick) }
     if (story.summary.isNotEmpty()) item { Quiet(story.summary, Modifier.padding(horizontal = EDGE).padding(bottom = if (story.weather == null) 10.dp else 2.dp)) }
     story.weather?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) } }
+    story.differs?.let { item { Quiet("The two versions differ here in: $it.", Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) } }
     items(story.lanes) { LaneRow(it, story, actions) }
     if (story.heart.size > 6) item { HeartRow(story) }
     // Lanes without a bar in them would say that nobody slept or went anywhere.
@@ -362,6 +364,7 @@ private fun Mark(tone: Tone, modifier: Modifier = Modifier) = Box(modifier.size(
 private fun LazyListScope.spreadOf(spread: Spread, go: (Long) -> Unit, ask: () -> Unit, pick: (Long) -> Unit) {
     item { Stepper(spread.title, "Earlier", spread.earlier, "Later", spread.later, go, ask) }
     item { Quiet(spread.summary, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
+    if (spread.differing > 0) item { Quiet("The two versions differ on ${if (spread.differing == 1) "one of these days" else "${spread.differing} of these days"}.", Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
     item { Strips(spread, pick) }
     item {
         FlowRow(Modifier.padding(start = EDGE + HOURS, end = EDGE, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

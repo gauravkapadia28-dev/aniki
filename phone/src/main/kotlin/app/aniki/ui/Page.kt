@@ -34,9 +34,18 @@ object Page {
 
     /** Erases what [what] stands for: the text of another page, such as `place:3` or `day:20000`. */
     fun erase(what: String) = "erase:$what"
+
+    /** The methods of the register, one of them, a measure, and its figure on one date. */
+    const val METHODS = "methods:"
+    fun method(id: String) = "method:$id"
+    fun measure(id: String) = "measure:$id"
+    fun figure(measure: String, day: Long) = "figure:$measure:$day"
     const val FIND = "find:"
     const val REPORT = "report:"
     const val PASSPHRASE = "passphrase:"
     const val TRY = "try:"
     const val BACK = "back:"
+
+    /** Whether a [page] shows what was worked out, which there is in two versions. */
+    fun isWorkedOut(page: String) = page.substringBefore(':') in setOf("episode", "place", "tie", "kind", "day", "find", "methods", "method", "measure", "figure")
 }

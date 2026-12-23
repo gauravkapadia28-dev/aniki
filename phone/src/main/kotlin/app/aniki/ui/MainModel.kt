@@ -19,6 +19,7 @@ import app.aniki.core.SamsungExport
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
 import app.aniki.engine.Kind
+import app.aniki.engine.Side
 import app.aniki.record.BackupFolder
 import app.aniki.record.Capacity
 import app.aniki.record.CostBook
@@ -87,8 +88,24 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     val log = Log(app)
 
     /** What the engine makes of it. */
-    val story = Story(app, log)
-    val finder = Finder(app, story, log)
+    private val stories = Side.entries.associateWith { Story(app, log, it) }
+    private val finders = stories.mapValues { Finder(app, it.value, log) }
+    private val workings = stories.mapValues { Worked(app, it.value) }
+    fun story(side: Side): Story = stories.getValue(side)
+    fun finder(side: Side): Finder = finders.getValue(side)
+
+    /** The figures and what the methods made of them, in one version. */
+    fun worked(side: Side): Worked = workings.getValue(side)
+
+    /** The version with everything in it. It is the one that changes when the owner says something. */
+    val story: Story = story(Side.WITH)
+    val finder: Finder = finder(Side.WITH)
+
+    /** Which version the screens show. */
+    val side = MutableStateFlow(app.prefs.side)
+
+    /** Whether anything was entered at all, so that the two versions can differ. */
+    val parted = MutableStateFlow(false)
     val erasing = Erasing(app, story, finder)
     val adding = Adding(app, log)
 
@@ -115,7 +132,16 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) { shown.value = numbers() }
+        viewModelScope.launch(Dispatchers.IO) {
+            // A name for a place is only a label.
+            parted.value = ledger.names().any { Streams.entered(it) && it != "said.name" }
+            shown.value = numbers()
+        }
+    }
+
+    fun turn(to: Side) {
+        app.prefs.side = to
+        side.value = to
     }
 
     /** Whether the screens ask for the phone's lock. */

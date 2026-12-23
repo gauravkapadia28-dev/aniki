@@ -1,0 +1,16 @@
+{
+  "methods": [
+    {
+      "id": "sleep_against_others", "title": "Your nights beside other people's", "question": "Do you sleep as long as the people who were followed for years?",
+      "reads": ["sleep_hours"], "compute": "against", "with": { "over": 60 }, "days": 14,
+      "yardstick": {
+        "source": "Cappuccio and others, Sleep duration and all-cause mortality: a systematic review and meta-analysis of prospective studies, Sleep 33(5), 585",
+        "people": "1,382,999 people in 16 studies in 8 countries, who said themselves how long they slept", "year": 2010,
+        "stands": "the discussion: short and long sleepers beside those who sleep seven to eight hours. By the methods, most of the studies took seven hours as their mark",
+        "numbers": { "low": 7, "high": 8 }
+      },
+      "expects": "The middle of the next 60 nights lies on the same side of the seven to eight hours.",
+      "origin": "The middle of the last 60 valid nights, laid beside the span that the study compares with"
+    }
+  ]
+}

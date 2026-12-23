@@ -2,7 +2,10 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 
 ## New in 0.4
 
-- Still being made.
+- Four tabs at the bottom: *Now*, *Timeline*, *Portrait* and *Recorder*. What had a tab of its own before, *Reads*, *Sources* and *Checks*, stands at the top of *Recorder*. *Now* and *Portrait* are still empty.
+- Aniki works out numbers for each day, such as how long you slept, when you woke and how far you walked. Each says which source it comes from and how much of the day that source saw, and stays blank when it was too little. A source's page lists what rests on it.
+- *Portrait, How it is worked out* lists every method, what it rests on, whom it compares you with, and what it still waits for.
+- Everything there is in two versions: one from the devices alone, and one with your entries. As soon as you have entered something, a switch at the top goes from one to the other, and the pages say where they differ.
 
 ## New in 0.3
 
@@ -10,11 +13,11 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 - *Find*, the lens on the timeline, looks for people, places, apps, devices, kinds of time and dates. Each person, place, app and device has a page: when, how often, how long, and what goes on around it.
 - The little flag marks a moment, and so does a tile in the quick settings. A word can be added then or later.
 - Photos tell when and where they were taken, as far back as they go. Aniki asks for that right when you tap *Allow*, and never looks at the pictures.
-- Your own files can be added: a table with times in it, or a conversation that a chat app has written out. Share them with Aniki, or choose them under *Sources, Your own files*.
+- Your own files can be added: a table with times in it, or a conversation that a chat app has written out. Share them with Aniki, or choose them under *Recorder, Sources, Your own files*.
 - Weather and air of the nearest large city come inside each version, for 400 cities at once, so the phone still fetches nothing.
 - A stretch of a day, a source, a place or a person can be erased for good, also from the backups.
-- The screens ask for the phone's own lock after a minute away. *Checks* has a switch for that.
-- A ledger can be brought back from its backups, on a new phone or after a damage: *Checks, Backup, Bring back a ledger*.
+- The screens ask for the phone's own lock after a minute away. *Recorder, Checks* has a switch for that.
+- A ledger can be brought back from its backups, on a new phone or after a damage: *Recorder, Checks, Backup, Bring back a ledger*.
 
 ## New in 0.2
 
@@ -35,7 +38,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
    The phone asks whether it may trust the computer. The script asks whether to install the companion as well, and whether to allow the apps everything they can use. The companion hears notifications and reads text messages; leave it out if you don't want that.
 5. Open Aniki and go through what stands under *To record more*. Health Connect always does, because Android has its own page for it.
 6. In Samsung Health, make an export: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
-7. In Aniki, under *Checks*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
+7. In Aniki, under *Recorder, Checks*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
 8. Switch *Developer options* off again and *Auto Blocker* on. Then open your bank and payment apps and see that they work as before.
 
 You can refuse anything. The rest goes on without it.

@@ -11,6 +11,7 @@ import app.aniki.engine.Invented
 import app.aniki.engine.Kind
 import app.aniki.engine.Span
 import app.aniki.engine.Tie
+import app.aniki.made.Both
 import app.aniki.made.Made
 import app.aniki.made.Scribe
 import app.aniki.record.Marks
@@ -56,22 +57,22 @@ class MadeTest {
         val one = Invented(501, 40)
         val ledger = Ledger(app, "phone", "invented", "test", null)
         ledger.fill(one)
-        val made = Made(app, null)
+        val made = Both(app, null)
         val scribe = Scribe(app, ledger, made) { one.end }
         assertTrue("${scribe.trouble}", scribe.write())
         val chronicle = Chronicle(one, ledger.earliest(Chronicle.READS - "recorder.source", 0)!!)
-        for ((number, episodes) in all(made)) {
+        for ((number, episodes) in all(made.with)) {
             val direct = chronicle.write(number, one.end)
             assertEquals(direct.episodes.map(::told).sorted(), episodes)
-            assertEquals(direct.days.map { it.number to it.from }, made.days(direct.from, direct.to).map { it.number to it.from })
+            assertEquals(direct.days.map { it.number to it.from }, made.with.days(direct.from, direct.to).map { it.number to it.from })
         }
         assertTrue("nothing new, nothing written", !scribe.write(maxAge = HOUR))
-        val before = all(made)
-        val sleeps = made.episodes(one.start, one.end).filter { it.episode.kind == Kind.SLEEP }.map { k -> k.episode.entries.map { ledger.record(it)!!.entry } }
+        val before = all(made.with)
+        val sleeps = made.with.episodes(one.start, one.end).filter { it.episode.kind == Kind.SLEEP }.map { k -> k.episode.entries.map { ledger.record(it)!!.entry } }
         assertTrue("an episode opens down to its entries (T8)", sleeps.size > 30 && sleeps.all { it.isNotEmpty() } && sleeps.count { s -> s.any { it.stream == "health.sleep" } } > 25)
         made.clear()
         assertTrue(scribe.write())
-        assertEquals(before, all(made))
+        assertEquals(before, all(made.with))
     }
 
     @Test
@@ -79,10 +80,10 @@ class MadeTest {
         val one = Invented(502, 130)
         val ledger = Ledger(app, "phone", "invented", "test", null)
         ledger.fill(one)
-        val made = Made(app, null)
+        val made = Both(app, null)
         val scribe = Scribe(app, ledger, made) { one.end }
         scribe.write()
-        val before = made.chapters().associate { it.number to it.through }
+        val before = made.with.chapters().associate { it.number to it.through }
         val old = one.start + 50 * DAY + 20 * HOUR
         ledger.append(listOf(Entry.packed("health.sleep", old, old + HOUR, 120, 1, Json.obj("app" to "com.example.other", "stages" to emptyList<Any>()), "late")))
         scribe.write()
@@ -90,7 +91,7 @@ class MadeTest {
             override fun read(stream: String, from: Long, to: Long) = one.read(stream, from, to)
             override fun lives() = one.lives()
         }, one.start)
-        val anew = made.chapters().filter { before[it.number] != it.through }.map { it.number }
+        val anew = made.with.chapters().filter { before[it.number] != it.through }.map { it.number }
         assertEquals(before.keys.filter { chronicle.reach(it).touches(Span(old, old + HOUR)) }, anew)
         assertTrue("$anew of ${before.keys}", anew.size < before.size)
     }
@@ -120,7 +121,10 @@ class MadeTest {
         for (k in 0 until copies) app.ledger.fill(one, last - (copies - 1 - k) * 98 * DAY, "/$k", some)
         val began = System.nanoTime()
         assertTrue("${app.scribe.trouble}", app.scribe.write())
-        println("five years were worked out in ${(System.nanoTime() - began) / 1_000_000_000} s, ${app.made.chapters().size} chapters")
+        println("five years were worked out in ${(System.nanoTime() - began) / 1_000_000_000} s, ${app.made.with.chapters().size} chapters")
+        val evening = System.nanoTime()
+        assertEquals(0, app.scribe.work())
+        println("a night's work took ${(System.nanoTime() - evening) / 1_000_000} ms, and the files have ${listOf("made.db", "alone-made.db").map { app.getDatabasePath(it).length() / 1_000_000 }} MB")
         val story = Story(app, Log(app))
         val dates = story.dates()!!
         assertTrue("$dates", dates.last - dates.first > 1_800)
@@ -145,7 +149,7 @@ class MadeTest {
             val tones = spread.strips.flatMap { s -> s.parts.map { it.third } }.toSet()
             assertTrue("$tones", tones.containsAll(listOf(Tone.ASLEEP, Tone.HOME, Tone.WORK, Tone.WAY)))
         }
-        val home = app.made.atlas().sites.first().id
+        val home = app.made.with.atlas().sites.first().id
         val place = timed("a place", 2_000) { story.place(home) }!!
         assertEquals("Home", place.title)
         val asleep = day.moments.first { it.title == "Asleep" }.page.split(':', limit = 4)
@@ -191,7 +195,7 @@ class MadeTest {
         assertTrue(finder.tie(Tie.PERSON, "Friend 1")!!.left && !finder.tie(Tie.PERSON, "Friend 2")!!.left)
 
         // Y1: one tap is enough, and the word can come later.
-        val noon = app.made.day(dates.last - 5)!!.let { (it.from + it.to) / 2 }
+        val noon = app.made.with.day(dates.last - 5)!!.let { (it.from + it.to) / 2 }
         val marks = Marks(app.ledger, { 120 }) { noon }
         val at = marks.mark()
         assertEquals("A moment you marked", story.day(dates.last - 5)!!.moments.first { it.page == Page.mark(at) }.title)
@@ -209,7 +213,7 @@ class MadeTest {
         assertEquals("the ledger keeps every word", 3, app.ledger.read("said.mark", 0, Long.MAX_VALUE / 2).size)
 
         // Y2: photos stand on their day as well, those of one hour together and with the place's name.
-        val spot = app.made.atlas().sites.first()
+        val spot = app.made.with.atlas().sites.first()
         fun photo(t: Long, kind: String, vararg fields: Pair<String, Any>) = Entry.packed("phone.photos", t, t, 120, 1, Json.obj("kind" to kind, *fields), "$kind@$t")
         val here = arrayOf<Pair<String, Any>>("latitude" to spot.latitude, "longitude" to spot.longitude)
         app.ledger.append(listOf(photo(noon, "photo", *here), photo(noon + 60_000, "photo", *here), photo(noon + 120_000, "video"), photo(noon + 130_000, "screenshot"), photo(noon + 2 * HOUR, "photo")))
@@ -236,7 +240,7 @@ class MadeTest {
         assertEquals(365, story.spread(dates.first - 40, 365)!!.strips.size)
 
         // L5: a word of the owner's is an entry of its own, and changes nothing that was worked out.
-        val before = all(app.made)
+        val before = all(app.made.with)
         story.call(home, "Under the roof")
         assertEquals("Under the roof", story.place(home)!!.title)
         assertTrue(story.day(dates.first + 700)!!.moments.none { it.title == "Home" })
@@ -248,7 +252,7 @@ class MadeTest {
         story.judge(Kind.SLEEP, asleep[2].toLong(), null, false)
         assertTrue(!story.episode(Kind.SLEEP, asleep[2].toLong(), null)!!.wrong)
         assertEquals("nothing is ever taken out of the ledger", 4, listOf("said.name", "said.wrong").sumOf { app.ledger.read(it, 0, Long.MAX_VALUE / 2).size })
-        assertEquals(before, all(app.made))
+        assertEquals(before, all(app.made.with))
     }
 
     @Test

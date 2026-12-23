@@ -1,0 +1,171 @@
+package app.aniki.engine
+
+/** What a method can look at: one version of everything that was worked out so far, the oldest first. */
+interface Known {
+    val days: List<Day>
+    val zones: Zones
+
+    /** The figures of a measure, those without a value as well. */
+    fun figures(measure: String): List<Figure>
+
+    /** The episodes of a [kind], without those that the owner called wrong if this version takes their word. */
+    fun episodes(kind: Kind): List<Episode>
+
+    /** The stays at home or at work. */
+    fun stays(role: Role): List<Episode>
+}
+
+/**
+ * What a computation gets. [inputs] has the valid figures of each measure that the method reads, or of the one that stands
+ * in for it. One that takes only some of them says so with [only], so that the result names the days it rests on. One
+ * that takes long calls [go] now and then.
+ */
+class Work(val method: Method, val inputs: List<List<Figure>>, val known: Known, private val may: () -> Boolean = { true }) {
+    val first get() = inputs.first()
+
+    /** The figures that the result rests on, by their measure. */
+    val rests: MutableMap<String, List<Figure>> = inputs.filter { it.isNotEmpty() }.associateByTo(LinkedHashMap()) { it.first().measure }
+
+    fun only(some: List<Figure>): List<Figure> = some.also { if (it.isNotEmpty()) rests[it.first().measure] = it }
+
+    /** Throws when the time for tonight is up. The method is then tried again another night. */
+    fun go() {
+        if (!may()) throw TimeUp()
+    }
+}
+
+class TimeUp : RuntimeException("the time was up")
+
+/** Not enough of what a computation needs, beyond the days that its entry asks for. */
+class NotYet(val days: Int) : RuntimeException("it needs $days more days")
+
+/** Turns figures into a result: names with numbers, words, or lists of them. Nothing else may go in, and nothing may depend on chance or the hour. */
+fun interface Computation {
+    fun of(work: Work): Map<String, Any?>
+}
+
+/** Every computation that an entry in the register can name. Each file brings its own. */
+object Computations {
+    val all: Map<String, Computation> = Usual.computes + Rhythms.computes + Formulas.computes + Statements.computes
+}
+
+/** How it stands with a method. */
+enum class Standing {
+    /** It has a result. */
+    RUNS,
+
+    /** It needs more days, and the result says how many. */
+    WAITS,
+
+    /** Nothing brings what it reads. */
+    LACKS,
+
+    /** It broke. */
+    BROKE,
+}
+
+/**
+ * What came of a method (E7): which one, in which [version], for which [side], over the days from [from] to [to], and which ways
+ * it [used] on how many days. [more] is how many days are missing, and [lacks] what nobody measures.
+ */
+class Result(
+    val method: String, val version: Int, val side: Side, val standing: Standing, val says: Map<String, Any?> = emptyMap(), val from: Long? = null, val to: Long? = null,
+    val used: Map<String, Map<String, Int>> = emptyMap(), val more: Int = 0, val lacks: List<String> = emptyList(), val trouble: String? = null,
+)
+
+/** Where the results of the nights are kept, beside the chapters. */
+interface Results {
+    fun known(side: Side): Known
+
+    /** Says something else whenever the chapters of a [side] have changed. */
+    fun stamp(side: Side): String
+
+    /** The stamp of the last result of each method, by the method and the side. */
+    fun stamps(): Map<Pair<String, Side>, String>
+
+    /** When each was last begun, in numbers that go up. */
+    fun begun(): Map<Pair<String, Side>, Long>
+
+    /** Notes that a method is begun, so that one which never ends goes last the next time. */
+    fun begin(method: String, side: Side)
+    fun put(result: Result, stamp: String)
+
+    /** Drops the results of methods that aren't among [methods]. */
+    fun keep(methods: Set<String>)
+}
+
+/**
+ * The work of a night: every method whose readings have changed, each guarded by itself (E18), for as long as there is
+ * time (E19). What was left goes first the next time, so nothing waits for ever.
+ */
+class Night(private val register: Register, private val results: Results, private val computations: Map<String, Computation> = Computations.all) {
+    /** Returns how many methods are left. */
+    fun work(may: () -> Boolean = { true }): Int {
+        results.keep(register.methods.map { it.id }.toSet())
+        val stamps = results.stamps()
+        val begun = results.begun()
+        val now = Side.entries.associateWith(results::stamp)
+        val due = Side.entries.flatMap { side -> register.methods.map { it to side } }.filter { (m, side) -> stamps[m.id to side] != stamp(m, now.getValue(side)) }.sortedBy { (m, side) -> begun[m.id to side] ?: -1 }
+        val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side)) } }
+        var left = due.size
+        for ((method, side) in due) {
+            if (!may()) return left
+            results.begin(method.id, side)
+            // Out of time isn't out of order: what it had before stays, and it is due again.
+            val result = one(method, side, { known.getValue(side).value }, may) ?: return left
+            results.put(result, stamp(method, now.getValue(side)))
+            left--
+        }
+        return left
+    }
+
+    private fun stamp(method: Method, chapters: String) = "${method.print} $chapters"
+
+    private fun one(method: Method, side: Side, known: () -> Known, may: () -> Boolean): Result? = try {
+        run(method, side, known(), may)
+    } catch (e: InterruptedException) {
+        throw e
+    } catch (e: TimeUp) {
+        null
+    } catch (e: Exception) {
+        Result(method.id, method.version, side, Standing.BROKE, trouble = e.message ?: e.javaClass.simpleName)
+    } catch (e: StackOverflowError) {
+        Result(method.id, method.version, side, Standing.BROKE, trouble = "it went round in circles")
+    }
+
+    private fun run(method: Method, side: Side, known: Known, may: () -> Boolean): Result {
+        fun other(standing: Standing, more: Int = 0, lacks: List<String> = emptyList()) = Result(method.id, method.version, side, standing, more = more, lacks = lacks)
+        // Of each measure and those that stand in for it, the first with days enough, or else the one that will have them first.
+        val inputs = method.reads.map { some ->
+            val all = some.map { name -> name to known.figures(name).filter { it.valid } }
+            all.firstOrNull { it.second.size >= method.days } ?: all.maxBy { it.second.size }
+        }
+        val lacks = inputs.filter { it.second.isEmpty() }.map { it.first }
+        if (lacks.isNotEmpty()) return other(Standing.LACKS, lacks = lacks)
+        val fewest = inputs.minOf { it.second.size }
+        if (fewest < method.days) return other(Standing.WAITS, more = method.days - fewest)
+        val work = Work(method, inputs.map { it.second }, known, may)
+        val says = try {
+            computations.getValue(method.compute).of(work)
+        } catch (e: NotYet) {
+            return other(Standing.WAITS, more = e.days)
+        }
+        val figures = work.rests.values.flatten()
+        return Result(
+            method.id, method.version, side, Standing.RUNS, says, figures.minOf { it.day }, figures.maxOf { it.day },
+            work.rests.mapValues { (_, some) -> some.groupingBy { it.way!! }.eachCount().toSortedMap() },
+        )
+    }
+
+    /** Many methods read the same figures. They are fetched once a night. */
+    private class Remembered(private val known: Known) : Known {
+        private val figures = HashMap<String, List<Figure>>()
+        private val episodes = HashMap<Kind, List<Episode>>()
+        private val stays = HashMap<Role, List<Episode>>()
+        override val days by lazy { known.days }
+        override val zones by lazy { known.zones }
+        override fun figures(measure: String) = figures.getOrPut(measure) { known.figures(measure) }
+        override fun episodes(kind: Kind) = episodes.getOrPut(kind) { known.episodes(kind) }
+        override fun stays(role: Role) = stays.getOrPut(role) { known.stays(role) }
+    }
+}

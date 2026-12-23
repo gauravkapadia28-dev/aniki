@@ -1,0 +1,115 @@
+package app.aniki.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+private const val MIN = 60_000L
+private const val HOUR = 60 * MIN
+private const val DAY = 24 * HOUR
+
+/** E4, E20 and E21 on people whose days are known. */
+class FiguresTest {
+    private fun chapters(one: Invented, book: Book = one, now: Long = one.end) = Chronicle(book, one.start).let { c -> (Chronicle.number(one.start)..Chronicle.number(now - 1)).map { c.write(it, now) } }
+    private fun figures(all: List<Chapter>, measure: String) = all.flatMap { it.figures }.filter { it.measure == measure }
+    private fun nights(one: Invented) = one.sleeps.filter { it.length > 3 * HOUR }.associateBy { Math.floorDiv(it.to + one.zone(it.to) * MIN, DAY) }
+    private fun List<Double>.typical() = sorted()[size / 2]
+
+    /** With one source after the other taken out, a number comes from the next best, and is blank in the end. It is never zero. */
+    @Test
+    fun aNumberTakesTheBestSourceThatSawEnough() {
+        val one = Invented(601, 40)
+        val nights = nights(one)
+        fun off(some: List<Figure>) = some.filter { it.valid }.mapNotNull { f -> nights[f.day]?.let { n -> abs(checkNotNull(f.value) - (n.length - one.awakenings.sumOf { Span(it.from, it.to).shared(n) }) / HOUR.toDouble()) } }.typical()
+
+        val all = figures(chapters(one), "sleep_hours").filter { it.value != null }
+        assertTrue("${all.size}", all.size > 35 && all.groupingBy { it.way }.eachCount().let { (it["watch"] ?: 0) > 25 && (it["phone"] ?: 0) > 0 })
+        assertTrue("${off(all)}", off(all) < 0.5)
+
+        val phone = figures(chapters(one, one.without("health.*")), "sleep_hours").filter { it.value != null }
+        assertTrue("${phone.size}", phone.size > 30 && phone.all { it.way == "phone" && it.share >= 0.8 })
+        assertTrue("${off(phone)}", off(phone) < 0.8)
+
+        val none = chapters(one, one.without("health.*", "phone.*"))
+        for (measure in Register.own.measures) assertTrue(measure.id, figures(none, measure.id).all { it.value == null })
+    }
+
+    @Test
+    fun hoursOfTheClockAreThoseOfTheNight() {
+        val one = Invented(602, 40, Invented.Habit.STUDENT)
+        val nights = nights(one)
+        fun check(measure: String, of: (Span) -> Long) {
+            val off = figures(chapters(one), measure).filter { it.valid }.mapNotNull { f -> nights[f.day]?.let { n -> abs(checkNotNull(f.value) - (of(n) + one.zone(n.to) * MIN - f.day * DAY) / HOUR.toDouble()) } }
+            assertTrue("$measure ${off.typical()} on ${off.size} days", off.size > 30 && off.typical() < 0.35)
+        }
+        check("woke") { it.to }
+        check("fell_asleep") { it.from }
+    }
+
+    @Test
+    fun aDayThatWasHardlySeenStaysBlank() {
+        val one = Invented(603, 30, gaps = 0.0)
+        val before = figures(chapters(one), "steps")
+        val day = before[15].day
+        val noon = day * DAY + 12 * HOUR - one.zone(one.start) * MIN
+        fun off(from: Long, to: Long) = one.with(
+            Invented.Said("recorder.source", from, from, "source" to "steps", "state" to "off"), Invented.Said("recorder.source", to, to, "source" to "steps", "state" to "working"),
+        )
+        // The watch would step in, but nobody counted steps on it.
+        val thin = figures(chapters(one, off(noon, noon + 5 * HOUR)), "steps").single { it.day == day }
+        assertTrue("$thin", thin.value != null && Mark.THIN in thin.marks && thin.share in 0.6..0.8)
+        val blank = figures(chapters(one, off(noon, noon + 11 * HOUR)), "steps").single { it.day == day }
+        assertNull(blank.value)
+        assertTrue("and it says what was seen: $blank", blank.seen.getValue("phone") in 0.1..0.6)
+        assertTrue(before.single { it.day == day }.marks.isEmpty())
+    }
+
+    @Test
+    fun savingTheBatteryIsMarked() {
+        val one = Invented(604, 30, gaps = 0.0)
+        val t = one.start + 10 * DAY
+        val some = figures(chapters(one, one.with(Invented.Said("recorder.pace", t, t, "pace" to "sparing"), Invented.Said("recorder.pace", t + 5 * DAY, t + 5 * DAY, "pace" to "full"))), "steps").filter { it.valid }
+        val marked = some.filter { Mark.SPARING in it.marks }
+        assertTrue("${marked.size}", marked.size in 4..6)
+        assertEquals("the change to it and the change back", 2, Figures.breaks(some.filter { Mark.THIN !in it.marks }).size)
+        assertNull("sparing days aren't compared with the others", Usual.of(some.take(16), marked.first()))
+    }
+
+    /** E21, and nothing else moves. */
+    @Test
+    fun whatArrivesLateLandsOnItsOwnDay() {
+        val one = Invented(605, 60)
+        val t = one.start + 30 * DAY + 15 * HOUR
+        val before = chapters(one).flatMap { it.figures }.map { "$it" }
+        val then = chapters(one, one.with(Invented.Said("health.heart_rate", t - 6 * HOUR, t + 6 * HOUR, "app" to "com.example.watch", "samples" to (0..72).map { listOf(it * 10 * MIN, 70) }, key = "late"), Invented.Said("health.steps", t, t + 5 * MIN, "app" to "com.example.watch", "count" to 12_345, key = "late"))).flatMap { it.figures }
+        val changed = then.filter { "$it" !in before }
+        assertEquals(setOf("steps"), changed.map { it.measure }.toSet())
+        assertEquals("watch" to 12_345.0, changed.single().let { it.way to it.value })
+    }
+
+    /** Whether nobody was at home or nobody knows where that is are two things. */
+    @Test
+    fun withoutAHomeNobodyWasAway() {
+        val one = Invented(606, 4)
+        assertTrue(figures(chapters(one, one.without("phone.location", "phone.network")), "home_hours").all { it.value == null })
+        val known = figures(chapters(Invented(606, 30)), "home_hours").filter { it.valid }
+        assertTrue("${known.size}", known.size > 20 && known.all { checkNotNull(it.value) in 0.0..30.0 })
+    }
+
+    @Test
+    fun todayIsOpenAndLastNightIsNot() {
+        val one = Invented(607, 30)
+        val now = one.start + 25 * DAY + 15 * HOUR
+        val book = object : Book {
+            override fun read(stream: String, from: Long, to: Long) = one.read(stream, from, minOf(to, now)).filter { it.t0 <= now }
+            override fun lives() = one.lives().filter { it.started < now }
+        }
+        val last = chapters(one, book, now).last()
+        val today = last.figures.filter { it.day == last.days.last().number }.associateBy { it.measure }
+        assertTrue("${today["screen_hours"]}", Mark.OPEN in today.getValue("screen_hours").marks)
+        assertTrue("${today["woke"]}", today.getValue("woke").valid)
+    }
+
+}

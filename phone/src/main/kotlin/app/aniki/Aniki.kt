@@ -5,9 +5,9 @@ import android.os.Build
 import app.aniki.core.Doors
 import app.aniki.core.Strides
 import app.aniki.core.Thinner
+import app.aniki.made.Both
 import app.aniki.made.Erasure
 import app.aniki.made.Labels
-import app.aniki.made.Made
 import app.aniki.made.Scribe
 import app.aniki.record.Backup
 import app.aniki.record.Host
@@ -58,11 +58,11 @@ class Aniki : Application(), Host {
     val prefs by lazy { Prefs(this) }
     val ledger by lazy {
         // A ledger that was put together from its backups comes into use here, before anybody has opened the other one.
-        if (Joined.takeOver(this)) deleteDatabase("made.db")
+        if (Joined.takeOver(this)) Both.FILES.forEach(::deleteDatabase)
         Ledger(this, "phone", "${Build.MANUFACTURER} ${Build.MODEL}", BuildConfig.VERSION_NAME)
     }
     val backup by lazy { Backup(this, ledger, prefs) }
-    val made by lazy { Made(this) }
+    val made by lazy { Both(this) }
     val scribe by lazy { Scribe(this, ledger, made) }
     val labels by lazy { Labels(ledger) }
     val erasure by lazy { Erasure(this, ledger, made, scribe, backup) { recorder.zone(it) } }

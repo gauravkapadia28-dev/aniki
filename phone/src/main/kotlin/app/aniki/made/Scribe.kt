@@ -3,12 +3,19 @@ package app.aniki.made
 import android.content.Context
 import android.os.PowerManager
 import app.aniki.core.Life
+import app.aniki.core.Streams
 import app.aniki.engine.Book
 import app.aniki.engine.Chronicle
+import app.aniki.engine.Night
 import app.aniki.engine.Page
+import app.aniki.engine.Register
+import app.aniki.engine.Side
+import app.aniki.engine.Span
+import app.aniki.engine.Wrong
 import app.aniki.record.Power
 import app.aniki.store.Ledger
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.max
 
 /** The ledger as the engine reads it. */
 class LedgerBook(private val ledger: Ledger, private val now: Long) : Book {
@@ -27,10 +34,15 @@ class LedgerBook(private val ledger: Ledger, private val now: Long) : Book {
 }
 
 /**
- * Keeps what the engine makes of the ledger up to date: on the charger, and when somebody opens a screen that shows it.
- * Only those chapters are written anew that something new touches.
+ * Keeps what the engine makes of the ledger up to date, in both versions: on the charger, and when somebody opens a
+ * screen that shows it. Only those chapters are written anew that something new touches. The methods of the register
+ * follow on the charger, because they can take long.
  */
-class Scribe(private val context: Context, private val ledger: Ledger, val made: Made, private val now: () -> Long = System::currentTimeMillis) {
+class Scribe(
+    private val context: Context, private val ledger: Ledger, val made: Both, private val register: Register = Register.own, private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val reads = Chronicle.reads(register.measures)
+
     private val busy = AtomicBoolean()
     @Volatile private var last = 0L
 
@@ -47,6 +59,7 @@ class Scribe(private val context: Context, private val ledger: Ledger, val made:
             try {
                 val until = now() + PATIENCE
                 write(maxAge = 0) { now() < until }
+                work { now() < until }
             } finally {
                 if (awake.isHeld) awake.release()
             }
@@ -67,6 +80,31 @@ class Scribe(private val context: Context, private val ledger: Ledger, val made:
         }
     }
 
+    /** Runs the methods that are due, for as long as it [may] go on. Returns how many are left for another night. */
+    fun work(may: () -> Boolean = { true }): Int {
+        if (!busy.compareAndSet(false, true)) return 0
+        try {
+            return Night(register, made).work(may)
+        } catch (e: Exception) {
+            trouble = e.message ?: e.javaClass.simpleName
+            return 0
+        } finally {
+            busy.set(false)
+        }
+    }
+
+    /** What a version sees of the ledger, and since when. */
+    private inner class View(val side: Side, val book: Book, val began: Long) {
+        val chronicle = Chronicle(side.of(book), began, register.measures)
+        val written = made.of(side).chapters().associateBy { it.number }
+
+        /** What was called wrong is said on another day than the one it is about, so that is looked at by itself. */
+        val reads = this@Scribe.reads.filter { it != Wrong.STREAM && mayRead(side, it) }
+        val tells = Chronicle.TELLS.filter { it != "recorder.source" && mayRead(side, it) }
+    }
+
+    private fun mayRead(side: Side, stream: String) = side == Side.WITH || !Streams.entered(stream)
+
     /**
      * Writes what is missing or out of date, the newest chapter first, for as long as it [may] go on. The one that is
      * still growing is left alone when it is younger than [maxAge]. Returns whether anything changed.
@@ -75,25 +113,32 @@ class Scribe(private val context: Context, private val ledger: Ledger, val made:
         if (!busy.compareAndSet(false, true)) return false
         try {
             val t = now()
-            val began = ledger.earliest(Chronicle.READS - "recorder.source", OLDEST) ?: return false
-            val written = made.chapters().associateBy { it.number }
             val book = LedgerBook(ledger, t)
-            val chronicle = Chronicle(book, began)
-            val numbers = Chronicle.number(began)..Chronicle.number(t)
-            var changed = false
-            for (gone in written.keys.filter { it !in numbers }) {
-                made.remove(gone)
-                changed = true
+            val views = Side.entries.mapNotNull { side ->
+                ledger.earliest(Chronicle.TELLS.filter { it != "recorder.source" && mayRead(side, it) }, OLDEST)?.let { View(side, book, it) }
             }
-            for (number in numbers.reversed()) {
+            var changed = false
+            for (side in Side.entries) {
+                val numbers = views.firstOrNull { it.side == side }?.let { Chronicle.number(it.began)..Chronicle.number(t) } ?: LongRange.EMPTY
+                for (gone in made.of(side).chapters().map { it.number }.filter { it !in numbers }) {
+                    made.of(side).remove(gone)
+                    changed = true
+                }
+            }
+            if (views.isEmpty()) return changed
+            val said = ledger.read(Wrong.STREAM, 0, Long.MAX_VALUE / 2, Int.MAX_VALUE).map { Page(it.id, it.entry) }
+            val entered = reads.filter { it != Wrong.STREAM && Streams.entered(it) }
+            for (number in (Chronicle.number(views.minOf { it.began })..Chronicle.number(t)).reversed()) {
                 if (!may()) return changed
-                val reach = chronicle.reach(number)
-                val before = written[number]
-                if (before != null && !before.settled && t - before.to in 0..maxAge) continue
+                val reach = views[0].chronicle.reach(number)
+                val told = said.filter { it.long("from") in reach.from..reach.to }
+                val due = views.filter { it.isDue(number, reach, told, t, maxAge) }
+                if (due.isEmpty()) continue
                 val through = ledger.newestId
-                val stale = before == null || !before.settled && t >= reach.to || ledger.touched(Chronicle.READS, reach.from, reach.to, before.through)
-                if (!stale || before == null && !ledger.touched(Chronicle.READS - "recorder.source", reach.from, reach.to)) continue
-                made.put(chronicle.write(number, t), through)
+                // Where nothing was entered both versions are the same, and one is written for both.
+                val alike = told.isEmpty() && !ledger.touched(entered, reach.from, reach.to) && views.map { max(it.began, reach.from) }.distinct().size == 1
+                val shared = if (alike) due[0].chronicle.write(number, t) else null
+                for (view in due) made.of(view.side).put(shared ?: view.chronicle.write(number, t), through, register.print)
                 changed = true
             }
             last = t
@@ -105,6 +150,15 @@ class Scribe(private val context: Context, private val ledger: Ledger, val made:
         } finally {
             busy.set(false)
         }
+    }
+
+    private fun View.isDue(number: Long, reach: Span, told: List<Page>, t: Long, maxAge: Long): Boolean {
+        if (number < Chronicle.number(began)) return false
+        val before = written[number] ?: return ledger.touched(tells, reach.from, reach.to)
+        if (before.measures != register.print) return true
+        if (side == Side.WITH && told.any { it.id > before.through }) return true
+        if (!before.settled && t - before.to in 0..maxAge) return false
+        return !before.settled && t >= reach.to || ledger.touched(reads, reach.from, reach.to, before.through)
     }
 
     private companion object {

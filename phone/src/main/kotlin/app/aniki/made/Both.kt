@@ -1,0 +1,53 @@
+package app.aniki.made
+
+import android.content.Context
+import app.aniki.engine.Episode
+import app.aniki.engine.Kind
+import app.aniki.engine.Result
+import app.aniki.engine.Results
+import app.aniki.engine.Role
+import app.aniki.engine.Side
+
+/**
+ * Both versions of what the engine has made of the ledger (V3): one from the devices alone, and one with what the owner
+ * enters. Each has a file of its own, so that no question can mix them up.
+ */
+class Both(private val context: Context, name: String? = NAME) : Results {
+    val with = Made(context, name, Side.WITH)
+    val alone = Made(context, name?.let(::beside), Side.ALONE)
+
+    fun of(side: Side): Made = if (side == Side.ALONE) alone else with
+
+    fun clear() = Side.entries.forEach { of(it).clear() }
+    fun close() = Side.entries.forEach { of(it).close() }
+
+    /** Takes both files away. What was worked out from something may not outlive it. */
+    fun delete() {
+        close()
+        for (side in Side.entries) of(side).databaseName?.let(context::deleteDatabase)
+    }
+
+    override fun known(side: Side) = object : app.aniki.engine.Known {
+        private val made = of(side)
+        override val days get() = made.days(Long.MIN_VALUE / 2, Long.MAX_VALUE / 2)
+        override val zones get() = made.zones()
+        override fun figures(measure: String) = made.figures(measure)
+        override fun episodes(kind: Kind) = made.right(kind).map { it.episode }
+        override fun stays(role: Role): List<Episode> = made.roles().filterValues { it.first == role }.keys.let { places -> made.right(Kind.STAY).filter { k -> k.episode.what?.let { k.chapter to it.toInt() } in places }.map { it.episode } }
+    }
+
+    override fun stamp(side: Side) = "${of(side).changes()}"
+    override fun stamps() = each { it.stamps() }
+    override fun begun() = each { it.begun() }
+    override fun begin(method: String, side: Side) = of(side).begin(method)
+    override fun put(result: Result, stamp: String) = of(result.side).put(result, stamp)
+    override fun keep(methods: Set<String>) = Side.entries.forEach { of(it).keep(methods) }
+
+    private fun <T> each(some: (Made) -> Map<String, T>): Map<Pair<String, Side>, T> = Side.entries.flatMap { side -> some(of(side)).map { (method, it) -> (method to side) to it } }.toMap()
+
+    companion object {
+        private const val NAME = "made.db"
+        private fun beside(name: String) = "alone-$name"
+        val FILES = listOf(NAME, beside(NAME))
+    }
+}
