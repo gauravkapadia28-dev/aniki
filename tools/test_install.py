@@ -25,6 +25,7 @@ COMMANDS = {
     "shell pm grant APP android.permission.RIGHT",
     "shell appops set APP GET_USAGE_STATS allow",
     "shell dumpsys deviceidle whitelist +APP",  # the recorder may go on while the phone sleeps
+    "shell appops set APP AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore",  # and while nobody opens it for months
     "shell am start -n APP/.MainActivity",
     # Orders to Aniki itself: which sources there are, and which to switch off or on.
     "shell am broadcast -a APP.ORDER -n APP/.record.Switchboard",

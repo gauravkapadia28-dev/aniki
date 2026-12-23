@@ -423,6 +423,10 @@ def everything_allowed() -> None:
     sh("input keyevent KEYCODE_SLEEP")
     time.sleep(3)
     launch(3)
+    if api() >= 30:
+        spared = sh(f"appops get {APP} AUTO_REVOKE_PERMISSIONS_IF_UNUSED")
+        asked = [n.get("text") for n in nodes() if "when you don't open it" in (n.get("text") or "")]
+        expect("Android won't stop it for not being opened (R2)", "ignore" in spared and not asked, f"{spared} {asked}")
     expect("There is a button for a round at once", tap("Read everything now"))
     time.sleep(20)
     launch(15)

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 
@@ -34,6 +35,9 @@ fun Context.has(permission: String): Boolean = checkSelfPermission(permission) =
 
 /** Whether the phone lets the app run without battery limits. */
 val Context.unlimited: Boolean get() = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+/** Whether Android leaves the app alone when nobody opens it. From Android 11 on it takes the rights of such an app away after some months, and later versions stop it as well. */
+val Context.spared: Boolean get() = Build.VERSION.SDK_INT < 30 || packageManager.isAutoRevokeWhitelisted
 
 /** The app's own page in the settings, which every device has. */
 fun Context.ownPage(): Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
