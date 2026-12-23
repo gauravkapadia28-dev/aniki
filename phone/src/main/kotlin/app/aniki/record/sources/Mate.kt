@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import app.aniki.core.App
@@ -33,12 +32,9 @@ object Mate {
 
     fun readsTexts(context: Context): Boolean = context.packageManager.checkPermission(android.Manifest.permission.READ_SMS, APP) == PackageManager.PERMISSION_GRANTED
 
-    /** Where notification access is given. Older versions only have a page for all apps. */
-    fun hearingPage(): Intent = if (Build.VERSION.SDK_INT >= 30) {
+    /** Where notification access is given. */
+    fun hearingPage(): Intent =
         Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, EARS.flattenToString())
-    } else {
-        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-    }
 
     fun ownPage(): Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", APP, null))
 

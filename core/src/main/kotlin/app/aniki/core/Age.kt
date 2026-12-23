@@ -20,7 +20,7 @@ import javax.crypto.spec.SecretKeySpec
  * each day without being able to open it, and without knowing the passphrase. The half that opens is a short text,
  * and that text is kept in a file locked with the passphrase itself.
  *
- * The cipher and the hashes are Android's own. Only what Android 10 lacks is written here: [Curve25519] and [Scrypt].
+ * The cipher and the hashes are Android's own. Only what Android 12 lacks is written here: [Curve25519] and [Scrypt].
  */
 object Age {
     /** Two halves of a key: what was locked with [locks] is opened with [opens]. */

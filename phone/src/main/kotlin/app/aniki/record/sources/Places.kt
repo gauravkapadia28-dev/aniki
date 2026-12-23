@@ -13,8 +13,6 @@ import android.location.LocationRequest
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.os.Build
-import android.os.Bundle
 import android.os.SystemClock
 import android.telephony.CellIdentityNr
 import android.telephony.CellInfo
@@ -58,8 +56,8 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
 
     /** Whom the phone is being asked through, or null while it isn't. */
     private var asked: String? = null
-    private val answers = Ear { taken(it, bidden = true) }
-    private val others = Ear { taken(it, bidden = false) }
+    private val answers = LocationListener { taken(it, bidden = true) }
+    private val others = LocationListener { taken(it, bidden = false) }
 
     /** The Wi-Fi the phone is on, if it is one that stays in its place. */
     private var anchor: Network? = null
@@ -115,7 +113,7 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
             !moves.asking && anchor == null && !armed && steps != null && rest != null && steps - rest > FEW_STEPS -> signed(r, Doors.LOCATION, "steps")
         }
         follow(r)
-        if (Build.VERSION.SDK_INT >= 31) asked?.takeIf(locations::isProviderEnabled)?.let { locations.requestFlush(it, answers, 0) }
+        asked?.takeIf(locations::isProviderEnabled)?.let { locations.requestFlush(it, answers, 0) }
     }
 
     /** Something that came through [door] suggests that the phone has moved. */
@@ -176,13 +174,9 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
         hush(r)
         asked = provider
         r.saw(Doors.LOCATION, 0) // Android notes the asking itself as an access
-        if (Build.VERSION.SDK_INT >= 31) {
-            val request = LocationRequest.Builder(Moves.EVERY).setQuality(LocationRequest.QUALITY_BALANCED_POWER_ACCURACY)
-                .setMinUpdateIntervalMillis(Moves.EVERY / 2).setMaxUpdateDelayMillis(Moves.EVERY * 2).build()
-            locations.requestLocationUpdates(provider, request, { r.handler.post(it) }, answers)
-        } else {
-            locations.requestLocationUpdates(provider, Moves.EVERY, 0f, answers, r.handler.looper)
-        }
+        val request = LocationRequest.Builder(Moves.EVERY).setQuality(LocationRequest.QUALITY_BALANCED_POWER_ACCURACY)
+            .setMinUpdateIntervalMillis(Moves.EVERY / 2).setMaxUpdateDelayMillis(Moves.EVERY * 2).build()
+        locations.requestLocationUpdates(provider, request, { r.handler.post(it) }, answers)
     }
 
     private fun hush(r: Recording) {
@@ -193,11 +187,7 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
 
     /** The cheapest way to a position that is switched on, or else the cheapest there is. */
     private fun best(locations: LocationManager): String? {
-        val known = listOfNotNull(
-            LocationManager.FUSED_PROVIDER.takeIf { Build.VERSION.SDK_INT >= 31 },
-            LocationManager.NETWORK_PROVIDER,
-            LocationManager.GPS_PROVIDER,
-        ).filter { it in locations.allProviders }
+        val known = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).filter { it in locations.allProviders }
         return known.firstOrNull(locations::isProviderEnabled) ?: known.firstOrNull()
     }
 
@@ -259,16 +249,6 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
 
     override fun flush(r: Recording) = r.write(Doors.LOCATION, buffer.flush())
 
-    /** Android 10 calls all of these, even though later versions dropped the last three. */
-    private class Ear(private val hear: (Location) -> Unit) : LocationListener {
-        override fun onLocationChanged(location: Location) = hear(location)
-        override fun onProviderEnabled(provider: String) = Unit
-        override fun onProviderDisabled(provider: String) = Unit
-
-        @Deprecated("Deprecated in Java")
-        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
-    }
-
     private companion object {
         val Context.locations: LocationManager get() = getSystemService(LocationManager::class.java)
         val Context.sensors: SensorManager get() = getSystemService(SensorManager::class.java)
@@ -296,16 +276,15 @@ class Cells : Source("cells", "Mobile cells", "Which mobile cells are in reach: 
         r.event(Doors.CELLS, "phone.cells", "cells" to cells)
     }
 
-    /** Each kind is taken by itself: Android 10 knows the strength of a 4G cell, but not of cells in general. */
     private fun describe(info: CellInfo): Map<String, Any?>? {
         fun known(v: Int) = v.takeIf { it != CellInfo.UNAVAILABLE }
-        fun cell(kind: String, area: Int, id: Long?, strength: Int) =
-            mapOf("kind" to kind, "area" to known(area), "cell" to id, "registered" to info.isRegistered, "strength" to known(strength))
+        fun cell(kind: String, area: Int, id: Long?) =
+            mapOf("kind" to kind, "area" to known(area), "cell" to id, "registered" to info.isRegistered, "strength" to known(info.cellSignalStrength.dbm))
         return when (info) {
-            is CellInfoLte -> cell("4G", info.cellIdentity.tac, known(info.cellIdentity.ci)?.toLong(), info.cellSignalStrength.dbm)
-            is CellInfoNr -> (info.cellIdentity as CellIdentityNr).let { cell("5G", it.tac, it.nci.takeIf { n -> n != CellInfo.UNAVAILABLE_LONG }, info.cellSignalStrength.dbm) }
-            is CellInfoWcdma -> cell("3G", info.cellIdentity.lac, known(info.cellIdentity.cid)?.toLong(), info.cellSignalStrength.dbm)
-            is CellInfoGsm -> cell("2G", info.cellIdentity.lac, known(info.cellIdentity.cid)?.toLong(), info.cellSignalStrength.dbm)
+            is CellInfoLte -> cell("4G", info.cellIdentity.tac, known(info.cellIdentity.ci)?.toLong())
+            is CellInfoNr -> (info.cellIdentity as CellIdentityNr).let { cell("5G", it.tac, it.nci.takeIf { n -> n != CellInfo.UNAVAILABLE_LONG }) }
+            is CellInfoWcdma -> cell("3G", info.cellIdentity.lac, known(info.cellIdentity.cid)?.toLong())
+            is CellInfoGsm -> cell("2G", info.cellIdentity.lac, known(info.cellIdentity.cid)?.toLong())
             else -> null
         }
     }

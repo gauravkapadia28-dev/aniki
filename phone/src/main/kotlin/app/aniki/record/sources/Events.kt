@@ -17,7 +17,6 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.wifi.WifiInfo
-import android.os.Build
 import android.provider.Settings
 import app.aniki.core.Doors
 import app.aniki.core.Json
@@ -50,7 +49,7 @@ class Audio : Announced(
     override val parts get() = listOf(Part.DEVICE)
     private var devices: AudioDeviceCallback? = null
     private var playing: AudioManager.AudioPlaybackCallback? = null
-    private var mode: Any? = null
+    private var mode: AudioManager.OnModeChangedListener? = null
     private var before = ""
 
     override fun start(r: Recording) {
@@ -63,9 +62,7 @@ class Audio : Announced(
         playing = object : AudioManager.AudioPlaybackCallback() {
             override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) = told(r)
         }.also { audio.registerAudioPlaybackCallback(it, r.handler) }
-        if (Build.VERSION.SDK_INT >= 31) {
-            mode = AudioManager.OnModeChangedListener { told(r) }.also { audio.addOnModeChangedListener({ work -> r.handler.post(work) }, it) }
-        }
+        mode = AudioManager.OnModeChangedListener { told(r) }.also { audio.addOnModeChangedListener({ work -> r.handler.post(work) }, it) }
         told(r)
     }
 
@@ -73,7 +70,7 @@ class Audio : Announced(
         val audio = r.context.audio
         devices?.let(audio::unregisterAudioDeviceCallback)
         playing?.let(audio::unregisterAudioPlaybackCallback)
-        if (Build.VERSION.SDK_INT >= 31) (mode as? AudioManager.OnModeChangedListener)?.let(audio::removeOnModeChangedListener)
+        mode?.let(audio::removeOnModeChangedListener)
         super.stop(r)
     }
 
@@ -117,16 +114,9 @@ class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the 
     private var before = ""
 
     override fun start(r: Recording) {
-        val listener = if (Build.VERSION.SDK_INT >= 31) {
-            object : ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
-                override fun onCapabilitiesChanged(network: Network, now: NetworkCapabilities) = note(r, now)
-                override fun onLost(network: Network) = note(r, null)
-            }
-        } else {
-            object : ConnectivityManager.NetworkCallback() {
-                override fun onCapabilitiesChanged(network: Network, now: NetworkCapabilities) = note(r, now)
-                override fun onLost(network: Network) = note(r, null)
-            }
+        val listener = object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
+            override fun onCapabilitiesChanged(network: Network, now: NetworkCapabilities) = note(r, now)
+            override fun onLost(network: Network) = note(r, null)
         }
         r.context.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(listener, r.handler)
         callback = listener
@@ -147,7 +137,7 @@ class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the 
             now.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "cable"
             else -> "other"
         }
-        val wifi = if (Build.VERSION.SDK_INT >= 29) now?.transportInfo as? WifiInfo else null
+        val wifi = now?.transportInfo as? WifiInfo
         val seen = wifi?.ssid?.trim('"')?.takeIf { it != "<unknown ssid>" }
         val name = seen?.takeIf { it !in r.without(Part.WIFI) }
         val fields = arrayOf(

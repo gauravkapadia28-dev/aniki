@@ -112,7 +112,7 @@ if (Yes 'Allow it everything it can use now? You can also do that one by one in 
     }
     On @('shell', 'appops', 'set', $App, 'GET_USAGE_STATS', 'allow') | Out-Null
     On @('shell', 'dumpsys', 'deviceidle', 'whitelist', "+$App") | Out-Null
-    # Or Android stops it after some months in which you don't open it. Android 10 doesn't do that and doesn't know the order.
+    # Or Android stops it after some months in which you don't open it.
     On @('shell', 'appops', 'set', $App, 'AUTO_REVOKE_PERMISSIONS_IF_UNUSED', 'ignore') | Out-Null
     if ($along) {
         On @('shell', 'pm', 'grant', $Mate, 'android.permission.READ_SMS') | Out-Null

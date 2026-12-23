@@ -34,7 +34,7 @@ What was decided, why, and what would change it. The requirements themselves are
 
 16. **A backup stays on the phone.** The picker is asked for folders on the phone only, and a folder of any other keeper is refused, because an online service would carry the ledger away.
 
-17. **The libraries.** AndroidX with Compose for the screens, Kotlin's coroutines, and Google's client for Health Connect, which is the only way to read it on Android 10 to 13. The client brings Google's collections for Java along. None of them asks for the internet.
+17. **The libraries.** AndroidX with Compose for the screens, Kotlin's coroutines, and Google's client for Health Connect, which is the only way to read it on Android 12 and 13. The client brings Google's collections for Java along. None of them asks for the internet.
 
 18. **Jobs clone this repository by hand.** It names its commits with SHA-256, which GitHub's own checkout step did not cope with when the first build ran.
 

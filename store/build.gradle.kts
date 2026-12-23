@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "app.aniki.store"
-    defaultConfig.minSdk = 29
+    defaultConfig.minSdk = 31
 }
 
 dependencies {

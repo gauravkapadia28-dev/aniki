@@ -6,7 +6,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
@@ -296,7 +295,7 @@ class Recorder(
         val run = ledger.life(last)
         val why = when {
             restarted(run?.alive ?: 0) -> "the device restarted"
-            Build.VERSION.SDK_INT >= 30 -> context.getSystemService(ActivityManager::class.java)
+            else -> context.getSystemService(ActivityManager::class.java)
                 .getHistoricalProcessExitReasons(null, 0, 8)
                 .filter { it.timestamp in (run?.started ?: 0)..now() }
                 .minByOrNull { it.timestamp }
@@ -304,7 +303,6 @@ class Recorder(
                     ledger.alive(last, it.timestamp)
                     words(it)
                 }
-            else -> null
         } ?: "unknown"
         ledger.ended(last, why)
         return why

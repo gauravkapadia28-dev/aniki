@@ -8,7 +8,7 @@ android {
     defaultConfig {
         // Guna's own name, because Aniki asks nobody else. It never goes to a phone that has Guna.
         applicationId = "app.guna.tracker"
-        minSdk = 29
+        minSdk = 31
         targetSdk = 35
     }
 }
