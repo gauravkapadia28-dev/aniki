@@ -917,8 +917,12 @@ def companion_taken_away() -> None:
 
 def lay_texts(texts: list) -> int:
     """Puts text messages into the phone, and counts those that are there."""
+    held = "/data/user_de/0/com.android.providers.telephony/databases/mmssms.db"
+
     def there() -> int:
-        return len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M))
+        # From Android 16 on, the provider hides texts with a code even from the cable. The store itself has them.
+        counted = sh(f"sqlite3 {held} 'SELECT count(*) FROM sms' 2>/dev/null")
+        return max(int(counted) if counted.isdigit() else 0, len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M)))
 
     now = clock()
     rows = [(5550200 + i, now - (len(texts) - i) * 60_000, 1 + i % 2, text) for i, text in enumerate(texts)]
@@ -931,7 +935,7 @@ def lay_texts(texts: list) -> int:
     quoted = ((number, at, way, text.replace("'", "''")) for number, at, way, text in rows)
     store.write_text("".join(f"INSERT INTO sms(address, date, type, read, seen, body) VALUES('{number}', {at}, {way}, 1, 1, '{text}');\n" for number, at, way, text in quoted), "utf-8")
     adb("push", str(store), "/data/local/tmp/texts.sql")
-    said = sh("sqlite3 /data/user_de/0/com.android.providers.telephony/databases/mmssms.db < /data/local/tmp/texts.sql 2>&1")
+    said = sh(f"sqlite3 {held} < /data/local/tmp/texts.sql 2>&1")
     store.unlink()
     if not there():
         notes.append(f"No text message could be laid into the store: {said[:300]}")
@@ -1480,7 +1484,8 @@ def says_nothing_aloud() -> None:
     """What was recorded must not stand in Android's own log, which other tools can read (G9)."""
     uids = re.findall(rf"package:{re.escape(APP)}(?:\.companion)? uid:(\d+)", sh(f"pm list packages -U {APP}"))
     names = {name for uid in uids for name in (uid, f"u0_a{int(uid) - 10_000}")}
-    ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[:4])]
+    # Date, time and then the user. The number of a process can look just like it.
+    ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[2:3])]
     # Android writes there how long it tidied up the app's memory, and that can be 51.49 microseconds.
     ours = [re.sub(r"\b\d+(?:\.\d+)?(?:[num]?s|[KMG]?B)\b", "", line) for line in ours]
     words = ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test", "Robin", "minutes of the", "482913", "First tune")
