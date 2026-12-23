@@ -41,6 +41,12 @@ class Work(val method: Method, val inputs: List<List<Figure>>, val known: Known,
     /** The figures that the result rests on, by their measure. */
     val rests: MutableMap<String, List<Figure>> = inputs.filter { it.isNotEmpty() }.associateByTo(LinkedHashMap()) { it.first().measure }
 
+    /** How sure the days are that it rests on. Of several measures the most doubtful counts. */
+    val sure: Double get() = rests.values.filter { it.isNotEmpty() }.minOfOrNull { some -> some.map { it.sure }.average() } ?: 1.0
+
+    /** How sure something is that would be [sure] if those days held, and was as likely as [before] without them (E24). */
+    fun handOn(sure: Double, before: Double) = Witnesses.handOn(sure, before, listOf(Ground("days", this.sure)))
+
     fun only(some: List<Figure>): List<Figure> = some.also { if (it.isNotEmpty()) rests[it.first().measure] = it }
 
     /** Throws when the time for tonight is up. The method is then tried again another night. */

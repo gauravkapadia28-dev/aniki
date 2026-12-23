@@ -148,19 +148,19 @@
     },
     {
       "id": "phone_week", "title": "Your week at the phone", "question": "Are you at the phone longer at weekends than on other days?",
-      "reads": ["screen_hours"], "compute": "week", "with": { "over": 84 }, "days": 28,
+      "reads": ["screen_hours"], "compute": "week", "version": 2, "with": { "over": 84 }, "days": 28,
       "expects": "Over the next four weeks, weekends differ from the other days to the same side as often as it says.",
       "origin": "Aniki's own: Saturdays and Sundays less the days before them, week by week, over twelve weeks"
     },
     {
       "id": "meeting_week", "title": "Your week of meetings", "question": "On which days do you have the most meetings?",
-      "reads": ["meeting_hours"], "compute": "week", "with": { "over": 84 }, "days": 28,
+      "reads": ["meeting_hours"], "compute": "week", "version": 2, "with": { "over": 84 }, "days": 28,
       "expects": "Over the next four weeks, weekends differ from the other days to the same side as often as it says.",
       "origin": "Aniki's own: hours over twelve weeks, from plans in the calendar that have a time. Those that you declined, that were called off, or that you probably slept or travelled through are left out. One that quietly came to nothing mostly still counts"
     },
     {
       "id": "long_looks", "title": "Whether you stay at the phone for long", "question": "Do you stay at the phone for more than twenty minutes at a time?",
-      "reads": ["longest_look"], "compute": "tendency",
+      "reads": ["longest_look"], "compute": "tendency", "version": 2,
       "with": {
         "above": 20, "yes": "On most days you stay at the phone for more than twenty minutes at a time", "no": "On most days you never stay at the phone for more than twenty minutes at a time"
       },
@@ -170,7 +170,7 @@
     },
     {
       "id": "long_workdays", "title": "Whether your working days are long", "question": "Are you at work for more than eight hours from Monday to Friday?",
-      "reads": ["work_hours"], "compute": "tendency",
+      "reads": ["work_hours"], "compute": "tendency", "version": 2,
       "with": {
         "above": 8, "on": "weekdays", "next": "days from Monday to Friday", "yes": "On most days from Monday to Friday you are at work for more than eight hours", "no": "On most days from Monday to Friday you are at work for eight hours or less"
       },

@@ -52,7 +52,7 @@
     },
     {
       "id": "reply_within_the_hour", "title": "Whether you reply within the hour", "question": "On most days, do people wait less than an hour for you?",
-      "reads": ["reply_minutes"], "compute": "tendency", "with": { "below": 60, "yes": "On most days on which you reply to somebody, you do it within the hour", "no": "On most days on which you reply to somebody, it takes you an hour or longer" }, "days": 28,
+      "reads": ["reply_minutes"], "compute": "tendency", "version": 2, "with": { "below": 60, "yes": "On most days on which you reply to somebody, you do it within the hour", "no": "On most days on which you reply to somebody, it takes you an hour or longer" }, "days": 28,
       "expects": "Of the days with a reply that follow, as many are below an hour as the range says.",
       "origin": "Aniki's own: the share of days with a reply on which the middle one took less than an hour, counted as under \"How fast you reply\""
     },
@@ -70,7 +70,7 @@
     },
     {
       "id": "calls_somebody", "title": "Whether you call somebody", "question": "Do you call somebody on most days?",
-      "reads": ["calls_made"], "compute": "tendency", "days": 28,
+      "reads": ["calls_made"], "compute": "tendency", "version": 2, "days": 28,
       "with": { "above": 0, "yes": "On most days you call somebody", "no": "On most days you call nobody" },
       "expects": "Of the days that follow, as many have a call of yours as the range says.",
       "origin": "Aniki's own: the share of days with a call that you made and somebody took, by the phone's list. What you call through other apps isn't in it"
@@ -141,13 +141,13 @@
     },
     {
       "id": "contact_week", "title": "Contact through the week", "question": "Do you hear from people more at weekends or less?",
-      "reads": [["messages", "calls"]], "compute": "week", "days": 28,
+      "reads": [["messages", "calls"]], "compute": "week", "version": 2, "days": 28,
       "expects": "In the next four weeks the weekends differ from the other days in the same direction.",
       "origin": "Aniki's own: messages to you alone, or calls where no messages are known, for each day of the week over the last 12 weeks"
     },
     {
       "id": "contact_phases", "title": "Times of much and little contact", "question": "Are there phases in which you hear more from people, or less?",
-      "reads": [["messages", "calls"]], "compute": "phases", "days": 84, "version": 2,
+      "reads": [["messages", "calls"]], "compute": "phases", "days": 84, "version": 3,
       "expects": "The days that follow fall into the same phases, or stay as they are if there are none.",
       "origin": "Aniki's own: messages to you alone, or calls where no messages are known. Four explanations are laid beside each other, and phases are told only if they explain the days better than the other three"
     }

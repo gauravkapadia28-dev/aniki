@@ -28,7 +28,7 @@
   "methods": [
     {
       "id": "going_out", "title": "Whether you go out", "question": "Do you leave the place you wake up in on most days?",
-      "reads": ["trips"], "compute": "tendency", "with": { "above": 0.5, "yes": "You go out on most days", "no": "On most days you stay where you are" }, "days": 28,
+      "reads": ["trips"], "compute": "tendency", "version": 2, "with": { "above": 0.5, "yes": "You go out on most days", "no": "On most days you stay where you are" }, "days": 28,
       "expects": "Of the next 28 days, more than half have a trip, or don't, as it says.",
       "origin": "Aniki's own: the share of days with a trip, with the range it may have in the long run. A trip on which the phone stayed behind isn't seen"
     },
@@ -40,13 +40,13 @@
     },
     {
       "id": "home_week", "title": "Your week at home", "question": "On which days are you at home most, and on which least?",
-      "reads": ["home_hours"], "compute": "week", "days": 28,
+      "reads": ["home_hours"], "compute": "week", "version": 2, "days": 28,
       "expects": "In the next four weeks the weekend differs from the other days in the same direction.",
       "origin": "Aniki's own: the middle of each weekday over twelve weeks"
     },
     {
       "id": "home_phases", "title": "Phases at home and phases outside", "question": "Are there stretches in which you stay at home more, and stretches in which you are out more?",
-      "reads": ["home_hours"], "compute": "phases", "days": 56, "version": 2,
+      "reads": ["home_hours"], "compute": "phases", "days": 56, "version": 3,
       "expects": "The next days belong to the phase that it names, for about as long as that one usually lasts.",
       "origin": "Aniki's own: a hidden Markov model of the hours at home, beside three simpler explanations"
     },
@@ -94,7 +94,7 @@
     },
     {
       "id": "warm_nights", "title": "Nights too warm for sleep", "question": "Is it warm enough outside at night to cost people sleep?",
-      "reads": ["night_outside"], "compute": "tendency", "with": { "above": 25, "yes": "On most nights it is warmer than 25 °C outside. In the study people slept less than seven hours more often on such nights", "no": "On most nights it is 25 °C or cooler outside" }, "days": 28,
+      "reads": ["night_outside"], "compute": "tendency", "version": 2, "with": { "above": 25, "yes": "On most nights it is warmer than 25 °C outside. In the study people slept less than seven hours more often on such nights", "no": "On most nights it is 25 °C or cooler outside" }, "days": 28,
       "yardstick": {
         "source": "Minor and others, Rising temperatures erode human sleep globally, One Earth 5, 534",
         "people": "47,628 adults in 68 countries who wore a wristband that tells sleep", "year": 2022,
@@ -106,7 +106,7 @@
     },
     {
       "id": "fine_dust_days", "title": "Fine dust on most days", "question": "Is the air around you within what the WHO advises for a day?",
-      "reads": ["fine_dust"], "compute": "tendency", "with": { "above": 15, "yes": "On most days the air of the city nearest to you has more fine dust than the WHO advises", "no": "On most days the air of the city nearest to you has no more fine dust than the WHO advises" }, "days": 28,
+      "reads": ["fine_dust"], "compute": "tendency", "version": 2, "with": { "above": 15, "yes": "On most days the air of the city nearest to you has more fine dust than the WHO advises", "no": "On most days the air of the city nearest to you has no more fine dust than the WHO advises" }, "days": 28,
       "yardstick": {
         "source": "World Health Organization, WHO global air quality guidelines",
         "people": "a guideline for everybody, from reviews of studies on air and health", "year": 2021,

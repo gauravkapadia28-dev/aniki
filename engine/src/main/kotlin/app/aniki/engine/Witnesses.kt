@@ -11,12 +11,12 @@ import kotlin.math.sqrt
 class Record(val hits: Double, val misses: Double, val falseAlarms: Double, val quiet: Double) {
     constructor(hits: Int, misses: Int, falseAlarms: Int, quiet: Int) : this(hits.toDouble(), misses.toDouble(), falseAlarms.toDouble(), quiet.toDouble())
 
-    /** How much a yes or a no speaks for it, as a logarithm. Somebody who was hardly ever tried says little either way. */
-    fun weight(yes: Boolean): Double {
-        val hit = (hits + 1.0) / (hits + misses + 2.0)
-        val alarm = (falseAlarms + 1.0) / (falseAlarms + quiet + 2.0)
-        return if (yes) ln(hit / alarm) else ln((1 - hit) / (1 - alarm))
-    }
+    /** How often a yes comes when it is so, and when it isn't. Somebody who was hardly ever tried says little either way. */
+    val hit = (hits + 1.0) / (hits + misses + 2.0)
+    val alarm = (falseAlarms + 1.0) / (falseAlarms + quiet + 2.0)
+
+    /** How much a yes or a no speaks for it, as a logarithm. */
+    fun weight(yes: Boolean): Double = if (yes) ln(hit / alarm) else ln((1 - hit) / (1 - alarm))
 }
 
 /** Something that tells whether a thing is so. [rests] are the streams that it looks at. */

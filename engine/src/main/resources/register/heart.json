@@ -61,7 +61,7 @@
   "methods": [
     {
       "id": "pulse_falls", "title": "How far your pulse falls at night", "question": "Does your heart slow down by a tenth when you sleep?",
-      "reads": ["night_pulse", "day_pulse"], "compute": "fall", "days": 28,
+      "reads": ["night_pulse", "day_pulse"], "compute": "fall", "version": 2, "days": 28,
       "with": { "above": 10, "yes": "On most nights your pulse falls by more than a tenth", "no": "On most nights your pulse falls by a tenth at most" },
       "yardstick": {
         "source": "Ben-Dov and others, Blunted heart rate dip during sleep and all-cause mortality, Archives of Internal Medicine 167(19), 2116",
@@ -156,19 +156,19 @@
     },
     {
       "id": "pulse_phases", "title": "Phases of your pulse", "question": "Are there stretches of weeks in which your heart runs higher or lower?",
-      "reads": ["night_pulse"], "compute": "phases_of", "with": { "over": 365, "about": "Your pulse at night" }, "days": 60, "version": 2,
+      "reads": ["night_pulse"], "compute": "phases_of", "with": { "over": 365, "about": "Your pulse at night" }, "days": 60, "version": 3,
       "expects": "The days to come fit this explanation better than its rival.",
       "origin": "Four explanations of the last year laid beside each other: all days alike, a drift, kinds of days in no order, and phases that last"
     },
     {
       "id": "pulse_week", "title": "Your pulse over the week", "question": "Does your heart rest better at weekends?",
-      "reads": ["night_pulse"], "compute": "week", "days": 28,
+      "reads": ["night_pulse"], "compute": "week", "version": 2, "days": 28,
       "expects": "Over the next four weeks the nights before Saturday and Sunday differ from the others in the same direction.",
       "origin": "Aniki's own: the middle of each night of the week over twelve weeks. A night counts for the date on which it ends"
     },
     {
       "id": "pulse_year", "title": "Your pulse over the year", "question": "Does your pulse go with the seasons, and does it rise or fall from year to year?",
-      "reads": [["night_pulse", "resting_pulse"]], "compute": "year", "days": 365,
+      "reads": [["night_pulse", "resting_pulse"]], "compute": "year", "version": 2, "days": 365,
       "yardstick": {
         "source": "Quer and others, Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year, PLoS ONE 15(2), e0227709",
         "people": "92,457 adults who wore a Fitbit for at least 35 weeks", "year": 2020,
@@ -285,7 +285,7 @@
     },
     {
       "id": "stress_week", "title": "Samsung's stress score over the week", "question": "On which days of the week does your watch find you most strained?",
-      "reads": ["stress_score"], "compute": "week", "days": 28,
+      "reads": ["stress_score"], "compute": "week", "version": 2, "days": 28,
       "expects": "Over the next four weeks Saturdays and Sundays differ from the other days in the same direction.",
       "origin": "Aniki's own: the middle of each weekday over twelve weeks. Samsung doesn't say how it works the score out, so only your own days are compared"
     }

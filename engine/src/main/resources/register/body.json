@@ -28,13 +28,13 @@
     },
     {
       "id": "steps_week", "title": "Your steps through the week", "question": "On which days do you walk the most?",
-      "reads": ["steps"], "compute": "week", "days": 28,
+      "reads": ["steps"], "compute": "week", "version": 2, "days": 28,
       "expects": "In the next four weeks, Saturdays and Sundays differ from the other days in the same direction.",
       "origin": "Aniki's own: the middle of each day of the week over the last twelve weeks"
     },
     {
       "id": "steps_year", "title": "Your steps through the year", "question": "When in the year do you walk the most, and does it change over the years?",
-      "reads": ["steps"], "compute": "year", "days": 365,
+      "reads": ["steps"], "compute": "year", "version": 2, "days": 365,
       "expects": "The next year goes up and down with this one.",
       "origin": "Aniki's own: a wave of one year and a steady drift through the means of four weeks each"
     },
@@ -68,7 +68,7 @@
     },
     {
       "id": "brisk_days", "title": "Whether you walk briskly on most days", "question": "Do most of your days have their share of brisk walking?",
-      "reads": ["brisk_minutes"], "compute": "tendency", "days": 28,
+      "reads": ["brisk_minutes"], "compute": "tendency", "version": 2, "days": 28,
       "with": { "above": 21.43, "yes": "On most days, with the phone on you, you walk briskly for more than 21 minutes. That makes the 150 a week that the WHO advises", "no": "On most days, with the phone on you, you walk briskly for less than 21 minutes. It would take that much for the 150 a week that the WHO advises" },
       "yardstick": {
         "source": "Bull and others, World Health Organization 2020 guidelines on physical activity and sedentary behaviour, British Journal of Sports Medicine 54(24), 1451",
@@ -123,7 +123,7 @@
     },
     {
       "id": "weight_week", "title": "Your weight through the week", "question": "Do you weigh more after the weekend?",
-      "reads": ["weight"], "compute": "week", "days": 28,
+      "reads": ["weight"], "compute": "week", "version": 2, "days": 28,
       "yardstick": {
         "source": "Orsama and others, Weight rhythms: weight increases during weekends and decreases during weekdays, doi 10.1159/000356147",
         "people": "80 adults between 25 and 62 who weighed themselves on 15 to 330 days, 4,657 times in all", "year": 2014,

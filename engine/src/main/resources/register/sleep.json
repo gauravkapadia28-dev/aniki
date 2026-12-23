@@ -53,7 +53,7 @@
     },
     {
       "id": "short_nights", "title": "Whether you sleep short", "question": "Are most of your nights shorter than seven hours?",
-      "reads": ["sleep_hours"], "compute": "tendency", "with": { "below": 7, "yes": "Most of your nights are shorter than seven hours", "no": "Most of your nights are seven hours or longer" }, "days": 28,
+      "reads": ["sleep_hours"], "compute": "tendency", "version": 2, "with": { "below": 7, "yes": "Most of your nights are shorter than seven hours", "no": "Most of your nights are seven hours or longer" }, "days": 28,
       "expects": "Of the nights that follow, as many are short as the range says.",
       "origin": "Aniki's own: the share of short nights, with the range it may have in the long run"
     },
@@ -83,37 +83,37 @@
     },
     {
       "id": "social_jet_lag", "title": "Your social jet lag", "question": "How much later do your nights lie before Saturdays and Sundays?",
-      "reads": ["mid_sleep"], "compute": "week", "with": { "clock": true, "over": 84 }, "days": 28,
+      "reads": ["mid_sleep"], "compute": "week", "version": 2, "with": { "clock": true, "over": 84 }, "days": 28,
       "expects": "In the next four weeks the nights before Saturdays and Sundays lie on the same side of the others.",
       "origin": "Roenneberg and others, Chronotype and social jetlag: a (self-)critical review, Biology 8(3), 54, 2019, equation 3: the middle of sleep on free days less that on workdays. Aniki takes Saturdays and Sundays for the free days, which is wrong for whoever works on them"
     },
     {
       "id": "sleep_by_weekday", "title": "Your sleep through the week", "question": "Do you sleep longer into Saturdays and Sundays?",
-      "reads": ["sleep_hours"], "compute": "week", "with": { "over": 84 }, "days": 28,
+      "reads": ["sleep_hours"], "compute": "week", "version": 2, "with": { "over": 84 }, "days": 28,
       "expects": "In the next four weeks the nights before Saturdays and Sundays differ from the others in the same direction.",
       "origin": "Aniki's own: the nights into Saturday and Sunday against the five others, week by week"
     },
     {
       "id": "sleep_through_the_year", "title": "Your sleep through the year", "question": "Do you sleep longer in some months, and more or less from year to year?",
-      "reads": ["sleep_hours"], "compute": "year", "days": 400,
+      "reads": ["sleep_hours"], "compute": "year", "version": 2, "days": 400,
       "expects": "Next year the longer nights fall into the same half of the year.",
       "origin": "Aniki's own: a wave of a year and a steady drift, laid through the means of four weeks each"
     },
     {
       "id": "waking_through_the_year", "title": "Your waking through the year", "question": "Do you wake later in some months?",
-      "reads": ["woke"], "compute": "year", "with": { "clock": true }, "days": 400,
+      "reads": ["woke"], "compute": "year", "version": 2, "with": { "clock": true }, "days": 400,
       "expects": "Next year the later mornings fall into the same half of the year.",
       "origin": "Aniki's own: a wave of a year and a steady drift, laid through the means of four weeks each. It goes by the clock on the wall, so a change to summer time is part of it"
     },
     {
       "id": "sleep_phases", "title": "Phases of long and short nights", "question": "Are there weeks in which you sleep longer or shorter than in others?",
-      "reads": ["sleep_hours"], "compute": "phases", "with": { "over": 365 }, "days": 100, "version": 2,
+      "reads": ["sleep_hours"], "compute": "phases", "with": { "over": 365 }, "days": 100, "version": 3,
       "expects": "The same explanation is still ahead of the others after the next 100 nights.",
       "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
     },
     {
       "id": "timing_phases", "title": "Phases of early and late nights", "question": "Are there weeks in which your nights lie earlier or later than in others?",
-      "reads": ["mid_sleep"], "compute": "phases", "with": { "clock": true, "over": 365 }, "days": 100, "version": 2,
+      "reads": ["mid_sleep"], "compute": "phases", "with": { "clock": true, "over": 365 }, "days": 100, "version": 3,
       "expects": "The same explanation is still ahead of the others after the next 100 nights.",
       "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
     },
@@ -151,13 +151,13 @@
     },
     {
       "id": "after_midnight", "title": "Whether you fall asleep after midnight", "question": "Do most of your nights begin after midnight?",
-      "reads": ["fell_asleep"], "compute": "tendency", "with": { "above": 0, "yes": "On most nights you fall asleep after midnight", "no": "On most nights you fall asleep before midnight" }, "days": 28,
+      "reads": ["fell_asleep"], "compute": "tendency", "version": 2, "with": { "above": 0, "yes": "On most nights you fall asleep after midnight", "no": "On most nights you fall asleep before midnight" }, "days": 28,
       "expects": "Of the nights that follow, as many begin after midnight as the range says.",
       "origin": "Aniki's own: the share of such nights, with the range it may have in the long run"
     },
     {
       "id": "phone_at_night", "title": "Whether you take up the phone at night", "question": "Are you at the phone between falling asleep and waking?",
-      "reads": ["night_screen"], "compute": "tendency", "with": { "above": 3, "yes": "On most nights you are at the phone for more than three minutes before the night is over", "no": "On most nights you leave the phone alone until you wake" }, "days": 28,
+      "reads": ["night_screen"], "compute": "tendency", "version": 2, "with": { "above": 3, "yes": "On most nights you are at the phone for more than three minutes before the night is over", "no": "On most nights you leave the phone alone until you wake" }, "days": 28,
       "expects": "Of the nights that follow, as many have the phone in them as the range says.",
       "origin": "Aniki's own: the share of nights with more than three minutes at the screen. Less than that can come from not knowing to the minute when a night began and ended"
     }

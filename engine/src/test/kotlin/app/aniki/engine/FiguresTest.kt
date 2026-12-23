@@ -112,6 +112,8 @@ class FiguresTest {
         val known = home.roles.values.first { it.first == Role.HOME }.second
         assertTrue(home.figures.filter { it.measure == "home_hours" && it.value != null && it.value!! > 0 }.let { some -> some.isNotEmpty() && some.all { it.sure <= known + 1e-9 } })
         assertTrue(figures(all, "steps").filter { it.way == "phone" }.all { it.sure == 1.0 })
+        val nights = figures(all, "sleep_hours").associateBy { it.day }
+        assertTrue("a pulse at night needs a night", figures(all, "night_pulse").filter { it.valid }.let { some -> some.size > 20 && some.all { abs(it.sure - nights.getValue(it.day).sure) < 1e-9 } })
     }
 
     /** A sleep that is called wrong stays wrong when it begins some minutes later without one of the sources, until that is taken back. */

@@ -9,9 +9,9 @@ import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
-import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
@@ -119,12 +119,15 @@ object Rhythms {
         // Before anything is seen a difference is as likely up as down, which one more week without any stands for.
         val apart = weeks.sum() / (weeks.size + 1)
         val spread = weeks.average().let { mean -> sqrt(weeks.sumOf { (it - mean).pow(2) } / (weeks.size - 1)) }
+        // Many people have no week at all, and then every difference is chance.
+        val much = weeks.size / 2.0 * ln(1 + weeks.average().pow(2) * weeks.size / (weeks.size - 1) / spread.pow(2)) - ln(weeks.size.toDouble()) / 2
+        val real = if (spread > 0) 1 / (1 + exp(-much)) else 1.0
         val middles = (0 until 7).map { d -> some.filter { weekday(it.first) == d }.map { it.second }.takeIf { it.isNotEmpty() }?.median() }
         val known = middles.withIndex().filter { it.value != null }
         val clock = clocked(work)
         return mapOf(
             "weekdays" to middles.map { if (clock) it?.mod(24.0) else it }, "highest" to name(known.maxBy { it.value!! }.index), "lowest" to name(known.minBy { it.value!! }.index), "apart" to weeks.average(),
-            "sure" to sure(abs(apart), spread * sqrt(1.0 / (weeks.size + 1) + 1.0 / 4), weeks.size - 1), "weeks" to weeks.size, "days" to some.size,
+            "sure" to work.handOn(Witnesses.handOn(sure(abs(apart), spread * sqrt(1.0 / (weeks.size + 1) + 1.0 / 4), weeks.size - 1), 0.5, listOf(Ground("a week", real))), 0.5), "rests" to work.sure, "weeks" to weeks.size, "days" to some.size,
         )
     }
 
@@ -156,7 +159,7 @@ object Rhythms {
         val top = atan2(fit[3], fit[2]) * YEAR / 2 / PI
         return mapOf(
             "highest" to month(top), "lowest" to month(top + YEAR / 2), "swing" to 2 * size, "drift" to fit[1],
-            "sure" to sure(real, sqrt(one / blocks.size + one / (YEAR / MONTH)), blocks.size - 4), "years" to span / YEAR, "days" to all.size,
+            "sure" to work.handOn(sure(real, sqrt(one / blocks.size + one / (YEAR / MONTH)), blocks.size - 4), 0.5), "rests" to work.sure, "years" to span / YEAR, "days" to all.size,
         )
     }
 
@@ -219,6 +222,9 @@ internal object Phases {
     private const val KINDS = "There are several kinds of days, in no order"
     private const val PHASES = "There are phases that last"
 
+    /** So many explanations are laid beside each other, and each is as likely as the others before the days are heard. */
+    private const val EXPLAIN = 4
+
     /** A state can't be narrower than this, as a share of the spread of all days, or it would shrink to a single day. */
     private const val NARROW = 0.02
 
@@ -231,7 +237,7 @@ internal object Phases {
         val size = (last - first + 1).toInt()
         val lively = some.filter { days -> even(days, first, size).first.any { !it.isNaN() && abs(it) > 1e-9 } }
         val y = lively.map { even(it, first, size).first }
-        if (y.isEmpty()) return mapOf("says" to SAME, "sure" to 0.99, "days" to some.maxOf { it.size })
+        if (y.isEmpty()) return mapOf("says" to SAME, "sure" to work.handOn(0.99, 1.0 / EXPLAIN), "rests" to work.sure, "days" to some.maxOf { it.size })
         val n = (0 until y[0].size).count { t -> y.any { !it[t].isNaN() } }
         val cost = ln(n.toDouble()) / 2
         val found = HashMap<String, Double>()
@@ -250,8 +256,8 @@ internal object Phases {
         val top = found.values.max()
         val sum = found.values.sumOf { Math.E.pow(it - top) }
         val (told, rival) = found.entries.sortedByDescending { it.value }
-        fun sure(score: Double) = (Math.E.pow(score - top) / sum).coerceAtMost(0.99)
-        val says = linkedMapOf<String, Any?>("says" to told.key, "sure" to sure(told.value), "rival" to rival.key, "rival_sure" to sure(rival.value), "days" to n)
+        fun sure(score: Double) = work.handOn((Math.E.pow(score - top) / sum).coerceAtMost(0.99), 1.0 / EXPLAIN)
+        val says = linkedMapOf<String, Any?>("says" to told.key, "sure" to sure(told.value), "rival" to rival.key, "rival_sure" to sure(rival.value), "rests" to work.sure, "days" to n)
         if (told.key != PHASES) return says
 
         val states = checkNotNull(best).second
@@ -260,7 +266,7 @@ internal object Phases {
         val order = (0 until states.k).sortedBy { states.middles[it][0] }
         val now = belongs.last()
         says += mapOf(
-            "phases" to states.k, "now" to order.indexOf(now) + 1, "now_sure" to states.belongs.last()[now].coerceAtMost(0.99), "now_for_days" to belongs.reversed().takeWhile { it == now }.size,
+            "phases" to states.k, "now" to order.indexOf(now) + 1, "now_sure" to work.handOn(states.belongs.last()[now].coerceAtMost(0.99), 1.0 / states.k), "now_for_days" to belongs.reversed().takeWhile { it == now }.size,
             "now_usually_lasts" to states.lasts(now), "share" to order.map { s -> belongs.count { it == s } / belongs.size.toDouble() }, "lasts" to order.map(states::lasts),
             // The middle of each measure in each phase, in its own unit.
             "middles" to order.map { s -> some.map { days -> days.filter { belongs[(it.first - first).toInt()] == s }.map { it.second }.takeIf { it.isNotEmpty() }?.median() } },

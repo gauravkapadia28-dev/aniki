@@ -152,6 +152,8 @@ class Figures(
             used = way
             if (some.isNotEmpty()) sure = some.map { it.sure }.average()
         }
+        // What was read during a night also rests on there having been one. A sleep has that doubt already.
+        if (used?.during == During.NIGHT && used.kind != Kind.SLEEP) sure *= checkNotNull(night).certainty
         val share = used?.let { seen[it.id] } ?: 0.0
         val marks = HashSet<Mark>()
         // The night that a day began with is over, even while the day isn't.
