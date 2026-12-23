@@ -23,6 +23,11 @@ class Prefs(context: Context) {
     fun leave(part: Part, name: String, out: Boolean) =
         store.edit().putStringSet("without.${part.name}", if (out) without(part) + name else without(part) - name).apply()
 
+    /** Whether the screens ask for the phone's lock after a minute away. */
+    var guarded: Boolean
+        get() = store.getBoolean("guarded", true)
+        set(value) = store.edit().putBoolean("guarded", value).apply()
+
     /** The folder for backups, if one was picked. */
     var backupFolder: Uri?
         get() = store.getString("backup", null)?.let(Uri::parse)

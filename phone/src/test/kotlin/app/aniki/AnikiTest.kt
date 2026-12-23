@@ -95,6 +95,41 @@ class AnikiTest {
         for (door in Doors.all) for (right in door.rights) if (right == right.uppercase()) assertTrue("${door.id} by $right", "android.permission.$right" in asked)
     }
 
+    /** P1: after a minute away, or in a new start, the phone has to know its owner again. */
+    @Test
+    fun theScreensOpenOnlyForTheirOwner() {
+        var clock = 0L
+        var wanted = true
+        var asked = 0
+        val gate = Gate(app, { wanted }) { clock }
+        val phone = shadowOf(app.getSystemService(android.app.KeyguardManager::class.java))
+        phone.setIsDeviceSecure(false)
+        gate.comes { asked++ }
+        assertTrue("a phone without a lock has nothing to ask for", gate.open.value && asked == 0)
+
+        phone.setIsDeviceSecure(true)
+        val shut = Gate(app, { wanted }) { clock }
+        shut.comes { asked++ }
+        assertTrue(!shut.open.value && asked == 1)
+        shut.answered(false)
+        shut.goes()
+        shut.comes { asked++ }
+        assertTrue("turned away, they are not asked again and again", !shut.open.value && asked == 1)
+        shut.answered(true)
+        assertTrue(shut.open.value)
+        shut.goes()
+        clock += 50_000
+        shut.comes { asked++ }
+        assertTrue("less than a minute away", shut.open.value && asked == 1)
+        shut.goes()
+        clock += 61_000
+        shut.comes { asked++ }
+        assertTrue("and more", !shut.open.value && asked == 2)
+        wanted = false
+        shut.comes { asked++ }
+        assertTrue("switched off, it stands open", shut.open.value && asked == 2)
+    }
+
     /** T3: orders over the cable, and the button of the notice. */
     @Test
     fun itCanBeSwitchedFromOutside() {

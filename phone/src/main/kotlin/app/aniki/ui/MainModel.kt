@@ -109,6 +109,17 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { shown.value = numbers() }
     }
 
+    /** Whether the screens ask for the phone's lock. */
+    val guarded = MutableStateFlow(app.prefs.guarded)
+
+    fun guard(on: Boolean) {
+        app.prefs.guarded = on
+        guarded.value = on
+    }
+
+    /** Whether the phone has a lock at all. */
+    val lockable: Boolean get() = app.gate.possible
+
     fun pause() {
         app.pause()
         refresh()

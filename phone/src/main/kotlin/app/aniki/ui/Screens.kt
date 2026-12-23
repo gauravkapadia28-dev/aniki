@@ -28,6 +28,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +80,8 @@ class Actions(
     val removeOpen: () -> Unit,
     /** Ends the app and starts it again, for a ledger that was brought back. */
     val again: () -> Unit,
+    /** Whether the screens ask for the phone's lock after a minute away. */
+    val guard: (Boolean) -> Unit,
     /** Offers the switch for the quick settings, or null where this Android has no question for that. */
     val tile: (() -> Unit)?,
     /** What a source is called, by its id. */
@@ -216,7 +221,7 @@ private fun SourceLine(standing: Standing, actions: Actions) = Row(
 }
 
 @Composable
-fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset: PaddingValues) = ListPage(inset) {
+fun ChecksScreen(checks: List<Check>, numbers: Numbers, guarded: Boolean, actions: Actions, inset: PaddingValues) = ListPage(inset) {
     item { Heading("Checks", "What this build has to find out about your phone.") }
     if (checks.isEmpty()) item { Quiet("Working it out…", Modifier.padding(horizontal = EDGE)) }
     items(checks, key = { it.question }) { CheckCard(it) }
@@ -257,6 +262,12 @@ fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset:
             } else {
                 Button(onClick = { actions.open(Page.PASSPHRASE) }, Modifier.padding(top = 10.dp)) { Text("Choose a passphrase") }
             }
+        }
+    }
+    item { Title("Who may look") }
+    item {
+        Line("Ask for your fingerprint or PIN", "After a minute away. It is the phone's own lock, and Aniki only hears whether it opened. A phone without a lock isn't asked.") {
+            Switch(checked = guarded, onCheckedChange = actions.guard, modifier = Modifier.semantics { contentDescription = "Ask for your fingerprint or PIN" })
         }
     }
     if (numbers.openFiles > 0) {
@@ -301,6 +312,15 @@ private fun CheckCard(check: Check) {
                 if (open) check.details.forEach { Quiet(it, Modifier.padding(vertical = 2.dp)) }
             }
         }
+    }
+}
+
+/** All that can be seen before the phone has recognised its owner. */
+@Composable
+fun LockedScreen(ask: () -> Unit) = Surface(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Aniki is locked", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Button(onClick = ask, Modifier.padding(top = 16.dp)) { Text("Open it") }
     }
 }
 

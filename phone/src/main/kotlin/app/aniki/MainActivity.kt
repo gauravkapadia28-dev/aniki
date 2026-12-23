@@ -47,6 +47,7 @@ import app.aniki.record.sources.Health
 import app.aniki.ui.Actions
 import app.aniki.ui.AnikiTheme
 import app.aniki.ui.ChecksScreen
+import app.aniki.ui.LockedScreen
 import app.aniki.ui.MainModel
 import app.aniki.ui.PageOf
 import app.aniki.ui.ReadsScreen
@@ -72,7 +73,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { AnikiTheme { Screens() } }
+        setContent {
+            val open by gate.open.collectAsState()
+            AnikiTheme { if (open) Screens() else LockedScreen { gate.ask(this) } }
+        }
+    }
+
+    private val gate get() = (application as Aniki).gate
+
+    override fun onStart() {
+        super.onStart()
+        gate.comes { gate.ask(this) }
+        // No picture of the screens among the apps used last, where anybody could see it.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!model.guarded.value)
+    }
+
+    override fun onStop() {
+        gate.goes()
+        super.onStop()
     }
 
     override fun onResume() {
@@ -88,6 +106,7 @@ class MainActivity : ComponentActivity() {
         val numbers by model.numbers.collectAsState()
         val checks by model.checks.collectAsState()
         val said by model.said.collectAsState()
+        val guarded by model.guarded.collectAsState()
         val snackbar = remember { SnackbarHostState() }
         val owner = LocalLifecycleOwner.current
 
@@ -158,6 +177,7 @@ class MainActivity : ComponentActivity() {
                 },
                 removeOpen = model::removeOpen,
                 again = ::again,
+                guard = model::guard,
                 tile = if (Build.VERSION.SDK_INT >= 33) ::offerTile else null,
                 nameOf = model::sourceName,
             )
@@ -186,7 +206,7 @@ class MainActivity : ComponentActivity() {
                 tab == RECORDER -> RecorderScreen(board, numbers, actions, inset)
                 tab == READS -> ReadsScreen(model, actions, inset)
                 tab == SOURCES -> SourcesScreen(board, actions, inset)
-                else -> ChecksScreen(checks, numbers, actions, inset)
+                else -> ChecksScreen(checks, numbers, guarded, actions, inset)
             }
         }
     }

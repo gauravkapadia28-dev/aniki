@@ -57,6 +57,7 @@ class Aniki : Application(), Host {
     val backup by lazy { Backup(this, ledger, prefs) }
     val made by lazy { Made(this) }
     val scribe by lazy { Scribe(this, ledger, made) }
+    val gate by lazy { Gate(this, prefs::guarded) }
     override val recorder by lazy {
         Recorder(
             this, ledger, sources(), BuildConfig.VERSION_NAME, prefs::isOn,
