@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plays Guna on a simulated phone, with invented entries. It never goes to a real one. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- To see who asks. -->
+    <queries>
+        <package android:name="app.aniki" />
+    </queries>
+
+    <application android:label="Guna">
+        <provider
+            android:name=".handover.HandoverProvider"
+            android:authorities="app.guna.tracker.handover"
+            android:exported="true" />
+    </application>
+</manifest>

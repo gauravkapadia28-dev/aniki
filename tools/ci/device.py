@@ -28,6 +28,7 @@ import ledger  # noqa: E402
 
 APP = "app.aniki"
 WRITER = "app.aniki.invented"
+GUNA = "app.guna.tracker"
 APK, OUT = sys.argv[1], Path(sys.argv[2])
 EXPORTS = "/sdcard/Download/Samsung Health"
 ROUND = f"am broadcast --user 0 -n {APP}/app.aniki.record.RoundsReceiver"
@@ -726,6 +727,51 @@ def health() -> None:
     picture("health-came-in")
 
 
+def from_guna() -> None:
+    """What is entered in Guna arrives on the charger, once, with its versions and withdrawals (V1). A stand-in plays Guna."""
+    def order(method: str, arg="") -> None:
+        sh(f"content call --uri content://{GUNA}.handover --method {method}" + (f" --arg {arg}" if arg else ""))
+
+    def ask() -> None:
+        launch(3)
+        tap("Recorder")
+        scroll(-3)
+        tap("Read everything now")
+        time.sleep(8)
+
+    def entries() -> list:
+        return query("SELECT s.name, r.key FROM record r JOIN stream s ON s.id = r.stream WHERE s.name LIKE 'guna.%' ORDER BY r.id")
+
+    said = standing().get("guna", {})
+    expect("Without Guna it says so and goes on (V1)", said.get("state") == "missing" and "isn't on this phone" in said.get("detail", ""), said)
+    adb("install", "-r", str(Path(APK).with_name("guna.apk")), check=True)
+    order("fill", "1100")
+    ask()
+    opened = page("Sources", "Guna")
+    expect("While Guna's door is shut, the page of the source says what to do", opened and shows("Let Aniki read my entries"), [n.get("text") for n in nodes()][:12])
+    picture("guna-shut")
+    expect("And nothing came in", not entries() and "guna" not in failing(), f"{len(entries())}, {failing()}")
+    order("open")
+    ask()
+    came = entries()
+    expect("Opened, everything comes over (V1)", until(lambda: len(entries()) == 1100, 40), f"{len(came)}")
+    expect("Each kind has a stream of its own", {s for s, _ in entries()} == {"guna.food", "guna.mood_moment", "guna.medicine_dose", "guna.note"})
+    page("Sources", "Guna")
+    picture("guna-open")
+    order("change")
+    ask()
+    expect("A correction and a withdrawal come as versions of their own (V1)", until(lambda: len(entries()) == 1102, 40), len(entries()))
+    expect("The withdrawal says so", any(e.get("withdrawn") for e in events("guna.mood_moment")))
+    order("restore")
+    before = len(reads("guna"))
+    ask()
+    until(lambda: len(reads("guna")) > before + 2, 40)
+    expect("After a restore in Guna nothing is stored twice (V1)", len(entries()) == 1102, len(entries()))
+    adb("uninstall", GUNA)
+    look()
+    expect("When Guna is taken away, what came stays (V1)", len(entries()) == 1102 and standing().get("guna", {}).get("state") == "missing", standing().get("guna"))
+
+
 def export(number: int, days: range) -> None:
     """Lays down an invented export in the layout of Samsung Health, with one night for each of the last [days]."""
     now = datetime.fromtimestamp(clock() / 1000, timezone.utc)
@@ -1201,7 +1247,7 @@ def save_log(name: str) -> None:
 # What it reads, and how it lives. Neither half needs the other, so two simulated phones can share the work.
 HALVES = {
     "reads": [
-        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, nothing_goes_unlogged, pages,
+        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, from_guna, nothing_goes_unlogged, pages,
         one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud,
     ],
     "lives": [

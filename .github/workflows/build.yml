@@ -39,7 +39,7 @@ jobs:
         run: |
           mkdir -p out && set -o pipefail
           gradle --no-daemon --continue :core:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest \
-            :phone:lintRelease :phone:assembleRelease :invented:assembleRelease 2>&1 | tee out/build.log
+            :phone:lintRelease :phone:assembleRelease :invented:assembleRelease :guna:assembleRelease 2>&1 | tee out/build.log
 
       - name: The reader outside the app, and the rights the installer gives
         run: |
@@ -51,6 +51,7 @@ jobs:
           mkdir -p apk && set -o pipefail
           cp phone/build/outputs/apk/release/phone-release.apk apk/aniki-phone.apk
           cp tools/ci/invented/build/outputs/apk/release/invented-release.apk apk/invented.apk
+          cp tools/ci/guna/build/outputs/apk/release/guna-release.apk apk/guna.apk
           python3 tools/ci/apk.py apk/aniki-phone.apk 2>&1 | tee out/apk.log
 
       - uses: actions/upload-artifact@v4

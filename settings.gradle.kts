@@ -21,5 +21,6 @@ rootProject.name = "aniki"
 include(":core", ":store", ":record", ":phone")
 
 // Only for the simulated phones, never released.
-include(":invented")
+include(":invented", ":guna")
 project(":invented").projectDir = file("tools/ci/invented")
+project(":guna").projectDir = file("tools/ci/guna")
