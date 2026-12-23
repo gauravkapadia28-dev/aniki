@@ -195,6 +195,20 @@ class BothTest {
         assertTrue(both.with.figures("sleep_hours").isEmpty())
     }
 
+    /** Right after installing, the recorder still has much to ask for, so Now comes first only when a whole day is over. */
+    @Test
+    fun theFirstHoursAreNoDayYet() {
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        ledger.fill()
+        val both = Both(app, null)
+        assertTrue(!both.told())
+        assertTrue(Scribe(app, ledger, both) { one.start + HOUR }.write())
+        assertTrue("${both.with.dates()}", both.with.dates() != null && !both.told())
+        val later = Both(app, null)
+        assertTrue(Scribe(app, ledger, later) { one.start + 3 * DAY }.write())
+        assertTrue(later.told())
+    }
+
     /** E6: whoever opens the app just before the phone is put on the charger finds the methods worked out all the same. */
     @Test
     fun aLookAtTheAppDoesNotPutTheMethodsOff() {

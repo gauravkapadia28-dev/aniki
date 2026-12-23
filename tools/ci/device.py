@@ -490,6 +490,8 @@ def everything_allowed() -> None:
     for lux in ("140", "20"):
         adb("emu", "sensor", "set", "light", lux)
         time.sleep(2)
+    show("Recorder")
+    top()
     expect("There is a button for a round at once", tap("Read everything now"))
     time.sleep(20)
     launch(15)

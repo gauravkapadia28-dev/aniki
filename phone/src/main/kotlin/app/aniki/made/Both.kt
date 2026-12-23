@@ -58,6 +58,9 @@ class Both(private val context: Context, name: String? = NAME) : Results {
         ArrayList<Episode>(c.count).apply { while (c.moveToNext()) add(Episode(Kind.SESSION, c.getLong(0), c.getLong(1), c.getDouble(2), if (c.isNull(3)) null else c.getString(3).let { names.getOrPut(it) { it } })) }
     }
 
+    /** Whether a whole day is over. The first one is there within minutes, when the recorder still has much to ask for. */
+    fun told(): Boolean = with.dates()?.let { it.first < it.last } ?: false
+
     override fun stamp(side: Side) = "${of(side).changes()}"
     override fun stamps() = each { it.stamps() }
     override fun begun() = each { it.begun() }
