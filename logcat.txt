@@ -1,0 +1,668 @@
+12-23 14:15:00.057   675   675 W PackageSettings: Missing permission state for package app.aniki.companion on user 0
+12-23 14:15:00.058   675   675 W PackageSettings: Missing permission state for package app.aniki.neighbour on user 0
+12-23 14:15:00.058   675   675 W PackageSettings: Missing permission state for package app.aniki on user 0
+12-23 14:15:01.870   675   675 V NotificationManagerService.NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:15:01.870   675   675 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-23 14:15:01.870   675   675 W ActivityManager: Unable to start service Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears } U=0: not found
+12-23 14:15:01.870   675   675 W NotificationManagerService.NotificationListeners: Unable to bind notification listener service: Intent { act=android.service.notification.NotificationListenerService xflg=0x4 cmp=app.aniki.companion/.Ears (has extras) } in user 0
+12-23 14:15:03.375   962   962 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-23 14:15:03.376   675   675 V StorageManagerService: Package app.aniki.companion does not have legacy storage
+12-23 14:15:03.398   675   675 V StorageManagerService: Package app.aniki.neighbour does not have legacy storage
+12-23 14:15:03.400   675   675 V StorageManagerService: Package app.aniki does not have legacy storage
+12-23 14:15:16.586   675   675 V NotificationManagerService.NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:15:16.586   675   675 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-23 14:15:16.608   675   707 I ActivityManager: Start proc 1653:app.aniki.companion/u0a218 for service {app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:15:17.180  1653  1653 D nativeloader: Configuring clns-9 for other apk /data/app/~~cebNnKlL5iPjerLP2DWD9w==/app.aniki.companion-FeZ26vK9_jOgptXj861u5g==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~cebNnKlL5iPjerLP2DWD9w==/app.aniki.companion-FeZ26vK9_jOgptXj861u5g==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.aniki.companion
+12-23 14:15:17.250  1653  1653 V GraphicsEnvironment: app.aniki.companion is not listed in per-application setting
+12-23 14:15:17.250  1653  1653 V GraphicsEnvironment: app.aniki.companion is not listed in ANGLE allowlist or settings, returning default
+12-23 14:15:17.499   675   675 V NotificationManagerService.NotificationListeners: 0 notification listener service connected: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:15:22.319  1653  1653 I ActivityThread: ApplicationInfo updating for app.aniki.companion, new timestamp: 35957
+12-23 14:15:37.104  1064  1115 D AlphabeticIndexCompat: computeSectionName: cs: Aniki sectionName: A
+12-23 14:15:37.273  1064  1064 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:15:37.273  1064  1064 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:15:38.563  1064  1064 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:15:38.580  1064  1064 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:15:40.682  3151  3151 I app.aniki: Using CollectorTypeCMC GC.
+12-23 14:15:40.682  3151  3151 W app.aniki: Unexpected CPU variant for x86: x86_64.
+12-23 14:15:40.682  3151  3151 W app.aniki: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-23 14:15:40.684  3151  3151 E app.aniki: Not starting debugger since process cannot load the jdwp agent.
+12-23 14:15:40.684   675   707 I ActivityManager: Start proc 3151:app.aniki/u0a217 for broadcast {app.aniki/app.aniki.record.BootReceiver}
+12-23 14:15:40.719  3151  3151 D nativeloader: Configuring clns-9 for other apk /data/app/~~Alc-evECN5r0tsrg3LTGiw==/app.aniki-cFy0L-xFdZ74lSXltK2JaA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~Alc-evECN5r0tsrg3LTGiw==/app.aniki-cFy0L-xFdZ74lSXltK2JaA==/lib/x86_64:/data/app/~~Alc-evECN5r0tsrg3LTGiw==/app.aniki-cFy0L-xFdZ74lSXltK2JaA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.aniki
+12-23 14:15:40.727  3151  3151 I app.aniki: AssetManager2(0x76ced52563f8) locale list changing from [] to [en-US]
+12-23 14:15:40.730  3151  3151 V GraphicsEnvironment: app.aniki is not listed in per-application setting
+12-23 14:15:40.730  3151  3151 V GraphicsEnvironment: app.aniki is not listed in ANGLE allowlist or settings, returning default
+12-23 14:15:40.801   675  2004 I ActivityManager: Background started FGS: Allowed [callingPackage: app.aniki; callingUid: 10217; uidState: RCVR; uidBFSL: n/a; intent: Intent { xflg=0x4 cmp=app.aniki/.record.PhoneService (has extras) }; code:SYSTEM_ALLOW_LISTED; tempAllowListReason:<,reasonCode:SYSTEM_ALLOW_LISTED,duration:9223372036854775807,callingUid:-1>; allowWiu:-1; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-23 14:15:40.818  3151  3151 V ActivityThread: getPackageInfo() caused update to cached ApplicationInfo for package app.aniki
+12-23 14:15:40.818  3151  3151 I app.aniki: AssetManager2(0x76ced5247038) locale list changing from [] to [en-US]
+12-23 14:15:40.836   675  2270 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service app.aniki/.record.PhoneService
+12-23 14:15:40.912   675  2290 D ConnectivityService: requestNetwork for uid/pid:10217/3151 activeRequest: null callbackRequest: 130 [NetworkRequest [ REQUEST id=131, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-23 14:15:40.914   675   822 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=131, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:40.914   675   822 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=131, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:40.915   675   822 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=131, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:40.916   675   822 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=131, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:40.917   675   822 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=131, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:40.924   675  2290 D ConnectivityService: requestNetwork for uid/pid:10217/3151 activeRequest: null callbackRequest: 132 [NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-23 14:15:40.948   675   822 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:40.948   675   822 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:40.948   675   822 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:40.949   675   822 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:40.950   675   822 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 RequestorUid: 10217 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:15:41.127  1064  1064 I NotificationListener: received notification removed event - app.aniki#UserHandle{0},category=-1
+12-23 14:15:41.525  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:43.668  1064  1064 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:15:43.668  1064  1064 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:15:44.108  1064  1064 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:15:44.108  1064  1064 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:15:46.643  3151  3534 D ProfileInstaller: Installing profile for app.aniki
+12-23 14:15:51.841   675  2004 I ActivityManager: Broadcasting: Intent { flg=0x400000 cmp=app.aniki/.record.RoundsReceiver }
+12-23 14:15:51.841   675  2004 I ActivityManager: Enqueued broadcast Intent { flg=0x400000 cmp=app.aniki/.record.RoundsReceiver }: 0
+12-23 14:15:51.864  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:56.035   675  2063 V SplashScreenExceptionList: SplashScreen checking exception for package app.aniki (target sdk:35) -> false
+12-23 14:15:56.037   675  2063 I ActivityTaskManager: START u0 {flg=0x14000000 xflg=0x4 cmp=app.aniki/.MainActivity} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-23 14:15:56.038   919   982 V WindowManagerShell: Transition requested (#8): android.os.BinderProxy@e7bca50 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=19 effectiveUid=10217 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} numActivities=1 lastActiveTime=69721 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@c39b449} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{2f6314e app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 8 }
+12-23 14:15:56.063  3151  3151 I app.aniki: AssetManager2(0x76ced524be58) locale list changing from [] to [en-US]
+12-23 14:15:56.104   675  2258 D CoreBackPreview: Window{d215eb7 u0 Splash Screen app.aniki}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@de32f53, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 14:15:56.410  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:56.421   675   697 V WindowManager: Sent Transition (#8) createdAt=12-23 14:15:56.032 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=19 effectiveUid=10217 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} numActivities=1 lastActiveTime=69721 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{31e6bfd Task{989a763 #19 type=standard A=10217:app.aniki}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{b8940f2 app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 8 }
+12-23 14:15:56.424   675   697 V WindowManager:         {WCT{RemoteToken{31e6bfd Task{989a763 #19 type=standard A=10217:app.aniki}}} m=OPEN f=NONE leash=Surface(name=Task=19)/@0x9163a7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+12-23 14:15:56.761   675  2290 D CoreBackPreview: Window{3667a3e u0 app.aniki/app.aniki.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f448497, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 14:15:56.813  3151  3151 W app.aniki: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-23 14:15:56.813  3151  3151 W app.aniki: Common causes for lock verification issues are non-optimized dex code
+12-23 14:15:56.813  3151  3151 W app.aniki: and incorrect proguard optimizations.
+12-23 14:15:56.813  3151  3151 W app.aniki: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-23 14:15:56.813  3151  3151 W app.aniki: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-23 14:15:56.814  3151  3151 W app.aniki: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-23 14:15:56.814  3151  3151 W app.aniki: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-23 14:15:57.567   675   697 I ActivityTaskManager: Displayed app.aniki/.MainActivity for user 0: +1s534ms
+12-23 14:15:57.574  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:57.583   675  2063 D CoreBackPreview: Window{d215eb7 u0 Splash Screen app.aniki EXITING}: Setting back callback null
+12-23 14:15:57.623   675   787 I ImeTracker: app.aniki:ca291087: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-23 14:15:57.631  3151  3151 I ImeTracker: app.aniki:ca291087: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-23 14:15:57.648  1489  1489 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=app.aniki, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-23 14:15:57.656   675  2004 W PackageConfigPersister: App-specific configuration not found for packageName: app.aniki and userId: 0
+12-23 14:16:00.636  3648  3648 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:00.640  3648  3648 I AndroidRuntime: Using default boot image
+12-23 14:16:00.640  3648  3648 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:00.745  3648  3648 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:01.863  3648  3648 D AndroidRuntime: Shutting down VM
+12-23 14:16:02.567  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:04.770  3664  3664 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:04.773  3664  3664 I AndroidRuntime: Using default boot image
+12-23 14:16:04.773  3664  3664 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:04.856  3664  3664 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:05.911  3664  3664 D AndroidRuntime: Shutting down VM
+12-23 14:16:07.569  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:08.829  3683  3683 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:08.832  3683  3683 I AndroidRuntime: Using default boot image
+12-23 14:16:08.832  3683  3683 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:08.913  3683  3683 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:09.967  3683  3683 D AndroidRuntime: Shutting down VM
+12-23 14:16:12.568  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:12.883  3700  3700 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:12.886  3700  3700 I AndroidRuntime: Using default boot image
+12-23 14:16:12.886  3700  3700 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:12.970  3700  3700 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:14.019  3700  3700 D AndroidRuntime: Shutting down VM
+12-23 14:16:16.918  3716  3716 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:16.921  3716  3716 I AndroidRuntime: Using default boot image
+12-23 14:16:16.921  3716  3716 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:17.004  3716  3716 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:17.570  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:18.080  3716  3716 D AndroidRuntime: Shutting down VM
+12-23 14:16:20.979  3734  3734 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:20.982  3734  3734 I AndroidRuntime: Using default boot image
+12-23 14:16:20.982  3734  3734 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:21.064  3734  3734 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:22.113  3734  3734 D AndroidRuntime: Shutting down VM
+12-23 14:16:22.569  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:27.570  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:28.894  3805  3805 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:28.898  3805  3805 I AndroidRuntime: Using default boot image
+12-23 14:16:28.898  3805  3805 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:28.982  3805  3805 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:30.027  3805  3805 D AndroidRuntime: Shutting down VM
+12-23 14:16:32.570  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:32.929  3824  3824 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:32.932  3824  3824 I AndroidRuntime: Using default boot image
+12-23 14:16:32.932  3824  3824 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:33.017  3824  3824 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:34.062  3824  3824 D AndroidRuntime: Shutting down VM
+12-23 14:16:36.965  3840  3840 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:36.968  3840  3840 I AndroidRuntime: Using default boot image
+12-23 14:16:36.968  3840  3840 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:37.052  3840  3840 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:37.572  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:38.097  3840  3840 D AndroidRuntime: Shutting down VM
+12-23 14:16:40.998  3856  3856 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:41.001  3856  3856 I AndroidRuntime: Using default boot image
+12-23 14:16:41.001  3856  3856 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:41.087  3856  3856 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:42.135  3856  3856 D AndroidRuntime: Shutting down VM
+12-23 14:16:42.572  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:45.039  3873  3873 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:45.042  3873  3873 I AndroidRuntime: Using default boot image
+12-23 14:16:45.042  3873  3873 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:45.134  3873  3873 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:46.174  3873  3873 D AndroidRuntime: Shutting down VM
+12-23 14:16:47.573  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:49.077  3888  3888 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:49.081  3888  3888 I AndroidRuntime: Using default boot image
+12-23 14:16:49.081  3888  3888 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:49.166  3888  3888 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:50.212  3888  3888 D AndroidRuntime: Shutting down VM
+12-23 14:16:51.270  3151  3168 I app.aniki: AssetManager2(0x76ced5269318) locale list changing from [] to [en-US]
+12-23 14:16:51.271  3151  3168 I app.aniki: AssetManager2(0x76ced5283c18) locale list changing from [] to [en-US]
+12-23 14:16:51.271  3151  3168 I app.aniki: AssetManager2(0x76ced527fd98) locale list changing from [] to [en-US]
+12-23 14:16:51.272  3151  3168 I app.aniki: AssetManager2(0x76ced5285838) locale list changing from [] to [en-US]
+12-23 14:16:51.272  3151  3168 I app.aniki: AssetManager2(0x76ced5286198) locale list changing from [] to [en-US]
+12-23 14:16:51.272  3151  3168 I app.aniki: AssetManager2(0x76ced5287458) locale list changing from [] to [en-US]
+12-23 14:16:51.273  3151  3168 I app.aniki: AssetManager2(0x76ced5287778) locale list changing from [] to [en-US]
+12-23 14:16:51.279  3151  3168 I app.aniki: AssetManager2(0x76ced526f3f8) locale list changing from [] to [en-US]
+12-23 14:16:51.280  3151  3168 I app.aniki: AssetManager2(0x76ced5297df8) locale list changing from [] to [en-US]
+12-23 14:16:51.280  3151  3168 I app.aniki: AssetManager2(0x76ced529aff8) locale list changing from [] to [en-US]
+12-23 14:16:51.281  3151  3168 I app.aniki: AssetManager2(0x76ced529bf98) locale list changing from [] to [en-US]
+12-23 14:16:51.281  3151  3168 I app.aniki: AssetManager2(0x76ced5295878) locale list changing from [] to [en-US]
+12-23 14:16:51.282  3151  3168 I app.aniki: AssetManager2(0x76ced5296e58) locale list changing from [] to [en-US]
+12-23 14:16:51.282  3151  3168 I app.aniki: AssetManager2(0x76ced5297498) locale list changing from [] to [en-US]
+12-23 14:16:51.282  3151  3168 I app.aniki: AssetManager2(0x76ced529a058) locale list changing from [] to [en-US]
+12-23 14:16:51.285  3151  3168 I app.aniki: AssetManager2(0x76ced5298118) locale list changing from [] to [en-US]
+12-23 14:16:51.287  3151  3168 I app.aniki: AssetManager2(0x76ced529b638) locale list changing from [] to [en-US]
+12-23 14:16:51.288  3151  3168 I app.aniki: AssetManager2(0x76ced5299a18) locale list changing from [] to [en-US]
+12-23 14:16:51.289  3151  3168 I app.aniki: AssetManager2(0x76ced5298a78) locale list changing from [] to [en-US]
+12-23 14:16:51.289  3151  3168 I app.aniki: AssetManager2(0x76ced5298438) locale list changing from [] to [en-US]
+12-23 14:16:51.290  3151  3168 I app.aniki: AssetManager2(0x76ced52993d8) locale list changing from [] to [en-US]
+12-23 14:16:51.290  3151  3168 I app.aniki: AssetManager2(0x76ced5297ad8) locale list changing from [] to [en-US]
+12-23 14:16:51.290  3151  3168 I app.aniki: AssetManager2(0x76ced5298d98) locale list changing from [] to [en-US]
+12-23 14:16:51.291  3151  3168 I app.aniki: AssetManager2(0x76ced5295b98) locale list changing from [] to [en-US]
+12-23 14:16:51.292  3151  3168 I app.aniki: AssetManager2(0x76ced52a0778) locale list changing from [] to [en-US]
+12-23 14:16:51.292  3151  3168 I app.aniki: AssetManager2(0x76ced529b958) locale list changing from [] to [en-US]
+12-23 14:16:51.292  3151  3168 I app.aniki: AssetManager2(0x76ced52a3338) locale list changing from [] to [en-US]
+12-23 14:16:51.293  3151  3168 I app.aniki: AssetManager2(0x76ced52a71b8) locale list changing from [] to [en-US]
+12-23 14:16:51.294  3151  3168 I app.aniki: AssetManager2(0x76ced52acc58) locale list changing from [] to [en-US]
+12-23 14:16:51.294  3151  3168 I app.aniki: AssetManager2(0x76ced52b0498) locale list changing from [] to [en-US]
+12-23 14:16:51.296  3151  3168 I app.aniki: AssetManager2(0x76ced52bb078) locale list changing from [] to [en-US]
+12-23 14:16:51.297  3151  3168 I app.aniki: AssetManager2(0x76ced52b5f38) locale list changing from [] to [en-US]
+12-23 14:16:51.297  3151  3168 I app.aniki: AssetManager2(0x76ced52b6ed8) locale list changing from [] to [en-US]
+12-23 14:16:51.298  3151  3168 I app.aniki: AssetManager2(0x76ced52ba3f8) locale list changing from [] to [en-US]
+12-23 14:16:51.298  3151  3168 I app.aniki: AssetManager2(0x76ced52b7518) locale list changing from [] to [en-US]
+12-23 14:16:51.299  3151  3168 I app.aniki: AssetManager2(0x76ced52c4998) locale list changing from [] to [en-US]
+12-23 14:16:51.299  3151  3168 I app.aniki: AssetManager2(0x76ced52c5618) locale list changing from [] to [en-US]
+12-23 14:16:51.300  3151  3168 I app.aniki: AssetManager2(0x76ced52c6298) locale list changing from [] to [en-US]
+12-23 14:16:51.302  3151  3168 I app.aniki: AssetManager2(0x76ced52c4678) locale list changing from [] to [en-US]
+12-23 14:16:51.303  3151  3168 I app.aniki: AssetManager2(0x76ced52d2a98) locale list changing from [] to [en-US]
+12-23 14:16:51.304  3151  3168 I app.aniki: AssetManager2(0x76ced52d4398) locale list changing from [] to [en-US]
+12-23 14:16:51.304  3151  3168 I app.aniki: AssetManager2(0x76ced52d2778) locale list changing from [] to [en-US]
+12-23 14:16:51.305  3151  3168 I app.aniki: AssetManager2(0x76ced52e1b38) locale list changing from [] to [en-US]
+12-23 14:16:51.306  3151  3168 I app.aniki: AssetManager2(0x76ced52e2ad8) locale list changing from [] to [en-US]
+12-23 14:16:51.306  3151  3168 I app.aniki: AssetManager2(0x76ced52df5b8) locale list changing from [] to [en-US]
+12-23 14:16:51.306  3151  3168 I app.aniki: AssetManager2(0x76ced52dec58) locale list changing from [] to [en-US]
+12-23 14:16:51.307  3151  3168 I app.aniki: AssetManager2(0x76ced52e1818) locale list changing from [] to [en-US]
+12-23 14:16:51.308  3151  3168 I app.aniki: AssetManager2(0x76ced52e14f8) locale list changing from [] to [en-US]
+12-23 14:16:51.309  3151  3168 I app.aniki: AssetManager2(0x76ced52e9b58) locale list changing from [] to [en-US]
+12-23 14:16:51.309  3151  3168 I app.aniki: AssetManager2(0x76ced52e78f8) locale list changing from [] to [en-US]
+12-23 14:16:51.310  3151  3168 I app.aniki: AssetManager2(0x76ced52e8898) locale list changing from [] to [en-US]
+12-23 14:16:51.310  3151  3168 I app.aniki: AssetManager2(0x76ced52ea7d8) locale list changing from [] to [en-US]
+12-23 14:16:51.311  3151  3168 I app.aniki: AssetManager2(0x76ced52ed9d8) locale list changing from [] to [en-US]
+12-23 14:16:51.312  3151  3168 I app.aniki: AssetManager2(0x76ced52e6c78) locale list changing from [] to [en-US]
+12-23 14:16:51.312  3151  3168 I app.aniki: AssetManager2(0x76ced52f9878) locale list changing from [] to [en-US]
+12-23 14:16:51.313  3151  3168 I app.aniki: AssetManager2(0x76ced52fb7b8) locale list changing from [] to [en-US]
+12-23 14:16:51.313  3151  3168 I app.aniki: AssetManager2(0x76ced5300f38) locale list changing from [] to [en-US]
+12-23 14:16:51.314  3151  3168 I app.aniki: AssetManager2(0x76ced53034b8) locale list changing from [] to [en-US]
+12-23 14:16:51.314  3151  3168 I app.aniki: AssetManager2(0x76ced53037d8) locale list changing from [] to [en-US]
+12-23 14:16:51.315  3151  3168 I app.aniki: AssetManager2(0x76ced53021f8) locale list changing from [] to [en-US]
+12-23 14:16:51.317  3151  3168 I app.aniki: AssetManager2(0x76ced52fe058) locale list changing from [] to [en-US]
+12-23 14:16:51.317  3151  3168 I app.aniki: AssetManager2(0x76ced5307338) locale list changing from [] to [en-US]
+12-23 14:16:51.318  3151  3168 I app.aniki: AssetManager2(0x76ced530be38) locale list changing from [] to [en-US]
+12-23 14:16:51.318  3151  3168 I app.aniki: AssetManager2(0x76ced5309278) locale list changing from [] to [en-US]
+12-23 14:16:51.319  3151  3168 I app.aniki: AssetManager2(0x76ced530b7f8) locale list changing from [] to [en-US]
+12-23 14:16:51.319  3151  3168 I app.aniki: AssetManager2(0x76ced530ab78) locale list changing from [] to [en-US]
+12-23 14:16:51.322  3151  3168 I app.aniki: AssetManager2(0x76ced5305718) locale list changing from [] to [en-US]
+12-23 14:16:51.323  3151  3168 I app.aniki: AssetManager2(0x76ced531b1f8) locale list changing from [] to [en-US]
+12-23 14:16:51.323  3151  3168 I app.aniki: AssetManager2(0x76ced531ddb8) locale list changing from [] to [en-US]
+12-23 14:16:51.323  3151  3168 I app.aniki: AssetManager2(0x76ced531e718) locale list changing from [] to [en-US]
+12-23 14:16:51.324  3151  3168 I app.aniki: AssetManager2(0x76ced531da98) locale list changing from [] to [en-US]
+12-23 14:16:51.324  3151  3168 I app.aniki: AssetManager2(0x76ced531fcf8) locale list changing from [] to [en-US]
+12-23 14:16:51.325  3151  3168 I app.aniki: AssetManager2(0x76ced531f9d8) locale list changing from [] to [en-US]
+12-23 14:16:51.325  3151  3168 I app.aniki: AssetManager2(0x76ced5322278) locale list changing from [] to [en-US]
+12-23 14:16:51.326  3151  3168 I app.aniki: AssetManager2(0x76ced5323858) locale list changing from [] to [en-US]
+12-23 14:16:51.326  3151  3168 I app.aniki: AssetManager2(0x76ced53228b8) locale list changing from [] to [en-US]
+12-23 14:16:51.326  3151  3168 I app.aniki: AssetManager2(0x76ced532beb8) locale list changing from [] to [en-US]
+12-23 14:16:51.327  3151  3168 I app.aniki: AssetManager2(0x76ced5328998) locale list changing from [] to [en-US]
+12-23 14:16:51.327  3151  3168 I app.aniki: AssetManager2(0x76ced5322ef8) locale list changing from [] to [en-US]
+12-23 14:16:51.328  3151  3168 I app.aniki: AssetManager2(0x76ced532ed98) locale list changing from [] to [en-US]
+12-23 14:16:51.328  3151  3168 I app.aniki: AssetManager2(0x76ced53341f8) locale list changing from [] to [en-US]
+12-23 14:16:51.344  3151  3168 I app.aniki: AssetManager2(0x76ced537b698) locale list changing from [] to [en-US]
+12-23 14:16:51.345  3151  3168 I app.aniki: AssetManager2(0x76ced5375f18) locale list changing from [] to [en-US]
+12-23 14:16:51.346  3151  3168 I app.aniki: AssetManager2(0x76ced5379758) locale list changing from [] to [en-US]
+12-23 14:16:51.347  3151  3168 I app.aniki: AssetManager2(0x76ced537c958) locale list changing from [] to [en-US]
+12-23 14:16:51.347  3151  3168 I app.aniki: AssetManager2(0x76ced537b058) locale list changing from [] to [en-US]
+12-23 14:16:51.347  3151  3168 I app.aniki: AssetManager2(0x76ced526e778) locale list changing from [] to [en-US]
+12-23 14:16:51.348  3151  3168 I app.aniki: AssetManager2(0x76ced5273bd8) locale list changing from [] to [en-US]
+12-23 14:16:51.348  3151  3168 I app.aniki: AssetManager2(0x76ced5261f78) locale list changing from [] to [en-US]
+12-23 14:16:51.349  3151  3168 I app.aniki: AssetManager2(0x76ced526c518) locale list changing from [] to [en-US]
+12-23 14:16:51.349  3151  3168 I app.aniki: AssetManager2(0x76ced5284bb8) locale list changing from [] to [en-US]
+12-23 14:16:51.349  3151  3168 I app.aniki: AssetManager2(0x76ced5284898) locale list changing from [] to [en-US]
+12-23 14:16:51.350  3151  3168 I app.aniki: AssetManager2(0x76ced526d4b8) locale list changing from [] to [en-US]
+12-23 14:16:51.350  3151  3168 I app.aniki: AssetManager2(0x76ced52c97b8) locale list changing from [] to [en-US]
+12-23 14:16:51.351  3151  3168 I app.aniki: AssetManager2(0x76ced52cd318) locale list changing from [] to [en-US]
+12-23 14:16:51.351  3151  3168 I app.aniki: AssetManager2(0x76ced52cd638) locale list changing from [] to [en-US]
+12-23 14:16:51.352  3151  3168 I app.aniki: AssetManager2(0x76ced52cd958) locale list changing from [] to [en-US]
+12-23 14:16:51.352  3151  3168 I app.aniki: AssetManager2(0x76ced52c4cb8) locale list changing from [] to [en-US]
+12-23 14:16:51.352  3151  3168 I app.aniki: AssetManager2(0x76ced52c2738) locale list changing from [] to [en-US]
+12-23 14:16:51.353  3151  3168 I app.aniki: AssetManager2(0x76ced52daab8) locale list changing from [] to [en-US]
+12-23 14:16:51.353  3151  3168 I app.aniki: AssetManager2(0x76ced52d1af8) locale list changing from [] to [en-US]
+12-23 14:16:51.354  3151  3168 I app.aniki: AssetManager2(0x76ced52d3a38) locale list changing from [] to [en-US]
+12-23 14:16:51.354  3151  3168 I app.aniki: AssetManager2(0x76ced52cbd38) locale list changing from [] to [en-US]
+12-23 14:16:51.354  3151  3168 I app.aniki: AssetManager2(0x76ced52d2138) locale list changing from [] to [en-US]
+12-23 14:16:51.355  3151  3168 I app.aniki: AssetManager2(0x76ced52d4cf8) locale list changing from [] to [en-US]
+12-23 14:16:51.356  3151  3168 I app.aniki: AssetManager2(0x76ced52d4078) locale list changing from [] to [en-US]
+12-23 14:16:51.357  3151  3168 I app.aniki: AssetManager2(0x76ced52b8198) locale list changing from [] to [en-US]
+12-23 14:16:51.357  3151  3168 I app.aniki: AssetManager2(0x76ced52b7e78) locale list changing from [] to [en-US]
+12-23 14:16:51.358  3151  3168 I app.aniki: AssetManager2(0x76ced52b07b8) locale list changing from [] to [en-US]
+12-23 14:16:51.358  3151  3168 I app.aniki: AssetManager2(0x76ced52b3698) locale list changing from [] to [en-US]
+12-23 14:16:51.358  3151  3168 I app.aniki: AssetManager2(0x76ced52a5278) locale list changing from [] to [en-US]
+12-23 14:16:51.359  3151  3168 I app.aniki: AssetManager2(0x76ced52aa3b8) locale list changing from [] to [en-US]
+12-23 14:16:51.359  3151  3168 I app.aniki: AssetManager2(0x76ced52a90f8) locale list changing from [] to [en-US]
+12-23 14:16:51.359  3151  3168 I app.aniki: AssetManager2(0x76ced52a9418) locale list changing from [] to [en-US]
+12-23 14:16:51.360  3151  3168 I app.aniki: AssetManager2(0x76ced52abcb8) locale list changing from [] to [en-US]
+12-23 14:16:51.360  3151  3168 I app.aniki: AssetManager2(0x76ced52a77f8) locale list changing from [] to [en-US]
+12-23 14:16:51.360  3151  3168 I app.aniki: AssetManager2(0x76ced53134f8) locale list changing from [] to [en-US]
+12-23 14:16:51.360  3151  3168 I app.aniki: AssetManager2(0x76ced52a5ef8) locale list changing from [] to [en-US]
+12-23 14:16:51.364  3151  3168 I app.aniki: AssetManager2(0x76ced5327d18) locale list changing from [] to [en-US]
+12-23 14:16:51.365  3151  3168 I app.aniki: AssetManager2(0x76ced5339018) locale list changing from [] to [en-US]
+12-23 14:16:51.365  3151  3168 I app.aniki: AssetManager2(0x76ced5346ad8) locale list changing from [] to [en-US]
+12-23 14:16:51.366  3151  3168 I app.aniki: AssetManager2(0x76ced5342938) locale list changing from [] to [en-US]
+12-23 14:16:51.369  3151  3168 I app.aniki: AssetManager2(0x76ced529a058) locale list changing from [] to [en-US]
+12-23 14:16:51.370  3151  3168 I app.aniki: AssetManager2(0x76ced5297498) locale list changing from [] to [en-US]
+12-23 14:16:51.370  3151  3168 I app.aniki: AssetManager2(0x76ced530f998) locale list changing from [] to [en-US]
+12-23 14:16:51.371  3151  3168 I app.aniki: AssetManager2(0x76ced52a6218) locale list changing from [] to [en-US]
+12-23 14:16:51.373  3151  3168 I app.aniki: AssetManager2(0x76ced52c52f8) locale list changing from [] to [en-US]
+12-23 14:16:51.374  3151  3168 I app.aniki: AssetManager2(0x76ced52c4038) locale list changing from [] to [en-US]
+12-23 14:16:51.385  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:51.390  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:52.573  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:57.574  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:01.500  4016  4016 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:01.503  4016  4016 I AndroidRuntime: Using default boot image
+12-23 14:17:01.503  4016  4016 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:01.596  4016  4016 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:02.575  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:02.647  4016  4016 D AndroidRuntime: Shutting down VM
+12-23 14:17:05.553  4038  4038 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:05.556  4038  4038 I AndroidRuntime: Using default boot image
+12-23 14:17:05.556  4038  4038 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:05.640  4038  4038 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:06.703  4038  4038 D AndroidRuntime: Shutting down VM
+12-23 14:17:07.576  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:09.612  4054  4054 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:09.615  4054  4054 I AndroidRuntime: Using default boot image
+12-23 14:17:09.615  4054  4054 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:09.701  4054  4054 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:10.742  4054  4054 D AndroidRuntime: Shutting down VM
+12-23 14:17:12.576  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:13.645  4070  4070 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:13.648  4070  4070 I AndroidRuntime: Using default boot image
+12-23 14:17:13.648  4070  4070 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:13.734  4070  4070 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:14.772  4070  4070 D AndroidRuntime: Shutting down VM
+12-23 14:17:17.577  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:17.690  4086  4086 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:17.693  4086  4086 I AndroidRuntime: Using default boot image
+12-23 14:17:17.693  4086  4086 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:17.778  4086  4086 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:18.826  4086  4086 D AndroidRuntime: Shutting down VM
+12-23 14:17:21.748  4102  4102 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:21.753  4102  4102 I AndroidRuntime: Using default boot image
+12-23 14:17:21.753  4102  4102 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:21.849  4102  4102 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:22.577  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:22.891  4102  4102 D AndroidRuntime: Shutting down VM
+12-23 14:17:23.911  3151  3168 I app.aniki: AssetManager2(0x76ced52c4038) locale list changing from [] to [en-US]
+12-23 14:17:23.912  3151  3168 I app.aniki: AssetManager2(0x76ced52a6218) locale list changing from [] to [en-US]
+12-23 14:17:23.912  3151  3168 I app.aniki: AssetManager2(0x76ced52c52f8) locale list changing from [] to [en-US]
+12-23 14:17:23.912  3151  3168 I app.aniki: AssetManager2(0x76ced5297498) locale list changing from [] to [en-US]
+12-23 14:17:23.913  3151  3168 I app.aniki: AssetManager2(0x76ced529a058) locale list changing from [] to [en-US]
+12-23 14:17:23.913  3151  3168 I app.aniki: AssetManager2(0x76ced53115b8) locale list changing from [] to [en-US]
+12-23 14:17:23.913  3151  3168 I app.aniki: AssetManager2(0x76ced5346ad8) locale list changing from [] to [en-US]
+12-23 14:17:23.922  3151  3168 I app.aniki: AssetManager2(0x76ced533f418) locale list changing from [] to [en-US]
+12-23 14:17:23.922  3151  3168 I app.aniki: AssetManager2(0x76ced53021f8) locale list changing from [] to [en-US]
+12-23 14:17:23.923  3151  3168 I app.aniki: AssetManager2(0x76ced5301578) locale list changing from [] to [en-US]
+12-23 14:17:23.926  3151  3168 I app.aniki: AssetManager2(0x76ced52fe058) locale list changing from [] to [en-US]
+12-23 14:17:23.927  3151  3168 I app.aniki: AssetManager2(0x76ced5307338) locale list changing from [] to [en-US]
+12-23 14:17:23.927  3151  3168 I app.aniki: AssetManager2(0x76ced52e43d8) locale list changing from [] to [en-US]
+12-23 14:17:23.928  3151  3168 I app.aniki: AssetManager2(0x76ced52e0238) locale list changing from [] to [en-US]
+12-23 14:17:23.928  3151  3168 I app.aniki: AssetManager2(0x76ced52def78) locale list changing from [] to [en-US]
+12-23 14:17:23.931  3151  3168 I app.aniki: AssetManager2(0x76ced52e0b98) locale list changing from [] to [en-US]
+12-23 14:17:23.932  3151  3168 I app.aniki: AssetManager2(0x76ced52e2498) locale list changing from [] to [en-US]
+12-23 14:17:23.933  3151  3168 I app.aniki: AssetManager2(0x76ced533d4d8) locale list changing from [] to [en-US]
+12-23 14:17:23.933  3151  3168 I app.aniki: AssetManager2(0x76ced52e40b8) locale list changing from [] to [en-US]
+12-23 14:17:23.934  3151  3168 I app.aniki: AssetManager2(0x76ced531f398) locale list changing from [] to [en-US]
+12-23 14:17:23.934  3151  3168 I app.aniki: AssetManager2(0x76ced5323538) locale list changing from [] to [en-US]
+12-23 14:17:23.935  3151  3168 I app.aniki: AssetManager2(0x76ced531e3f8) locale list changing from [] to [en-US]
+12-23 14:17:23.935  3151  3168 I app.aniki: AssetManager2(0x76ced52e75d8) locale list changing from [] to [en-US]
+12-23 14:17:23.937  3151  3168 I app.aniki: AssetManager2(0x76ced52e8578) locale list changing from [] to [en-US]
+12-23 14:17:23.937  3151  3168 I app.aniki: AssetManager2(0x76ced531f6b8) locale list changing from [] to [en-US]
+12-23 14:17:23.937  3151  3168 I app.aniki: AssetManager2(0x76ced5320018) locale list changing from [] to [en-US]
+12-23 14:17:23.938  3151  3168 I app.aniki: AssetManager2(0x76ced531d458) locale list changing from [] to [en-US]
+12-23 14:17:23.939  3151  3168 I app.aniki: AssetManager2(0x76ced52e1818) locale list changing from [] to [en-US]
+12-23 14:17:23.939  3151  3168 I app.aniki: AssetManager2(0x76ced53118d8) locale list changing from [] to [en-US]
+12-23 14:17:23.940  3151  3168 I app.aniki: AssetManager2(0x76ced530e098) locale list changing from [] to [en-US]
+12-23 14:17:23.940  3151  3168 I app.aniki: AssetManager2(0x76ced5308f58) locale list changing from [] to [en-US]
+12-23 14:17:23.941  3151  3168 I app.aniki: AssetManager2(0x76ced52afb38) locale list changing from [] to [en-US]
+12-23 14:17:23.941  3151  3168 I app.aniki: AssetManager2(0x76ced52b6ed8) locale list changing from [] to [en-US]
+12-23 14:17:23.942  3151  3168 I app.aniki: AssetManager2(0x76ced5306398) locale list changing from [] to [en-US]
+12-23 14:17:23.942  3151  3168 I app.aniki: AssetManager2(0x76ced52b7518) locale list changing from [] to [en-US]
+12-23 14:17:23.943  3151  3168 I app.aniki: AssetManager2(0x76ced52a0778) locale list changing from [] to [en-US]
+12-23 14:17:23.943  3151  3168 I app.aniki: AssetManager2(0x76ced52c4998) locale list changing from [] to [en-US]
+12-23 14:17:23.945  3151  3168 I app.aniki: AssetManager2(0x76ced52832b8) locale list changing from [] to [en-US]
+12-23 14:17:23.946  3151  3168 I app.aniki: AssetManager2(0x76ced5285838) locale list changing from [] to [en-US]
+12-23 14:17:23.947  3151  3168 I app.aniki: AssetManager2(0x76ced5333ed8) locale list changing from [] to [en-US]
+12-23 14:17:23.948  3151  3168 I app.aniki: AssetManager2(0x76ced532d7b8) locale list changing from [] to [en-US]
+12-23 14:17:23.948  3151  3168 I app.aniki: AssetManager2(0x76ced5330cd8) locale list changing from [] to [en-US]
+12-23 14:17:23.949  3151  3168 I app.aniki: AssetManager2(0x76ced5330378) locale list changing from [] to [en-US]
+12-23 14:17:23.949  3151  3168 I app.aniki: AssetManager2(0x76ced53325d8) locale list changing from [] to [en-US]
+12-23 14:17:23.950  3151  3168 I app.aniki: AssetManager2(0x76ced5331c78) locale list changing from [] to [en-US]
+12-23 14:17:23.950  3151  3168 I app.aniki: AssetManager2(0x76ced533eab8) locale list changing from [] to [en-US]
+12-23 14:17:23.951  3151  3168 I app.aniki: AssetManager2(0x76ced5341358) locale list changing from [] to [en-US]
+12-23 14:17:23.963  3151  3168 I app.aniki: AssetManager2(0x76ced53422f8) locale list changing from [] to [en-US]
+12-23 14:17:23.965  3151  3168 I app.aniki: AssetManager2(0x76ced52a7e38) locale list changing from [] to [en-US]
+12-23 14:17:23.967  3151  3168 I app.aniki: AssetManager2(0x76ced52ab038) locale list changing from [] to [en-US]
+12-23 14:17:23.968  3151  3168 I app.aniki: AssetManager2(0x76ced52a8798) locale list changing from [] to [en-US]
+12-23 14:17:23.969  3151  3168 I app.aniki: AssetManager2(0x76ced52a58b8) locale list changing from [] to [en-US]
+12-23 14:17:23.971  3151  3168 I app.aniki: AssetManager2(0x76ced52a9a58) locale list changing from [] to [en-US]
+12-23 14:17:23.971  3151  3168 I app.aniki: AssetManager2(0x76ced52aa6d8) locale list changing from [] to [en-US]
+12-23 14:17:23.971  3151  3168 I app.aniki: AssetManager2(0x76ced5254198) locale list changing from [] to [en-US]
+12-23 14:17:23.972  3151  3168 I app.aniki: AssetManager2(0x76ced5266758) locale list changing from [] to [en-US]
+12-23 14:17:23.973  3151  3168 I app.aniki: AssetManager2(0x76ced526a2b8) locale list changing from [] to [en-US]
+12-23 14:17:23.973  3151  3168 I app.aniki: AssetManager2(0x76ced5280d38) locale list changing from [] to [en-US]
+12-23 14:17:23.973  3151  3168 I app.aniki: AssetManager2(0x76ced5281cd8) locale list changing from [] to [en-US]
+12-23 14:17:23.974  3151  3168 I app.aniki: AssetManager2(0x76ced527e7b8) locale list changing from [] to [en-US]
+12-23 14:17:23.975  3151  3168 I app.aniki: AssetManager2(0x76ced5268058) locale list changing from [] to [en-US]
+12-23 14:17:23.976  3151  3168 I app.aniki: AssetManager2(0x76ced52641d8) locale list changing from [] to [en-US]
+12-23 14:17:23.977  3151  3168 I app.aniki: AssetManager2(0x76ced5260358) locale list changing from [] to [en-US]
+12-23 14:17:23.978  3151  3168 I app.aniki: AssetManager2(0x76ced525fd18) locale list changing from [] to [en-US]
+12-23 14:17:23.978  3151  3168 I app.aniki: AssetManager2(0x76ced525ed78) locale list changing from [] to [en-US]
+12-23 14:17:23.981  3151  3168 I app.aniki: AssetManager2(0x76ced53648f8) locale list changing from [] to [en-US]
+12-23 14:17:23.981  3151  3168 I app.aniki: AssetManager2(0x76ced5365578) locale list changing from [] to [en-US]
+12-23 14:17:23.982  3151  3168 I app.aniki: AssetManager2(0x76ced53629b8) locale list changing from [] to [en-US]
+12-23 14:17:23.983  3151  3168 I app.aniki: AssetManager2(0x76ced535db98) locale list changing from [] to [en-US]
+12-23 14:17:23.983  3151  3168 I app.aniki: AssetManager2(0x76ced535a998) locale list changing from [] to [en-US]
+12-23 14:17:23.984  3151  3168 I app.aniki: AssetManager2(0x76ced5356b18) locale list changing from [] to [en-US]
+12-23 14:17:23.984  3151  3168 I app.aniki: AssetManager2(0x76ced5359098) locale list changing from [] to [en-US]
+12-23 14:17:23.985  3151  3168 I app.aniki: AssetManager2(0x76ced535afd8) locale list changing from [] to [en-US]
+12-23 14:17:23.985  3151  3168 I app.aniki: AssetManager2(0x76ced535bc58) locale list changing from [] to [en-US]
+12-23 14:17:23.985  3151  3168 I app.aniki: AssetManager2(0x76ced5382d58) locale list changing from [] to [en-US]
+12-23 14:17:23.986  3151  3168 I app.aniki: AssetManager2(0x76ced53887f8) locale list changing from [] to [en-US]
+12-23 14:17:23.986  3151  3168 I app.aniki: AssetManager2(0x76ced5387e98) locale list changing from [] to [en-US]
+12-23 14:17:23.987  3151  3168 I app.aniki: AssetManager2(0x76ced53855f8) locale list changing from [] to [en-US]
+12-23 14:17:23.987  3151  3168 I app.aniki: AssetManager2(0x76ced538a0f8) locale list changing from [] to [en-US]
+12-23 14:17:23.988  3151  3168 I app.aniki: AssetManager2(0x76ced5385c38) locale list changing from [] to [en-US]
+12-23 14:17:23.988  3151  3168 I app.aniki: AssetManager2(0x76ced538a738) locale list changing from [] to [en-US]
+12-23 14:17:23.988  3151  3168 I app.aniki: AssetManager2(0x76ced5386bd8) locale list changing from [] to [en-US]
+12-23 14:17:23.989  3151  3168 I app.aniki: AssetManager2(0x76ced53965d8) locale list changing from [] to [en-US]
+12-23 14:17:23.989  3151  3168 I app.aniki: AssetManager2(0x76ced53994b8) locale list changing from [] to [en-US]
+12-23 14:17:23.990  3151  3168 I app.aniki: AssetManager2(0x76ced539bd58) locale list changing from [] to [en-US]
+12-23 14:17:23.990  3151  3168 I app.aniki: AssetManager2(0x76ced5395f98) locale list changing from [] to [en-US]
+12-23 14:17:23.990  3151  3168 I app.aniki: AssetManager2(0x76ced5397bb8) locale list changing from [] to [en-US]
+12-23 14:17:23.991  3151  3168 I app.aniki: AssetManager2(0x76ced53981f8) locale list changing from [] to [en-US]
+12-23 14:17:23.992  3151  3168 I app.aniki: AssetManager2(0x76ced53aff38) locale list changing from [] to [en-US]
+12-23 14:17:23.993  3151  3168 I app.aniki: AssetManager2(0x76ced53bb158) locale list changing from [] to [en-US]
+12-23 14:17:23.993  3151  3168 I app.aniki: AssetManager2(0x76ced53b9e98) locale list changing from [] to [en-US]
+12-23 14:17:23.994  3151  3168 I app.aniki: AssetManager2(0x76ced53ad378) locale list changing from [] to [en-US]
+12-23 14:17:23.995  3151  3168 I app.aniki: AssetManager2(0x76ced53bc418) locale list changing from [] to [en-US]
+12-23 14:17:23.995  3151  3168 I app.aniki: AssetManager2(0x76ced53ccdb8) locale list changing from [] to [en-US]
+12-23 14:17:23.996  3151  3168 I app.aniki: AssetManager2(0x76ced53d5738) locale list changing from [] to [en-US]
+12-23 14:17:23.997  3151  3168 I app.aniki: AssetManager2(0x76ced53d05f8) locale list changing from [] to [en-US]
+12-23 14:17:23.997  3151  3168 I app.aniki: AssetManager2(0x76ced53d8c58) locale list changing from [] to [en-US]
+12-23 14:17:23.998  3151  3168 I app.aniki: AssetManager2(0x76ced53e0958) locale list changing from [] to [en-US]
+12-23 14:17:23.998  3151  3168 I app.aniki: AssetManager2(0x76ced53e0638) locale list changing from [] to [en-US]
+12-23 14:17:23.999  3151  3168 I app.aniki: AssetManager2(0x76ced53dfff8) locale list changing from [] to [en-US]
+12-23 14:17:23.999  3151  3168 I app.aniki: AssetManager2(0x76ced53e8018) locale list changing from [] to [en-US]
+12-23 14:17:24.000  3151  3168 I app.aniki: AssetManager2(0x76ced53eea58) locale list changing from [] to [en-US]
+12-23 14:17:24.000  3151  3168 I app.aniki: AssetManager2(0x76ced53f2f18) locale list changing from [] to [en-US]
+12-23 14:17:24.002  3151  3168 I app.aniki: AssetManager2(0x76ced5402c38) locale list changing from [] to [en-US]
+12-23 14:17:24.002  3151  3168 I app.aniki: AssetManager2(0x76ced5403bd8) locale list changing from [] to [en-US]
+12-23 14:17:24.003  3151  3168 I app.aniki: AssetManager2(0x76ced53ff0d8) locale list changing from [] to [en-US]
+12-23 14:17:24.003  3151  3168 I app.aniki: AssetManager2(0x76ced53ff718) locale list changing from [] to [en-US]
+12-23 14:17:24.004  3151  3168 I app.aniki: AssetManager2(0x76ced5401c98) locale list changing from [] to [en-US]
+12-23 14:17:24.005  3151  3168 I app.aniki: AssetManager2(0x76ced5400cf8) locale list changing from [] to [en-US]
+12-23 14:17:24.005  3151  3168 I app.aniki: AssetManager2(0x76ced5414578) locale list changing from [] to [en-US]
+12-23 14:17:24.007  3151  3168 I app.aniki: AssetManager2(0x76ced5415838) locale list changing from [] to [en-US]
+12-23 14:17:24.007  3151  3168 I app.aniki: AssetManager2(0x76ced54180d8) locale list changing from [] to [en-US]
+12-23 14:17:24.008  3151  3168 I app.aniki: AssetManager2(0x76ced5417a98) locale list changing from [] to [en-US]
+12-23 14:17:24.008  3151  3168 I app.aniki: AssetManager2(0x76ced541bc38) locale list changing from [] to [en-US]
+12-23 14:17:24.008  3151  3168 I app.aniki: AssetManager2(0x76ced5416af8) locale list changing from [] to [en-US]
+12-23 14:17:24.009  3151  3168 I app.aniki: AssetManager2(0x76ced541a658) locale list changing from [] to [en-US]
+12-23 14:17:24.010  3151  3168 I app.aniki: AssetManager2(0x76ced5418718) locale list changing from [] to [en-US]
+12-23 14:17:24.012  3151  3168 I app.aniki: AssetManager2(0x76ced542a698) locale list changing from [] to [en-US]
+12-23 14:17:24.013  3151  3168 I app.aniki: AssetManager2(0x76ced5424f18) locale list changing from [] to [en-US]
+12-23 14:17:24.013  3151  3168 I app.aniki: AssetManager2(0x76ced5438478) locale list changing from [] to [en-US]
+12-23 14:17:24.014  3151  3168 I app.aniki: AssetManager2(0x76ced543a6d8) locale list changing from [] to [en-US]
+12-23 14:17:24.016  3151  3168 I app.aniki: AssetManager2(0x76ced5437b18) locale list changing from [] to [en-US]
+12-23 14:17:24.016  3151  3168 I app.aniki: AssetManager2(0x76ced543bfd8) locale list changing from [] to [en-US]
+12-23 14:17:24.017  3151  3168 I app.aniki: AssetManager2(0x76ced543ad18) locale list changing from [] to [en-US]
+12-23 14:17:24.018  3151  3168 I app.aniki: AssetManager2(0x76ced5436858) locale list changing from [] to [en-US]
+12-23 14:17:24.019  3151  3168 I app.aniki: AssetManager2(0x76ced5315438) locale list changing from [] to [en-US]
+12-23 14:17:24.020  3151  3168 I app.aniki: AssetManager2(0x76ced543a3b8) locale list changing from [] to [en-US]
+12-23 14:17:24.031  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:24.040  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:27.578  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:32.579  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:33.960  4143  4143 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:33.965  4143  4143 I AndroidRuntime: Using default boot image
+12-23 14:17:33.966  4143  4143 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:34.091  4143  4143 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-23 14:17:34.102   675  2258 I AppsFilter: interaction: PackageSetting{c2e27cf com.android.microdroid.empty_payload/10210} -> PackageSetting{9633fbf app.aniki.neighbour/10219} BLOCKED
+12-23 14:17:34.104   675   858 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10219 package app.aniki.neighbour isStopped false
+12-23 14:17:34.110   675   707 I ActivityManager: Start proc 4166:app.aniki.neighbour/u0a219 for content provider {app.aniki.neighbour/app.aniki.neighbour.Neighbour}
+12-23 14:17:34.145  4166  4166 D nativeloader: Configuring clns-9 for other apk /data/app/~~HQofwbj5we2B9MZdnhC6iA==/app.aniki.neighbour-zzBO6yupEk5FAjgQx_pl2g==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~HQofwbj5we2B9MZdnhC6iA==/app.aniki.neighbour-zzBO6yupEk5FAjgQx_pl2g==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.aniki.neighbour
+12-23 14:17:34.148  4166  4166 V GraphicsEnvironment: app.aniki.neighbour is not listed in per-application setting
+12-23 14:17:34.148  4166  4166 V GraphicsEnvironment: app.aniki.neighbour is not listed in ANGLE allowlist or settings, returning default
+12-23 14:17:34.159  4143  4143 D AndroidRuntime: Shutting down VM
+12-23 14:17:34.363  1064  1064 I NotificationListener: received notification posted event - app.aniki.neighbour#UserHandle{0},category=-1
+12-23 14:17:37.038   675  2063 I ActivityTaskManager: START u0 {flg=0x14000000 xflg=0x4 cmp=app.aniki/.MainActivity} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+12-23 14:17:37.039   919   982 D WindowManagerShell: onActivityRestartAttempt: topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity}, wasVisible=true
+12-23 14:17:37.049  3187  3195 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:37.050  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:40.113  4271  4271 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:40.117  4271  4271 I AndroidRuntime: Using default boot image
+12-23 14:17:40.117  4271  4271 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:40.204  4271  4271 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:41.257  4271  4271 D AndroidRuntime: Shutting down VM
+12-23 14:17:42.046  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:44.158   675   769 D ActivityManager: freezing 4166 app.aniki.neighbour
+12-23 14:17:44.201  4287  4287 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:44.204  4287  4287 I AndroidRuntime: Using default boot image
+12-23 14:17:44.204  4287  4287 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:44.291  4287  4287 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:45.360  4287  4287 D AndroidRuntime: Shutting down VM
+12-23 14:17:47.047  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:48.267  4303  4303 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:48.270  4303  4303 I AndroidRuntime: Using default boot image
+12-23 14:17:48.270  4303  4303 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:48.357  4303  4303 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:49.403  4303  4303 D AndroidRuntime: Shutting down VM
+12-23 14:17:52.048  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:52.317  4319  4319 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:52.320  4319  4319 I AndroidRuntime: Using default boot image
+12-23 14:17:52.320  4319  4319 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:52.405  4319  4319 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:53.444  4319  4319 D AndroidRuntime: Shutting down VM
+12-23 14:17:56.348  4335  4335 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:56.351  4335  4335 I AndroidRuntime: Using default boot image
+12-23 14:17:56.351  4335  4335 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:56.439  4335  4335 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:57.048  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:57.478  4335  4335 D AndroidRuntime: Shutting down VM
+12-23 14:18:00.382  4351  4351 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:18:00.385  4351  4351 I AndroidRuntime: Using default boot image
+12-23 14:18:00.385  4351  4351 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:18:00.472  4351  4351 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:18:01.513  4351  4351 D AndroidRuntime: Shutting down VM
+12-23 14:18:02.050  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:18:07.050  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:18:08.316  4402  4402 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:18:08.319  4402  4402 I AndroidRuntime: Using default boot image
+12-23 14:18:08.319  4402  4402 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:18:08.406  4402  4402 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:18:09.449  4402  4402 D AndroidRuntime: Shutting down VM
+12-23 14:18:12.051  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:18:12.356  4418  4418 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:18:12.360  4418  4418 I AndroidRuntime: Using default boot image
+12-23 14:18:12.360  4418  4418 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:18:12.444  4418  4418 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:18:13.494  4418  4418 D AndroidRuntime: Shutting down VM
+12-23 14:18:16.399  4434  4434 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:18:16.402  4434  4434 I AndroidRuntime: Using default boot image
+12-23 14:18:16.402  4434  4434 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:18:16.490  4434  4434 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:18:17.051  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:18:17.543  4434  4434 D AndroidRuntime: Shutting down VM
+12-23 14:18:20.448  4450  4450 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:18:20.451  4450  4450 I AndroidRuntime: Using default boot image
+12-23 14:18:20.451  4450  4450 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:18:20.541  4450  4450 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:18:21.589  4450  4450 D AndroidRuntime: Shutting down VM
+12-23 14:18:22.052  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:18:24.500  4466  4466 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:18:24.503  4466  4466 I AndroidRuntime: Using default boot image
+12-23 14:18:24.503  4466  4466 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:18:24.589  4466  4466 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:18:25.627  4466  4466 D AndroidRuntime: Shutting down VM
+12-23 14:18:27.052  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:18:28.533  4482  4482 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:18:28.536  4482  4482 I AndroidRuntime: Using default boot image
+12-23 14:18:28.536  4482  4482 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:18:28.624  4482  4482 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:18:29.677  4482  4482 D AndroidRuntime: Shutting down VM
+12-23 14:18:30.803  3151  3168 I app.aniki: AssetManager2(0x76ced52caa78) locale list changing from [] to [en-US]
+12-23 14:18:30.804  3151  3168 I app.aniki: AssetManager2(0x76ced52cb6f8) locale list changing from [] to [en-US]
+12-23 14:18:30.804  3151  3168 I app.aniki: AssetManager2(0x76ced52c7eb8) locale list changing from [] to [en-US]
+12-23 14:18:30.805  3151  3168 I app.aniki: AssetManager2(0x76ced52cc9b8) locale list changing from [] to [en-US]
+12-23 14:18:30.805  3151  3168 I app.aniki: AssetManager2(0x76ced52cba18) locale list changing from [] to [en-US]
+12-23 14:18:30.805  3151  3168 I app.aniki: AssetManager2(0x76ced52cc058) locale list changing from [] to [en-US]
+12-23 14:18:30.805  3151  3168 I app.aniki: AssetManager2(0x76ced52c9178) locale list changing from [] to [en-US]
+12-23 14:18:30.808  3151  3168 I app.aniki: AssetManager2(0x76ced52ce5d8) locale list changing from [] to [en-US]
+12-23 14:18:30.808  3151  3168 I app.aniki: AssetManager2(0x76ced52c84f8) locale list changing from [] to [en-US]
+12-23 14:18:30.809  3151  3168 I app.aniki: AssetManager2(0x76ced5275e38) locale list changing from [] to [en-US]
+12-23 14:18:30.809  3151  3168 I app.aniki: AssetManager2(0x76ced52cb3d8) locale list changing from [] to [en-US]
+12-23 14:18:30.809  3151  3168 I app.aniki: AssetManager2(0x76ced52d0e78) locale list changing from [] to [en-US]
+12-23 14:18:30.810  3151  3168 I app.aniki: AssetManager2(0x76ced52d3d58) locale list changing from [] to [en-US]
+12-23 14:18:30.810  3151  3168 I app.aniki: AssetManager2(0x76ced5317698) locale list changing from [] to [en-US]
+12-23 14:18:30.810  3151  3168 I app.aniki: AssetManager2(0x76ced5318f98) locale list changing from [] to [en-US]
+12-23 14:18:30.811  3151  3168 I app.aniki: AssetManager2(0x76ced5317cd8) locale list changing from [] to [en-US]
+12-23 14:18:30.812  3151  3168 I app.aniki: AssetManager2(0x76ced53179b8) locale list changing from [] to [en-US]
+12-23 14:18:30.812  3151  3168 I app.aniki: AssetManager2(0x76ced52c9df8) locale list changing from [] to [en-US]
+12-23 14:18:30.813  3151  3168 I app.aniki: AssetManager2(0x76ced5327d18) locale list changing from [] to [en-US]
+12-23 14:18:30.813  3151  3168 I app.aniki: AssetManager2(0x76ced530da58) locale list changing from [] to [en-US]
+12-23 14:18:30.813  3151  3168 I app.aniki: AssetManager2(0x76ced52a77f8) locale list changing from [] to [en-US]
+12-23 14:18:30.813  3151  3168 I app.aniki: AssetManager2(0x76ced52aa9f8) locale list changing from [] to [en-US]
+12-23 14:18:30.814  3151  3168 I app.aniki: AssetManager2(0x76ced52abcb8) locale list changing from [] to [en-US]
+12-23 14:18:30.814  3151  3168 I app.aniki: AssetManager2(0x76ced53134f8) locale list changing from [] to [en-US]
+12-23 14:18:30.815  3151  3168 I app.aniki: AssetManager2(0x76ced52aa3b8) locale list changing from [] to [en-US]
+12-23 14:18:30.815  3151  3168 I app.aniki: AssetManager2(0x76ced52a90f8) locale list changing from [] to [en-US]
+12-23 14:18:30.815  3151  3168 I app.aniki: AssetManager2(0x76ced52a5278) locale list changing from [] to [en-US]
+12-23 14:18:30.816  3151  3168 I app.aniki: AssetManager2(0x76ced52b3698) locale list changing from [] to [en-US]
+12-23 14:18:30.817  3151  3168 I app.aniki: AssetManager2(0x76ced52b7e78) locale list changing from [] to [en-US]
+12-23 14:18:30.817  3151  3168 I app.aniki: AssetManager2(0x76ced52d4cf8) locale list changing from [] to [en-US]
+12-23 14:18:30.817  3151  3168 I app.aniki: AssetManager2(0x76ced52d1e18) locale list changing from [] to [en-US]
+12-23 14:18:30.817  3151  3168 I app.aniki: AssetManager2(0x76ced52cbd38) locale list changing from [] to [en-US]
+12-23 14:18:30.818  3151  3168 I app.aniki: AssetManager2(0x76ced52cb0b8) locale list changing from [] to [en-US]
+12-23 14:18:30.818  3151  3168 I app.aniki: AssetManager2(0x76ced52d2138) locale list changing from [] to [en-US]
+12-23 14:18:30.819  3151  3168 I app.aniki: AssetManager2(0x76ced52d3a38) locale list changing from [] to [en-US]
+12-23 14:18:30.819  3151  3168 I app.aniki: AssetManager2(0x76ced52d1af8) locale list changing from [] to [en-US]
+12-23 14:18:30.820  3151  3168 I app.aniki: AssetManager2(0x76ced52d17d8) locale list changing from [] to [en-US]
+12-23 14:18:30.821  3151  3168 I app.aniki: AssetManager2(0x76ced52cd958) locale list changing from [] to [en-US]
+12-23 14:18:30.822  3151  3168 I app.aniki: AssetManager2(0x76ced52ca758) locale list changing from [] to [en-US]
+12-23 14:18:30.822  3151  3168 I app.aniki: AssetManager2(0x76ced52cd318) locale list changing from [] to [en-US]
+12-23 14:18:30.823  3151  3168 I app.aniki: AssetManager2(0x76ced52c97b8) locale list changing from [] to [en-US]
+12-23 14:18:30.823  3151  3168 I app.aniki: AssetManager2(0x76ced52a45f8) locale list changing from [] to [en-US]
+12-23 14:18:30.823  3151  3168 I app.aniki: AssetManager2(0x76ced529ee78) locale list changing from [] to [en-US]
+12-23 14:18:30.824  3151  3168 I app.aniki: AssetManager2(0x76ced526d4b8) locale list changing from [] to [en-US]
+12-23 14:18:30.824  3151  3168 I app.aniki: AssetManager2(0x76ced52a1a38) locale list changing from [] to [en-US]
+12-23 14:18:30.825  3151  3168 I app.aniki: AssetManager2(0x76ced5284898) locale list changing from [] to [en-US]
+12-23 14:18:30.826  3151  3168 I app.aniki: AssetManager2(0x76ced5284bb8) locale list changing from [] to [en-US]
+12-23 14:18:30.826  3151  3168 I app.aniki: AssetManager2(0x76ced526c518) locale list changing from [] to [en-US]
+12-23 14:18:30.827  3151  3168 I app.aniki: AssetManager2(0x76ced5261f78) locale list changing from [] to [en-US]
+12-23 14:18:30.827  3151  3168 I app.aniki: AssetManager2(0x76ced5273278) locale list changing from [] to [en-US]
+12-23 14:18:30.827  3151  3168 I app.aniki: AssetManager2(0x76ced5273598) locale list changing from [] to [en-US]
+12-23 14:18:30.828  3151  3168 I app.aniki: AssetManager2(0x76ced5273bd8) locale list changing from [] to [en-US]
+12-23 14:18:30.829  3151  3168 I app.aniki: AssetManager2(0x76ced526e778) locale list changing from [] to [en-US]
+12-23 14:18:30.829  3151  3168 I app.aniki: AssetManager2(0x76ced527f118) locale list changing from [] to [en-US]
+12-23 14:18:30.829  3151  3168 I app.aniki: AssetManager2(0x76ced5282638) locale list changing from [] to [en-US]
+12-23 14:18:30.830  3151  3168 I app.aniki: AssetManager2(0x76ced527ead8) locale list changing from [] to [en-US]
+12-23 14:18:30.830  3151  3168 I app.aniki: AssetManager2(0x76ced52803d8) locale list changing from [] to [en-US]
+12-23 14:18:30.830  3151  3168 I app.aniki: AssetManager2(0x76ced5285518) locale list changing from [] to [en-US]
+12-23 14:18:30.831  3151  3168 I app.aniki: AssetManager2(0x76ced52819b8) locale list changing from [] to [en-US]
+12-23 14:18:30.832  3151  3168 I app.aniki: AssetManager2(0x76ced5287a98) locale list changing from [] to [en-US]
+12-23 14:18:30.832  3151  3168 I app.aniki: AssetManager2(0x76ced5283f38) locale list changing from [] to [en-US]
+12-23 14:18:30.833  3151  3168 I app.aniki: AssetManager2(0x76ced5281698) locale list changing from [] to [en-US]
+12-23 14:18:30.833  3151  3168 I app.aniki: AssetManager2(0x76ced52880d8) locale list changing from [] to [en-US]
+12-23 14:18:30.834  3151  3168 I app.aniki: AssetManager2(0x76ced528a978) locale list changing from [] to [en-US]
+12-23 14:18:30.834  3151  3168 I app.aniki: AssetManager2(0x76ced528cef8) locale list changing from [] to [en-US]
+12-23 14:18:30.835  3151  3168 I app.aniki: AssetManager2(0x76ced5288718) locale list changing from [] to [en-US]
+12-23 14:18:30.836  3151  3168 I app.aniki: AssetManager2(0x76ced52883f8) locale list changing from [] to [en-US]
+12-23 14:18:30.836  3151  3168 I app.aniki: AssetManager2(0x76ced528bc38) locale list changing from [] to [en-US]
+12-23 14:18:30.836  3151  3168 I app.aniki: AssetManager2(0x76ced5289398) locale list changing from [] to [en-US]
+12-23 14:18:30.837  3151  3168 I app.aniki: AssetManager2(0x76ced528d218) locale list changing from [] to [en-US]
+12-23 14:18:30.837  3151  3168 I app.aniki: AssetManager2(0x76ced5285e78) locale list changing from [] to [en-US]
+12-23 14:18:30.838  3151  3168 I app.aniki: AssetManager2(0x76ced5289078) locale list changing from [] to [en-US]
+12-23 14:18:30.838  3151  3168 I app.aniki: AssetManager2(0x76ced5287db8) locale list changing from [] to [en-US]
+12-23 14:18:30.838  3151  3168 I app.aniki: AssetManager2(0x76ced528a018) locale list changing from [] to [en-US]
+12-23 14:18:30.839  3151  3168 I app.aniki: AssetManager2(0x76ced5289cf8) locale list changing from [] to [en-US]
+12-23 14:18:30.839  3151  3168 I app.aniki: AssetManager2(0x76ced528b5f8) locale list changing from [] to [en-US]
+12-23 14:18:30.839  3151  3168 I app.aniki: AssetManager2(0x76ced5287138) locale list changing from [] to [en-US]
+12-23 14:18:30.840  3151  3168 I app.aniki: AssetManager2(0x76ced528afb8) locale list changing from [] to [en-US]
+12-23 14:18:30.840  3151  3168 I app.aniki: AssetManager2(0x76ced528a658) locale list changing from [] to [en-US]
+12-23 14:18:30.841  3151  3168 I app.aniki: AssetManager2(0x76ced528c598) locale list changing from [] to [en-US]
+12-23 14:18:30.841  3151  3168 I app.aniki: AssetManager2(0x76ced52867d8) locale list changing from [] to [en-US]
+12-23 14:18:30.841  3151  3168 I app.aniki: AssetManager2(0x76ced5286e18) locale list changing from [] to [en-US]
+12-23 14:18:30.841  3151  3168 I app.aniki: AssetManager2(0x76ced5286af8) locale list changing from [] to [en-US]
+12-23 14:18:30.842  3151  3168 I app.aniki: AssetManager2(0x76ced5288a38) locale list changing from [] to [en-US]
+12-23 14:18:30.842  3151  3168 I app.aniki: AssetManager2(0x76ced5285b58) locale list changing from [] to [en-US]
+12-23 14:18:30.843  3151  3168 I app.aniki: AssetManager2(0x76ced5292998) locale list changing from [] to [en-US]
+12-23 14:18:30.843  3151  3168 I app.aniki: AssetManager2(0x76ced528f798) locale list changing from [] to [en-US]
+12-23 14:18:30.844  3151  3168 I app.aniki: AssetManager2(0x76ced5290738) locale list changing from [] to [en-US]
+12-23 14:18:30.845  3151  3168 I app.aniki: AssetManager2(0x76ced5294f18) locale list changing from [] to [en-US]
+12-23 14:18:30.845  3151  3168 I app.aniki: AssetManager2(0x76ced52948d8) locale list changing from [] to [en-US]
+12-23 14:18:30.845  3151  3168 I app.aniki: AssetManager2(0x76ced5290a58) locale list changing from [] to [en-US]
+12-23 14:18:30.846  3151  3168 I app.aniki: AssetManager2(0x76ced5291098) locale list changing from [] to [en-US]
+12-23 14:18:30.847  3151  3168 I app.aniki: AssetManager2(0x76ced5293f78) locale list changing from [] to [en-US]
+12-23 14:18:30.847  3151  3168 I app.aniki: AssetManager2(0x76ced528db78) locale list changing from [] to [en-US]
+12-23 14:18:30.847  3151  3168 I app.aniki: AssetManager2(0x76ced528f158) locale list changing from [] to [en-US]
+12-23 14:18:30.848  3151  3168 I app.aniki: AssetManager2(0x76ced5294bf8) locale list changing from [] to [en-US]
+12-23 14:18:30.848  3151  3168 I app.aniki: AssetManager2(0x76ced52916d8) locale list changing from [] to [en-US]
+12-23 14:18:30.849  3151  3168 I app.aniki: AssetManager2(0x76ced5293618) locale list changing from [] to [en-US]
+12-23 14:18:30.849  3151  3168 I app.aniki: AssetManager2(0x76ced5290d78) locale list changing from [] to [en-US]
+12-23 14:18:30.850  3151  3168 I app.aniki: AssetManager2(0x76ced528f478) locale list changing from [] to [en-US]
+12-23 14:18:30.850  3151  3168 I app.aniki: AssetManager2(0x76ced53212d8) locale list changing from [] to [en-US]
+12-23 14:18:30.851  3151  3168 I app.aniki: AssetManager2(0x76ced52df5b8) locale list changing from [] to [en-US]
+12-23 14:18:30.851  3151  3168 I app.aniki: AssetManager2(0x76ced53085f8) locale list changing from [] to [en-US]
+12-23 14:18:30.852  3151  3168 I app.aniki: AssetManager2(0x76ced52e2ad8) locale list changing from [] to [en-US]
+12-23 14:18:30.853  3151  3168 I app.aniki: AssetManager2(0x76ced5327098) locale list changing from [] to [en-US]
+12-23 14:18:30.853  3151  3168 I app.aniki: AssetManager2(0x76ced52e1b38) locale list changing from [] to [en-US]
+12-23 14:18:30.854  3151  3168 I app.aniki: AssetManager2(0x76ced52c5618) locale list changing from [] to [en-US]
+12-23 14:18:30.854  3151  3168 I app.aniki: AssetManager2(0x76ced5324b18) locale list changing from [] to [en-US]
+12-23 14:18:30.854  3151  3168 I app.aniki: AssetManager2(0x76ced52c4fd8) locale list changing from [] to [en-US]
+12-23 14:18:30.855  3151  3168 I app.aniki: AssetManager2(0x76ced52c5938) locale list changing from [] to [en-US]
+12-23 14:18:30.855  3151  3168 I app.aniki: AssetManager2(0x76ced52d4398) locale list changing from [] to [en-US]
+12-23 14:18:30.856  3151  3168 I app.aniki: AssetManager2(0x76ced52c4678) locale list changing from [] to [en-US]
+12-23 14:18:30.856  3151  3168 I app.aniki: AssetManager2(0x76ced52d46b8) locale list changing from [] to [en-US]
+12-23 14:18:30.856  3151  3168 I app.aniki: AssetManager2(0x76ced52cc378) locale list changing from [] to [en-US]
+12-23 14:18:30.856  3151  3168 I app.aniki: AssetManager2(0x76ced52c5c58) locale list changing from [] to [en-US]
+12-23 14:18:30.857  3151  3168 I app.aniki: AssetManager2(0x76ced5328678) locale list changing from [] to [en-US]
+12-23 14:18:30.857  3151  3168 I app.aniki: AssetManager2(0x76ced5325478) locale list changing from [] to [en-US]
+12-23 14:18:30.858  3151  3168 I app.aniki: AssetManager2(0x76ced532bb98) locale list changing from [] to [en-US]
+12-23 14:18:30.859  3151  3168 I app.aniki: AssetManager2(0x76ced5325798) locale list changing from [] to [en-US]
+12-23 14:18:30.859  3151  3168 I app.aniki: AssetManager2(0x76ced5319c18) locale list changing from [] to [en-US]
+12-23 14:18:30.859  3151  3168 I app.aniki: AssetManager2(0x76ced5317378) locale list changing from [] to [en-US]
+12-23 14:18:30.861  3151  3168 I app.aniki: AssetManager2(0x76ced53166f8) locale list changing from [] to [en-US]
+12-23 14:18:30.861  3151  3168 I app.aniki: AssetManager2(0x76ced531c7d8) locale list changing from [] to [en-US]
+12-23 14:18:30.861  3151  3168 I app.aniki: AssetManager2(0x76ced5316a18) locale list changing from [] to [en-US]
+12-23 14:18:30.862  3151  3168 I app.aniki: AssetManager2(0x76ced53192b8) locale list changing from [] to [en-US]
+12-23 14:18:30.863  3151  3168 I app.aniki: AssetManager2(0x76ced53160b8) locale list changing from [] to [en-US]
+12-23 14:18:30.863  3151  3168 I app.aniki: AssetManager2(0x76ced531b838) locale list changing from [] to [en-US]
+12-23 14:18:30.870  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:18:30.875  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:18:32.053  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:18:37.054  3187  3198 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
