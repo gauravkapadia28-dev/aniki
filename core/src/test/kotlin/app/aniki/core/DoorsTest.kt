@@ -1,0 +1,38 @@
+package app.aniki.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class DoorsTest {
+    /** The build compares the finished app with this page, so the page has to be what the app reads from. */
+    @Test
+    fun theListOfDoorsMatchesItsPage() {
+        for ((app, name) in listOf(App.ANIKI to "doors.md", App.COMPANION to "doors-companion.md")) {
+            val page = File("../docs/$name")
+            if (System.getenv("ANIKI_WRITE_PAGES") == "1") page.writeText(Doors.markdown(app))
+            assertEquals(page.readText(), Doors.markdown(app))
+        }
+    }
+
+    @Test
+    fun everyDoorIsOpenedInOneWayAndFillsWhatIsKnown() {
+        assertEquals(Doors.all.size, Doors.all.map { it.id }.distinct().size)
+        for (d in Doors.all) {
+            assertTrue("${d.id} can be opened", d.sensor != null || d.provider != null || d.report != null || d.announced.isNotEmpty() || d.by.isNotEmpty())
+            assertEquals("${d.id}: calls and the classes that make them go together", d.by.isEmpty(), d.where.isEmpty())
+            for (stream in d.brings) assertTrue("${d.id} fills $stream", stream in setOf("health.*", "samsung.*", "guna.*") || Streams.find(stream) != null)
+        }
+    }
+
+    @Test
+    fun everythingInTheLedgerCameThroughADoor() {
+        val filled = Doors.all.flatMap { d -> d.brings.map { it to d.source } }.groupBy({ it.first }, { it.second })
+        for (s in Streams.all) {
+            if (s.name.startsWith("recorder.")) continue
+            val by = filled[if (s.name.startsWith(SamsungExport.PREFIX)) "samsung.*" else s.name].orEmpty().distinct()
+            assertEquals("${s.name} belongs to one source", 1, by.size)
+        }
+    }
+}

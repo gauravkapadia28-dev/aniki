@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plays the other apps of a simulated phone: it writes notifications and plays silence. It never goes to a real one. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application android:label="Neighbour">
+        <provider
+            android:name=".Neighbour"
+            android:authorities="app.aniki.neighbour"
+            android:exported="true" />
+
+        <!-- What a tap on one of its notifications opens. -->
+        <activity
+            android:name=".Letter"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light" />
+    </application>
+</manifest>

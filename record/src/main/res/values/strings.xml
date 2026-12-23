@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_channel">Recording</string>
+    <string name="record_channel_about">Shown for as long as Aniki records. Android asks for it.</string>
+    <string name="record_running">Recording</string>
+    <string name="record_pause">Pause</string>
+    <string name="record_paused">Paused. Nothing is read</string>
+    <string name="record_go">Go on</string>
+    <string name="record_stopped_channel">Recording has stopped</string>
+    <string name="record_stopped">Recording has stopped</string>
+    <string name="record_stopped_about">Open Aniki to start it again.</string>
+</resources>

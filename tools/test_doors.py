@@ -1,0 +1,58 @@
+"""The comparison of the finished apps with their pages in docs (T2, G9). Run with: python3 -m unittest discover tools"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+import dex  # noqa: E402
+import doors  # noqa: E402
+
+PAGE = doors.PAGES["app.aniki"].read_text()
+COMPANION = doors.PAGES["app.aniki.companion"].read_text()
+
+
+class Doors(unittest.TestCase):
+    def problems(self, name, *uses, words=(), parent="java/lang/Object", own=(), page=PAGE):
+        parts = dex.Parts()
+        parts.add("app/aniki/MainActivity", "androidx/activity/ComponentActivity", {"onCreate"}, set(), set())
+        parts.add("androidx/activity/ComponentActivity", "android/app/Activity", {"onCreate"}, set(), set())
+        parts.add(f"app/aniki/{name}", parent, set(own), set(uses), set(words))
+        return doors.compare(parts, page)
+
+    def test_a_class_may_use_its_own_door(self):
+        self.assertEqual(self.problems("record/sources/Places$alarm$1", "android/location/LocationManager.getProviders", "android/os/Handler.post"), [])
+        self.assertEqual(self.problems("record/sources/Places", "android/telephony/TelephonyManager"), [], "naming a class reads nothing yet")
+
+    def test_and_no_other(self):
+        self.assertIn("belongs to Places", self.problems("record/sources/Screen", "android/location/LocationManager.getProviders")[0])
+        self.assertRegex(self.problems("record/sources/Calls", "android/content/ContentResolver.query")[0], "belongs to .*KeptKt")
+
+    def test_each_app_has_doors_of_its_own(self):
+        listens = "android/service/notification/StatusBarNotification.getNotification"
+        self.assertEqual(self.problems("companion/Ears", listens, page=COMPANION), [])
+        self.assertIn("on no list", self.problems("companion/Ears", listens)[0], "the recorder may not listen itself")
+        self.assertIn("belongs to Ears", self.problems("companion/Texts", listens, page=COMPANION)[0])
+        self.assertIn("on no list", self.problems("companion/Ears", "android/location/LocationManager.getProviders", page=COMPANION)[0], "nor the companion do anything else")
+
+    def test_what_nobody_has_decided_on_stops_the_build(self):
+        for use in ("android/content/ClipboardManager.getPrimaryClip", "android/provider/ContactsContract$Contacts.CONTENT_URI", "java/net/URL.openConnection",
+                    "android/content/Context.sendBroadcast", "android/webkit/WebView.loadUrl", "java/lang/Runtime.exec", "android/hardware/camera2/CameraManager.openCamera"):
+            self.assertIn("on no list", self.problems("ui/Screens", use)[0], use)
+
+    def test_what_is_inherited_is_known_by_its_first_owner(self):
+        self.assertIn("belongs to MainActivity", self.problems("ui/Screens", "app/aniki/MainActivity.startActivity")[0])
+        self.assertEqual(self.problems("ui/Screens", "app/aniki/MainActivity.onCreate"), [], "its own method is no call of Android's")
+
+    def test_addresses_of_other_stores_and_pages(self):
+        self.assertIn("content://sms", self.problems("ui/Screens", words=["content://sms/inbox"])[0])
+        self.assertIn("https://", self.problems("ui/Screens", words=["https://example.org"])[0])
+
+    def test_a_library_nobody_has_decided_on(self):
+        parts = dex.Parts()
+        for kind in ("androidx/core/Something", "kotlin/Unit", "com/google/mediapipe/tasks/genai/LlmInference", "app/aniki/Aniki"):
+            parts.add(kind, "java/lang/Object", set(), set(), set())
+        self.assertEqual(doors.strangers(parts), ["it holds com.google.mediapipe, a library that is on no list"])
+
+
+if __name__ == "__main__":
+    unittest.main()

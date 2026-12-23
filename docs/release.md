@@ -1,0 +1,43 @@
+The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
+
+## New in 0.2
+
+- Notifications, what plays, and text messages, by way of a companion: a second app without a screen, which hands what it hears to Aniki and to no other app. One-time codes, passwords and card numbers are taken out before anything is stored. You can leave out single apps and people.
+- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either.
+- What you enter in Guna, once Guna offers it.
+
+## Install
+
+1. Download the five files below into one folder on your computer: `aniki-phone.apk`, `aniki-companion.apk`, `install.ps1` (Windows), `install.sh` (Mac and Linux) and `ledger.py`.
+2. On a Samsung phone, switch off *Settings, Security and privacy, Auto Blocker* for now. While it is on, the phone takes no commands over the cable.
+3. *Settings, About phone, Software information*: tap *Build number* until the phone says that developer mode is on. Then *Settings, Developer options*: switch on *USB debugging*.
+4. Connect the cable, open a terminal in that folder and run one of these:
+
+       powershell -ExecutionPolicy Bypass -File .\install.ps1
+       bash install.sh
+
+   The phone asks whether it may trust the computer. The script asks whether to install the companion as well, and whether to allow the apps everything they can use. The companion hears notifications and reads text messages; leave it out if you don't want that.
+5. Open Aniki and go through what stands under *To record more*. Health Connect always does, because Android has its own page for it.
+6. In Samsung Health, make an export: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
+7. In Aniki, under *Checks*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
+8. Switch *Developer options* off again and *Auto Blocker* on. Then open your bank and payment apps and see that they work as before.
+
+You can refuse anything. The rest goes on without it.
+
+## See and switch
+
+- *Reads* shows every look Aniki takes, through which door, and what came of it.
+- *Sources* has a page for each source: what it reads through, what it read last, what that brought word for word, and what to leave out.
+- The tile *Aniki* in the quick settings pauses everything, and so does the button on the notification.
+- Over the cable, `install.sh sources` lists the sources, `install.sh off places` switches one off and `install.sh on places` on again. On Windows it is `install.ps1`.
+- What you take back in Android's settings stays off, and Aniki doesn't ask for it again.
+
+## After a week
+
+*Checks* answers the questions this build is for: whether recording keeps going, what it takes from the battery, what the export holds, who writes to Health Connect, and how much storage a day takes. *The test report* shows the answers as text, and you can share it from there. It describes the phone and names the apps that write to Health Connect; places, contacts, readings and other apps stay out of it.
+
+## Later
+
+- An update installs over the old version and keeps everything. It needs developer options and the cable for some minutes.
+- The backup files are ordinary databases, compressed and locked. Copy the whole folder to the computer by file transfer, with the key file in it. `python3 ledger.py` asks for your passphrase, puts the files together, shows what is in them and traces an entry back to where it came from.
+- Removing the app removes its ledger. Copy the backups first. Removing the companion only ends notifications and texts, and what came before stays.

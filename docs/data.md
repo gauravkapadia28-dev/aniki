@@ -1,0 +1,48 @@
+# What Aniki stores
+
+Written from `Streams.kt`; change it there. Times are UTC milliseconds with the local offset beside them.
+
+| Stream | Kind | What it is | Numbers |
+| --- | --- | --- | --- |
+| `recorder.start` | event | The recorder started: why, which app version, and what ended the last run |  |
+| `recorder.source` | event | A source changed state: working, waiting for a permission, missing, off or failing |  |
+| `recorder.pace` | event | The recorder slowed down or went back to its usual pace: why, and which sources are held back |  |
+| `recorder.cost` | event | What each source took from the battery since the last entry, by the recorder's own estimate, and what Android counted for the app |  |
+| `recorder.note` | event | Anything the recorder had to work around |  |
+| `phone.device` | snapshot | Model, Android version, vendor version, security patch |  |
+| `phone.sensors` | snapshot | Every sensor the phone lists, with its limits |  |
+| `phone.installed` | import | Apps with version and update time; shows when an instrument changed |  |
+| `phone.settings` | event | Brightness, font size, dark mode, do-not-disturb and similar settings |  |
+| `phone.clock` | event | Time zone changes and corrections of the clock |  |
+| `phone.light` | series | Light falling on the phone, while the screen is on and once a round | light (lux) |
+| `phone.pressure` | series | Air pressure, once a round | pressure (hPa) |
+| `phone.temperature` | series | Air temperature, on phones that have the sensor | temperature (°C) |
+| `phone.humidity` | series | Relative humidity, on phones that have the sensor | humidity (%) |
+| `phone.hold` | series | How the phone is held and moves while the screen is on, per minute | x (m/s²); y (m/s²); z (m/s²); spread (m/s²); change (m/s²); samples (count) |
+| `phone.walk` | series | The phone's full movement for a minute of a walk, fifty times a second | x (m/s²); y (m/s²); z (m/s²) |
+| `phone.steps` | series | Steps counted by the phone since it last started | steps (count) |
+| `phone.near` | series | Something close to the screen: an ear, a pocket, a table | distance (cm) |
+| `phone.screen` | event | Screen on, screen off, unlocked |  |
+| `phone.battery` | series | Battery level and what drains it | level (%); temperature (°C); voltage (mV); current (mA); plugged (0 no, 1 mains, 2 USB, 4 wireless, 8 dock); screen (0 off, 1 on) |
+| `phone.power` | event | Charger, battery saver, deep sleep, heat |  |
+| `phone.capacity` | event | What the full battery holds and how often it has been charged, as far as the phone tells |  |
+| `phone.audio` | event | What sound goes where: headphones, speaker, calls, volume. Never the sound itself |  |
+| `phone.network` | event | Wi-Fi or mobile, and which Wi-Fi |  |
+| `phone.cells` | event | Mobile cells in reach |  |
+| `phone.bluetooth` | event | Bluetooth devices that connect and disconnect |  |
+| `phone.apps` | import | Which app and screen came to the front, to the millisecond |  |
+| `phone.diary` | import | Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery |  |
+| `phone.calls` | import | The phone's call list |  |
+| `phone.notices` | event | Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation |  |
+| `phone.notice_words` | event | What notifications said, apart from who and when, so that it can be erased by itself. `of` names the entry in `phone.notices`. One-time codes, passwords and card numbers are taken out |  |
+| `phone.notices_gone` | event | How a notification went away, and how many seconds after it came |  |
+| `phone.playing` | event | What a player says it plays: when a piece begins, stops and goes on. `at_s` is how far into the piece |  |
+| `phone.texts` | import | With whom a text message was exchanged, and when. `way` is `in` or `out` |  |
+| `phone.text_words` | import | What text messages said, apart from who and when. `of` names the entry in `phone.texts`. One-time codes, passwords and card numbers are taken out |  |
+| `phone.calendar` | import | Calendar events from yesterday to two weeks ahead, stored again when they change |  |
+| `phone.moves` | event | When the phone began to move and when it came to rest, and what gave it away |  |
+| `phone.location` | series | Where the phone was | latitude (°); longitude (°); accuracy (m); altitude (m); speed (m/s); provider (1 satellite, 2 network, 3 fused, 4 passive) |
+| `samsung.export` | event | An export that was read: when it was made, how many rows of each kind it held, and what could not be read |  |
+| `health.*` | import | One stream per Health Connect record type, with the app that wrote each record | |
+| `samsung.*` | import | One stream per kind of data in Samsung Health's export. `columns` holds a row under Samsung's own names, `detail` the text of the files it points to | |
+| `guna.*` | import | One stream per kind of entry in Guna. Each version of an entry is stored, withdrawals as well. `payload` holds what was entered, under Guna's own names. Medicines come as numbers | |

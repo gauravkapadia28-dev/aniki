@@ -1,0 +1,81 @@
+package app.aniki.record
+
+import android.content.Context
+import android.net.Uri
+import java.util.Base64
+
+/** The owner's few choices. Kept apart from the ledger, which holds only what was recorded. */
+class Prefs(context: Context) {
+    private val store = context.getSharedPreferences("choices", Context.MODE_PRIVATE)
+
+    /** Whether to record at all. On from the first start; a pause holds through restarts. */
+    var recording: Boolean
+        get() = store.getBoolean("recording", true)
+        set(value) = store.edit().putBoolean("recording", value).apply()
+
+    fun isOn(source: String): Boolean = store.getBoolean("on.$source", true)
+
+    fun turn(source: String, on: Boolean) = store.edit().putBoolean("on.$source", on).apply()
+
+    /** What is left out of the sources, by the names they give it. */
+    fun without(part: Part): Set<String> = store.getStringSet("without.${part.name}", emptySet()).orEmpty()
+
+    fun leave(part: Part, name: String, out: Boolean) =
+        store.edit().putStringSet("without.${part.name}", if (out) without(part) + name else without(part) - name).apply()
+
+    /** The folder for backups, if one was picked. */
+    var backupFolder: Uri?
+        get() = store.getString("backup", null)?.let(Uri::parse)
+        set(value) = store.edit().putString("backup", value?.toString()).apply()
+
+    /**
+     * How the backups are locked: [locks] can lock them and not open them. [key] is what opens them, itself locked with the
+     * passphrase, as it lies beside the backups in a file of its own.
+     */
+    class Lock(val locks: String, val key: ByteArray, val since: Long)
+
+    /** Null until the owner has chosen a passphrase. */
+    var lock: Lock?
+        get() = store.getString("lock", null)?.let {
+            Lock(it, Base64.getDecoder().decode(store.getString("lock.key", "")), store.getLong("lock.since", 0))
+        }
+        set(value) {
+            store.edit()
+                .putString("lock", value?.locks)
+                .putString("lock.key", value?.let { Base64.getEncoder().encodeToString(it.key) })
+                .putLong("lock.since", value?.since ?: 0)
+                .commit()
+        }
+
+    /** The folder in which Samsung Health leaves its exports, if the owner has shown it. */
+    var exportFolder: Uri?
+        get() = store.getString("export", null)?.let(Uri::parse)
+        set(value) = store.edit().putString("export", value?.toString()).apply()
+
+    /** How many kinds of health record may be read. Before Android 14 only Health Connect itself knows. */
+    var healthGranted: Int
+        get() = store.getInt("health", 0)
+        set(value) = store.edit().putInt("health", value).apply()
+
+    /** What was already asked for, so the app neither asks twice by itself nor opens a dialog that Android will no longer show. */
+    var asked: Set<String>
+        get() = store.getStringSet("asked", emptySet()).orEmpty()
+        set(value) = store.edit().putStringSet("asked", value).apply()
+
+    /** What was allowed at some time. When it no longer is, the owner has taken it back. */
+    var had: Set<String>
+        get() = store.getStringSet("had", emptySet()).orEmpty()
+        set(value) = store.edit().putStringSet("had", value).apply()
+
+    /** Whether to ask for [need] on the first screen: only for what was never asked for and never allowed. */
+    fun asks(need: PhoneNeed): Boolean = need.action != null && need.id !in asked && (need.forItself || need.id !in had)
+
+    /** Remembers what is allowed now. What Android itself took back, such as the battery setting after an update, may be asked for once more. */
+    fun note(context: Context) {
+        val met = PhoneNeed.entries.filter { it.met(context) }
+        val now = had + met.map { it.id }
+        if (now != had) had = now
+        val again = asked - met.filter { it == PhoneNeed.BATTERY }.map { it.id }.toSet()
+        if (again != asked) asked = again
+    }
+}

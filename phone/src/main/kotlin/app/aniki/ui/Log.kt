@@ -1,0 +1,164 @@
+package app.aniki.ui
+
+import app.aniki.Aniki
+import app.aniki.core.Door
+import app.aniki.core.Doors
+import app.aniki.core.Enc
+import app.aniki.core.Entry
+import app.aniki.core.SeriesCodec
+import app.aniki.core.Shown
+import app.aniki.core.Streams
+import app.aniki.record.Part
+import app.aniki.record.sources.CalendarEvents
+import app.aniki.store.Read
+import app.aniki.store.Stored
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.DateFormat
+import java.util.Date
+
+/** Looks that were made together, such as one for each kind of health record. */
+class Looked(val reads: List<Read>) {
+    val newest get() = reads.first()
+    val door: Door? get() = Doors.find(newest.door)
+    val from = reads.minOf { it.from }
+    val to = reads.maxOf { it.to }
+    val seen = reads.sumOf { it.seen }
+    val kept = reads.sumOf { it.kept }
+    val trouble = reads.firstNotNullOfOrNull { it.trouble }
+}
+
+/** An entry, written out. [lines] says it in plain words where the stored form is numbers; [raw] is what is stored. */
+class Told(val stored: Stored, val title: String, val lines: List<String>, val raw: List<String>, val writer: String?, val read: Read?, val backedUp: Boolean)
+
+/** Something that can be left out. [key] is how the sources name it. */
+class Choice(val key: String, val title: String, val about: String?, val out: Boolean)
+
+/** Answers what was read, through which door, and what came of it. Everything here comes from the ledger's own log. */
+class Log(private val app: Aniki) {
+    private val ledger get() = app.ledger
+
+    /** The newest looks first: all of them, or those of one source. */
+    suspend fun looks(source: String?, limit: Int): List<Looked> = withContext(Dispatchers.IO) {
+        val groups = ArrayList<MutableList<Read>>()
+        for (read in ledger.reads(source, limit = limit)) {
+            val last = groups.lastOrNull()
+            val together = last != null && last[0].door == read.door && Doors.find(read.door)?.looked == true && last.last().from - read.from < TOGETHER
+            if (together) last!! += read else groups += mutableListOf(read)
+        }
+        groups.map(::Looked)
+    }
+
+    suspend fun look(id: Long): Read? = withContext(Dispatchers.IO) { ledger.look(id) }
+
+    /** What one look brought. */
+    suspend fun brought(read: Read, limit: Int = 100): List<Told> = withContext(Dispatchers.IO) { ledger.brought(read, limit).map { told(it, read) } }
+
+    /** What a source brought last. */
+    suspend fun newest(source: String, limit: Int = 20): List<Told> = withContext(Dispatchers.IO) {
+        val out = ArrayList<Told>()
+        for (read in ledger.reads(source, limit = 200)) {
+            if (out.size >= limit) break
+            if (read.kept > 0) out += ledger.brought(read, limit - out.size).map { told(it, read) }
+        }
+        out
+    }
+
+    suspend fun entry(id: Long): Told? = withContext(Dispatchers.IO) { ledger.record(id)?.let { told(it, it.read?.let(ledger::look)) } }
+
+    private fun told(stored: Stored, read: Read?): Told {
+        val e = stored.entry
+        val title = Streams.describe(e.stream).title
+        val inBackup = (app.backup.last?.through?.records ?: 0) >= stored.id
+        if (e.enc == Enc.SERIES) {
+            val rows = Shown.series(e.stream, SeriesCodec.decode(e.body, e.t0), ::clock)
+            return Told(stored, title, rows, rows, null, read, inBackup)
+        }
+        val text = Entry.text(e.enc, e.body)
+        val raw = Shown.json(text)
+        val content = runCatching { JSONObject(text) }.getOrNull()
+        val lines = when (e.stream) {
+            "phone.apps" -> content?.let { apps(it, e.t0) }
+            "phone.diary" -> content?.let { diary(it, e.t0) }
+            else -> null
+        }
+        val writer = if (e.stream.startsWith(Streams.HEALTH)) content?.let { listOfNotNull(it.text("app"), it.text("device")).joinToString(", ") } else null
+        return Told(stored, title, lines ?: raw, raw, writer?.ifEmpty { null }, read, inBackup)
+    }
+
+    private fun apps(content: JSONObject, t0: Long): List<String> {
+        val names = content.getJSONArray("names")
+        return content.getJSONArray("rows").rows().map { row -> "${clock(t0 + row.getLong(0))}  ${names.getString(row.getInt(2))} ${USED[row.getInt(1)] ?: "event ${row.getInt(1)}"}" }
+    }
+
+    private fun diary(content: JSONObject, t0: Long): List<String>? {
+        val rows = content.optJSONArray("rows") ?: return null
+        val took = content.optJSONObject("took")
+        return rows.rows().map { row -> "${clock(t0 + row.getLong(0))}  ${if (row.isNull(1)) "" else "${row.getInt(1)}%  "}${row.getString(2)}".trimEnd() } +
+            took?.keys()?.asSequence()?.map { "$it took ${took.getDouble(it)} mAh" }.orEmpty()
+    }
+
+    /**
+     * What the owner can choose from for [part], by name. It comes from the ledger, except for the names of the
+     * calendars, which are asked for. That is a look like any other, so there is none while the calendar is off.
+     */
+    suspend fun choices(part: Part): List<Choice> = withContext(Dispatchers.IO) {
+        val out = app.prefs.without(part)
+        val there: List<Triple<String, String, String?>> = when (part) {
+            Part.APP -> {
+                // Of the many parts of the system, only those that have been used.
+                val used = seen("phone.apps").flatMapTo(HashSet()) { o -> o.getJSONArray("names").let { names -> List(names.length()) { names.getString(it).substringBefore('/') } } }
+                seen("phone.installed", since = 0).asReversed().distinctBy { it.text("app") }.filter { !it.optBoolean("system") || it.getString("app") in used }
+                    .map { Triple(it.getString("app"), it.text("name") ?: it.getString("app"), it.text("app")) }
+            }
+            Part.CALENDAR -> if (app.recording && app.prefs.isOn(Doors.CALENDAR.source)) {
+                CalendarEvents.named(app, app.recorder.looks).map { Triple(it.key, it.name, it.key.substringAfter('|').ifEmpty { null }) }
+            } else {
+                emptyList()
+            }
+            Part.DEVICE -> seen("phone.bluetooth").mapNotNull { o -> o.text("address")?.let { Triple("$it|${o.text("name").orEmpty()}", o.text("name") ?: it, it) } }
+            Part.WIFI -> seen("phone.network").mapNotNull { it.text("wifi") }.map { Triple(it, it, null) }
+            Part.PERSON -> people()
+        }
+        // What was left out before stays on the list, also when it is no longer there to be seen.
+        val gone = (out - there.map { it.first }.toSet()).map { Triple(it, it.substringAfter('|').ifEmpty { it }, null) }
+        (there + gone).distinctBy { it.first }.sortedBy { it.second.lowercase() }.map { (key, title, about) -> Choice(key, title, about, key in out) }
+    }
+
+    /** Whoever wrote, texted or called, and conversations by their names, each with where it was seen. */
+    private fun people(): List<Triple<String, String, String?>> {
+        val heard = seen("phone.notices").flatMap { o -> listOfNotNull(o.text("from"), o.text("chat")).map { it to "writes in ${o.text("app")}" } } +
+            seen("phone.texts").mapNotNull { o -> o.text("number")?.let { it to "texts" } } +
+            seen("phone.calls").flatMap { o -> listOfNotNull(o.text("name"), o.text("number")).map { it to "calls" } }
+        return heard.groupBy({ it.first }, { it.second }).map { (name, how) -> Triple(name, name, how.distinct().take(3).joinToString(", ")) }
+    }
+
+    /** The entries of the last months, to learn from the ledger what there is to leave out. */
+    private fun seen(stream: String, since: Long = System.currentTimeMillis() - MONTHS): List<JSONObject> {
+        return ledger.read(stream, since, System.currentTimeMillis(), limit = 100_000).mapNotNull { runCatching { JSONObject(Entry.text(it.entry.enc, it.entry.body)) }.getOrNull() }
+    }
+
+    companion object {
+        private const val TOGETHER = 2 * 60_000L
+        private const val MONTHS = 90 * 24 * 60 * 60_000L
+
+        /** The words for Android's numbers in its log of app use. */
+        private val USED = mapOf(
+            1 to "came to the front", 2 to "left the front", 5 to "saw the settings of the screen change", 7 to "was touched", 8 to "was opened by a shortcut",
+            11 to "was put into another class of use", 15 to "saw the screen go on", 16 to "saw the screen go off", 17 to "saw the phone lock", 18 to "saw the phone unlock",
+            19 to "began to work in the background", 20 to "stopped working in the background", 23 to "was closed", 26 to "saw the phone shut down", 27 to "saw the phone start",
+        )
+
+        /** Which source fills [stream]. */
+        fun sourceOf(stream: String): String? =
+            Doors.all.firstOrNull { door -> door.brings.any { it == stream || (it.endsWith(".*") && stream.startsWith(it.dropLast(1))) } }?.source
+
+        /** To the second, in the phone's own way of writing times. */
+        fun clock(t: Long): String = DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(t))
+
+        private fun JSONObject.text(name: String): String? = if (isNull(name)) null else getString(name)
+        private fun JSONArray.rows(): List<JSONArray> = List(length()) { getJSONArray(it) }
+    }
+}

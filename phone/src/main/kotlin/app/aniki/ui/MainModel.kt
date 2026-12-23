@@ -1,0 +1,355 @@
+package app.aniki.ui
+
+import android.app.Application
+import android.net.Uri
+import android.text.format.DateUtils
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.aniki.Aniki
+import app.aniki.BuildConfig
+import app.aniki.core.Charge
+import app.aniki.core.Check
+import app.aniki.core.Checks
+import app.aniki.core.Coverage
+import app.aniki.core.Drain
+import app.aniki.core.Entry
+import app.aniki.core.Life
+import app.aniki.core.Report
+import app.aniki.core.SamsungExport
+import app.aniki.core.SeriesCodec
+import app.aniki.core.Streams
+import app.aniki.record.BackupFolder
+import app.aniki.record.Capacity
+import app.aniki.record.CostBook
+import app.aniki.record.Need
+import app.aniki.record.Part
+import app.aniki.record.PhoneNeed
+import app.aniki.record.RecorderService
+import app.aniki.record.Rounds
+import app.aniki.record.sources.DeviceFacts
+import app.aniki.record.sources.Health
+import app.aniki.record.sources.Mate
+import app.aniki.record.sources.SensorList
+import app.aniki.store.Ledger
+import app.aniki.store.Total
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.util.TimeZone
+
+/** One line of what came in today. */
+class Tally(val stream: String, val title: String, val samples: Long, val last: Long)
+
+/** The newest export from Samsung Health, and the days it covers. */
+class Exported(val made: Long, val from: Long?, val to: Long?)
+
+/** The figures on the first screen. */
+class Numbers(
+    val coverage: Coverage? = null,
+    val today: List<Tally> = emptyList(),
+    val needs: List<Need> = emptyList(),
+    /** Percent of a full battery a day, once there is a whole day to judge by. */
+    val cost: Double? = null,
+    val export: Exported? = null,
+    val backupAt: Long? = null,
+    val backupFolder: Boolean = false,
+    val backupTrouble: String? = null,
+    val backupLocked: Boolean = false,
+    /** How many backup files lie there from before there was a passphrase. */
+    val openFiles: Int = 0,
+    val bytes: Long = 0,
+)
+
+class MainModel(application: Application) : AndroidViewModel(application) {
+    private val app = application as Aniki
+    private val ledger: Ledger get() = app.ledger
+    val board = app.recorder.state
+
+    private val shown = MutableStateFlow(Numbers())
+    val numbers: StateFlow<Numbers> = shown
+
+    private val answers = MutableStateFlow<List<Check>>(emptyList())
+    val checks: StateFlow<List<Check>> = answers
+
+    private val message = MutableStateFlow<String?>(null)
+    val said: StateFlow<String?> = message
+
+    /** What was read, and what came of it. */
+    val log = Log(app)
+
+    /** The cost of the last days, and the entry it was worked out from. A new one comes once an hour. */
+    @Volatile private var cost: Pair<Long?, Double?>? = null
+
+    /** When the last backup was made, and how many files that aren't locked lay there then. */
+    @Volatile private var open: Pair<Long, Int>? = null
+
+    /** Called whenever the app comes to the front: the moment when Android always lets the recorder start. */
+    fun wake() {
+        if (app.prefs.recording) RecorderService.ensure(app, "opened")
+        app.recorder.review()
+        refresh()
+    }
+
+    /** Before Android 14 only Health Connect itself knows what was allowed, and says so once, in its answer. */
+    fun healthAllowed(kinds: Int) {
+        app.prefs.healthGranted = kinds
+        wake()
+    }
+
+    fun refresh() {
+        viewModelScope.launch(Dispatchers.IO) { shown.value = numbers() }
+    }
+
+    fun pause() {
+        app.pause()
+        refresh()
+    }
+
+    fun go() {
+        app.go()
+        refresh()
+    }
+
+    fun isOn(source: String) = app.prefs.isOn(source)
+
+    fun turn(source: String, on: Boolean) {
+        app.prefs.turn(source, on)
+        app.recorder.review()
+    }
+
+    /** Leaves something out of the sources that know it, or takes it in again. */
+    fun leave(part: Part, key: String, out: Boolean) {
+        app.prefs.leave(part, key, out)
+        app.recorder.review()
+    }
+
+    fun left(part: Part): Int = app.prefs.without(part).size
+
+    fun isMet(need: Need): Boolean = need.met(app)
+
+    fun asked(need: Need): Boolean = need.id in app.prefs.asked
+
+    fun ask(need: Need) {
+        app.prefs.asked = app.prefs.asked + need.id
+    }
+
+    fun heard() {
+        message.value = null
+    }
+
+    private fun numbers(): Numbers {
+        val now = System.currentTimeMillis()
+        app.prefs.note(app)
+        val today = ledger.totals("phone", CostBook.day(now))
+            .filterNot { it.stream.startsWith("recorder.") || it.stream.startsWith(SamsungExport.PREFIX) || it.stream in QUIET }
+        return Numbers(
+            coverage(now), today.map { it.tally() }.sortedByDescending { it.last }, PhoneNeed.entries.filter { !it.met(app) && !hidden(it) && app.prefs.asks(it) },
+            cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, app.backup.trouble, app.prefs.lock != null, openFiles(), ledger.sizeOnDisk(),
+        )
+    }
+
+    /** Looks into the folder once after each backup. */
+    private fun openFiles(): Int {
+        val at = app.backup.last?.at ?: return 0
+        open?.takeIf { it.first == at }?.let { return it.second }
+        return (runCatching { app.backup.open().size }.getOrNull() ?: return 0).also { open = at to it }
+    }
+
+    private fun cost(now: Long): Double? {
+        val newest = ledger.newest(CostBook.STREAM)?.id
+        cost?.takeIf { it.first == newest }?.let { return it.second }
+        return CostBook.days(ledger, now).filter { it.hours >= 20 }.map { it.total }.average().takeIf { it.isFinite() }.also { cost = newest to it }
+    }
+
+    private fun exported(): Exported? {
+        val stored = ledger.newest("samsung.export") ?: return null
+        val o = JSONObject(Entry.text(stored.entry.enc, stored.entry.body))
+        return Exported(o.getLong("made"), o.optLong("from").takeIf { it > 0 }, o.optLong("to").takeIf { it > 0 })
+    }
+
+    /** Asking for location all the time only makes sense once location is allowed; Android won't show it otherwise. */
+    private fun hidden(need: Need) = when (need) {
+        PhoneNeed.LOCATION_ALWAYS -> !PhoneNeed.LOCATION.met(app)
+        PhoneNeed.HEALTH -> Health().missing(app) != null
+        PhoneNeed.NOTICES, PhoneNeed.TEXTS -> Mate.missing(app) != null
+        PhoneNeed.EXPORT -> runCatching { app.packageManager.getPackageInfo(SAMSUNG_HEALTH, 0) }.isFailure
+        else -> false
+    }
+
+    /** The phone counts steps, and so does Health Connect. */
+    private fun Total.tally() = Tally(stream, Streams.describe(stream).title + if (stream.startsWith(Streams.HEALTH)) " (Health Connect)" else "", samples, last)
+
+    private fun coverage(now: Long): Coverage? {
+        val since = board.value.since
+        // The ledger knows when the recorder last signed in; the screen knows that it is running at this moment.
+        val lives = ledger.lives("phone").map { if (it.started == since) Life(it.started, maxOf(it.alive, now), it.reason) else it }
+        val first = lives.firstOrNull()?.started ?: return null
+        return Coverage.of(lives, maxOf(first, now - (Checks.DAYS * DAY).toLong() - 60_000), now)
+    }
+
+    fun loadChecks() {
+        viewModelScope.launch(Dispatchers.IO) { answers.value = answer() }
+    }
+
+    private fun clock(t: Long): String =
+        DateUtils.formatDateTime(app, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL)
+
+    private fun answer(): List<Check> {
+        val now = System.currentTimeMillis()
+        val lives = ledger.lives("phone")
+        val coverage = coverage(now) ?: Coverage.of(lives, now, now)
+        val first = lives.firstOrNull()?.started ?: now
+        val days = (now - maxOf(first, now - 7 * DAY)) / DAY.toDouble()
+        // Less than a day says little about a day. Samsung's exports come all at once, so they are left out.
+        val perDay = if (now - first < DAY) emptyMap() else ledger.totals("phone", CostBook.day(now) - 6)
+            .filterNot { it.stream.startsWith(SamsungExport.PREFIX) }.associate { it.stream to it.bytes / days }
+        val exports = ledger.totals("phone").filter { it.stream.startsWith(SamsungExport.PREFIX) && it.stream != "samsung.export" }
+        return listOf(
+            Checks.recording(coverage, ::clock),
+            Checks.battery(CostBook.days(ledger, now), ::sourceName, power(now), byDiary(now)),
+            Checks.export(exports.associate { it.stream to it.records }, if (PhoneNeed.EXPORT.met(app)) null else "Aniki hasn't been shown the folder yet"),
+            Checks.health(Health.writers(ledger), if (PhoneNeed.HEALTH.met(app)) null else "Health Connect isn't allowed yet"),
+            Checks.storage(perDay),
+        )
+    }
+
+    fun sourceName(id: String): String = when (id) {
+        CostBook.ROUNDS -> "The rounds"
+        CostBook.REST -> "The app itself"
+        else -> board.value.sources.firstOrNull { it.source.id == id }?.source?.title ?: id
+    }
+
+    /** What else is known about the battery: Android's own count, and how fast it falls. */
+    private fun power(now: Long): List<String> {
+        val counted = CostBook.counted(ledger, now)
+        val charges = charges("phone.battery", now - 3 * DAY, now)
+        return listOfNotNull(
+            counted.takeIf { it.isNotEmpty() }?.let { c ->
+                fun span(name: String) = Checks.span(((c[name] ?: 0.0) * 1000).toLong())
+                "Android's own count, last 7 days: ${span("busy_s")} of processor time, ${span("awake_s")} kept awake, ${span("satellites_s")} of satellites"
+            },
+            Drain.of(charges, screen = false).perHour?.let { "With the screen off, the whole phone loses ${Checks.one(it)}% an hour" },
+            Capacity.now(app)?.let { holds -> "The battery holds about ${holds.toInt()} mAh" + (Capacity.new(app)?.let { ", new it held ${it.toInt()}" } ?: "") },
+        )
+    }
+
+    /**
+     * What the app took by Android's own diary, in percent of a full battery a day, once that covers most of a day.
+     * Each diary runs from one full charge to the next and is read more than once, so the largest figure of each counts.
+     */
+    private fun byDiary(now: Long): Double? {
+        class Span(val began: Long, val to: Long, val took: Double)
+        val spans = ledger.read("phone.diary", now - 7 * DAY, now).mapNotNull { stored ->
+            val o = runCatching { JSONObject(Entry.text(stored.entry.enc, stored.entry.body)) }.getOrNull() ?: return@mapNotNull null
+            if (o.has("began")) Span(o.getLong("began"), stored.entry.t1, o.optJSONObject("took")?.optDouble(app.packageName, 0.0) ?: 0.0) else null
+        }.groupBy { it.began }.values.map { same -> Span(same[0].began, same.maxOf { it.to }, same.maxOf { it.took }) }
+        val hours = spans.sumOf { it.to - it.began } / 3_600_000.0
+        return if (hours < 20) null else spans.sumOf { it.took } / hours * 24 * 100 / Capacity.best(app)
+    }
+
+    private fun charges(stream: String, from: Long, to: Long): List<Charge> = ledger.read(stream, from, to).flatMap { stored ->
+        val s = SeriesCodec.decode(stored.entry.body, stored.entry.t0)
+        List(s.size) { i -> Charge(s.times[i], s.channels[0][i], s.channels[4][i] > 0, s.channels[5][i] > 0) }
+    }
+
+    /** The text of the test report. It describes the devices, never what the owner did. */
+    fun report(): String {
+        val board = board.value
+        val about = DeviceFacts.facts() + listOf(
+            "app" to BuildConfig.VERSION_NAME,
+            "ledger" to "${ledger.newestId} records, ${Checks.size(ledger.sizeOnDisk().toDouble())}",
+            "newest export" to (exported()?.let { clock(it.made) } ?: "none"),
+        )
+        val sources = board.sources.map { s ->
+            "${s.source.title}: ${s.state.name.lowercase()}" + (s.need?.let { " (${it.id})" } ?: "") + (s.detail?.let { ", $it" } ?: "")
+        }
+        val notes = ledger.read("recorder.note", System.currentTimeMillis() - 7 * DAY, System.currentTimeMillis()).takeLast(20)
+            .map { "${clock(it.entry.t0)}: ${Entry.text(it.entry.enc, it.entry.body)}" }
+        return Report.text("Aniki test report", about, answer(), listOf("Sources" to sources, "Notes" to notes, "Sensors" to SensorList.lines(app)))
+    }
+
+    fun useFolder(folder: Uri) {
+        if (!BackupFolder.onPhone(folder)) return say("That folder isn't on the phone itself. Choose one that no online service keeps.")
+        app.prefs.backupFolder = folder
+        viewModelScope.launch(Dispatchers.IO) { backUp() }
+    }
+
+    private fun backUp() {
+        message.value = attempt { app.backup.piece()?.let { "Backup written, ${Checks.size(it.toDouble())}" } ?: "Nothing to back up yet" }
+        refresh()
+    }
+
+    /** Locks the backups from now on, and says whether that went well. */
+    fun lock(passphrase: String, done: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val well = withContext(Dispatchers.IO) { runCatching { app.backup.lock(passphrase) } }
+            done(well.isSuccess)
+            if (well.isFailure) say("That didn't work: ${well.exceptionOrNull()?.message}")
+            if (well.isSuccess && hasFolder()) withContext(Dispatchers.IO) { backUp() } else refresh()
+        }
+    }
+
+    fun hasFolder(): Boolean = app.prefs.backupFolder != null
+
+    /** Opens the newest backup with the [passphrase], and tells what it found. */
+    fun tryOut(passphrase: String, done: (String) -> Unit) {
+        viewModelScope.launch {
+            done(
+                withContext(Dispatchers.IO) {
+                    attempt {
+                        val it = app.backup.tryOut(passphrase)
+                        "It opens. The newest file, ${it.name}, holds ${String.format("%,d", it.entries)} entries. The last one was stored on ${clock(it.newest)}."
+                    }
+                },
+            )
+        }
+    }
+
+    fun removeOpen() {
+        viewModelScope.launch(Dispatchers.IO) {
+            message.value = attempt {
+                app.backup.removeOpen()
+                "The older files are gone"
+            }
+            open = null
+            refresh()
+        }
+    }
+
+    fun say(text: String) {
+        message.value = text
+    }
+
+    /** The folder in which Samsung Health leaves its exports. */
+    fun useExports(folder: Uri) {
+        app.prefs.exportFolder = folder
+        app.recorder.review()
+        roundNow()
+    }
+
+    fun wholeCopy(target: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            message.value = attempt { app.backup.whole(target)?.let { "Copy written, ${Checks.size(it.toDouble())}" } ?: "Nothing to copy yet" }
+        }
+    }
+
+    /** One round now, for someone who doesn't want to wait for the next. */
+    fun roundNow() = Rounds.go(app, "started", asked = true) { refresh() }
+
+    private fun attempt(work: () -> String): String = try {
+        work()
+    } catch (e: Exception) {
+        "That didn't work: ${e.message ?: e.javaClass.simpleName}"
+    }
+
+    private companion object {
+        const val DAY = 24 * 60 * 60_000L
+
+        /** Kept in the ledger but no news on a screen. */
+        val QUIET = setOf("phone.device", "phone.sensors", "phone.installed", "phone.clock", "phone.capacity")
+        const val SAMSUNG_HEALTH = "com.sec.android.app.shealth"
+    }
+}

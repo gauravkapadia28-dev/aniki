@@ -1,0 +1,1584 @@
+#!/usr/bin/env python3
+"""Puts the finished app through its paces on a simulated phone.
+
+    device.py <app.apk> <folder for results> [reads|lives]
+
+Without the last word it does both halves. It installs the app as its owner would, refuses it everything, allows it everything, switches it off from inside and
+outside, compares its log of reads with Android's own record, takes permissions away again one by one, lets the battery
+run low, goes for a walk, kills the app, updates it, fills a backup folder and restarts the phone. After each step it
+looks into the ledger with tools/ledger.py, the reader that knows nothing of the app. The numbers in brackets are those
+of the requirements list.
+"""
+import base64
+import json
+import os
+import pty
+import re
+import shlex
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
+import traceback
+import zlib
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from xml.etree import ElementTree
+
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
+import ledger  # noqa: E402
+
+APP = "app.aniki"
+WRITER = "app.aniki.invented"
+GUNA = "app.guna.tracker"
+MATE, NEIGHBOUR = f"{APP}.companion", f"{APP}.neighbour"
+MESSAGES = TOOLS.parent / "core/src/test/resources/messages.txt"
+APK, OUT = sys.argv[1], Path(sys.argv[2])
+EXPORTS = "/sdcard/Download/Samsung Health"
+ROUND = f"am broadcast --user 0 -n {APP}/app.aniki.record.RoundsReceiver"
+OUT.mkdir(parents=True, exist_ok=True)
+results = []
+notes = []
+pictures = 0
+
+
+def adb(*args, check=False, wait=120) -> str:
+    done = subprocess.run(["adb", *args], capture_output=True, timeout=wait)
+    text = (done.stdout + done.stderr).decode("utf-8", "replace")
+    if check and done.returncode:
+        raise RuntimeError(f"adb {' '.join(args)}: {text.strip()}")
+    return text
+
+
+def sh(command: str, wait=120) -> str:
+    return adb("shell", command, wait=wait).strip()
+
+
+def expect(what: str, good: bool, detail="") -> bool:
+    results.append((what, bool(good), str(detail)))
+    print("ok  " if good else "FAIL", what, "" if good else f"-- {detail}", flush=True)
+    return bool(good)
+
+
+def until(test, seconds: int, step=2.0):
+    end = time.time() + seconds
+    while True:
+        value = test()
+        if value or time.time() > end:
+            return value
+        time.sleep(step)
+
+
+def picture(name: str) -> None:
+    global pictures
+    pictures += 1
+    with open(OUT / f"{pictures:02}-{name}.png", "wb") as f:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=60)
+
+
+def pid() -> str:
+    return sh(f"pidof {APP}")
+
+
+def recording() -> bool:
+    return "isForeground=true" in sh(f"dumpsys activity services {APP}")
+
+
+def clock() -> int:
+    """The device's own time, in the ledger's milliseconds."""
+    return int(sh("date +%s")) * 1000
+
+
+def script(*order) -> str:
+    """The install script as the owner uses it, on this phone and without its questions. Returns what it says."""
+    shutil.copy(APK, TOOLS / "aniki-phone.apk")
+    done = subprocess.run(
+        ["bash", str(TOOLS / "install.sh"), *order], capture_output=True, text=True, timeout=600,
+        env={**os.environ, "ANIKI_DEVICE": adb("get-serialno").strip(), "ANIKI_YES": "1"},
+    )
+    said = done.stdout + done.stderr
+    print(said, flush=True)
+    return said if done.returncode == 0 else f"FAILED {said}"
+
+
+def root() -> None:
+    adb("root")
+    time.sleep(3)
+    adb("wait-for-device", wait=60)
+    if sh("id -u") != "0":
+        raise RuntimeError("this simulated phone gives no root")
+
+
+def end() -> None:
+    sh(f"kill -9 {pid()}")
+
+
+def awake() -> None:
+    sh("input keyevent KEYCODE_WAKEUP")
+    sh("wm dismiss-keyguard")
+
+
+def launch(wait=4) -> None:
+    """Brings the app to the front, and closes whatever it had opened on top of itself."""
+    awake()
+    sh(f"am start -W --activity-clear-top -n {APP}/.MainActivity")
+    time.sleep(wait)
+
+
+def rest() -> None:
+    """Puts the phone down."""
+    sh("input keyevent KEYCODE_HOME")
+    sh("input keyevent KEYCODE_SLEEP")
+    time.sleep(3)
+
+
+def look(wait=4) -> None:
+    """A round, as the alarm would start it. What waits in memory is in the ledger afterwards."""
+    sh(ROUND)
+    time.sleep(wait)
+
+
+def book() -> Path:
+    """The ledger as it is on the device now, write-ahead file included."""
+    copy = OUT / "ledger"
+    copy.mkdir(exist_ok=True)
+    for old in copy.glob("ledger.db*"):
+        old.unlink()
+    for name in ("ledger.db", "ledger.db-wal", "ledger.db-shm"):
+        adb("pull", f"/data/data/{APP}/databases/{name}", str(copy / name))
+    return copy / "ledger.db"
+
+
+def query(sql: str, *args) -> list:
+    path = book()
+    if not path.exists():
+        return []
+    db = sqlite3.connect(path)
+    try:
+        return db.execute(sql, args).fetchall()
+    finally:
+        db.close()
+
+
+def events(stream: str) -> list:
+    path = book()
+    if not path.exists():
+        return []
+    db = sqlite3.connect(path)
+    rows = db.execute("SELECT r.t0, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = ? ORDER BY r.id", (stream,)).fetchall()
+    db.close()
+    return [ledger.unpack(enc, body, t0) for t0, enc, body in rows]
+
+
+def last(stream: str) -> dict:
+    return (events(stream) or [{}])[-1]
+
+
+def reads(source=None) -> list:
+    """The log of reads: door, from, to, looked at, kept."""
+    where, args = ("WHERE source = ?", (source,)) if source else ("", ())
+    return query(f"SELECT door, t0, t1, seen, kept FROM read {where} ORDER BY id", *args)
+
+
+def standing() -> dict:
+    """The last thing the ledger says about each source."""
+    return {e["source"]: e for e in events("recorder.source")}
+
+
+def states(names: dict) -> dict:
+    out = {}
+    for source, e in names.items():
+        out.setdefault(e["state"], []).append(source)
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def failing() -> dict:
+    return {s: e.get("detail") for s, e in standing().items() if e["state"] == "failing"}
+
+
+def lives() -> list:
+    return query("SELECT l.id, l.started, l.alive, l.reason, l.ended FROM life l JOIN device d ON d.id = l.device ORDER BY l.id")
+
+
+def records() -> int:
+    rows = query("SELECT count(*) FROM record")
+    return rows[0][0] if rows else 0
+
+
+def crashes() -> str:
+    log = adb("logcat", "-d", "-b", "crash")
+    return "\n".join(line for line in log.splitlines() if line.strip() and "beginning of" not in line) if APP in log else ""
+
+
+# What Android itself says about the app
+
+
+def worked() -> float:
+    """Seconds of processor time so far."""
+    fields = sh(f"cat /proc/{pid()}/stat").rsplit(")", 1)[-1].split()
+    return (int(fields[11]) + int(fields[12])) / 100
+
+
+def held() -> list:
+    """What the app keeps the phone awake for."""
+    return [line.strip() for line in sh("dumpsys power").splitlines() if "'aniki:" in line]
+
+
+def noticed(number: int) -> bool:
+    """Whether this notice of its is showing. Android also lists those that are gone, in another form."""
+    return any("NotificationRecord(" in line and f"|{APP}|{number}|" in line for line in sh("dumpsys notification").splitlines())
+
+
+def sensors() -> list:
+    """The sensors it listens to."""
+    uid = re.search(rf"package:{re.escape(APP)} uid:(\d+)", sh(f"pm list packages -U {APP}"))[1]
+    found, ours = [], False
+    for line in sh("dumpsys sensorservice").splitlines():
+        if "WakeLockRefCount" in line:
+            ours = f"uid {uid} " in line
+        elif ours and "status:" in line:
+            found.append(line.split(" 0x")[0].strip())
+        else:
+            ours = False
+    return found
+
+
+def alarms() -> list:
+    """Minutes until its alarms ring."""
+    found, ours = [], 0
+    for line in sh("dumpsys alarm").splitlines():
+        if "tag=" in line:
+            ours = 6 if f"{APP}/" in line and "RoundsReceiver" in line else 0
+        elif ours:
+            ours -= 1
+            when = re.search(r"\bwhenElapsed=([+-]?)(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m(?!s))?(?:(\d+)s)?", line)
+            if when:
+                days, hours, minutes, seconds = (int(n or 0) for n in when.groups()[1:])
+                found.append((-1 if when[1] == "-" else 1) * (days * 1440 + hours * 60 + minutes + seconds / 60))
+                ours = 0
+    return found
+
+
+def asking() -> list:
+    """
+    The positions it asks for. Those of others that it only overhears don't count, and neither does what the provider
+    itself was last told: Android 12 leaves that standing for a while after nobody asks any more.
+    """
+    text = sh("dumpsys location")
+    begin = max(text.find("Location Providers:"), text.find("Active Records by Provider"), 0)
+    ends = [i for word in ("Historical", "Event Log") if (i := text.find(word, begin)) > 0]
+    lines = [line.strip() for line in text[begin:min(ends, default=len(text))].splitlines()]
+    return [line for line in lines if APP in line and "request[" in line.lower() and "passive" not in line.lower() and not line.startswith("service:")]
+
+
+def accesses(app=APP) -> list:
+    """Android's own record of what the app has used: the name of the access, and when it was last."""
+    now, found = clock(), []
+    for name, ago in re.findall(r"([A-Z_]+): \w+; time=\+?(\S+) ago", sh(f"appops get {app}")):
+        units = {"d": 86_400_000, "h": 3_600_000, "m": 60_000, "s": 1000, "ms": 1}
+        found.append((name, now - sum(int(n) * units[u] for n, u in re.findall(r"(\d+)(ms|[dhms])", ago))))
+    return found
+
+
+def pretend_places() -> None:
+    """Lets the simulated phone be told where it is."""
+    for who in ("0", "2000", "com.android.shell"):
+        sh(f"appops set {who} android:mock_location allow")
+    for provider in ("network", "fused"):
+        print(provider, [sh(f"cmd location providers {order}") for order in (f"add-test-provider {provider}", f"set-test-provider-enabled {provider} true")], flush=True)
+
+
+def place(latitude: float, longitude: float) -> None:
+    """Carries the phone to an invented place."""
+    sh(f"cmd location providers set-test-provider-location fused --location {latitude},{longitude} --accuracy 20")
+
+
+# The screen, by the words on it
+
+
+def nodes() -> list:
+    sh("uiautomator dump /sdcard/ui.xml", wait=60)
+    text = sh("cat /sdcard/ui.xml")
+    start = text.find("<?xml")
+    if start < 0:
+        return []
+    try:
+        return list(ElementTree.fromstring(text[start:].encode()).iter("node"))
+    except ElementTree.ParseError:
+        return []
+
+
+def find(words: str):
+    return next((n for n in nodes() if is_it(n, words)), None)
+
+
+def shows(words: str) -> bool:
+    return any(words in (n.get("text") or "") for n in nodes())
+
+
+def switch(words: str):
+    """The switch that goes by [words], wherever on the page it is."""
+    def it(node) -> bool:
+        return node.get("content-desc") == words and node.get("checkable") == "true"
+
+    return next(filter(it, nodes()), None) if seek(it) else None
+
+
+def flip(words: str) -> bool:
+    node = switch(words)
+    if node is None:
+        return False
+    sh("input tap {} {}".format(*centre(node)))
+    time.sleep(2)
+    return True
+
+
+def page(tab: str, *words) -> bool:
+    """Opens a tab, and from there one thing after the other."""
+    if not tap(tab):
+        return False
+    top()
+    return all(seek(lambda n: is_it(n, name)) and tap(name, 3) for name in words)
+
+
+def is_it(node, words: str) -> bool:
+    return any(s.strip().lower() == words.lower() for s in (node.get("text") or "", node.get("content-desc") or ""))
+
+
+def says(words: str):
+    return lambda node: words in (node.get("text") or "")
+
+
+def top() -> None:
+    """Back to where a page begins, however long it is."""
+    w, h = size()
+    for _ in range(5):
+        sh(f"input swipe {w // 2} {h * 3 // 10} {w // 2} {h * 17 // 20} 90")
+        time.sleep(0.4)
+    time.sleep(1)
+
+
+def seek(wanted) -> bool:
+    """Goes down a page until something on it is [wanted]. Not too fast, or a short line would pass by between two looks."""
+    w, h = size()
+    before, still = None, 0
+    for _ in range(40):
+        now = nodes()
+        if any(map(wanted, now)):
+            return True
+        words = [n.get("text") for n in now]
+        still = still + 1 if words == before else 0
+        if still == 2:
+            return False  # the end of the page, and nothing more has come
+        before = words
+        sh(f"input swipe {w // 2} {h * 7 // 10} {w // 2} {h * 3 // 10} 900")
+        time.sleep(0.8)
+    return False
+
+
+def centre(node):
+    x0, y0, x1, y1 = map(int, re.findall(r"-?\d+", node.get("bounds")))
+    return (x0 + x1) // 2, (y0 + y1) // 2
+
+
+def tap(words: str, wait=20) -> bool:
+    node = until(lambda: find(words), wait)
+    if node is None:
+        return False
+    x, y = centre(node)
+    sh(f"input tap {x} {y}")
+    time.sleep(2)
+    return True
+
+
+def size():
+    return tuple(map(int, re.findall(r"\d+", sh("wm size").splitlines()[-1])))
+
+
+def scroll(times=1) -> None:
+    """Down, or up again when [times] is negative."""
+    w, h = size()
+    low, high = (h * 3 // 4, h // 4) if times > 0 else (h // 4, h * 3 // 4)
+    for _ in range(abs(times)):
+        sh(f"input swipe {w // 2} {low} {w // 2} {high} 300")
+        time.sleep(1)
+
+
+# The steps
+
+
+def install() -> None:
+    notes.append(f"Android {sh('getprop ro.build.version.release')} (API {sh('getprop ro.build.version.sdk')}), {sh('getprop ro.product.model')}")
+    adb("install", "-r", APK, check=True, wait=300)
+    root()
+    sh("settings put global package_verifier_enable 0")
+    adb("logcat", "-c", "-b", "all")
+    # Laid down early: what has changed within the last minutes may still be on its way, and is read again.
+    export(1, range(4, 1, -1))
+
+
+def nothing_allowed() -> None:
+    launch(12)
+    expect("It opens and records with nothing allowed (G3)", until(recording, 40), sh(f"dumpsys activity services {APP}")[:600])
+    picture("nothing-allowed")
+    expect("No crash with nothing allowed (G3)", not crashes(), crashes()[:1500])
+    until(lambda: len(standing()) > 5, 40)
+    now = standing()
+    notes.append(f"Nothing allowed: {states(now)}")
+    expect("No source breaks with nothing allowed (G3)", not failing(), failing())
+    waiting = [s for s, e in now.items() if e["state"] == "waiting"]
+    expect("What needs a yes waits for it (G3)", len(waiting) >= 5, states(now))
+
+
+def everything_allowed() -> None:
+    said = script()
+    expect("The installer does its part (Q4)", not said.startswith("FAILED"), said[-600:])
+    for kind in ("SLEEP", "HEART_RATE", "STEPS", "WEIGHT", "HEALTH_DATA_HISTORY", "HEALTH_DATA_IN_BACKGROUND"):
+        sh(f"pm grant {APP} android.permission.health.READ_{kind}")
+    sh("cmd location set-location-enabled true")
+    sh("svc wifi enable")
+    pretend_places()
+    place(51.4779, 0.0)
+    launch(8)
+    sh("input keyevent KEYCODE_SLEEP")
+    time.sleep(3)
+    launch(3)
+    spared = sh(f"appops get {APP} AUTO_REVOKE_PERMISSIONS_IF_UNUSED")
+    asked = [n.get("text") for n in nodes() if "when you don't open it" in (n.get("text") or "")]
+    expect("Android won't stop it for not being opened (R17)", "ignore" in spared and not asked, f"{spared} {asked}")
+    # The light of Android 12's simulator is only felt when it changes.
+    for lux in ("140", "20"):
+        adb("emu", "sensor", "set", "light", lux)
+        time.sleep(2)
+    expect("There is a button for a round at once", tap("Read everything now"))
+    time.sleep(20)
+    launch(15)
+    now = standing()
+    notes.append(f"Everything allowed: {states(now)}")
+    for s, e in now.items():
+        if e["state"] in ("missing", "failing", "waiting"):
+            notes.append(f"  {s}: {e['state']}, {e.get('detail') or e.get('need')}")
+    expect("No source breaks with everything allowed", not failing(), failing())
+    waiting = {s: e.get("need") for s, e in now.items() if e["state"] == "waiting"}
+    expect("Nothing waits but for the folder of the export", waiting == {"export": "export"}, waiting)
+    expect("No crash with everything allowed", not crashes(), crashes()[:1500])
+    picture("everything-allowed")
+    scroll(2)
+    picture("further-down")
+    tap("Reads")
+    time.sleep(3)
+    picture("reads")
+    tap("Sources")
+    picture("sources")
+    scroll(2)
+    picture("sources-further-down")
+    tap("Checks")
+    time.sleep(5)
+    picture("checks")
+    scroll(2)
+    picture("checks-further-down")
+
+    def located() -> bool:
+        if events("phone.location"):
+            return True
+        # Older simulated phones may take minutes to find out where they are.
+        tap("Recorder")
+        top()
+        tap("Read everything now")
+        time.sleep(5)
+        return len(events("phone.location")) > 0
+
+    expect("The ledger has phone.location", until(located, 300, 15), sh("dumpsys location")[:3000])
+    for stream in ("phone.apps", "phone.screen", "phone.battery", "phone.network", "phone.installed", "phone.sensors", "phone.device", "phone.light"):
+        expect(f"The ledger has {stream}", len(events(stream)) > 0)
+
+
+def refused_by_the_ledger() -> None:
+    """The database itself guards its entries, whoever asks (L2)."""
+    path = book()
+    db = sqlite3.connect(path)
+    for change in ("UPDATE record SET t0 = 0", "DELETE FROM record", "UPDATE read SET seen = 0 WHERE seen > 0", "DELETE FROM read"):
+        try:
+            db.execute(change)
+            expect(f"The ledger refuses: {change} (L2)", False, "it did not")
+        except sqlite3.IntegrityError:
+            expect(f"The ledger refuses: {change} (L2)", True)
+    db.rollback()
+    db.close()
+
+
+def switched_off() -> None:
+    """One source is switched off and on again (R4)."""
+    launch(3)
+    page("Sources")
+    for state, words in (("off", "off"), ("working", "on again")):
+        got = flip("Screen") and until(lambda: standing().get("screen", {}).get("state") == state, 30)
+        expect(f"A switch turns one source {words} (R4)", got and not failing(), standing().get("screen"))
+        if state == "off":
+            before = reads("screen")
+            sh("input keyevent KEYCODE_SLEEP")
+            time.sleep(2)
+            awake()
+            look()
+            expect("What is off is not read (T3)", reads("screen") == before, reads("screen")[-2:])
+
+
+# What Android calls an access, and the doors that stand behind it.
+PLACE = {"location", "connection", "cells", "wifi_stays"}
+BEHIND = {
+    "COARSE_LOCATION": PLACE, "FINE_LOCATION": PLACE, "MONITOR_LOCATION": PLACE, "MONITOR_HIGH_POWER_LOCATION": PLACE, "GPS": PLACE, "WIFI_SCAN": PLACE, "NEIGHBORING_CELLS": PLACE, "READ_CELL_INFO": PLACE,
+    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "battery_diary"},
+    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"},
+}
+# Accesses that read nothing about anyone.
+ITS_OWN = {
+    "WAKE_LOCK", "POST_NOTIFICATION", "START_FOREGROUND", "RUN_IN_BACKGROUND", "RUN_ANY_IN_BACKGROUND", "SCHEDULE_EXACT_ALARM", "FOREGROUND_SERVICE_SPECIAL_USE",
+    "TOAST_WINDOW", "VIBRATE", "TURN_SCREEN_ON", "WRITE_CLIPBOARD",
+}
+
+
+def nothing_goes_unlogged() -> None:
+    """Android keeps its own record of accesses. The log of reads has to know of each of them (T1)."""
+    launch(3)
+    tap("Recorder")
+    top()
+    tap("Read everything now")
+    time.sleep(15)
+    look(6)
+    log = reads()
+    seen, unknown, missed = [], [], []
+    for name, at in accesses() + accesses(MATE):
+        if name in ITS_OWN:
+            continue
+        # From Android 16 on, each kind of health record is an access of its own.
+        behind = BEHIND.get(name) or ({"health_connect"} if name.startswith("READ_") else None)
+        if behind is None:
+            unknown.append(name)
+        elif any(door in behind and t0 - 5_000 <= at <= t1 + 5_000 for door, t0, t1, _, _ in log):
+            seen.append(name)
+        else:
+            missed.append((name, at, [(d, a, b) for d, a, b, _, _ in log if d in behind][-3:]))
+    notes.append(f"Accesses by Android's record that the log of reads knows of: {', '.join(seen)}")
+    expect("Android's record holds no access that the log of reads lacks (T1)", len(seen) >= 3 and not missed, missed or seen)
+    expect("Nor one that nobody has thought of (T2)", not unknown, unknown)
+    rows = query("SELECT s.name, count(*) FROM record r JOIN stream s ON s.id = r.stream WHERE r.read IS NULL AND s.name NOT LIKE 'recorder.%' GROUP BY s.name")
+    expect("Every entry knows the read that brought it (T7)", not rows, rows)
+    wrong = query("SELECT r.id, s.name, d.source FROM record r JOIN stream s ON s.id = r.stream JOIN read d ON d.id = r.read WHERE r.id < d.first OR r.id > d.last")
+    expect("And the read knows its entries (T7)", not wrong, wrong[:5])
+
+
+def pages() -> None:
+    """From a read to what it brought, and from there back to the source (T6, T7)."""
+    launch(3)
+    got = page("Sources", "Settings you change")
+    expect("A source has a page of its own (T6)", got and until(lambda: shows("What it reads through"), 10))
+    picture("source-page")
+    expect("It shows what was read last (T6)", seek(says("What it read last")))
+    expect("And what that brought, word for word (T6)", seek(says("What that brought")))
+    opened = seek(lambda n: is_it(n, "Settings"))
+    picture("source-page-further-down")
+    opened = opened and tap("Settings", 5)
+    expect("An entry opens (T7)", opened and until(lambda: shows("Where it came from") or (scroll(1), shows("Where it came from"))[1], 10))
+    picture("entry-page")
+    scroll(1)
+    expect("It names its door (T7)", shows("Android's settings for screen"))
+    sh("input keyevent KEYCODE_BACK")
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(2)
+    tap("Reads")
+    time.sleep(2)
+    picture("reads-later")
+    looked = seek(lambda n: is_it(n, "Calendar")) and tap("Calendar", 5)
+    expect("A read opens to what it brought (T7)", looked and until(lambda: shows("What it brought"), 10))
+    picture("read-page")
+    tap("Checks")
+    time.sleep(3)
+    report = seek(lambda n: is_it(n, "The test report")) and tap("The test report", 10)
+    expect("The report is shown before it can be shared (G9)", report and until(lambda: shows("Aniki test report") and shows("Share it"), 10))
+    picture("report-page")
+    expect("No crash on any page", not crashes(), crashes()[:1500])
+
+
+def one_left_out() -> None:
+    """A calendar is left out, the others go on (T5)."""
+    number = re.search(r"_id=(\d+)", sh("content query --uri content://com.android.calendar/calendars --projection _id"))
+
+    def plan(title: str) -> bool:
+        t = clock()
+        sh(f"content insert --uri content://com.android.calendar/events --bind calendar_id:i:{number[1] if number else 1} --bind title:s:{title}"
+           f" --bind dtstart:l:{t + 3_600_000} --bind dtend:l:{t + 7_200_000} --bind eventTimezone:s:UTC")
+        launch(3)
+        tap("Recorder")
+        top()
+        tap("Read everything now")
+        time.sleep(5)
+        return any(title in str(e) for e in events("phone.calendar"))
+
+    launch(3)
+    chosen = page("Sources", "Calendar", "Choose")
+    picture("leave-out-a-calendar")
+    expect("A calendar can be left out (T5)", chosen and flip("Test"), [n.get("text") for n in nodes()][:20])
+    expect("Then nothing of it is kept (T5)", not plan("Secret"))
+    expect("The ledger says that something is left out, and not what (T5)", standing().get("calendar", {}).get("left_out") == 1, standing().get("calendar"))
+    launch(3)
+    page("Sources", "Calendar", "Choose")
+    expect("Taken in again, it is read as before (T5)", flip("Test") and plan("Recital"))
+
+
+def switched_from_outside() -> None:
+    """Over the cable, and from the quick settings (T3)."""
+    listed = script("sources")
+    expect("The computer lists the sources (T3)", "on   light: Light" in listed, listed[-800:])
+    script("off", "light")
+    expect("It switches one off (T3)", until(lambda: standing().get("light", {}).get("state") == "off", 20), standing().get("light"))
+    before = reads("light")
+    look(6)
+    expect("Which is then not read (T3)", reads("light") == before)
+    expect("The list says so (T3)", "off  light: Light" in script("sources"))
+    script("on", "light")
+    expect("And on again (T3)", until(lambda: standing().get("light", {}).get("state") == "working", 20), standing().get("light"))
+    tile = f"{APP}/{APP}.record.PauseTile"
+    sh(f"cmd statusbar add-tile {tile}")
+    time.sleep(4)
+    sh("cmd statusbar expand-settings")
+    time.sleep(3)
+    picture("quick-settings")
+    sh(f"cmd statusbar click-tile {tile}")
+    stopped = until(lambda: not recording(), 20)
+    expect("One tap in the quick settings pauses everything (T3)", stopped, sh("cmd statusbar help")[:200])
+    look()
+    log, record = reads(), accesses()
+    sh("input keyevent KEYCODE_SLEEP")
+    time.sleep(2)
+    awake()
+    look()
+    fresh = [(name, at) for name, at in accesses() if name not in ITS_OWN and at > max([a for n, a in record if n == name], default=0) + 3_000]
+    expect("Paused, nothing is read, by Android's own record too (T3)", reads() == log and not fresh, f"{len(log)}, {len(reads())}, {fresh}")
+    expect("A quiet notice says that it is paused (T3)", until(lambda: noticed(3), 10))
+    sh("cmd statusbar expand-settings")
+    time.sleep(3)
+    sh(f"cmd statusbar click-tile {tile}")
+    expect("Another tap, and it goes on (T3)", until(recording, 30))
+    expect("Then the notice is gone (T3)", until(lambda: not noticed(3), 10))
+    sh("cmd statusbar collapse")
+
+
+def androids_diary() -> None:
+    """What Android noted while the app was down is read afterwards (R16)."""
+    other = "com.android.settings"
+    sh("dumpsys battery unplug")
+    launch(3)
+    tap("Recorder")
+    top()
+    tap("Read everything now")
+    until(lambda: last("phone.diary"), 40)
+    first = last("phone.diary")
+    notes.append(f"Android's diary, the first time: {str(first)[:700]}")
+    expect("Android's diary is read (R16)", first.get("rows") and "screen" in str(first), f"{standing().get('diary')} {str(first)[:300]}")
+    expect("It is kept without what else it holds (R16)", not re.search(r"job=|wake_lock|wifi_|tmpwhitelist", str(first)), str(first)[:300])
+    # The app is ended for good, as only its owner can, and the phone is used.
+    sh(f"am force-stop {APP}")
+    down = clock()
+    time.sleep(5)
+    sh("am start -a android.settings.SETTINGS")
+    time.sleep(6)
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+    sh("input keyevent KEYCODE_SLEEP")
+    time.sleep(5)
+    awake()
+    up = clock()
+    launch(6)
+    tap("Recorder")
+    top()
+    tap("Read everything now")
+    until(lambda: len(events("phone.diary")) > 1, 40)
+    rows = query("SELECT r.t0, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.diary' ORDER BY r.id")
+    told = [(t0 + row[0], row[2]) for t0, enc, body in rows for row in ledger.unpack(enc, body, t0).get("rows", [])]
+    during = [said for t, said in told if down - 1_000 <= t <= up + 1_000]
+    expect("It tells of the time when the app was down (R16)", any(other in s for s in during) and any("-screen" in s for s in during), during)
+    times = [(t, said) for t, said in told]
+    expect("Nothing of it is stored twice (R9)", len(times) == len(set(times)), len(times) - len(set(times)))
+    took = [e.get("took", {}).get(APP) for e in events("phone.diary")]
+    notes.append(f"What Aniki took by Android's own count, in mAh: {took}")
+    sh("dumpsys battery reset")
+
+
+def imports() -> None:
+    """What other apps keep is read once, and again when it changes (R8, R9)."""
+    t = clock()
+    owner = "account_name=test&account_type=LOCAL"
+    sh(f"content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&{owner}' --bind account_name:s:test --bind account_type:s:LOCAL"
+       " --bind name:s:Test --bind calendar_displayName:s:Test --bind calendar_color:i:255 --bind calendar_access_level:i:700 --bind ownerAccount:s:test --bind visible:i:1 --bind sync_events:i:1")
+    number = re.search(r"_id=(\d+)", sh("content query --uri content://com.android.calendar/calendars --projection _id"))
+    sh(f"content insert --uri content://com.android.calendar/events --bind calendar_id:i:{number[1] if number else 1} --bind title:s:Rehearsal"
+       f" --bind dtstart:l:{t + 3_600_000} --bind dtend:l:{t + 7_200_000} --bind eventTimezone:s:UTC")
+    sh(f"content insert --uri content://call_log/calls --bind number:s:5550100 --bind type:i:1 --bind date:l:{t - 600_000} --bind duration:l:61 --bind new:i:0")
+    sh("am start -W -n com.android.settings/.Settings")
+    time.sleep(3)
+    launch(14)  # the last seconds of the log of app use are left for the next time
+    tap("Recorder")
+    top()
+
+    def read(words: str) -> list:
+        tap("Read everything now")
+        time.sleep(5)
+        return [e for e in events("phone.calendar") if words in str(e)]
+
+    read("Rehearsal")
+    plans = read("Rehearsal")
+    expect("A plan read twice is stored once (R9)", len(plans) == 1, plans)
+    sh("content update --uri content://com.android.calendar/events --bind title:s:Rehearsal2 --where \"title='Rehearsal'\"")
+    plans = read("Rehearsal")
+    expect("A plan that changes is stored again, and the first version stays (R9)", len(plans) == 2 and len(read("Rehearsal2")) == 1, plans)
+    calls = [e for e in events("phone.calls") if "5550100" in str(e)]
+    expect("A call is stored once, with its length (R9)", len(calls) == 1 and calls[0].get("seconds") == 61, calls)
+    expect("App use comes from the phone's own log (R8)", "com.android.settings" in str(events("phone.apps")))
+
+
+def health() -> None:
+    """An invented night comes in by way of Health Connect (H1)."""
+    if standing().get("health", {}).get("state") == "missing":
+        notes.append("This simulated phone has no Health Connect, so nothing could come in through it")
+        return
+    adb("install", "-r", str(Path(APK).with_name("invented.apk")), check=True)
+    for kind in ("SLEEP", "HEART_RATE", "STEPS", "WEIGHT"):
+        sh(f"pm grant {WRITER} android.permission.health.WRITE_{kind}")
+
+    def write(more="") -> str:
+        sh(f"am start -W -n {WRITER}/.Writer {more}")
+        time.sleep(5)
+        said = adb("logcat", "-d", "-s", "Invented:I").splitlines()[-1]
+        launch(3)
+        tap("Recorder")
+        top()
+        tap("Read everything now")
+        time.sleep(12)
+        return said
+
+    said = write()
+    night, weights = last("health.sleep"), events("health.weight")
+    expect("A night comes in with its stages (H1)", len(night.get("stages", [])) == 5 and night.get("app") == WRITER, f"{said}: {night}")
+    expect("Its heartbeats too (H1)", len(last("health.heart_rate").get("samples", [])) == 45, f"{said}: {str(last('health.heart_rate'))[:300]}")
+    said = write("--ez later true")
+    expect("Read twice, it is stored once (R9)", len(events("health.sleep")) == 1, events("health.sleep"))
+    expect("A weight that was corrected is stored beside the first (R9)", len(weights) == 1 and len(events("health.weight")) == 2, f"{said}: {events('health.weight')}")
+    expect("What was added later comes in (H1)", len(events("health.steps")) == 2, events("health.steps"))
+    picture("health-came-in")
+
+
+def from_guna() -> None:
+    """What is entered in Guna arrives on the charger, once, with its versions and withdrawals (V1). A stand-in plays Guna."""
+    def order(method: str, arg="") -> None:
+        sh(f"content call --uri content://{GUNA}.handover --method {method}" + (f" --arg {arg}" if arg else ""))
+
+    def ask() -> None:
+        launch(3)
+        tap("Recorder")
+        top()
+        tap("Read everything now")
+        time.sleep(8)
+
+    def entries() -> list:
+        return query("SELECT s.name, r.key FROM record r JOIN stream s ON s.id = r.stream WHERE s.name LIKE 'guna.%' ORDER BY r.id")
+
+    said = standing().get("guna", {})
+    expect("Without Guna it says so and goes on (V1)", said.get("state") == "missing" and "isn't on this phone" in said.get("detail", ""), said)
+    adb("install", "-r", str(Path(APK).with_name("guna.apk")), check=True)
+    order("fill", "1100")
+    ask()
+    opened = page("Sources", "Guna")
+    expect("While Guna's door is shut, the page of the source says what to do", opened and shows("Let Aniki read my entries"), [n.get("text") for n in nodes()][:12])
+    picture("guna-shut")
+    expect("And nothing came in", not entries() and "guna" not in failing(), f"{len(entries())}, {failing()}")
+    order("open")
+    ask()
+    came = entries()
+    expect("Opened, everything comes over (V1)", until(lambda: len(entries()) == 1100, 40), f"{len(came)}")
+    expect("Each kind has a stream of its own", {s for s, _ in entries()} == {"guna.food", "guna.mood_moment", "guna.medicine_dose", "guna.note"})
+    page("Sources", "Guna")
+    picture("guna-open")
+    order("change")
+    ask()
+    expect("A correction and a withdrawal come as versions of their own (V1)", until(lambda: len(entries()) == 1102, 40), len(entries()))
+    expect("The withdrawal says so", any(e.get("withdrawn") for e in events("guna.mood_moment")))
+    order("restore")
+    before = len(reads("guna"))
+    ask()
+    until(lambda: len(reads("guna")) > before + 2, 40)
+    expect("After a restore in Guna nothing is stored twice (V1)", len(entries()) == 1102, len(entries()))
+    adb("uninstall", GUNA)
+    look()
+    expect("When Guna is taken away, what came stays (V1)", len(entries()) == 1102 and standing().get("guna", {}).get("state") == "missing", standing().get("guna"))
+
+
+def neighbour(method: str, order=None) -> None:
+    """Has the app that plays all the others of a phone do something."""
+    arg = "" if order is None else order if isinstance(order, str) else json.dumps(order)
+    sh(f"content call --uri content://{NEIGHBOUR} --method {method}" + (f" --arg {base64.b64encode(arg.encode()).decode()}" if arg else ""), wait=300)
+
+
+def hears() -> bool:
+    """Whether Android has the companion's listener bound."""
+    return f"{MATE}/.Ears" in sh(f"dumpsys activity services {MATE}")
+
+
+def read_now(wait=8) -> None:
+    launch(3)
+    tap("Recorder")
+    top()
+    tap("Read everything now")
+    time.sleep(wait)
+
+
+def with_the_companion() -> None:
+    """The installer brings the companion along (R14)."""
+    said = {s: standing().get(s, {}).get("state") for s in ("notices", "playing", "texts")}
+    expect("Without the companion its sources say that it is missing, and the rest goes on (R14)", set(said.values()) == {"missing"} and not failing(), said)
+    shutil.copy(Path(APK).with_name("aniki-companion.apk"), TOOLS / "aniki-companion.apk")
+    told = script()
+    given = until(lambda: MATE in sh("settings get secure enabled_notification_listeners") and re.search(r"READ_SMS: granted=true", sh(f"dumpsys package {MATE}")), 30)
+    expect("The installer brings the companion along, and gives it its two rights (R14)", not told.startswith("FAILED") and given, told[-600:])
+    adb("install", "-r", str(Path(APK).with_name("neighbour.apk")), check=True)
+    sh(f"pm grant {NEIGHBOUR} android.permission.POST_NOTIFICATIONS")
+    read_now()
+    works = {s: standing().get(s, {}).get("state") for s in said}
+    expect("Then its sources work, and Android has it listen", set(works.values()) == {"working"} and until(hears, 30), f"{works} {sh(f'dumpsys activity services {MATE}')[:400]}")
+
+
+def notices(stream="phone.notices") -> list:
+    return [e for e in events(stream) if e.get("app", NEIGHBOUR) == NEIGHBOUR]
+
+
+def from_the_companion() -> None:
+    """Notifications, what plays, and text messages (R11, R13, R14)."""
+    with_the_companion()
+    at = clock()
+    neighbour("post", {"id": 1, "title": "Robin", "text": "The minutes of the meeting", "kind": "email"})
+    # Opened while it is alone. Several of one app lie in a bundle, which every version unfolds in its own way.
+    awake()
+    sh("cmd statusbar expand-notifications")
+    time.sleep(3)
+    opened = tap("The minutes of the meeting", 15)
+    time.sleep(2)
+    sh("cmd statusbar collapse")
+    neighbour("post", {"id": 2, "title": "Reading circle", "text": "See you there", "kind": "msg", "chat": "Reading circle", "lines": [
+        {"who": "Sam", "text": "Are you coming?", "at": at + 1}, {"text": "Yes", "at": at + 2}, {"who": "Robin", "text": "See you there", "at": at + 3}]})
+    for n in range(8):
+        neighbour("post", {"id": 3, "title": "Timer", "text": f"{8 - n} minutes left", "lasting": True})
+    awake()
+    sh("cmd statusbar expand-notifications")
+    time.sleep(3)
+    picture("notifications")
+    sh("cmd statusbar collapse")
+    neighbour("cancel", "2")
+    neighbour("play", {"on": True, "title": "First tune", "by": "The Examples", "at": 0})
+    time.sleep(4)
+    neighbour("play", {"on": False, "title": "First tune", "by": "The Examples", "at": 4_000})
+    time.sleep(4)
+    neighbour("leave")
+    time.sleep(4)
+    read_now()
+    said, words = notices(), {e["of"]: e for e in events("phone.notice_words")}
+    letter = next((e for e in said if e.get("kind") == "email"), {})
+    expect("A notification is kept with who wrote and through which app (R11)", letter.get("from") == "Robin" and letter.get("app") == NEIGHBOUR and letter.get("loud") is True, said[:3])
+    expect("Its words stand apart from that", words.get(letter.get("id"), {}).get("text") == "The minutes of the meeting" and "minutes" not in str(said), words.get(letter.get("id")))
+    chat = [(e.get("from"), e.get("own"), words.get(e["id"], {}).get("text")) for e in said if e.get("chat") == "Reading circle"]
+    expect("A conversation comes message by message, and the owner's own is marked (R11)", chat == [("Sam", None, "Are you coming?"), (None, True, "Yes"), ("Robin", None, "See you there")], chat)
+    timer = [e for e in said if words.get(e["id"], {}).get("title") == "Timer"]
+    expect("What changes all the time is kept now and then", len(timer) == 1, timer)
+    gone = {e["id"].split("|")[2]: e.get("how") for e in notices("phone.notices_gone")}
+    expect("How each went away is kept as well (R11)", opened and gone.get("1") == "opened" and gone.get("2") == "app", f"{opened} {gone}")
+    plays = [(e.get("state"), e.get("title"), e.get("by")) for e in events("phone.playing") if e.get("app") == NEIGHBOUR]
+    expect("What plays is kept when it begins and when it stops (R11)", plays[:2] == [("playing", "First tune", "The Examples"), ("paused", "First tune", "The Examples")] and plays[-1][0] == "stopped", plays)
+    log = reads("notices")
+    expect("The log says how much was heard, and from when to when (T1)", log and all(a <= b for _, a, b, *_ in log) and sum(r[3] for r in log) >= 12 and at - 60_000 < log[0][1] < clock(), log[-3:])
+    page("Sources", "Notifications")
+    picture("notifications-source")
+
+    # While the recorder is down, the companion goes on.
+    sh(f"am force-stop {APP}")
+    neighbour("post", {"id": 6, "title": "Robin", "text": "Written while Aniki was down", "kind": "msg"})
+    time.sleep(3)
+    read_now()
+    expect("What came while the recorder was down is there afterwards", "Written while Aniki was down" in str(events("phone.notice_words")), events("phone.notice_words")[-2:])
+    without_secrets()
+    left_alone()
+
+
+def companion_taken_away() -> None:
+    adb("uninstall", MATE)
+    look()
+    states_now = {s: standing().get(s, {}).get("state") for s in ("notices", "playing", "texts")}
+    expect("Taken away, it leaves the recorder as it was, and what came stays (R14)", set(states_now.values()) == {"missing"} and recording() and not failing() and notices(), f"{states_now} {failing()}")
+
+
+def lay_texts(texts: list) -> int:
+    """Puts text messages into the phone, and counts those that are there."""
+    held = "/data/user_de/0/com.android.providers.telephony/databases/mmssms.db"
+
+    def there() -> int:
+        # From Android 16 on, the provider hides texts with a code even from the cable. The store itself has them.
+        copy = OUT / "texts"
+        copy.mkdir(exist_ok=True)
+        for end in ("", "-wal", "-shm"):
+            (copy / f"texts.db{end}").unlink(missing_ok=True)
+            adb("pull", held + end, str(copy / f"texts.db{end}"))
+        try:
+            db = sqlite3.connect(copy / "texts.db")
+            counted = db.execute("SELECT count(*) FROM sms").fetchone()[0]
+            db.close()
+        except sqlite3.Error:
+            counted = 0
+        shutil.rmtree(copy, ignore_errors=True)
+        return max(counted, len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M)))
+
+    now = clock()
+    rows = [(5550200 + i, now - (len(texts) - i) * 60_000, 1 + i % 2, text) for i, text in enumerate(texts)]
+    for number, at, way, text in rows:
+        sh(f"content insert --uri content://sms --bind address:s:{number} --bind date:l:{at} --bind type:i:{way} --bind body:s:{shlex.quote(text)}")
+    if there():
+        return there()
+    # Newer versions let only the messages app write there. But the simulated phone opens its store to its owner.
+    store = OUT / "texts.sql"
+    quoted = ((number, at, way, text.replace("'", "''")) for number, at, way, text in rows)
+    store.write_text("".join(f"INSERT INTO sms(address, date, type, read, seen, body) VALUES('{number}', {at}, {way}, 1, 1, '{text}');\n" for number, at, way, text in quoted), "utf-8")
+    adb("push", str(store), "/data/local/tmp/texts.sql")
+    said = sh(f"sqlite3 {held} < /data/local/tmp/texts.sql 2>&1")
+    store.unlink()
+    if not there():
+        notes.append(f"No text message could be laid into the store: {said[:300]}")
+        for number, _, _, text in rows:
+            adb("emu", "sms", "send", str(number), text)
+        until(lambda: there() >= len(rows), 90)
+    return there()
+
+
+def without_secrets() -> None:
+    """The same messages as in the unit tests, by way of a notification and as a text, on the pattern machine of a real Android (R13)."""
+    lines = [line.split("\t") for line in MESSAGES.read_text("utf-8").splitlines() if line and not line.startswith("#")]
+    neighbour("letters", [text for text, *_ in lines])
+    laid = lay_texts([text for text, *_ in lines])
+    for tries in range(1, 4):
+        read_now()
+        if until(lambda: len(events("phone.texts")) >= laid - 10, 30):
+            break
+        notes.append(f"After {tries} rounds there are {len(events('phone.texts'))} of {laid} texts: {standing().get('texts')} {reads('texts')[-3:]}")
+    names = {e["id"]: e.get("from") for e in notices()}
+    letters = {names[e["of"]]: e.get("text", "") for e in events("phone.notice_words") if (names.get(e["of"]) or "").startswith("Letter ")}
+    numbers = {key: ledger.unpack(enc, body, 0)["number"] for key, enc, body in query("SELECT r.key, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.texts'")}
+    texts = {numbers[e["of"]]: e.get("text", "") for e in events("phone.text_words") if e["of"] in numbers}
+    expect("The texts are in the phone's store", laid >= len(lines) - 8, laid)
+    for what, came in (("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))]), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))])):
+        there = [(text, rest, said) for (text, *rest), said in zip(lines, came) if said is not None]
+        # From Android 15 on, the system itself hides a notification in which it sees a code.
+        hidden = [text for text, rest, said in there if said != text and not re.search(r"\[(code|card|password)]", said)]
+        leaks = [(said, secret) for _, rest, said in there for secret in (rest[0].split("|") if rest else []) if secret in said]
+        changed = [(text, said) for text, rest, said in there if not rest and said != text and text not in hidden]
+        # A text with a code it holds back for some hours altogether, and now and then one that only looks like it.
+        absent = [text for (text, *_), said in zip(lines, came) if said is None]
+        lost = [text for (text, *rest), said in zip(lines, came) if said is None and not rest]
+        notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself and held {len(absent)} back")
+        expect(f"No code, password or card number from a {what} is in the ledger (R13)", there and not leaks, leaks[:5] or "none came")
+        expect(f"Every {what} without a secret comes (R13)", len(lost) <= 2, lost)
+        expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
+    raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
+    expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])
+
+
+def left_alone() -> None:
+    """Switched off or paused, the companion doesn't listen, and what comes meanwhile is never read (T3)."""
+    for source in ("notices", "playing"):
+        script("off", source)
+    expect("With both sources off, Android has let go of the listener (T3)", until(lambda: not hears(), 30), sh(f"dumpsys activity services {MATE}")[:400])
+    neighbour("post", {"id": 7, "title": "Robin", "text": "Written while it was off", "kind": "msg"})
+    time.sleep(2)
+    for source in ("notices", "playing"):
+        script("on", source)
+    read_now()
+    expect("On again, it listens (T3)", until(hears, 30))
+    neighbour("post", {"id": 8, "title": "Robin", "text": "Written afterwards", "kind": "msg"})
+    time.sleep(2)
+    read_now()
+    words = str(events("phone.notice_words"))
+    expect("What came while it was off isn't kept, also when it is still on the screen (T3)", "Written afterwards" in words and "Written while it was off" not in words, words[-300:])
+    script("off", "everything")
+    expect("A pause stops the companion as well (T3)", until(lambda: not hears() and not recording(), 30))
+    script("on", "everything")
+    expect("And it goes on with Aniki (T3)", until(lambda: (look(), hears())[1], 60, 5))
+
+
+def export(number: int, days: range) -> None:
+    """Lays down an invented export in the layout of Samsung Health, with one night for each of the last [days]."""
+    now = datetime.fromtimestamp(clock() / 1000, timezone.utc)
+    code = (now + timedelta(seconds=number)).strftime("%Y%m%d%H%M%S")
+    folder = OUT / "export" / f"samsunghealth_test_{code}"
+    details = folder / "jsons/com.samsung.health.hrv/v"
+    details.mkdir(parents=True)
+    rows = ""
+    for back in days:
+        to = now.replace(hour=1, minute=0, second=0, microsecond=0) - timedelta(days=back)
+        name = f"v{to:%Y%m%d}"
+        rows += f"{to - timedelta(hours=7):%Y-%m-%d %H:%M:%S}.000,{name}.binning_data.json,{to + timedelta(hours=1):%Y-%m-%d %H:%M:%S}.000,UTC+0000,{to:%Y-%m-%d %H:%M:%S}.000,{name},\n"
+        (details / f"{name}.binning_data.json").write_text(f'[{{"rmssd":{20 + back}.5,"start_time":{int(to.timestamp()) * 1000}}}]')
+    (folder / f"com.samsung.health.hrv.{code}.csv").write_text(
+        "\ufeffcom.samsung.health.hrv,6310010,6\nstart_time,binning_data,update_time,time_offset,end_time,datauuid\n" + rows, encoding="utf-8")
+    (folder / f"com.samsung.new.thing.{code}.csv").write_text("com.samsung.new.thing,1,1\nflavour,\nsweet,\n")
+    (folder / "readme.html").write_text("nothing to read")
+    sh(f"mkdir -p '{EXPORTS}'")
+    adb("push", str(folder), f"{EXPORTS}/", check=True)
+    sh(f"touch -d '{now - timedelta(hours=1):%Y-%m-%dT%H:%M:%S}' '{EXPORTS}/{folder.name}'")
+
+
+def exports() -> None:
+    """Exports of Samsung Health: the first by hand, the next by themselves."""
+    launch(3)
+    tap("Sources")
+    top()
+    expect("There is a button for the folder of the export", tap("Choose"))
+    time.sleep(4)
+    picture("export-folder")
+    there = bool(until(lambda: shows("samsunghealth_test") or shows("Samsung Health"), 10))
+    chosen = tap("Use this folder", 10) or tap('Allow access to "Samsung Health"', 5) or tap("Select", 5)
+    tap("Allow", 10)
+    until(lambda: events("samsung.export"), 60)
+    nights, found = events("samsung.health.hrv"), last("samsung.export")
+    expect("The picker opens where Samsung Health leaves its exports", there and chosen)
+    expect("The export is read (H2)", len(nights) == 3, f"{standing().get('export')} {nights} {found}")
+    expect("Each row comes with its finer detail (H3)", nights and all("rmssd" in n.get("detail", {}).get("binning_data", "") for n in nights), nights[:1])
+    expect("What nobody knows is kept or listed (H3)", len(events("samsung.new.thing")) == 1 and found.get("unread") == ["readme.html"], found)
+    tap("Recorder")
+    top()
+    told = until(lambda: shows("The newest is from") and shows("It covers"), 10) or (scroll(1), shows("The newest is from") and shows("It covers"))[1]
+    expect("The screen says how old it is and what it covers (H5)", told)
+    picture("export-read")
+
+    # A month later there is another, which holds the same nights again.
+    sh("dumpsys battery unplug")
+    export(2, range(4, -1, -1))
+    look(10)
+    expect("It waits for the charger (B7)", len(events("samsung.export")) == 1)
+    sh("dumpsys battery reset")
+    until(lambda: len(events("samsung.export")) > 1, 240, 5)
+    expect("On the charger it is found and read by itself (H2)", len(events("samsung.export")) == 2, standing().get("export"))
+    expect("Only what is new is added (H4)", len(events("samsung.health.hrv")) == 5, last("samsung.export"))
+
+
+def at_rest() -> None:
+    """The phone lies there, and nobody uses it (B2, B3)."""
+    sh("dumpsys battery unplug")
+    launch(3)
+
+    # On a Wi-Fi that stays in its place, one position is enough. The pretended ones only come when they are placed, and
+    # not sooner than two minutes after the last.
+    def settled() -> bool:
+        place(51.4779, 0.0)
+        return last("phone.moves").get("moving") is False
+
+    home = until(settled, 280, 15)
+    rest()
+    look(20)
+    expect("It has seen that the phone stays where it is (R15)", home, f"{events('phone.moves')[-3:]} {events('phone.network')[-2:]}")
+    expect("At rest it asks for no position (R15)", not asking(), asking())
+    busy = [s for s in sensors() if not re.search("step|significant", s, re.I)]
+    expect("At rest it listens to no sensor but those that count by themselves (B3)", not busy, busy)
+    expect("At rest nothing of it keeps the phone awake (B2)", not held(), held())
+    next_look = alarms()
+    expect("The next look is an hour off (B2)", next_look and min(next_look) > 50, next_look)
+    before = worked()
+    time.sleep(90)
+    took = worked() - before
+    expect("In a minute and a half of rest it does next to nothing (B2)", took < 0.3, f"{took} s of processor time")
+    before, began = worked(), time.time()
+    sh(ROUND)
+    until(lambda: not held(), 60, 0.3)
+    awake_for = time.time() - began
+    notes.append(f"A round at rest: {awake_for:.1f} s awake, {worked() - before:.2f} s of processor time; {took:.2f} s in the 90 s before it")
+    # Twenty-four of them a day have to stay within ten minutes.
+    expect("A round is over in seconds (B2)", awake_for < 20, f"{awake_for:.1f} s")
+
+
+def fixes() -> list:
+    return [(t, a, b) for times, columns in events("phone.location") for t, a, b in zip(times, columns[0], columns[1])]
+
+
+def on_the_move() -> None:
+    """Out of the house, somewhere else, and home again (R15)."""
+    sh("svc wifi disable")
+    time.sleep(8)
+    look()
+    left = last("phone.moves")
+    expect("Leaving the Wi-Fi is a sign that the phone has moved (R15)", left.get("moving") is True, left)
+    request = until(asking, 20)
+    notes.append(f"On the way it asks: {request}")
+    expect("Then it asks, once in four minutes (R15)", request and any(re.search(r"\+4m0s|@?240\.?0*s|240000", r) for r in request), request or sh("dumpsys location")[:3000])
+    already = len(fixes())
+    # Android passes on no second position within two minutes of the first.
+    time.sleep(130)
+    place(51.49, 0.03)
+    away = until(lambda: (look(), any(abs(a - 51.49) < 0.0005 for _, a, _ in fixes()[already:]))[1], 300, 10)
+    expect("It sees where the phone goes (R15)", away, fixes()[-5:])
+    # With the screen off, a simulated phone doesn't look for its Wi-Fi.
+    joined = clock()
+    sh("svc wifi enable")
+    awake()
+    until(lambda: (look(), last("phone.network").get("over") == "wifi")[1], 90, 5)
+    rest()
+    time.sleep(130)
+    place(51.4779, 0.0)
+    home = until(lambda: (look(), last("phone.moves").get("moving") is False)[1], 500, 10)
+    expect("Back on a Wi-Fi one more position is enough (R15)", home and not asking(), f"{events('phone.moves')[-3:]} {asking()}")
+    # On a Wi-Fi it asks at once, to know where that is.
+    trip = [t for t, _, _ in fixes()[already:]]
+    apart = [round((b - a) / 60_000, 1) for a, b in zip(trip, trip[1:]) if b < joined]
+    notes.append(f"Minutes between the positions of the trip: {apart}, and {sum(t >= joined for t in trip)} on arriving")
+    expect("The positions lie minutes apart (R15)", trip and all(m > 1.5 for m in apart), apart)
+
+
+def low_battery() -> None:
+    """The battery runs low, and fills again (B4)."""
+    sh("dumpsys battery unplug")
+    launch(3)
+    tap("Recorder")
+    top()
+    for level, pace, words in ((15, "sparing", "Slowed down"), (8, "bare", "almost empty")):
+        sh(f"dumpsys battery set level {level}")
+        time.sleep(2)
+        tap("OK", 2)  # Android's own warning
+        tap("Read everything now")
+        got = until(lambda: last("recorder.pace").get("pace") == pace, 20)
+        expect(f"At {level}% it slows down and writes it down (B4)", got, events("recorder.pace")[-3:])
+        expect(f"At {level}% the screen says so (B4)", until(lambda: shows(words), 10))
+        picture(f"battery-at-{level}")
+    sh("dumpsys battery set level 15")
+    sh("svc wifi disable")
+    time.sleep(8)
+    look()
+    expect("With a low battery it asks for no position, even on the way (B4)", last("phone.moves").get("moving") is True and not asking(), f"{last('phone.moves')} {asking()}")
+    sh("dumpsys battery set level 60")
+    sh("settings put global low_power 0")
+    time.sleep(2)
+    look()
+    expect("With enough in it, it goes on as before (B4)", last("recorder.pace").get("pace") == "full" and until(asking, 20), last("recorder.pace"))
+    sh("svc wifi enable")
+    time.sleep(10)
+
+
+def paused() -> None:
+    """A pause holds until its owner ends it."""
+    launch(3)
+    tap("Recorder")
+    top()
+    tap("Pause")
+    expect("Paused, it stops", until(lambda: not recording(), 20))
+    look()
+    expect("And nothing wakes it", not recording())
+    cost = last("recorder.cost")
+    notes.append(f"What it took by its own count: {cost}")
+    expect("It has counted what each source took (B5)", cost.get("mAh") and cost.get("capacity_mAh"), cost)
+    tap("Record")
+    expect("One tap, and it goes on", until(recording, 20))
+    sh("dumpsys battery reset")
+
+
+WORDS = "seven quiet words for a test"
+
+
+def write(field: str, words: str) -> bool:
+    """Types into a field, and puts the keyboard away again."""
+    done = tap(field, 8)
+    # A tap puts the cursor where it lands, which can be in the middle of what is there.
+    sh("input keyevent KEYCODE_MOVE_END")
+    sh(f"input text '{words.replace(' ', '%s')}'")
+    time.sleep(1)
+    if "mInputShown=true" in sh("dumpsys input_method"):
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+    return done
+
+
+def fill(which: int, words: str, right=None) -> bool:
+    """
+    Puts [words] into the field with this number, in place of what is there, and looks whether they came in letter by
+    letter, because a phone that is busy may swap two. Where a field shows only dots, [right] is how else to tell.
+    """
+    def there():
+        fields = [n for n in nodes() if n.get("class") == "android.widget.EditText"]
+        return fields[which] if len(fields) > which else None
+
+    for _ in range(4):
+        node = until(there, 10)
+        if node is None or (right() if right else node.get("text") == words):
+            break
+        sh("input tap {} {}".format(*centre(node)))
+        time.sleep(1)
+        sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * (len(node.get("text") or "") + 1))
+        sh(f"input text '{words.replace(' ', '%s')}'")
+        time.sleep(1)
+        if "mInputShown=true" in sh("dumpsys input_method"):
+            sh("input keyevent KEYCODE_BACK")
+            time.sleep(1)
+    node = there()
+    return node is not None and bool(right() if right else node.get("text") == words)
+
+
+def opened_by_age(key: Path, file: Path) -> bytes:
+    """What the program age makes of a locked file. It takes the passphrase from a terminal only, so it gets one."""
+    out = OUT / "by-age.db.gz"
+    child, terminal = pty.fork()
+    if child == 0:
+        os.execvp("age", ["age", "-d", "-i", str(key), "-o", str(out), str(file)])
+    said = b""
+    while True:
+        try:
+            some = os.read(terminal, 1024)
+        except OSError:
+            break
+        if not some:
+            break
+        said += some
+        if said.rstrip().endswith(b":"):
+            os.write(terminal, WORDS.encode() + b"\n")
+            said = b""
+    os.waitpid(child, 0)
+    found = out.read_bytes() if out.exists() else b""
+    out.unlink(missing_ok=True)
+    return found
+
+
+def backed_up() -> None:
+    """Chooses a passphrase and a folder the way its owner would, then puts the files together again on this computer."""
+    os.environ["ANIKI_PASSPHRASE"] = WORDS
+    launch(3)
+    tap("Checks")
+    time.sleep(3)
+    scroll(4)
+    expect("Without a passphrase there is no backup (L12)", tap("Choose a passphrase") and not shows("Pick a folder"))
+    time.sleep(2)
+    tap("Show it")
+    fill(0, WORDS)
+    write("Once more", WORDS[:-1])
+    lock = find("Lock the backups")
+    expect("Two that differ aren't taken", lock is not None and shows("Type it once more, from what you wrote down."), [n.get("text") for n in nodes()][:12])
+    alike = fill(1, WORDS, lambda: shows("The two are the same."))
+    tap("Hide it")
+    picture("passphrase")
+    expect("A passphrase can be chosen", alike and tap("Lock the backups"))
+    until(lambda: shows("Documents") or shows("Use this folder"), 40)
+    time.sleep(2)
+    picture("backup-folder")
+    made = tap("New folder", 5) or tap("Create new folder", 5) or (tap("More options", 5) and tap("New folder", 5))
+    time.sleep(1)
+    sh("input text Aniki")
+    time.sleep(1)
+    tap("OK", 8)
+    time.sleep(3)
+    picture("backup-folder-made")
+    chosen = tap("Use this folder", 10) or tap('Allow access to "Aniki"', 5) or tap("Select", 5)
+    tap("Allow", 10)
+    time.sleep(8)
+    picture("backed-up")
+    expect("A folder can be picked", chosen, f"new folder: {made}")
+    found = sh("find /sdcard/ -name 'aniki-*.db.gz.age' 2>/dev/null").split()
+    if not expect("The first backup file is there (L10)", found, sh("ls -R /sdcard/ | head -60")):
+        return
+    folder = OUT / "backup"
+    folder.mkdir()
+    adb("pull", found[0], str(folder), check=True)
+    piece = next(folder.glob("*.db.gz.age"))
+    beside = sh(f"ls '{Path(found[0]).parent}'").split()
+    keys = [name for name in beside if name.endswith("-key.age")]
+    expect("The key file lies beside it, and nothing else does", len(keys) == 1 and len(beside) == 2, beside)
+    adb("pull", str(Path(found[0]).parent / keys[0]), str(folder), check=True)
+    inside = piece.read_bytes() + (folder / keys[0]).read_bytes()
+    expect("Neither can be read as it is (L12)", inside.startswith(b"age-encryption.org/v1") and not any(w in inside for w in (b"SQLite", b"AGE-SECRET", WORDS.encode())))
+    by_age = opened_by_age(folder / keys[0], piece)
+    expect("The program age opens it with the passphrase (L3)", by_age[:2] == b"\x1f\x8b", f"{len(by_age)} bytes: {by_age[:40]}")
+    joined = OUT / "joined.db"
+    joined.unlink(missing_ok=True)
+    count = ledger.join(folder, joined)
+    whole, copy = ledger.contents(book()), ledger.contents(joined)
+    same = all(whole.get(k) == v for k, v in copy.items())
+    expect("A computer can read the backup, entry for entry (L3, L11)", count > 100 and same, f"{count} entries in {piece.name}, same: {same}")
+    print(subprocess.run([sys.executable, str(Path(ledger.__file__)), "list", str(joined)], capture_output=True, text=True).stdout)
+
+    # Two days later, by a clock that is moved on.
+    def files() -> list:
+        return sorted(sh("find /sdcard/ -name 'aniki-*.db.gz.age' 2>/dev/null").split())
+
+    before = sh(f"md5sum '{found[0]}'").split()[0]
+    sh("dumpsys battery unplug")
+    sh("settings put global auto_time 0")
+    sh("date $(date -d @$(( $(date +%s) + 172800 )) +%m%d0300%Y.00)")
+    look(10)
+    expect("Off the charger it adds no file (B7)", files() == found, files())
+    sh("dumpsys battery set temp 400")
+    sh("dumpsys battery set ac 1")
+    look(10)
+    expect("Nor while the battery is hot (B7)", files() == found, files())
+    sh("dumpsys battery set temp 250")
+    look(10)
+    until(lambda: len(files()) > 1, 60)
+    sh("dumpsys battery reset")
+    expect("Charging and cool, it adds one for the day (L10)", len(files()) == 2, files())
+    look(10)
+    expect("One a day is enough (L10)", len(files()) == 2, files())
+    expect("The first file stays as it was (L10)", sh(f"md5sum '{found[0]}'").split()[0] == before)
+    for new in files():
+        if new not in found:
+            adb("pull", new, str(folder), check=True)
+    joined.unlink()
+    more = ledger.join(folder, joined)
+    whole, copy = ledger.contents(book()), ledger.contents(joined)
+    expect("Both files together make the ledger again (L11)", more > count and all(whole.get(k) == v for k, v in copy.items()), f"{count}, then {more}")
+    joined.unlink()
+    ends = [run[4] for run in lives()]
+    expect("A run ends where the clock was moved (L4)", "the clock was moved" in ends, ends)
+    launch(3)
+    tap("Checks")
+    time.sleep(3)
+    scroll(5)
+    tap("Try the passphrase")
+    time.sleep(1)
+    write("Passphrase", "seven wrong words for a test")
+    tap("Open the newest file")
+    expect("The wrong passphrase opens nothing (L12)", until(lambda: shows("That didn't work: this isn't the passphrase"), 40), [n.get("text") for n in nodes()][:12])
+    # Here nobody can see what was typed, so a slip of the simulated phone shows only when nothing opens.
+    for _ in range(3):
+        write("Passphrase", "")
+        sh("input keyevent KEYCODE_MOVE_END")
+        sh("input keyevent " + " ".join(["KEYCODE_DEL"] * 40))
+        write("Passphrase", WORDS)
+        tap("Open the newest file")
+        opens = until(lambda: any((n.get("text") or "").startswith("It opens.") for n in nodes()), 40)
+        if opens:
+            break
+    expect("The right one opens it (L12)", opens, [n.get("text") for n in nodes()][:12])
+    picture("passphrase-tried")
+    # Somebody tidies up, and the next backup finds no folder.
+    sh(f"rm -r '{Path(found[0]).parent}'")
+    sh("date $(date -d @$(( $(date +%s) + 86400 )) +%m%d%H%M%Y.00)")
+    look(10)
+    launch(3)
+    tap("Recorder")
+    top()
+    expect("A backup that fails is told on the first screen", until(lambda: any("backup didn't work" in (n.get("text") or "") for n in nodes()), 30), [n.get("text") for n in nodes()][:12])
+    picture("backup-failed")
+
+
+def readable() -> None:
+    """The screens in the dark and with large letters (S11)."""
+    sh("cmd uimode night yes")
+    sh("settings put system font_scale 1.5")
+    launch(6)
+    picture("dark-and-large")
+    for page in ("Sources", "Checks"):
+        expect(f"In the dark and with large letters {page} can be reached (S11)", tap(page))
+        picture(f"dark-{page.lower()}")
+    tap("Recorder")
+    expect("No crash in the dark and with large letters (S11)", not crashes(), crashes()[:1500])
+    sh("settings put system font_scale 1.0")
+    sh("cmd uimode night no")
+
+
+def back(runs: int, seconds=120, why="") -> bool:
+    """Whether the recorder has begun a run beyond the first [runs] by itself, and for the reason given."""
+    return bool(until(lambda: any(why in run[3] for run in lives()[runs:]), seconds, 3))
+
+
+def withdrawn_one_by_one() -> None:
+    needs = {"ACTIVITY_RECOGNITION": "steps", "BLUETOOTH_CONNECT": "bluetooth", "READ_CALL_LOG": "calls", "READ_CALENDAR": "calendar", "ACCESS_BACKGROUND_LOCATION": None}
+    for permission, source in needs.items():
+        if "granted=true" not in "".join(line for line in sh(f"dumpsys package {APP}").splitlines() if f".{permission}:" in line):
+            continue
+        before, runs = records(), len(lives())
+        sh(f"pm revoke {APP} android.permission.{permission}")
+        # Android waits four times as long after each fall. Opening the app doesn't have to wait.
+        came = back(runs, 20) or (launch(4), back(runs))[1]
+        until(lambda: not source or standing().get(source, {}).get("state") in ("waiting", "missing"), 60)
+        now = standing()
+        others = {s: e.get("detail") for s, e in now.items() if e["state"] == "failing"}
+        fine = came and not others and records() >= before and not crashes()
+        if source:
+            fine = fine and now.get(source, {}).get("state") in ("waiting", "missing")
+        expect(f"Without {permission} the rest goes on (G4)", fine, f"back: {came}, {source}: {now.get(source)}, failing: {others}, {crashes()[:600]}")
+        if permission == "READ_CALENDAR":
+            launch(5)
+            tap("Recorder")
+            top()
+            asked = shows("Read the calendar") or (scroll(1), shows("Read the calendar"))[1]
+            expect("What was taken back in Android is not asked for again (T4)", not asked)
+        sh(f"pm grant {APP} android.permission.{permission}")
+    launch(5)
+
+
+def killed() -> None:
+    launch(3)
+    time.sleep(70)  # a service that has held for a minute is brought back at once
+    before, runs, since = records(), len(lives()), clock()
+    end()
+    expect("Killed, it comes back by itself (R2)", back(runs), sh(f"dumpsys activity services {APP}")[:400])
+    notes.append(f"It took {(lives()[-1][1] - since) // 1000} s to come back after the kill")
+    time.sleep(8)
+    now = lives()
+    cause = now[runs - 1][4] if len(now) > runs else None
+    expect("The gap has a cause (R1)", cause and "signal" in cause, now[-3:])
+    # Under the service lie two nets that wait for an hour at the most. They are cut short here.
+    for net, spring in (("alarm", lambda: sh(ROUND)), ("timer", lambda: sh(f"cmd jobscheduler run -f {APP} 1"))):
+        runs = len(lives())
+        end()
+        said = spring()
+        # Android may be quicker than the net. What counts is that it is back.
+        expect(f"Killed again, it is back within a minute, by the {net} or by Android itself (R2)", back(runs, 60), f"{said} {[r[3] for r in lives()[-2:]]}")
+        time.sleep(5)
+    notes.append(f"After the kills: {[(r[3], r[4]) for r in lives()[-4:]]}")
+    expect("Nothing stored was lost", records() >= before)
+
+
+def without_battery_rights() -> None:
+    """Android may keep an app without battery rights from starting again. Then it has to say so (S2)."""
+    def told():
+        return noticed(2)
+
+    sh(f"dumpsys deviceidle whitelist -{APP}")
+    launch(3)
+    time.sleep(65)
+    expect("While it records, it says nothing (S2)", not told())
+    runs = len(lives())
+    end()
+    # Android may end a service again that it has just brought back. Then the alarm has to do it.
+    until(lambda: back(runs, 0) or told(), 200)
+    came, says = back(runs, 0), told()
+    notes.append(f"Killed without battery rights: {'came back by itself' if came else 'stayed down'}, {'said so' if says else 'said nothing'}")
+    expect("Without battery rights it comes back or says that it can't (S2)", came or says, sh(f"dumpsys activity services {APP}")[:400])
+    launch(6)
+    expect("Once it records again, the notice is gone (S2)", recording() and not told())
+    sh(f"dumpsys deviceidle whitelist +{APP}")
+
+
+def updated() -> None:
+    before, runs = records(), len(lives())
+    adb("install", "-r", APK, check=True, wait=300)
+    expect("Updated, it goes on by itself (Q2)", back(runs, 240), sh(f"dumpsys activity services {APP}")[:400])
+    time.sleep(8)
+    expect("The update kept the ledger (Q2)", records() >= before, f"{before} before, {records()} after")
+    notes.append(f"After the update: {[(r[3], r[4]) for r in lives()[-2:]]}")
+
+
+def restarted() -> None:
+    before, runs, worked_before = records(), len(lives()), states(standing()).get("working", [])
+    # Bank apps want them off. The cable itself stays connected, or the test would lose the phone.
+    sh("settings put global development_settings_enabled 0")
+    save_log("logcat-before-restart.txt")
+    # By their order and not by the clock, which this restart sets right again: an earlier step moved it days ahead.
+    log = len(reads())
+    ahead = clock() - time.time() * 1000
+    adb("reboot")
+    time.sleep(20)
+    adb("wait-for-device", wait=300)
+    until(lambda: sh("getprop sys.boot_completed") == "1", 300)
+    root()
+    awake()
+    sh("input keyevent KEYCODE_MENU")
+    expect("After a restart it starts by itself (R2)", back(runs, 400), sh(f"dumpsys activity services {APP}")[:400])
+    time.sleep(10)
+    now = lives()
+    notes.append(f"After the restart: {[(r[3], r[4]) for r in now[-3:]]}")
+    expect("The restart is the known cause of the gap (R1)", len(now) > runs and "restarted" in (now[runs - 1][4] or ""), now[-3:])
+    expect("The restart lost nothing", records() >= before)
+    look()
+    works = states(standing()).get("working", [])
+    expect("With developer options off everything goes on (Q3)", set(worked_before) <= set(works), f"{sorted(set(worked_before) - set(works))}: {states(standing())} {failing()}")
+    quiet = [d for d, *_ in reads()[log:] if d in ("health_connect", "calendar", "call_list", "usage_log")]
+    expect("What is kept elsewhere waits until the phone has started up", not quiet, quiet)
+    launch(3)
+    tap("Recorder")
+    top()
+
+    def again() -> bool:
+        tap("Read everything now")
+        time.sleep(8)
+        return not failing()
+
+    settled = until(again, 240, 20)
+    notes.append(f"After the restart, what was tried and failed: {failing()}")
+    expect("Asked for, everything is read again", settled and any(d == "calendar" for d, *_ in reads()[log:]), failing())
+    # Nothing may wait until the old time comes round again.
+    expect("The restart has set the clock back by days", ahead - (clock() - time.time() * 1000) > 86_400_000, ahead)
+    pretend_places()
+    began = now[-1][1]
+
+    def goes_on() -> bool:
+        place(51.5, 0.01)
+        tap("Read everything now")
+        time.sleep(8)
+        rows = query("SELECT s.name FROM record r JOIN stream s ON s.id = r.stream WHERE r.t1 BETWEEN ? AND ?", began, clock() + 60_000)
+        return {"phone.location", "phone.apps", "phone.battery"} <= {name for name, in rows}
+
+    expect("With the clock set back, places and app use go on (L4)", until(goes_on, 200, 15), [(s, t) for s, t in standing().items() if s in ("places", "apps")])
+    if MATE in sh("pm list packages"):
+        neighbour("post", {"id": 9, "title": "Robin", "text": "Written after the restart", "kind": "msg"})
+        time.sleep(2)
+        read_now()
+        expect("The companion listens again after a restart (R11)", hears() and "Written after the restart" in str(events("phone.notice_words")), events("phone.notice_words")[-2:])
+    expect("No crash in all of this", not crashes(), crashes()[:2500])
+
+
+def says_nothing_aloud() -> None:
+    """What was recorded must not stand in Android's own log, which other tools can read (G9)."""
+    uids = re.findall(rf"package:{re.escape(APP)}(?:\.companion)? uid:(\d+)", sh(f"pm list packages -U {APP}"))
+    names = {name for uid in uids for name in (uid, f"u0_a{int(uid) - 10_000}")}
+    # Date, time and then the user. The number of a process can look just like it.
+    ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[2:3])]
+    # Android writes there how long it tidied up the app's memory, and that can be 51.49 microseconds.
+    ours = [re.sub(r"\b\d+(?:\.\d+)?(?:[num]?s|[KMG]?B)\b", "", line) for line in ours]
+    words = ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test", "Robin", "minutes of the", "482913", "First tune")
+    secrets = [(word, line[:300]) for word in words for line in ours if word in line][:5]
+    notes.append(f"Lines of the app in Android's log: {len(ours)}")
+    expect("Android's own log holds nothing of what was recorded (G9)", ours and not secrets, secrets or "no line of the app was found")
+
+
+def save_log(name: str) -> None:
+    keep = (APP, "Aniki", "AndroidRuntime", "ActivityManager: Killing", "ActivityManager: Scheduling restart")
+    (OUT / name).write_text("\n".join(line for line in adb("logcat", "-d", wait=120).splitlines() if any(k in line for k in keep))[-400_000:])
+
+
+# What it reads, and how it lives. Neither half needs the other, so two simulated phones can share the work.
+HALVES = {
+    "reads": [
+        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, from_guna, from_the_companion,
+        nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away,
+    ],
+    "lives": [
+        install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
+        without_battery_rights, updated, restarted,
+    ],
+}
+
+
+def main() -> int:
+    for step in HALVES[sys.argv[3]] if len(sys.argv) > 3 else dict.fromkeys(HALVES["reads"] + HALVES["lives"]):
+        print(f"--- {step.__name__}", flush=True)
+        try:
+            step()
+        except Exception as e:  # a step that can't be carried out is a failed step, not the end
+            expect(f"Step {step.__name__}", False, f"{type(e).__name__}: {e}")
+            traceback.print_exc()
+            picture(f"broken-{step.__name__}")
+    save_log("logcat.txt")
+    for old in (OUT / "ledger").glob("*"):
+        old.unlink()
+    bad = [r for r in results if not r[1]]
+    with open(OUT / "report.md", "w") as f:
+        f.write(f"# Simulated phone: {len(results) - len(bad)} of {len(results)} passed\n\n")
+        f.writelines(f"- {n}\n" for n in notes)
+        f.write("\n")
+        f.writelines(f"- {'passed' if good else 'FAILED'}: {what}{'' if good else ' -- ' + detail}\n" for what, good, detail in results)
+    print((OUT / "report.md").read_text())
+    return int(bool(bad))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

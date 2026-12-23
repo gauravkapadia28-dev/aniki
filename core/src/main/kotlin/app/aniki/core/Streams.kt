@@ -1,0 +1,145 @@
+package app.aniki.core
+
+enum class Kind {
+    /** Numbers over time, packed by [SeriesCodec]. */
+    SERIES,
+
+    /** Something that happened, as JSON. */
+    EVENT,
+
+    /** The state of something, stored when it changed. */
+    SNAPSHOT,
+
+    /** Read from another app's store; each item has a key. */
+    IMPORT,
+}
+
+class Column(val name: String, val unit: String, val decimals: Int)
+
+/** [title] is what the screens call it. */
+class StreamSpec(val name: String, val title: String, val kind: Kind, val about: String, val columns: List<Column> = emptyList())
+
+/**
+ * Every stream the app can store. This list is the single place where a stream gets its name, its
+ * columns and its meaning; the ledger keeps a copy, so a backup explains itself.
+ *
+ * A stream never changes its columns. When they must change, add a new stream.
+ */
+object Streams {
+    private val axes = listOf(Column("x", "m/s²", 2), Column("y", "m/s²", 2), Column("z", "m/s²", 2))
+    private val battery = listOf(
+        Column("level", "%", 1), Column("temperature", "°C", 1), Column("voltage", "mV", 0),
+        Column("current", "mA", 0), Column("plugged", "0 no, 1 mains, 2 USB, 4 wireless, 8 dock", 0),
+        Column("screen", "0 off, 1 on", 0),
+    )
+
+    val all: List<StreamSpec> = listOf(
+        // The recorder about itself.
+        event("recorder.start", "Starts", "The recorder started: why, which app version, and what ended the last run"),
+        event("recorder.source", "Sources", "A source changed state: working, waiting for a permission, missing, off or failing"),
+        event("recorder.pace", "Pace", "The recorder slowed down or went back to its usual pace: why, and which sources are held back"),
+        event("recorder.cost", "Cost", "What each source took from the battery since the last entry, by the recorder's own estimate, and what Android counted for the app"),
+        event("recorder.note", "Notes", "Anything the recorder had to work around"),
+
+        // Phone: about the instrument.
+        snapshot("phone.device", "This phone", "Model, Android version, vendor version, security patch"),
+        snapshot("phone.sensors", "List of sensors", "Every sensor the phone lists, with its limits"),
+        import("phone.installed", "App versions", "Apps with version and update time; shows when an instrument changed"),
+        event("phone.settings", "Settings", "Brightness, font size, dark mode, do-not-disturb and similar settings"),
+        event("phone.clock", "Clock", "Time zone changes and corrections of the clock"),
+
+        // Phone: sensors.
+        series("phone.light", "Light", "Light falling on the phone, while the screen is on and once a round", Column("light", "lux", 1)),
+        series("phone.pressure", "Air pressure", "Air pressure, once a round", Column("pressure", "hPa", 2)),
+        series("phone.temperature", "Air temperature", "Air temperature, on phones that have the sensor", Column("temperature", "°C", 1)),
+        series("phone.humidity", "Humidity", "Relative humidity, on phones that have the sensor", Column("humidity", "%", 0)),
+        StreamSpec(
+            "phone.hold", "How you hold it", Kind.SERIES, "How the phone is held and moves while the screen is on, per minute",
+            axes + listOf(Column("spread", "m/s²", 3), Column("change", "m/s²", 2), Column("samples", "count", 0)),
+        ),
+        StreamSpec("phone.walk", "A minute of walking", Kind.SERIES, "The phone's full movement for a minute of a walk, fifty times a second", axes),
+        series("phone.steps", "Steps", "Steps counted by the phone since it last started", Column("steps", "count", 0)),
+        series("phone.near", "Something close", "Something close to the screen: an ear, a pocket, a table", Column("distance", "cm", 1)),
+
+        // Phone: use.
+        event("phone.screen", "Screen", "Screen on, screen off, unlocked"),
+        StreamSpec("phone.battery", "Battery", Kind.SERIES, "Battery level and what drains it", battery),
+        event("phone.power", "Charger and sleep", "Charger, battery saver, deep sleep, heat"),
+        event("phone.capacity", "Battery wear", "What the full battery holds and how often it has been charged, as far as the phone tells"),
+        event("phone.audio", "Listening", "What sound goes where: headphones, speaker, calls, volume. Never the sound itself"),
+        event("phone.network", "Wi-Fi or mobile", "Wi-Fi or mobile, and which Wi-Fi"),
+        event("phone.cells", "Mobile cells", "Mobile cells in reach"),
+        event("phone.bluetooth", "Bluetooth", "Bluetooth devices that connect and disconnect"),
+        import("phone.apps", "App use", "Which app and screen came to the front, to the millisecond"),
+        import("phone.diary", "Android's diary", "Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery"),
+        import("phone.calls", "Calls", "The phone's call list"),
+        event("phone.notices", "Notifications", "Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation"),
+        event("phone.notice_words", "Words of notifications", "What notifications said, apart from who and when, so that it can be erased by itself. `of` names the entry in `phone.notices`. One-time codes, passwords and card numbers are taken out"),
+        event("phone.notices_gone", "Notifications gone", "How a notification went away, and how many seconds after it came"),
+        event("phone.playing", "Playing", "What a player says it plays: when a piece begins, stops and goes on. `at_s` is how far into the piece"),
+        import("phone.texts", "Text messages", "With whom a text message was exchanged, and when. `way` is `in` or `out`"),
+        import("phone.text_words", "Words of text messages", "What text messages said, apart from who and when. `of` names the entry in `phone.texts`. One-time codes, passwords and card numbers are taken out"),
+        import("phone.calendar", "Calendar", "Calendar events from yesterday to two weeks ahead, stored again when they change"),
+        event("phone.moves", "Setting off and resting", "When the phone began to move and when it came to rest, and what gave it away"),
+        series(
+            "phone.location", "Places", "Where the phone was",
+            Column("latitude", "°", 6), Column("longitude", "°", 6), Column("accuracy", "m", 0),
+            Column("altitude", "m", 0), Column("speed", "m/s", 1),
+            Column("provider", "1 satellite, 2 network, 3 fused, 4 passive", 0),
+        ),
+
+        event("samsung.export", "Samsung Health's export", "An export that was read: when it was made, how many rows of each kind it held, and what could not be read"),
+    )
+
+    private val byName = all.associateBy { it.name }
+
+    /** Streams read from Health Connect are named after their record type and carry no list here. */
+    const val HEALTH = "health."
+
+    /** What the owner entered in Guna. The analysis that rests on the devices alone must never read a stream that begins like this. */
+    const val GUNA = "guna."
+
+    fun find(name: String): StreamSpec? = byName[name]
+
+    operator fun get(name: String): StreamSpec = byName[name] ?: error("unknown stream $name")
+
+    fun describe(name: String): StreamSpec = byName[name]
+        ?: when {
+            name.startsWith(HEALTH) -> {
+                val what = name.removePrefix(HEALTH).replace('_', ' ')
+                StreamSpec(name, what.replaceFirstChar { it.uppercase() }, Kind.IMPORT, "Health Connect: $what")
+            }
+            name.startsWith(SamsungExport.PREFIX) -> {
+                val what = name.substringAfterLast('.').replace('_', ' ')
+                StreamSpec(name, what.replaceFirstChar { it.uppercase() }, Kind.IMPORT, "Samsung Health's export: ${name.removePrefix(SamsungExport.PREFIX)}")
+            }
+            name.startsWith(GUNA) -> {
+                val what = name.removePrefix(GUNA).replace('_', ' ')
+                StreamSpec(name, "${what.replaceFirstChar { it.uppercase() }} (Guna)", Kind.IMPORT, "Entered in Guna: $what")
+            }
+            else -> StreamSpec(name, name, Kind.EVENT, "")
+        }
+
+    /** docs/data.md is this text; a test keeps the two the same. */
+    fun markdown(): String = buildString {
+        appendLine("# What Aniki stores")
+        appendLine()
+        appendLine("Written from `Streams.kt`; change it there. Times are UTC milliseconds with the local offset beside them.")
+        appendLine()
+        appendLine("| Stream | Kind | What it is | Numbers |")
+        appendLine("| --- | --- | --- | --- |")
+        for (s in all) {
+            val columns = s.columns.joinToString("; ") { "${it.name} (${it.unit})" }
+            appendLine("| `${s.name}` | ${s.kind.name.lowercase()} | ${s.about} | $columns |")
+        }
+        appendLine("| `health.*` | import | One stream per Health Connect record type, with the app that wrote each record | |")
+        appendLine("| `samsung.*` | import | One stream per kind of data in Samsung Health's export. `columns` holds a row under Samsung's own names, `detail` the text of the files it points to | |")
+        appendLine("| `guna.*` | import | One stream per kind of entry in Guna. Each version of an entry is stored, withdrawals as well. `payload` holds what was entered, under Guna's own names. Medicines come as numbers | |")
+    }
+
+    private fun event(name: String, title: String, about: String) = StreamSpec(name, title, Kind.EVENT, about)
+    private fun snapshot(name: String, title: String, about: String) = StreamSpec(name, title, Kind.SNAPSHOT, about)
+    private fun import(name: String, title: String, about: String) = StreamSpec(name, title, Kind.IMPORT, about)
+    private fun series(name: String, title: String, about: String, vararg columns: Column) =
+        StreamSpec(name, title, Kind.SERIES, about, columns.asList())
+}
