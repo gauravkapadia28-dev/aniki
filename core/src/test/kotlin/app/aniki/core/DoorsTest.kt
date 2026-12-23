@@ -30,7 +30,8 @@ class DoorsTest {
     fun everythingInTheLedgerCameThroughADoor() {
         val filled = Doors.all.flatMap { d -> d.brings.map { it to d.source } }.groupBy({ it.first }, { it.second })
         for (s in Streams.all) {
-            if (s.name.startsWith("recorder.")) continue
+            // What the recorder notes about itself, and what the owner says inside the app, isn't read from anywhere.
+            if (s.name.startsWith("recorder.") || s.name.startsWith(Streams.SAID)) continue
             val by = filled[if (s.name.startsWith(SamsungExport.PREFIX)) "samsung.*" else s.name].orEmpty().distinct()
             assertEquals("${s.name} belongs to one source", 1, by.size)
         }
