@@ -55,7 +55,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
             ACTIVITY -> listOf(permission.ACTIVITY_RECOGNITION)
             CALLS -> listOf(permission.READ_CALL_LOG)
             CALENDAR -> listOf(permission.READ_CALENDAR)
-            BLUETOOTH -> if (Build.VERSION.SDK_INT >= 31) listOf(permission.BLUETOOTH_CONNECT) else emptyList()
+            BLUETOOTH -> listOf(permission.BLUETOOTH_CONNECT)
         }
 
     override fun met(context: Context): Boolean = when (this) {

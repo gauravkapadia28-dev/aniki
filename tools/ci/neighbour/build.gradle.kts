@@ -7,7 +7,7 @@ android {
     namespace = "app.aniki.neighbour"
     defaultConfig {
         applicationId = "app.aniki.neighbour"
-        minSdk = 29
+        minSdk = 31
         targetSdk = 35
     }
 }

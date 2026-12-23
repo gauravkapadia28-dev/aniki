@@ -103,10 +103,6 @@ def script(*order) -> str:
     return said if done.returncode == 0 else f"FAILED {said}"
 
 
-def api() -> int:
-    return int(sh("getprop ro.build.version.sdk"))
-
-
 def root() -> None:
     adb("root")
     time.sleep(3)
@@ -284,22 +280,16 @@ def accesses(app=APP) -> list:
 
 
 def pretend_places() -> None:
-    """Lets the simulated phone be told where it is. Older versions only take that for the satellites, so there the network is off."""
-    if api() >= 31:
-        for who in ("0", "2000", "com.android.shell"):
-            sh(f"appops set {who} android:mock_location allow")
-        for provider in ("network", "fused"):
-            print(provider, [sh(f"cmd location providers {order}") for order in (f"add-test-provider {provider}", f"set-test-provider-enabled {provider} true")], flush=True)
-    else:
-        sh("settings put secure location_providers_allowed -network")
+    """Lets the simulated phone be told where it is."""
+    for who in ("0", "2000", "com.android.shell"):
+        sh(f"appops set {who} android:mock_location allow")
+    for provider in ("network", "fused"):
+        print(provider, [sh(f"cmd location providers {order}") for order in (f"add-test-provider {provider}", f"set-test-provider-enabled {provider} true")], flush=True)
 
 
 def place(latitude: float, longitude: float) -> None:
     """Carries the phone to an invented place."""
-    if api() >= 31:
-        sh(f"cmd location providers set-test-provider-location fused --location {latitude},{longitude} --accuracy 20")
-    else:
-        adb("emu", "geo", "fix", str(longitude), str(latitude))
+    sh(f"cmd location providers set-test-provider-location fused --location {latitude},{longitude} --accuracy 20")
 
 
 # The screen, by the words on it
@@ -429,10 +419,9 @@ def everything_allowed() -> None:
     sh("input keyevent KEYCODE_SLEEP")
     time.sleep(3)
     launch(3)
-    if api() >= 30:
-        spared = sh(f"appops get {APP} AUTO_REVOKE_PERMISSIONS_IF_UNUSED")
-        asked = [n.get("text") for n in nodes() if "when you don't open it" in (n.get("text") or "")]
-        expect("Android won't stop it for not being opened (R2)", "ignore" in spared and not asked, f"{spared} {asked}")
+    spared = sh(f"appops get {APP} AUTO_REVOKE_PERMISSIONS_IF_UNUSED")
+    asked = [n.get("text") for n in nodes() if "when you don't open it" in (n.get("text") or "")]
+    expect("Android won't stop it for not being opened (R17)", "ignore" in spared and not asked, f"{spared} {asked}")
     expect("There is a button for a round at once", tap("Read everything now"))
     time.sleep(20)
     launch(15)
@@ -1323,8 +1312,7 @@ def killed() -> None:
     time.sleep(8)
     now = lives()
     cause = now[runs - 1][4] if len(now) > runs else None
-    # Android tells an app how it ended only since version 11.
-    expect("The gap has a cause (R1)", cause and (api() < 30 or "signal" in cause), now[-3:])
+    expect("The gap has a cause (R1)", cause and "signal" in cause, now[-3:])
     # Under the service lie two nets that wait for an hour at the most. They are cut short here.
     for net, spring in (("alarm", lambda: sh(ROUND)), ("timer", lambda: sh(f"cmd jobscheduler run -f {APP} 1"))):
         runs = len(lives())
@@ -1348,7 +1336,7 @@ def without_battery_rights() -> None:
     expect("While it records, it says nothing (S2)", not told())
     runs = len(lives())
     end()
-    # Android 10 may end a service again that it has just brought back. Then the alarm has to do it.
+    # Android may end a service again that it has just brought back. Then the alarm has to do it.
     until(lambda: back(runs, 0) or told(), 200)
     came, says = back(runs, 0), told()
     notes.append(f"Killed without battery rights: {'came back by itself' if came else 'stayed down'}, {'said so' if says else 'said nothing'}")

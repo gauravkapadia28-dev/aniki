@@ -7,7 +7,7 @@ import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** Reports in the forms that Android 10, 13, 16 and 17 write, with invented apps and times. */
+/** Reports in the form that Android writes up to version 15 and in the one since, with invented apps and times. */
 class DiaryTest {
     private val zone = ZoneId.of("Australia/Darwin")
     private fun at(text: String) = LocalDateTime.parse(text).atZone(zone).toInstant().toEpochMilli()

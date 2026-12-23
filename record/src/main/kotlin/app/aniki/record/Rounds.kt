@@ -10,7 +10,6 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 
@@ -39,7 +38,7 @@ object Rounds {
             context, 0, Intent(context, RoundsReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+        if (alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + wait, go)
         } else {
             // Android may be late with this one by three quarters of the wait.

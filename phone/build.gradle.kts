@@ -8,7 +8,7 @@ android {
     namespace = "app.aniki"
     defaultConfig {
         applicationId = "app.aniki"
-        minSdk = 29
+        minSdk = 31
         targetSdk = 35
     }
     buildFeatures {

@@ -8,7 +8,7 @@ android {
     namespace = "app.aniki.companion"
     defaultConfig {
         applicationId = "app.aniki.companion"
-        minSdk = 29
+        minSdk = 31
         targetSdk = 35
     }
     lint {

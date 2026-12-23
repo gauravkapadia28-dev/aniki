@@ -193,7 +193,7 @@ class AnikiTest {
         assertTrue("${(System.nanoTime() - began) / 1_000_000} ms", System.nanoTime() - began < 20_000_000_000)
     }
 
-    /** R2: Android 10 may end a service again that it has just brought back. */
+    /** R2: Android may end a service again that it has just brought back. */
     @Test
     fun endedByAndroidItComesBackInAMinute() {
         val alarms = shadowOf(app.getSystemService(AlarmManager::class.java))

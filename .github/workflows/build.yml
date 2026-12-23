@@ -77,8 +77,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Android 10, 16 and 17.
-        api: ['29', '36', '37.2']
+        # Android 12, 16 and 17: the oldest that is supported, and the two newest.
+        api: ['31', '36', '37.2']
         half: [reads, lives]
     steps:
       - name: Fetch the code
