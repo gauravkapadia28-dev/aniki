@@ -41,23 +41,28 @@ object Signs {
     class Spell(val from: Long, val to: Long)
 
     val computes = mapOf(
-        /** Whether the pulse was far above its middle in two nights in a row. The yardstick has the `far` of the study, and `with` after how many nights a doctor should hear of it. */
+        /** Whether the pulse was far above its middle in two nights in a row. The yardstick has the `far` of the study, and `with` after how many such nights a doctor should hear of it. */
         "raised" to Computation { work ->
             val nights = nights(work)
             val last = nights.last()
             fresh(work, last.day)
-            val spell = spells(nights).lastOrNull()?.takeIf { it.to == last.day }
-            val long = spell?.let { (it.to - it.from + 1).toInt() } ?: 0
+            // The row that is still going on, and the spell around it, in which a quieter night may lie.
+            val raised = nights.takeLastWhile { it.raised }
+            val before = nights.getOrNull(nights.size - raised.size - 1)
+            val row = raised.firstOrNull()?.let { first -> if (before?.far == true) before.day else first.day }
+            val spell = if (row == null) null else spells(nights).last()
+            val high = spell?.let { s -> nights.count { it.far && it.day in s.from..s.to } } ?: 0
             val to = date(last.day)
             linkedMapOf(
                 "in_words" to when {
-                    spell != null -> "Your pulse at night has been raised since the night to ${date(spell.from)}, last by ${say(last.above)} beats a minute. That is often so when something is coming"
+                    row != null -> "Your pulse at night has been raised since the night to ${date(row)}, last by ${say(last.above)} beats a minute. " +
+                        "Most who fell ill in the study had this by the day they felt it. But others had it on about ${say(100 - number(work, "quiet_in_100"))} of 100 days, so often nothing comes of it"
                     last.far -> "In the night to $to your pulse was ${say(last.above)} beats above your usual. One such night says little, a second in a row says more"
                     else -> "In the night to $to your pulse was not raised"
                 },
-                "advice" to if (long >= work.method.number("doctor", 7.0)) "It has lasted for $long nights. If you don't know why, show it to a doctor." else null,
+                "advice" to if (spell != null && high >= work.method.number("doctor", 7.0)) "It was that high in $high of the last ${spell.to - spell.from + 1} nights. If you don't know why, show it to a doctor." else null,
                 "mind_that" to "Drink, stress, hard training, poor sleep, a journey, great heights and a vaccination raise it as well",
-                "usual" to last.usual, "above_usual" to last.above, "nights_in_a_row" to long, "raised_nights" to nights.count { it.raised }, "nights" to nights.size,
+                "usual" to last.usual, "above_usual" to last.above, "nights_in_a_row" to (row?.let { last.day - it + 1 } ?: 0L).toInt(), "raised_nights" to nights.count { it.raised }, "nights" to nights.size,
             ).filterValues { it != null }
         },
 
@@ -130,10 +135,11 @@ object Signs {
                 "in_words" to "In the night to ${date(day)} " + when (out.size) {
                     0 -> "none of the ${seen.size} signs that were seen was far from usual"
                     1 -> "only ${names(out)} was far from usual. One sign alone says little"
-                    else -> "${names(out)} were far from usual together. Something is straining your body"
+                    else -> "${names(out)} were far from usual together, which says more than one alone"
                 },
+                "mind_that" to if (out.size > 1) "Drink, a hot night, hard training and a watch that sat badly can do this as well" else null,
                 "signs_seen" to seen.size, "signs_far_out" to out.size, "such_nights" to nights.values.count { it.second.size >= 2 }, "nights" to nights.size,
-            )
+            ).filterValues { it != null }
         },
     )
 

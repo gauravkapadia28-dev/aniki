@@ -79,6 +79,21 @@ class FormulasTest {
             for (x in fine) assertNull("$method $x", of(method, figures(List(14) { x }))["advice"])
             for (x in far) assertTrue("$method $x", of(method, figures(List(14) { x }))["advice"].toString().contains("doctor"))
         }
+        // One weighing can be mistyped, and what counts as high at home is nothing rare.
+        fun weighed(days: Int) = of("weight_against_others", figures(List(days) { 50.0 }), figures(listOf(1.8)))["advice"]
+        assertNull(weighed(1))
+        assertTrue("${weighed(3)}", "doctor" in "${weighed(3)}")
+        fun pressure(x: Double) = of("upper_pressure_week", figures(List(3) { x }))["advice"]?.toString()
+        assertNull(pressure(120.0))
+        for (x in listOf(85.0, 140.0)) assertTrue("$x", pressure(x)!!.let { "doctor" in it && "far from" !in it })
+    }
+
+    /** The study took the pulse at rest, so the figure for that comes first, and the pulse asleep says what it is. */
+    @Test
+    fun thePulseAsleepSaysThatItIsSlower() {
+        assertEquals(listOf("resting_pulse", "night_pulse"), Register.own.method("pulse_against_others")!!.reads.single())
+        assertTrue("sleep" in "${of("pulse_against_others", figures(List(14) { 55.0 }, "watch"))["mind_that"]}")
+        assertNull(of("pulse_against_others", figures(List(14) { 55.0 }, "health"))["mind_that"])
     }
 
     /** An entry that can't be worked out says so instead of giving a number. */

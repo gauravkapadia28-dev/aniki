@@ -125,7 +125,7 @@
       "id": "weight_week", "title": "Your weight through the week", "question": "Do you weigh more after the weekend?",
       "reads": ["weight"], "compute": "week", "days": 28,
       "yardstick": {
-        "source": "Orsama and others, Weight rhythms: weight increases during weekends and decreases during weekdays, Obesity Facts 7(1), 36",
+        "source": "Orsama and others, Weight rhythms: weight increases during weekends and decreases during weekdays, doi 10.1159/000356147",
         "people": "80 adults between 25 and 62 who weighed themselves on 15 to 330 days, 4,657 times in all", "year": 2014,
         "stands": "the results and the conclusion: weight was highest on Sundays and Mondays, began to fall on Tuesdays and to rise on Saturdays. The paper calls that normal and no sign of gaining weight",
         "numbers": {}

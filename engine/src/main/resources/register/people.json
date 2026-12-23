@@ -42,7 +42,7 @@
         }
       },
       "expects": "Of the next four weeks, at least three have as many people as the weeks here had, between the fewest and the most.",
-      "origin": "The number of people a day is among the features of contact in table 2 of Barnett and others, Neuropsychopharmacology 43, 1660 (2018), and here it is counted for a week, over the last 12. Calls, texts and messages weigh the same, and groups and mail aren't counted. \"Evenness\" is 1 if everybody has as many and near 0 if one has nearly all: the normalized entropy that Saeb and others (Journal of Medical Internet Research 17(7), e175, 2015) use for places"
+      "origin": "Aniki's own: the people of each week, over the last 12. Calls, texts and messages weigh the same, and groups and mail aren't counted. \"Evenness\" is 1 if everybody has as many and near 0 if one has nearly all: the normalized entropy that Saeb and others (Journal of Medical Internet Research 17(7), e175, 2015) use for places"
     },
     {
       "id": "reply_usual", "title": "How fast you reply", "question": "How long do people wait until you write or call back?",
@@ -60,7 +60,7 @@
       "id": "calls_usual", "title": "Your usual day of calls", "question": "How often are you on the phone with somebody, and how much does it vary?",
       "reads": ["calls"], "compute": "usual", "days": 14,
       "expects": "Half of the days that follow lie within two thirds of the spread around the middle.",
-      "origin": "Aniki's own: the middle and the spread of the last 60 valid days. The number of calls a day is one of the 16 features of contact in table 2 of Barnett and others, Neuropsychopharmacology 43, 1660 (2018)"
+      "origin": "Aniki's own: the middle and the spread of the last 60 valid days."
     },
     {
       "id": "messages_usual", "title": "Your usual day of messages", "question": "How many messages reach you alone, and how much does it vary?",
@@ -125,7 +125,7 @@
         }
       },
       "expects": "Of the next calls, as large a share is yours, within 15 in 100.",
-      "origin": "Call reciprocity is one of the 16 features of contact in table 2 of Barnett and others, Neuropsychopharmacology 43, 1660 (2018), which doesn't say how it is worked out. Here it is the share of the calls you made among those that were taken, by the phone's list, over 12 weeks"
+      "origin": "Aniki's own: the share of the calls you made among those that were taken, by the phone's list, over 12 weeks"
     },
     {
       "id": "call_times", "title": "When you are on calls", "question": "At what time of the day do you speak on the phone?",

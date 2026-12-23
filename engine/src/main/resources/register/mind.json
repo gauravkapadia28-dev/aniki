@@ -32,7 +32,7 @@
       "reads": ["walk_hours"], "compute": "return", "days": 28,
       "with": { "next": "days after a day without a walk", "above": 0.1666, "yes": "After a day without a walk you mostly walk again the next day", "no": "After a day without a walk there is mostly another one without" },
       "expects": "Of the next 28 days that come after one without a walk, most are as it says.",
-      "origin": "Aniki's own: a walk is ten minutes in a day. That one miss matters little is what Lally and others found, How are habits formed, European Journal of Social Psychology 40, 998, 2010: right after it, their volunteers' habit was only 0.29 points weaker, of 42"
+      "origin": "Aniki's own: a walk is ten minutes in a day. That one miss matters little is what Lally and others found, How are habits formed, European Journal of Social Psychology 40, 998, 2010. Only the abstract could be read"
     },
     {
       "id": "walk_runs", "title": "Whether your walks come in runs", "question": "Does a day with a walk bring on another one?",
