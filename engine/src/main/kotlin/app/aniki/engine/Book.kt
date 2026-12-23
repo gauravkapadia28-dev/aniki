@@ -1,0 +1,50 @@
+package app.aniki.engine
+
+import app.aniki.core.Entry
+import app.aniki.core.Json
+import app.aniki.core.Life
+import app.aniki.core.Series
+import app.aniki.core.SeriesCodec
+
+/** An entry of the ledger with its number, taken apart when somebody asks. */
+class Page(val id: Long, val entry: Entry) {
+    val t0 get() = entry.t0
+    val t1 get() = entry.t1
+
+    /** The fields of an event or an import. */
+    val said: Map<String, Any?> by lazy(LazyThreadSafetyMode.NONE) { Json.fields(Entry.text(entry.enc, entry.body)) }
+
+    /** The numbers of a series. */
+    val series: Series by lazy(LazyThreadSafetyMode.NONE) { SeriesCodec.decode(entry.body, entry.t0) }
+
+    fun text(name: String): String? = said[name] as? String
+    fun long(name: String): Long? = (said[name] as? Number)?.toLong()
+    fun yes(name: String): Boolean? = said[name] as? Boolean
+
+    @Suppress("UNCHECKED_CAST")
+    fun rows(name: String): List<List<Any?>> = said[name] as? List<List<Any?>> ?: emptyList()
+}
+
+/**
+ * The ledger as the engine sees it. It can only be read: what is worked out is kept elsewhere, so that all of it can be
+ * thrown away and worked out again.
+ */
+interface Book {
+    /** The entries of [stream] that touch the time from [from] to [to], in the order in which they begin. */
+    fun read(stream: String, from: Long, to: Long): List<Page>
+
+    /** When the recorder was up. */
+    fun lives(): List<Life>
+}
+
+/**
+ * When [source] was listening: while the recorder was up, and as long as the recorder didn't write that the source was
+ * off, waiting or missing. Only then does silence mean that nothing happened.
+ */
+fun Book.listening(source: String, from: Long, to: Long): List<Span> {
+    val states = read("recorder.source", from - 400 * 24 * 3_600_000L, to).filter { it.text("source") == source }
+    return lives().filter { it.alive >= from && it.started <= to }.flatMap { life ->
+        val said = states.filter { it.t0 >= life.started - 1_000 && it.t0 <= life.alive }
+        said.mapIndexedNotNull { i, page -> if (page.text("state") == "working") Span(page.t0, said.getOrNull(i + 1)?.t0 ?: life.alive) else null }
+    }.map { Span(maxOf(it.from, from), minOf(it.to, to)) }.filter { it.length > 0 }.merged(60_000)
+}

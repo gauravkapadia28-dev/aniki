@@ -1,0 +1,115 @@
+package app.aniki.engine
+
+private const val HOUR = 3_600_000L
+
+/** One time the screen was on. [used] when it was unlocked or an app was in front, and not only lit up. */
+class Look(val from: Long, val to: Long, val used: Boolean, val apps: List<Pair<String, Long>>, val entries: Set<Long>) {
+    val span get() = Span(from, to)
+}
+
+/**
+ * When the phone was looked at. Two witnesses tell of it: Android's log of app use, which also covers the hours in which
+ * the recorder was down, and the recorder's own ears. The first is taken where it is there, the second for the rest.
+ */
+class Looks(val all: List<Look>, val known: List<Span>) {
+    companion object {
+        private const val RESUMED = 1L
+        private const val PAUSED = 2L
+        private const val LIT = 15L
+        private const val DARK = 16L
+        private const val UNLOCKED = 18L
+
+        /** No look lasts longer. One that seems to has lost its end. */
+        private const val LONGEST = 6 * HOUR
+
+        fun of(book: Book, from: Long, to: Long): Looks {
+            val log = book.read("phone.apps", from, to)
+            val covered = log.map { Span(it.t0, it.t1) }.merged(14 * HOUR)
+            val looks = ArrayList<Look>()
+            val hand = Hand(looks)
+            for (page in log) {
+                @Suppress("UNCHECKED_CAST")
+                val names = page.said["names"] as List<String>
+                for (row in page.rows("rows")) {
+                    val t = page.t0 + (row[0] as Number).toLong()
+                    when ((row[1] as Number).toLong()) {
+                        LIT -> hand.lit(t, page.id)
+                        DARK -> hand.dark(t, page.id)
+                        UNLOCKED -> hand.unlocked(t, page.id)
+                        RESUMED -> hand.front(names[(row[2] as Number).toInt()].substringBefore('/'), t, page.id)
+                        PAUSED -> hand.back(t)
+                    }
+                }
+            }
+            hand.end()
+            for (page in book.read("phone.screen", from, to)) {
+                if (covered.any { page.t0 >= it.from && page.t0 <= it.to }) continue
+                when (page.text("is")) {
+                    "on" -> hand.lit(page.t0, page.id)
+                    "off" -> hand.dark(page.t0, page.id)
+                    "unlocked" -> hand.unlocked(page.t0, page.id)
+                }
+            }
+            hand.end()
+            return Looks(looks.sortedBy { it.from }, (covered + book.listening("screen", from, to)).merged(60_000))
+        }
+
+        private class Hand(private val out: MutableList<Look>) {
+            private var since: Long? = null
+            private var last = 0L
+            private var used = false
+            private var app: Pair<String, Long>? = null
+            private var apps = ArrayList<Pair<String, Long>>()
+            private var entries = LinkedHashSet<Long>()
+
+            fun lit(t: Long, id: Long) {
+                if (since != null && t - last > LONGEST) end()
+                if (since == null) since = t
+                note(t, id)
+            }
+
+            fun unlocked(t: Long, id: Long) {
+                if (since == null) since = t
+                used = true
+                note(t, id)
+            }
+
+            fun front(name: String, t: Long, id: Long) {
+                // An app that comes to the front while the screen is dark only shows up for a moment.
+                if (since == null) return
+                back(t)
+                app = name to t
+                used = true
+                note(t, id)
+            }
+
+            fun back(t: Long) {
+                app?.let { (name, from) -> if (t > from) apps += name to t - from }
+                app = null
+                last = maxOf(last, t)
+            }
+
+            fun dark(t: Long, id: Long) {
+                if (since == null) return
+                back(t)
+                note(t, id)
+                end()
+            }
+
+            private fun note(t: Long, id: Long) {
+                last = maxOf(last, t)
+                entries += id
+            }
+
+            fun end() {
+                val from = since
+                if (from != null && last > from) out += Look(from, last, used, apps.groupBy({ it.first }, { it.second }).map { it.key to it.value.sum() }.sortedByDescending { it.second }, entries)
+                since = null
+                used = false
+                app = null
+                apps = ArrayList()
+                entries = LinkedHashSet()
+            }
+        }
+    }
+}
