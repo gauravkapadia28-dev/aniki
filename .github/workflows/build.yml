@@ -76,18 +76,19 @@ jobs:
           python3 tools/ci/failures.py > out/failures.md || true
           tools/ci/publish.sh out test
 
-  # Not for a commit that says it is unfinished. One that also says "[look]" gets a single phone that shows the new screens.
+  # Only for main and the branches of a build, and not for a commit that says it is unfinished. With "[look]" in the
+  # message, on any branch, a single phone shows the new screens.
   phone:
     needs: test
-    if: ${{ !startsWith(github.event.head_commit.message, 'WIP') || contains(github.event.head_commit.message, '[look]') }}
+    if: ${{ contains(github.event.head_commit.message, '[look]') || !startsWith(github.event.head_commit.message, 'WIP') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/build-')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         # Android 12, 16 and 17: the oldest that is supported, and the two newest.
-        api: ${{ fromJSON(startsWith(github.event.head_commit.message, 'WIP') && '["36"]' || '["31", "36", "37.2"]') }}
-        part: ${{ fromJSON(startsWith(github.event.head_commit.message, 'WIP') && '["tells"]' || '["reads", "lives", "tells"]') }}
+        api: ${{ fromJSON(contains(github.event.head_commit.message, '[look]') && '["36"]' || '["31", "36", "37.2"]') }}
+        part: ${{ fromJSON(contains(github.event.head_commit.message, '[look]') && '["tells"]' || '["reads", "lives", "tells"]') }}
     steps:
       - name: Fetch the code
         run: |

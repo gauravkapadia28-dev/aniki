@@ -25,7 +25,7 @@ No build rests on one that hasn't passed on the phone, so nothing is merged to `
 
 ## First, by one thread alone: the floor
 
-Everything else stands on these, so nobody else starts before they are merged into `build-4`.
+Everything else stands on these, so nobody else starts before they are merged into `build-4`. The thread stays afterwards and looks after the floor.
 
 1. `engine/…/Figures of a day`: a measure with its ways, in the order in which they are trusted, and the share of the day each of them saw. They are written with the chapters and follow the same law (E1): the same ledger gives the same numbers.
 2. `engine/…/Register`: the reader of `engine/src/main/resources/register/*.json`. It refuses an entry that names no expectation, or a yardstick without its source, people and year.
@@ -48,7 +48,7 @@ Each piece has files of its own. What isn't listed under a piece isn't changed b
 | The question bar | S7 | `engine/…/Questions.kt`, `phone/…/ui/Ask.kt` |
 | The register, one chapter to a thread: sleep and rhythm; heart and strain; illness; body and movement; places; attention; people; mind and habits | E6 | `engine/…/register/<chapter>.json` and a test of the same name |
 
-A thread that needs something of the floor changed asks the coordinator, who does it once for all. The coordinator alone changes `Chronicle.kt`, `Story.kt`, `Pages.kt`, `MainActivity.kt`, `Made.kt`, `Doors.kt`, `Streams.kt`, `docs/decisions.md`, `tools/ci/device.py` and the workflows, and merges the pieces.
+A thread that needs something of the floor changed says so in its report, and the floor's thread does it once for all. That thread alone changes `Chronicle.kt`, `Story.kt`, `Pages.kt`, `MainActivity.kt`, `Made.kt`, `Doors.kt`, `Streams.kt`, `docs/decisions.md`, `tools/ci/device.py` and the workflows, and it merges the pieces into `build-4`.
 
 A method comes from the owner's "Doc 3 v2", which is also private. Each is checked against the paper it names before it goes into the register, and the entry says where the number stands. What can't be found there doesn't go in.
 
@@ -57,7 +57,7 @@ A method comes from the owner's "Doc 3 v2", which is also private. Each is check
 - It is tested on people who don't exist. `engine/src/invented` makes up whole lives, to the second, and the broken ledger that a phone in their pocket would have kept. Extend that rather than writing a second one. Find the numbers on some people and measure on others.
 - What says "80% sure" is right 80 times in 100, within five. A test holds it to that.
 - With a source taken out, the result is less certain or blank, and never wrong with confidence.
-- `gradle :engine:test` passes in the session. For the whole, push to a branch of its own. One push of the coordinator's, without `WIP`, then runs the simulated phones for all pieces together. They take most of an hour and share a limited number of machines.
+- `gradle :engine:test` passes in the session, and so do the other unit tests where it can compile the apps. On GitHub every branch gets the unit tests, lint and the check of the finished app. The simulated phones run for `build-4` alone, once the pieces are merged. They take most of an hour and share a limited number of machines.
 
 ## The cloud environment
 
@@ -65,4 +65,21 @@ A method comes from the owner's "Doc 3 v2", which is also private. Each is check
 
 ## For the project's instructions
 
-> Aniki is a personal recorder for one phone, for its owner alone. Before anything else read CLAUDE.md, docs/decisions.md and docs/build-4.md in the repository, and the requirements in the Claude Doc "Aniki: product requirements". The repository may be public: nothing about its owner goes into code, tests, screenshots, issues or commit messages. No internet permission, no language model, no library that brings either. Work on a branch of your own that begins at build-4, and open a pull request to build-4. Nothing is merged to main without the owner's yes. The repository guna-app may be read and never written to.
+To paste under *Project settings, General, Project instructions*:
+
+```text
+Aniki is a personal recorder for one phone, for its owner alone. This project makes build 4. docs/build-4.md in the
+repository says what that is and which thread works on which files. What the app has to do is in the Claude Doc
+"Aniki: product requirements", which wins over the repository where the two differ.
+
+- Start from the branch build-4, not from main. Open one draft pull request to build-4 per thread.
+- The floor comes first, by one thread alone. Nobody else starts before it is merged into build-4.
+- Before you call work done, run the unit tests that CLAUDE.md names and put their last line in your report.
+- If you can't reach something you need, such as the Claude Docs connector, dl.google.com or a branch, say what is
+  missing in your first message and stop. Don't guess at a requirement.
+- The repository can be read by anybody. Nothing about its owner goes into code, tests, screenshots, issues, pull
+  requests or commit messages.
+- No internet permission, no language model, and no library that brings either.
+- Merge nothing to main and publish nothing without the owner's yes: a push to main is a release. Don't force-push.
+- The repository guna-app may be read and never written to.
+```
