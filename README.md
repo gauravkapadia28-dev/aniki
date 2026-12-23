@@ -1,6 +1,6 @@
 # Aniki
 
-A personal recorder for one's own phone. It keeps what the phone notices, and what the watch's health app has stored on the phone, in a ledger there. It works entirely offline: the app doesn't ask for the internet permission, so Android itself keeps it from sending or fetching anything.
+A personal recorder for one's own phone. It keeps what the phone notices, what the watch's health app has stored on the phone, and what its owner adds from files, in a ledger there. It works entirely offline: the app doesn't ask for the internet permission, so Android itself keeps it from sending or fetching anything.
 
 Everything it reads goes through a list of doors, [docs/doors.md](docs/doors.md), and every look is logged. The build takes the finished app apart and refuses it when it finds a way of reading, or a way out, that isn't on that list.
 

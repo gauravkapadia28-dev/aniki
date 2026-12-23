@@ -66,6 +66,9 @@ class Heard(book: Book, from: Long, to: Long) {
     val texts = book.read("phone.texts", from, to)
     val notices = book.read("phone.notices", from, to).sortedBy { it.t0 }
 
+    /** Conversations that the owner has added from files. They reach back to before there was a recorder. */
+    val added = book.read("file.chat", from, to)
+
     /** Every text comes with a notification of the app that shows texts. Such a notification tells of nothing new. */
     private val doubles = HashSet<Long>()
     val numbers: Numbers
@@ -164,6 +167,23 @@ object Ties {
                 }
                 "email" -> if (from != null) note(Tie.PERSON, from, page.t0, page.t0, 0, 0, 0, "mails")
             }
+        }
+        // The same from conversations that were added. A message that was heard when it came is one of them, and each only
+        // once: while a conversation is open on the screen, none is announced. The files only know the minute.
+        fun told(page: Page): String = "${page.text("chat") ?: page.text("with") ?: heard.partner(page) ?: page.text("from")}|${page.yes("own") == true}"
+        val before = heard.notices.filter { it.text("kind") == "msg" }.groupBy(::told, { it.t0 }).mapValues { ArrayDeque(it.value) }
+        for (page in heard.added) {
+            val then = before[told(page)]
+            while (then != null && then.isNotEmpty() && then.first() < page.t0 - MIN) then.removeFirst()
+            if (then != null && then.isNotEmpty() && then.first() <= page.t0 + 2 * MIN) {
+                then.removeFirst()
+                continue
+            }
+            val way = if (page.yes("own") == true) "out_messages" else "in_messages"
+            val chat = page.text("chat")
+            if (chat != null) note(Tie.GROUP, chat, page.t0, page.t0, 1, 0, 1, way)
+            val who = if (chat != null) page.text("from") else page.text("with")
+            if (who != null) note(Tie.PERSON, heard.who(who.takeIf { !Numbers.isOne(it) }, who) ?: who, page.t0, page.t0, if (chat != null) 0 else 1, 0, if (chat != null) 0 else 1, if (chat != null) "groups" else way)
         }
         // Apps in front. Looks with half a minute between them are one.
         val last = HashMap<String, Long>()

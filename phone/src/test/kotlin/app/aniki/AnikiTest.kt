@@ -214,14 +214,14 @@ class AnikiTest {
         app.prefs.leave(Part.PLACE, Hidden(10.0, 20.0, setOf("02:00:00:00:00:77"), "Nowhere").key, true)
         app.recorder.start("test")
         settle()
-        for (latitude in listOf(10.05, 10.0005, 10.0, 10.02)) {
-            ShadowSystemClock.advanceBy(Duration.ofMinutes(5))
+        // The test's wall clock stands still, so the positions come minutes old: two in one second would count as one.
+        for ((latitude, age) in listOf(10.05 to 20L, 10.0005 to 15L, 10.0 to 10L, 10.02 to 5L)) {
             locations.simulateLocation(Location(LocationManager.NETWORK_PROVIDER).apply {
                 this.latitude = latitude
                 longitude = 20.0
                 accuracy = 20f
-                time = System.currentTimeMillis()
-                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                time = System.currentTimeMillis() - age * 60_000
+                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos() - Duration.ofMinutes(age).toNanos()
             })
             settle()
         }

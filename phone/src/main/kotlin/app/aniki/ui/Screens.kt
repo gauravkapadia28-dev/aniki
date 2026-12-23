@@ -81,6 +81,8 @@ class Actions(
     /** Passes on the report that was shown. */
     val share: (String) -> Unit,
     val pickFolder: () -> Unit,
+    /** Asks for a file of the owner's to add. */
+    val pickFile: () -> Unit,
     val wholeCopy: () -> Unit,
     /** The backups have their passphrase now. */
     val locked: () -> Unit,

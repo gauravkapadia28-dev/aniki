@@ -36,6 +36,7 @@ fails when a class uses something that is listed for another, or that is listed 
 | `sensor_list` | `sensors` | The list of sensors | none | `phone.sensors` | `android.hardware.SensorManager.getSensorList` | `SensorList` |
 | `about_the_phone` | `device` | Model and software version | none | `phone.device` | `android.os.Build`, `java.lang.Class.getField`, `java.lang.reflect.Field` | `DeviceFacts` |
 | `guna_entries` | `guna` | What you entered in Guna, as far as Guna hands it over | the switch in Guna's settings | `guna.*` | the store `app.guna.tracker.handover` |  |
+| `your_files` | `files` | A file that you open with Aniki or share with it | the file you picked | `file.*` | `android.content.ContentResolver.openInputStream`, `android.content.ContentResolver.query`, `android.content.ContentResolver.getType`, `android.provider.OpenableColumns` | `Added` |
 
 The doors `notifications`, `players`, `text_messages` are opened by the companion. They have a page of their own, doors-companion.md.
 

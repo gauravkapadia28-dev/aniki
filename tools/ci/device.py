@@ -1000,6 +1000,8 @@ def timeline() -> None:
     expect("A moment is marked, and gets a word (Y1)", marked and until(lambda: (last("said.mark") or {}).get("word") == "coffee", 10), last("said.mark"))
     picture("a-mark")
     to_timeline()
+    add_files()
+    to_timeline()
     sh("cmd uimode night yes")
     time.sleep(3)
     picture("timeline-dark")
@@ -1008,6 +1010,47 @@ def timeline() -> None:
     picture("timeline-dark-month")
     sh("cmd uimode night no")
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
+
+
+def hand_over(name: str, text: str) -> bool:
+    """Puts a file on the phone, and opens it with Aniki as a file manager would."""
+    file = OUT / "hand-over"
+    file.write_text(text)
+    adb("push", str(file), f"/sdcard/Download/{name}", check=True)
+    file.unlink()
+    sh("content call --uri content://media --method scan_volume --arg external_primary")
+    row = until(lambda: re.search(r"_id=(\d+)", sh(f"content query --uri content://media/external/file --projection _id --where \"_display_name='{name}'\"")), 20)
+    if row is None:
+        return False
+    sh(f"am start -a android.intent.action.VIEW -d content://media/external/file/{row[1]} -t text/csv --grant-read-uri-permission -n {APP}/.MainActivity")
+    return until(lambda: shows("Add it") or shows("It can't be added"), 20) is not None
+
+
+def add_files() -> None:
+    """A table and a conversation of the owner's, each added by hand (Y2, Y3)."""
+    day = time.gmtime(clock() / 1000 - 86_400)
+    date = time.strftime("%Y-%m-%d", day)
+    seen = hand_over("statement.csv", f"Date;Amount;What for\n{date} 12:30;-4,20;Bread\n{date} 13:05;-1.012,00;Tickets\n;0,00;Balance\n") and seek(says("Tickets"))
+    expect("A table is read before it is added (Y3)", seen, [n.get("text") for n in nodes()][:30])
+    picture("a-table")
+    added = tap("Add it", 5) and until(lambda: shows("2 are in the ledger now"), 15)
+    expect("Its rows go into the ledger (Y3)", added and [e["What for"] for e in events("file.statement")] == ["Bread", "Tickets"], events("file.statement"))
+    tap("Done", 5)
+    said = "\n".join(f"{time.strftime('%m/%d/%y', day)}, {at} - {who}: {what}" for at, who, what in (("12:01", "Robin", "Your code is 482913"), ("12:02", "Kim", "ok"), ("12:02", "Robin", "bring the map")))
+    seen = hand_over("WhatsApp Chat with Robin.txt", said + "\n") and until(lambda: shows("Which of them are you?"), 10)
+    expect("A conversation is told from a table (Y2)", seen, [n.get("text") for n in nodes()][:30])
+    picture("a-conversation")
+    added = seek(lambda n: is_it(n, "Add it")) and tap("Add it", 5) and until(lambda: shows("3 are in the ledger now"), 15)
+    words = "\n".join(e["text"] for e in events("file.chat_words"))
+    expect("It goes in without its secrets, and the owner is known by who else is there (Y2)", added and "482913" not in words and "map" in words and [e.get("own") for e in events("file.chat")] == [None, True, None], events("file.chat"))
+    tap("Done", 5)
+    to_timeline()
+    opened = tap("Find", 10) and write(date) and until(lambda: shows("The whole day"), 10) and tap("The whole day", 5) and seek(says("From your files"))
+    expect("The day has what the file says (Y3)", opened and seek(says("Bread")), [n.get("text") for n in nodes()][:40])
+    picture("a-day-with-a-file")
+    to_timeline()
+    found = tap("Find", 10) and write("Robin") and until(lambda: any(n.get("text") == "Robin" and n.get("class") != "android.widget.EditText" for n in nodes()), 90)
+    expect("Whoever is only in a file is found as well (Y2)", found, [n.get("text") for n in nodes()][:30])
 
 
 def to_timeline() -> None:

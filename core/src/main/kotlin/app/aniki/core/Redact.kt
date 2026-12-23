@@ -22,8 +22,11 @@ object Redact {
 
     fun clean(text: String): String = clean(listOf(text)).single()!!
 
+    /** Only without the numbers of cards, for what isn't a message. */
+    fun cards(text: String): String = LONG.replace(text) { if (card(it.value)) CARD else it.value }
+
     private fun clean(text: String, whole: Boolean, near: Boolean): String {
-        var t = LONG.replace(text) { if (card(it.value)) CARD else it.value }
+        var t = cards(text)
         t = SAID.replace(t) { it.groupValues[1] + PASSWORD }
         if (whole || ONLY.matches(text.trim())) t = NUMBER.replace(t, CODE)
         if (near) {

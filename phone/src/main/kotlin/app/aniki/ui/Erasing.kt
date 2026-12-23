@@ -1,6 +1,7 @@
 package app.aniki.ui
 
 import app.aniki.Aniki
+import app.aniki.core.Streams
 import app.aniki.engine.Tie
 import app.aniki.made.Meant
 import app.aniki.record.RecorderService
@@ -34,6 +35,9 @@ class Erasing(private val app: Aniki, private val story: Story, private val find
                 "Where \"${story.place(name.toInt())?.title ?: return@withContext null}\" is",
                 "Positions near it, its Wi-Fi, the mobile cells while you were there, and the name you gave it. That you were somewhere for those hours can still be told, and what you did on the phone meanwhile, but not where.",
                 Meant.Place(name.toInt()),
+            )
+            "table" -> Triple(
+                "\"${Streams.describe(name).title}\" from your files", "Every row of this kind, from all the files that you added. The files themselves stay where they are, and you can add them again.", Meant.Stream(name),
             )
             "tie" -> finder.tie(Tie.valueOf(name.substringBefore(':')), name.substringAfter(':'))?.let { tie ->
                 Triple("\"${tie.title}\"", "Every call, text message, message and notification with them, and what it said. What others wrote about them stays.", Meant.Person(tie.keys))

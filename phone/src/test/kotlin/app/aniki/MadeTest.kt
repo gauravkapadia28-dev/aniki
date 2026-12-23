@@ -194,6 +194,22 @@ class MadeTest {
         assertTrue(story.day(dates.last - 5)!!.lanes.none { it.title == "Marks" })
         assertEquals("the ledger keeps every word", 3, app.ledger.read("said.mark", 0, Long.MAX_VALUE / 2).size)
 
+        // Y3: rows of the owner's files stand on their day, and reach back to before the recorder.
+        fun filed(t: Long, long: Long, key: String, vararg fields: Pair<String, Any>) = Entry.packed("file.my_bank", t, t + long, 120, 1, Json.obj(*fields), key)
+        val old = (dates.first - 400) * DAY - 2 * HOUR
+        app.ledger.append((1..15).map { filed(noon + it, 0, "n$it", "Amount" to -4.2, "What for" to "Bread $it") } + filed(noon / DAY * DAY - 2 * HOUR, DAY - 1, "whole", "Amount" to 1200) + filed(old + 12 * HOUR, 0, "old", "Amount" to 7))
+        assertEquals(dates.first - 400..dates.last, story.dates()!!)
+        val spent = story.day(dates.last - 5)!!.files.single()
+        assertEquals(listOf("My bank", Page.table("file.my_bank")), listOf(spent.title, spent.page))
+        assertTrue("${spent.some.map { it.title to it.about }}", spent.some[0].time == "that day" && spent.some[0].title == "Amount 1,200" && spent.some[1].title == "Bread 1" && spent.some[1].about == "Amount -4.2")
+        assertEquals("the rest is only counted", 12 to 4, spent.some.size to spent.more)
+        assertTrue("a day without an hour stands on one date only", story.day(dates.last - 6)!!.files.isEmpty() && story.day(dates.last - 4)!!.files.isEmpty())
+        val early = story.day(dates.first - 400)!!
+        assertEquals(listOf("Amount 7"), early.files.single().some.map { it.title })
+        assertEquals("one can go on from there", listOf(null, dates.first - 399), listOf(early.earlier, story.day(early.later!!)!!.number))
+        assertTrue(story.day(early.later!!)!!.run { files.isEmpty() && moments.isEmpty() && later == dates.first - 398 })
+        assertEquals(365, story.spread(dates.first - 40, 365)!!.strips.size)
+
         // L5: a word of the owner's is an entry of its own, and changes nothing that was worked out.
         val before = all(app.made)
         story.call(home, "Under the roof")

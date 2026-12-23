@@ -22,7 +22,7 @@ class DoorsTest {
         for (d in Doors.all) {
             assertTrue("${d.id} can be opened", d.sensor != null || d.provider != null || d.report != null || d.announced.isNotEmpty() || d.by.isNotEmpty())
             assertEquals("${d.id}: calls and the classes that make them go together", d.by.isEmpty(), d.where.isEmpty())
-            for (stream in d.brings) assertTrue("${d.id} fills $stream", stream in setOf("health.*", "samsung.*", "guna.*") || Streams.find(stream) != null)
+            for (stream in d.brings) assertTrue("${d.id} fills $stream", stream in setOf("health.*", "samsung.*", "guna.*", "file.*") || Streams.find(stream) != null)
         }
     }
 
@@ -32,7 +32,7 @@ class DoorsTest {
         for (s in Streams.all) {
             // What the recorder notes about itself, and what the owner says inside the app, isn't read from anywhere.
             if (s.name.startsWith("recorder.") || s.name.startsWith(Streams.SAID)) continue
-            val by = filled[if (s.name.startsWith(SamsungExport.PREFIX)) "samsung.*" else s.name].orEmpty().distinct()
+            val by = filled[if (s.name.startsWith(SamsungExport.PREFIX)) "samsung.*" else if (s.name.startsWith(Streams.FILE)) "file.*" else s.name].orEmpty().distinct()
             assertEquals("${s.name} belongs to one source", 1, by.size)
         }
     }

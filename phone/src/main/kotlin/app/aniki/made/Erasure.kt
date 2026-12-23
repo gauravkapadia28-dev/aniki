@@ -14,6 +14,9 @@ sealed interface Meant {
     class Stretch(val from: Long, val to: Long) : Meant
     class Source(val id: String) : Meant
 
+    /** What came from one kind of file. */
+    class Stream(val name: String) : Meant
+
     /** A place by its number across all chapters. */
     class Place(val site: Int) : Meant
 
@@ -32,6 +35,7 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
     fun picked(meant: Meant): Picked = when (meant) {
         is Meant.Stretch -> eraser.stretch(meant.from, meant.to)
         is Meant.Source -> eraser.source(Doors.of(meant.id).flatMap { it.brings })
+        is Meant.Stream -> eraser.source(listOf(meant.name) + if (meant.name == "file.chat") listOf("file.chat_words") else emptyList())
         is Meant.Person -> eraser.person(meant.names)
         is Meant.Place -> {
             val atlas = made.atlas()

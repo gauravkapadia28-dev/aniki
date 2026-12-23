@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
+import androidx.core.content.IntentCompat
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -49,6 +50,7 @@ import app.aniki.ui.AnikiTheme
 import app.aniki.ui.ChecksScreen
 import app.aniki.ui.LockedScreen
 import app.aniki.ui.MainModel
+import app.aniki.ui.Page
 import app.aniki.ui.PageOf
 import app.aniki.ui.ReadsScreen
 import app.aniki.ui.RecorderScreen
@@ -65,6 +67,10 @@ private class LocalFile : ActivityResultContracts.CreateDocument(BackupFolder.PL
     override fun createIntent(context: Context, input: String) = super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
 }
 
+private class LocalText : ActivityResultContracts.OpenDocument() {
+    override fun createIntent(context: Context, input: Array<String>) = super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+}
+
 private fun onPhone(path: String): Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$path")
 
 class MainActivity : ComponentActivity() {
@@ -77,6 +83,24 @@ class MainActivity : ComponentActivity() {
             val open by gate.open.collectAsState()
             AnikiTheme { if (open) Screens() else LockedScreen { gate.ask(this) } }
         }
+        if (savedInstanceState == null) handed(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handed(intent)
+    }
+
+    /** Files that the owner has shared with Aniki or opened with it. Nothing of them is stored before they say so. */
+    private fun handed(intent: Intent) {
+        model.hand(
+            when (intent.action) {
+                Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+                Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+                Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+                else -> return
+            },
+        )
     }
 
     private val gate get() = (application as Aniki).gate
@@ -122,6 +146,14 @@ class MainActivity : ComponentActivity() {
             if (uri != null) {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 model.useExports(uri)
+            }
+        }
+        val file = rememberLauncherForActivityResult(remember { LocalText() }) { uri -> if (uri != null) pages = pages + Page.add("$uri") }
+        val handed by model.handed.collectAsState()
+        LaunchedEffect(handed) {
+            if (handed.isNotEmpty()) {
+                pages = pages + handed.reversed().map { Page.add("$it") }
+                model.handed.value = emptyList()
             }
         }
         val copy = rememberLauncherForActivityResult(remember { LocalFile() }) { uri: Uri? ->
@@ -173,6 +205,7 @@ class MainActivity : ComponentActivity() {
                 copied = model::copied,
                 share = ::share,
                 pickFolder = { folder.launch(onPhone("Documents")) },
+                pickFile = { file.launch(arrayOf("*/*")) },
                 wholeCopy = { copy.launch("aniki-full.db.gz.age") },
                 locked = {
                     pages = pages.dropLast(1)

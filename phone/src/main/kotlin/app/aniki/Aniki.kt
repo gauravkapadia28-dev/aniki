@@ -40,6 +40,7 @@ import app.aniki.record.sources.Installed
 import app.aniki.record.sources.Listening
 import app.aniki.record.sources.NetworkState
 import app.aniki.record.sources.Notifications
+import app.aniki.record.sources.OwnFiles
 import app.aniki.record.sources.PhoneSettings
 import app.aniki.record.sources.Places
 import app.aniki.record.sources.SamsungExports
@@ -137,6 +138,7 @@ class Aniki : Application(), Host {
             SensorList("phone.sensors"),
             DeviceFacts("phone.device"),
             Guna(),
+            OwnFiles(),
         )
     }
 }

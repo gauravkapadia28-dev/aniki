@@ -9,8 +9,20 @@ class Table(val header: List<String>, val rows: List<List<String>>) {
     fun times(): List<Pair<Int, Times>> = header.indices.mapNotNull { c -> Times.of(rows.take(400).map { it[c] })?.let { c to it } }
         .sortedByDescending { (c, _) -> NAMED.any { it in header[c].lowercase() } }
 
+    private val figures by lazy { Figures.of(rows.take(400).flatten()) }
+    private val numbers by lazy {
+        header.indices.map { c -> rows.take(400).map { it[c] }.filter { it.isNotBlank() }.let { some -> some.isNotEmpty() && some.count { figures.read(it) != null } * 10 >= some.size * 8 } }
+    }
+
+    /** What stands in [row] under the header [c]: a number where the column holds numbers, and else its words, without the number of a card. */
+    fun value(row: List<String>, c: Int): Any = (if (numbers[c]) figures.read(row[c]) else null) ?: Redact.cards(row[c].trim())
+
+    /** A column of passwords and the like. It isn't stored. */
+    fun secret(c: Int): Boolean = SECRET.containsMatchIn(header[c])
+
     companion object {
         private val NAMED = listOf("time", "date", "when", "start", "begin")
+        private val SECRET = Regex("""(?i)(?<![a-z])(pass ?(word|wort|code|phrase)|pwd|pin|cv[vc]2?|otp)(?![a-z])""")
         private const val MARKS = ",;\t|"
 
         fun read(text: String): Table? {

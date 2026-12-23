@@ -87,6 +87,7 @@ class Log(private val app: Aniki) {
         val writer = when {
             e.stream.startsWith(Streams.HEALTH) -> content?.let { listOfNotNull(it.text("app"), it.text("device")).joinToString(", ") }
             e.stream.startsWith(Streams.SAID) -> "you, here in the app"
+            e.stream.startsWith(Streams.FILE) -> "a file that you added"
             else -> null
         }
         return Told(stored, title, lines ?: raw, raw, writer?.ifEmpty { null }, read, inBackup)

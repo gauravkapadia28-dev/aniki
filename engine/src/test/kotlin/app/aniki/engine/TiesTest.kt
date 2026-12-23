@@ -1,5 +1,7 @@
 package app.aniki.engine
 
+import app.aniki.core.Entry
+import app.aniki.core.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -82,6 +84,35 @@ class TiesTest {
             }
             val placed = apps.sumOf { it.places.values.sum() }
             assertTrue("mostly it is known where: ${placed / HOUR} of ${said / HOUR}", placed > said * 0.85)
+        }
+    }
+
+    /** Y2: a conversation from a file reaches back to before the recorder. What was heard at the time is in it again, and counts once. */
+    @Test
+    fun aConversationFromAFileCountsOnce() {
+        for (one in people.take(6)) {
+            val early = (0 until 200).map { Invented.Contact("Friend 1", one.start - 90 * 24 * HOUR + it * 7 * HOUR, if (it % 3 == 0) "out_messages" else "in_messages") }
+            val said = early + one.met.filter { it.who == "Friend 1" && it.way.endsWith("_messages") && it.at < one.end }
+            // While the conversation was open on the screen, nothing was announced.
+            val unheard = said.filter { it.at > one.start }.take(40).map { Invented.Contact(it.who, it.at + 20_000, it.way) }
+            val file = (said + unheard).sortedBy { it.at }.mapIndexed { i, m ->
+                val t = m.at - Math.floorMod(m.at, MIN)
+                Page(10_000_000L + i, Entry.packed("file.chat", t, t, 120, 1, Json.obj("with" to "Friend 1", "from" to "Friend 1".takeIf { m.way == "in_messages" }, "own" to true.takeIf { m.way == "out_messages" }), "m$i"))
+            }
+            val book = object : Book by one {
+                override fun read(stream: String, from: Long, to: Long) = if (stream == "file.chat") file.filter { it.t0 in from..to } else one.read(stream, from, to)
+            }
+            val began = file.first().t0
+            val all = (Chronicle.number(began)..Chronicle.number(one.end - 1)).map { Chronicle(book, began).write(it, one.end) }
+            val ways = persons(all).getValue("Friend 1").map { it.ways }
+            for (way in listOf("in_messages", "out_messages")) {
+                val real = (said + unheard).count { it.way == way }
+                val counted = ways.sumOf { it[way] ?: 0 }
+                assertTrue("$way: $counted of $real", abs(counted - real) <= real * 0.03)
+            }
+            val before = all.filter { it.to < one.start }
+            assertTrue("nothing else is made up for the time before", before.isNotEmpty() && before.all { it.episodes.isEmpty() })
+            assertEquals("the clock is the one that the file was read by", 120, before.first().zones.values.first())
         }
     }
 

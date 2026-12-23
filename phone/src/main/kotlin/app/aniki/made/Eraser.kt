@@ -72,6 +72,16 @@ class Eraser(private val ledger: Ledger) {
         }
         if (texts.isNotEmpty()) each("phone.text_words") { if (said(it)["of"] in texts) picked += it.id }
 
+        val added = HashSet<Any?>()
+        each("file.chat") { s ->
+            val o = said(s)
+            if (meant(o["from"]) || meant(o["with"]) || meant(o["chat"])) {
+                picked += s.id
+                added += s.entry.key
+            }
+        }
+        if (added.isNotEmpty()) each("file.chat_words") { if (said(it)["of"] in added) picked += it.id }
+
         // The owner's own lines in a conversation don't name the other one. They stand in the same notification.
         val places = HashSet<String>()
         each("phone.notices") { s -> said(s).let { if (meant(it["chat"]) || it["chat"] == null && meant(it["from"])) places += place(it["id"]) } }

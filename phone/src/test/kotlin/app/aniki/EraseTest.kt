@@ -79,8 +79,13 @@ class EraseTest {
             entry("phone.notices", t + 2 * HOUR + 1, null, "id" to "$id@${t + 2 * HOUR + 1}", "app" to "com.example.chat", "kind" to "msg", "own" to true),
             entry("phone.notice_words", t + 2 * HOUR + 1, null, "of" to "$id@${t + 2 * HOUR + 1}", "text" to "my xylophone is broken"),
             entry("phone.notices_gone", t + 3 * HOUR, null, "id" to id, "app" to "com.example.chat", "how" to "opened"),
+            entry("file.chat", t + 4 * HOUR, "a1#1", "with" to "Quentin Zebulon", "from" to "Quentin Zebulon", "length" to 9),
+            entry("file.chat_words", t + 4 * HOUR, "a1#1", "of" to "a1#1", "text" to "a xylophone from a file"),
         )
     }
+
+    /** What the phone's own lists would bring again. A file is only added by hand. */
+    private val listed get() = met.filter { it.key != null && !it.stream.startsWith("file.") }
 
     @Before
     fun fill() {
@@ -126,7 +131,7 @@ class EraseTest {
         assertTrue("the note says that something was erased, and not what", after.last().entry.stream == Erased.STREAM && signs.none { it in said } && "phone" !in said)
 
         // Read again from the phone's own lists, it stays away. Something new is something else.
-        assertEquals(0, ledger.append(met.filter { it.key != null }))
+        assertEquals(0, ledger.append(listed))
         val t = one.end - HOUR
         assertEquals(1, ledger.append(listOf(entry("phone.texts", t, "502@$t", "way" to "in", "number" to "0555 0000001", "length" to 3))))
         assertThrows("the ledger is as safe as before", android.database.sqlite.SQLiteException::class.java) {
@@ -134,6 +139,17 @@ class EraseTest {
         }
         assertTrue(scribe.write())
         assertTrue(made.touches(Tie.PERSON, listOf("Quentin Zebulon")).isEmpty() && made.touches(Tie.PERSON, listOf("Friend 1")).isNotEmpty())
+        assertEquals("adding the same file by hand is the owner's own doing, and works", 2, ledger.append(met.filter { it.stream.startsWith("file.") }))
+    }
+
+    @Test
+    fun oneKindOfFileGoesByItself() {
+        ledger.append(listOf(entry("file.bank", one.start + DAY, "b1#1", "Amount" to 4.2), entry("file.sport", one.start + DAY, "s1#1", "what" to "run")))
+        val sums = counts()
+        erasure.erase(Meant.Stream("file.bank"), one.end)
+        assertEquals(sums - "file.bank", counts())
+        erasure.erase(Meant.Stream("file.chat"), one.end)
+        assertEquals("a conversation goes with its words", sums - "file.bank" - "file.chat" - "file.chat_words", counts())
     }
 
     @Test
@@ -208,7 +224,7 @@ class EraseTest {
         assertTrue(Joined.takeOver(context, "fresh.db", one.end))
         val back = Ledger(context, "phone", "New phone", "test", "fresh.db") { one.end + 3 * DAY }
         assertEquals(all().map { it.id to it.entry.stream }, (1..back.newestId).mapNotNull { back.record(it) }.map { it.id to it.entry.stream })
-        assertEquals("nor does the new phone read it in again", 0, back.append(met.filter { it.key != null }))
+        assertEquals("nor does the new phone read it in again", 0, back.append(listed))
         assertEquals(ledger.totals("phone").map { it.stream to it.records }, back.totals("phone").map { it.stream to it.records })
         back.close()
 

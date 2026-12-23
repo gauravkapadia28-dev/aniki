@@ -89,7 +89,7 @@ class Chronicle(private val book: Book, private val began: Long) {
         /** The streams it reads. What comes in through any other changes nothing here. */
         val READS = listOf(
             "recorder.source", "phone.screen", "phone.apps", "phone.power", "phone.steps", "phone.moves", "phone.location", "phone.network", "phone.light", "phone.near",
-            "phone.audio", "phone.calls", "phone.texts", "phone.notices", "phone.bluetooth", "phone.calendar", "health.sleep", "health.heart_rate", "health.steps", "health.exercise",
+            "phone.audio", "phone.calls", "phone.texts", "phone.notices", "file.chat", "phone.bluetooth", "phone.calendar", "health.sleep", "health.heart_rate", "health.steps", "health.exercise",
         )
 
         /** What rests on which streams (T8), apart from the recorder's own word on when it was listening. */
@@ -99,14 +99,14 @@ class Chronicle(private val book: Book, private val began: Long) {
             Kind.TRIP to setOf("phone.location", "phone.moves", "phone.network", "phone.steps"),
             Kind.WALK to setOf("phone.steps", "health.steps"),
             Kind.WORKOUT to setOf("health.exercise"),
-            Kind.CALL to setOf("phone.calls", "phone.audio", "phone.texts", "phone.notices", "phone.apps", "phone.screen"),
+            Kind.CALL to setOf("phone.calls", "phone.audio", "phone.texts", "phone.notices", "file.chat", "phone.apps", "phone.screen"),
             Kind.MEETING to setOf("phone.calendar"),
             Kind.SESSION to setOf("phone.apps", "phone.screen"),
         )
 
         /** The same for people, groups, apps and devices. */
         val TIES: Map<Tie, Set<String>> = mapOf(
-            Tie.PERSON to setOf("phone.calls", "phone.texts", "phone.notices"), Tie.GROUP to setOf("phone.notices"),
+            Tie.PERSON to setOf("phone.calls", "phone.texts", "phone.notices", "file.chat"), Tie.GROUP to setOf("phone.notices", "file.chat"),
             Tie.APP to setOf("phone.apps", "phone.notices"), Tie.DEVICE to setOf("phone.bluetooth"),
         )
 

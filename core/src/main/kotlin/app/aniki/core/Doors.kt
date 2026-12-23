@@ -154,10 +154,15 @@ object Doors {
         provider = "app.guna.tracker.handover", looked = true,
     )
 
+    val FILES = Door(
+        "your_files", "files", "A file that you open with Aniki or share with it", listOf("the file you picked"), listOf("file.*"),
+        listOf("android.content.ContentResolver.openInputStream", "android.content.ContentResolver.query", "android.content.ContentResolver.getType", "android.provider.OpenableColumns"), listOf("Added"), looked = true,
+    )
+
     /** In the order in which the app shows its sources. */
     val all = listOf(
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, CALLS, CALENDAR, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, CALLS, CALENDAR, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */

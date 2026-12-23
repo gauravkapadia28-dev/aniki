@@ -7,7 +7,7 @@ A personal recorder for one phone, for its owner alone. Read `README.md`, `docs/
 1. No `INTERNET` permission in any app, and no library that wants one. No language model, large or small, and no library that runs one. `tools/ci/apk.py` stops a build that has any of these, or the camera or microphone.
 2. Microphone and camera only ever by an act of the owner, never in the background. No build has them yet.
 3. The app works with everything refused. A missing sensor, permission or other app is a state to show, never an error. Each new source needs a test with nothing allowed.
-4. The ledger is only added to. No code updates or deletes an entry. The format of series is pinned by `FormatTest` and `tools/test_ledger.py`; a new format gets a new number and both readers learn it.
+4. The ledger is only added to. No code updates or deletes an entry, but for `Ledger.erase`, which is there for what the owner erases (L6) and for nothing else. The format of series is pinned by `FormatTest` and `tools/test_ledger.py`; a new format gets a new number and both readers learn it.
 5. A gap is unknown, never zero.
 6. Nothing about the owner in this repository, which may be public: no readings, places, names, apps, habits or dates, in code, tests, screenshots, issues or commit messages. Invent examples, and don't hint at a city or a language.
 7. Whatever is read comes through a door in `core/…/Doors.kt`, belongs to one source and is logged. A source that is off is not read at all. What the owner took back outside the app stays off, and the first screen doesn't ask for it again.

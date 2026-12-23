@@ -61,3 +61,5 @@ What was decided, why, and what would change it. The requirements themselves are
 29. **A place that is left out is still noticed.** Otherwise it couldn't be left out. A position there is looked at and thrown away, and so are the name of its Wi-Fi and the mobile cells until the phone turns up elsewhere. The log of reads shows that something was looked at and not kept.
 
 30. **Every restored ledger is a new one.** It gets a new mark, so that its backups don't get in among those of the ledgers it was put together from.
+
+31. **Files come in by hand, and as they say.** A table needs one column with times, and the owner names what it is; everything else is stored under the names that the file gives it. How it writes its times and numbers is worked out from the whole file, because one 3/4 or one 1,234 can't tell. Each row is known again by its content, so the same file twice adds nothing. A conversation that a chat app wrote out is taken apart like any message: who and when in one stream, the words in another, without codes and card numbers. A message that was also heard when it came counts once. A column that is called a password isn't stored.

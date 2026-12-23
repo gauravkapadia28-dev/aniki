@@ -52,6 +52,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.aniki.core.Door
+import app.aniki.core.Doors
 import app.aniki.core.Words
 import app.aniki.engine.Kind
 import app.aniki.engine.Tie
@@ -69,7 +70,7 @@ import kotlin.math.roundToLong
 
 /** What [load] says, asked again every few seconds for as long as someone is looking. Null until it has answered. */
 @Composable
-private fun <T> fresh(key: Any?, every: Long = 5_000, load: suspend () -> T): T? {
+internal fun <T> fresh(key: Any?, every: Long = 5_000, load: suspend () -> T): T? {
     val owner = LocalLifecycleOwner.current
     var answer by remember(key) { mutableStateOf<T?>(null) }
     LaunchedEffect(key) {
@@ -100,6 +101,8 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "mark" -> MarkPage(id.toLong(), model, actions, inset)
         "marked" -> MarkedPage(id, model, actions, inset)
         "erase" -> ErasePage(id, model, actions, inset)
+        "add" -> AddPage(id, model, actions, inset)
+        "table" -> TablePage(id, model, actions, inset)
         "passphrase" -> PassphrasePage(model, actions, inset)
         "try" -> TryPage(model, inset)
         "back" -> BackPage(model, actions, inset)
@@ -163,6 +166,8 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
     val looks = fresh(source.id) { model.log.looks(source.id, 60) }
     val newest = fresh(source.id) { model.log.newest(source.id) }
     val rests = fresh(source.id, 60_000) { model.finder.restsOn(source.doors.flatMap { it.brings }) }.orEmpty()
+    val files = source.id == Doors.FILES.source
+    val kinds = fresh(files) { if (files) model.adding.kinds() else emptyList() }.orEmpty()
     ListPage(inset) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -174,6 +179,7 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
                 Turn(source.id, source.title, actions)
             }
         }
+        if (files) addedOf(kinds, actions)
         item { Title("What it reads through") }
         items(source.doors, key = { "door ${it.id}" }) { DoorLine(it) }
         items(source.needs + source.helps, key = { "need ${it.id}" }) { NeedLine(it, model, actions) }
@@ -200,7 +206,7 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
 
 /** Leads on to erasing, which asks once more. */
 @Composable
-private fun EraseLine(what: String, page: String, actions: Actions) = Column {
+internal fun EraseLine(what: String, page: String, actions: Actions) = Column {
     Title("Erase")
     Line(what, "For good. You see how much it is before anything happens.") { TextButton(onClick = { actions.open(Page.erase(page)) }) { Text("Erase…") } }
 }
@@ -221,7 +227,7 @@ private fun NeedLine(need: Need, model: MainModel, actions: Actions) {
 }
 
 @Composable
-private fun ToldLine(told: Told, actions: Actions) = Column(
+internal fun ToldLine(told: Told, actions: Actions) = Column(
     Modifier.fillMaxWidth().clickable { actions.open(Page.entry(told.stored.id)) }.padding(horizontal = EDGE, vertical = 7.dp),
 ) {
     Row {
@@ -561,7 +567,7 @@ private fun FindPage(model: MainModel, actions: Actions, inset: PaddingValues) {
 
 /** Names with their values. [more] is a last pair that leads on to another page. */
 @Composable
-private fun Facts(facts: List<Pair<String, String>>, more: Pair<String, String>?, follow: () -> Unit) = Column(Modifier.padding(horizontal = EDGE)) {
+internal fun Facts(facts: List<Pair<String, String>>, more: Pair<String, String>?, follow: () -> Unit) = Column(Modifier.padding(horizontal = EDGE)) {
     for ((name, value) in facts) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             Quiet(name, Modifier.weight(0.4f))

@@ -189,6 +189,11 @@ internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: A
     item { Title("Hour by hour") }
     if (story.moments.isEmpty()) item { Quiet("Nothing was recorded on this day.", Modifier.padding(horizontal = EDGE)) }
     items(story.moments) { MomentLine(it, actions) }
+    for (filed in story.files) {
+        item { Title("From your files: ${filed.title}") }
+        items(filed.some) { MomentLine(it, actions) }
+        if (filed.more > 0) item { TextButton(onClick = { actions.open(filed.page) }, Modifier.padding(horizontal = 8.dp)) { Text("And ${filed.more} more") } }
+    }
     hitsOf(story.others, actions)
     item { TextButton(onClick = { actions.open(Page.erase(Page.day(story.number))) }, Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) { Text("Erase some of this day…") } }
 }

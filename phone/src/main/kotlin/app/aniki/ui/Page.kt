@@ -25,6 +25,10 @@ object Page {
     fun mark(at: Long) = "mark:$at"
     fun marked(word: String) = "marked:$word"
 
+    /** A file that is about to be added, and one kind of those that were. */
+    fun add(uri: String) = "add:$uri"
+    fun table(stream: String) = "table:$stream"
+
     /** Erases what [what] stands for: the text of another page, such as `place:3` or `day:20000`. */
     fun erase(what: String) = "erase:$what"
     const val FIND = "find:"

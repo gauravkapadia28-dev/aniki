@@ -94,6 +94,8 @@ object Streams {
             Column("provider", "1 satellite, 2 network, 3 fused, 4 passive", 0),
         ),
 
+        import("file.chat", "Conversations you added", "Who wrote when, in a conversation that a chat app wrote out. `with` is the other one of two, `chat` the name of a group, `own` marks the owner's messages"),
+        import("file.chat_words", "Words of conversations you added", "What those messages said, apart from who and when. `of` names the entry in `file.chat`. One-time codes, passwords and card numbers are taken out"),
         event("samsung.export", "Samsung Health's export", "An export that was read: when it was made, how many rows of each kind it held, and what could not be read"),
     )
 
@@ -104,6 +106,9 @@ object Streams {
 
     /** What the owner entered in Guna. The analysis that rests on the devices alone must never read a stream that begins like this. */
     const val GUNA = "guna."
+
+    /** What came in with a file that the owner added. */
+    const val FILE = "file."
 
     /** What the owner says inside the app. It comes through no door. */
     const val SAID = "said."
@@ -125,6 +130,10 @@ object Streams {
             name.startsWith(GUNA) -> {
                 val what = name.removePrefix(GUNA).replace('_', ' ')
                 StreamSpec(name, "${what.replaceFirstChar { it.uppercase() }} (Guna)", Kind.IMPORT, "Entered in Guna: $what")
+            }
+            name.startsWith(FILE) -> {
+                val what = name.removePrefix(FILE).replace('_', ' ')
+                StreamSpec(name, what.replaceFirstChar { it.uppercase() }, Kind.IMPORT, "From a file of yours: $what")
             }
             else -> StreamSpec(name, name, Kind.EVENT, "")
         }

@@ -6,6 +6,7 @@ import app.aniki.core.Checks
 import app.aniki.core.Entry
 import app.aniki.core.Fix
 import app.aniki.core.Json
+import app.aniki.core.Streams
 import app.aniki.engine.Day
 import app.aniki.engine.Directory
 import app.aniki.engine.Episode
@@ -21,6 +22,7 @@ import app.aniki.made.LedgerBook
 import app.aniki.record.Hidden
 import app.aniki.record.Marked
 import app.aniki.record.Part
+import app.aniki.store.Stored
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Date
@@ -41,6 +43,9 @@ class Lane(val title: String, val bars: List<Bar>, val says: String)
 /** One line of the day, hour by hour. */
 class Moment(val page: String, val time: String, val title: String, val about: String, val tone: Tone)
 
+/** The rows of one kind of file that fall on a day. There are [more] than these [some], and [page] has them all. */
+class Filed(val title: String, val page: String, val some: List<Moment>, val more: Int)
+
 class DayStory(
     val number: Long,
     val span: Span,
@@ -52,6 +57,8 @@ class DayStory(
     /** Where the hours stand that are written below the lanes. */
     val hours: List<Pair<Long, String>>,
     val moments: List<Moment>,
+    /** What the owner's own files say about this day. */
+    val files: List<Filed>,
     /** Whom and what there was to do with on this day. */
     val others: List<Hits>,
     val earlier: Long?,
@@ -136,7 +143,7 @@ class Story(private val app: Aniki, private val log: Log) {
     /** From when to when a day went. */
     suspend fun hours(number: Long): Hours? = withContext(Dispatchers.IO) {
         val names = names()
-        made.day(number)?.takeIf { it.number == number }?.let { Hours(date(number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), it.from, it.to) { t -> time(t, names.zones) } }
+        dayAt(number, names)?.let { Hours(date(number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), it.from, it.to) { t -> time(t, names.zones) } }
     }
 
     /** The places, to leave them out or take them in again. */
@@ -194,11 +201,45 @@ class Story(private val app: Aniki, private val log: Log) {
     }
 
     /** The dates there are, or null when nothing has been worked out yet. */
-    suspend fun dates(): LongRange? = withContext(Dispatchers.IO) { made.dates() }
+    suspend fun dates(): LongRange? = withContext(Dispatchers.IO) { reach() }
+
+    /** From the first date to the last. Files can tell of times before there was a recorder. */
+    internal fun reach(): LongRange? {
+        val dates = made.dates() ?: return null
+        val first = app.ledger.earliest(files(), OLDEST) ?: return dates
+        return min(dates.first, Math.floorDiv(first + Adding.zone(first) * MIN, 24 * HOUR))..dates.last
+    }
+
+    /** The day of a date. One of which nothing was recorded begins at four in the morning, like any without a waking. */
+    private fun dayAt(number: Long, names: Names): Day? =
+        made.day(number)?.takeIf { it.number == number } ?: reach()?.takeIf { number in it }?.let { Day(number, names.zones.time(number, 4.0), names.zones.time(number + 1, 4.0), false) }
+
+    /** The kinds of file that were added, apart from conversations, which are told as people. */
+    private fun files(): List<String> = app.ledger.names().filter { it.startsWith(Streams.FILE) && it != "file.chat" && it != Adding.WORDS }.sorted()
+
+    /** What the files say about a day. A row without an hour belongs to its date, and any other to the day in which it lies. */
+    private fun filed(day: Day): List<Filed> = files().mapNotNull { stream ->
+        val some = app.ledger.read(stream, day.from - 24 * HOUR, day.to).filter { s ->
+            val e = s.entry
+            if (e.t1 - e.t0 >= Adding.WHOLE) Math.floorDiv(e.t0 + e.zone * MIN, 24 * HOUR) == day.number else e.t0 in day.from until day.to
+        }
+        if (some.isEmpty()) null else Filed(Streams.describe(stream).title, Page.table(stream), some.take(ROWS).map(::row), max(0, some.size - ROWS))
+    }
+
+    /** The first words of a row are its title, and the rest stands below with the names of the columns. */
+    private fun row(s: Stored): Moment {
+        val e = s.entry
+        val fields = Json.fields(Entry.text(e.enc, e.body))
+        val first = fields.entries.firstOrNull { it.value is String } ?: fields.entries.firstOrNull()
+        val title = first?.let { if (it.value is String) "${it.value}" else "${it.key} ${Adding.said(it.value)}" } ?: "A row without anything but its time"
+        val rest = fields.entries.filter { it != first }.joinToString(", ") { "${it.key} ${Adding.said(it.value)}" }
+        val hour = if (e.t1 - e.t0 >= Adding.WHOLE) "that day" else android.text.format.DateFormat.getTimeFormat(app).apply { timeZone = SimpleTimeZone((e.zone * MIN).toInt(), "there") }.format(Date(e.t0))
+        return Moment(Page.entry(s.id), hour, title.take(LONG), rest.take(LONG), Tone.INK)
+    }
 
     suspend fun day(number: Long): DayStory? = withContext(Dispatchers.IO) {
-        val day = made.day(number) ?: return@withContext null
         val names = names()
+        val day = dayAt(number, names) ?: return@withContext null
         val span = Span(day.from, day.to)
         val all = made.episodes(day.from, day.to)
         val sleeps = all.of(Kind.SLEEP)
@@ -221,10 +262,10 @@ class Story(private val app: Aniki, private val log: Log) {
                 else -> true
             }
         }
-        val dates = made.dates()
+        val dates = reach()
         DayStory(
             day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), summary(day, sleeps, stays, phone, names), lanes, heart(span), hours(span, names.zones),
-            (told.map { it.episode.from to moment(it, names, since = day.from) } + marks.map { it.at to moment(it, names) }).sortedBy { it.first }.map { it.second }, others(day.number, names),
+            (told.map { it.episode.from to moment(it, names, since = day.from) } + marks.map { it.at to moment(it, names) }).sortedBy { it.first }.map { it.second }, filed(day), others(day.number, names),
             (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last },
         )
     }
@@ -256,7 +297,7 @@ class Story(private val app: Aniki, private val log: Log) {
 
     /** [count] dates, of which [last] is the last one. */
     suspend fun spread(last: Long, count: Int): Spread? = withContext(Dispatchers.IO) {
-        val dates = made.dates() ?: return@withContext null
+        val dates = reach() ?: return@withContext null
         val names = names()
         val numbers = last - count + 1..last
         val from = names.zones.time(numbers.first, 0.0)
@@ -486,6 +527,13 @@ class Story(private val app: Aniki, private val log: Log) {
         const val MIN = 60_000L
         const val HOUR = 60 * MIN
         const val ENTRIES = 40
+
+        /** So many rows of a file are shown on a day, and so much of each. */
+        const val ROWS = 12
+        const val LONG = 120
+
+        /** As the scribe has it. */
+        const val OLDEST = 1_199_145_600_000L
 
         /** A name belongs to a place no further off than this. Places move a little as more is known of them. */
         const val SAME = 150.0

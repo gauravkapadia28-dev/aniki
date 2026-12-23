@@ -67,7 +67,7 @@ class Finder(private val app: Aniki, private val story: Story, private val log: 
             .map { (what, some) -> Hit(Page.kind(Kind.MEETING, what), what, "${times(some.size)} in the calendar, last on ${day(names.zones.day(some[0].episode.from))}") }.take(MANY)
         val marks = names.marks.groupBy { it.word.orEmpty() }.filterKeys { it.isNotEmpty() && fit(it, asked) != null }.entries.sortedByDescending { it.value.size }.take(if (asked.isEmpty()) FEW else MANY)
             .map { (word, some) -> Hit(Page.marked(word), word, "marked ${times(some.size)}, last on ${day(names.zones.day(some.maxOf { it.at }))}") }
-        val dates = date(asked, today)?.takeIf { d -> made.dates()?.contains(d) == true }?.let { listOf(Hit(Page.day(it), story.date(it, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR), "The whole day")) }.orEmpty()
+        val dates = date(asked, today)?.takeIf { d -> story.reach()?.contains(d) == true }?.let { listOf(Hit(Page.day(it), story.date(it, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR), "The whole day")) }.orEmpty()
         listOf(
             Hits("Days", dates), Hits("Kinds of time", kinds), Hits("People", hits(Tie.PERSON)), Hits("Places", places), Hits("Groups", hits(Tie.GROUP)),
             Hits("Apps", hits(Tie.APP)), Hits("Devices", hits(Tie.DEVICE)), Hits("Your marks", marks), Hits("In the calendar", plans),

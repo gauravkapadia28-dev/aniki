@@ -36,6 +36,8 @@ class Zones(private val changes: TreeMap<Long, Int>) {
             for (stream in listOf("phone.screen", "phone.apps", "phone.light", "phone.network")) for (page in book.read(stream, from, to)) seen[page.t0] = page.entry.zone
             val changes = TreeMap<Long, Int>()
             for ((t, zone) in seen) if (changes.isEmpty() || changes.lastEntry().value != zone) changes[t] = zone
+            // From before there was a recorder only conversations tell, and they know no more than the zone they were read in.
+            if (changes.isEmpty()) book.read("file.chat", from, to).firstOrNull()?.let { changes[it.t0] = it.entry.zone }
             return Zones(changes)
         }
     }

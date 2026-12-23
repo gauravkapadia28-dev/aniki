@@ -55,6 +55,21 @@ class FilesTest {
     }
 
     @Test
+    fun numbersAreReadAsTheWholeFileWritesThem() {
+        fun numbers(vararg some: String) = Figures.of(some.toList()).let { f -> some.map { f.read(it) } }
+        assertEquals(listOf(1234.0, 12.5, 100000.25, -3.0), numbers("1,234", "12.50", "1,00,000.25", "(3)"))
+        assertEquals("the comma of the second tells what the point of the first is", listOf(1234.0, 12.5, 1234567.8), numbers("1.234", "12,50", "1.234.567,8"))
+        assertEquals("alone, a point begins a fraction", listOf(1.234), numbers("1.234"))
+        assertEquals("and a comma stands between thousands", listOf(1234.0), numbers("1,234"))
+        assertEquals(listOf(1200.0, 7.5, 1234.0, -4.0), numbers("€ 1,200.00", "7.50 USD", "1 234", "\u22124"))
+        assertEquals("these are names", List(7) { null }, numbers("007", "1.2.3", "12.03.2026", "1234567890123456", "4a", "", "12:30"))
+
+        val table = Table.read("Date,Amount,Reference,Card,PIN\n2026-03-04,\"1,200.50\",0012,4111 1111 1111 1111,1234\n2026-03-05,7,0013,none,4321\n")!!
+        assertEquals(listOf(1200.5, "0012", "[card]"), listOf(1, 2, 3).map { table.value(table.rows[0], it) })
+        assertEquals(listOf(false, false, false, false, true), table.header.indices.map(table::secret))
+    }
+
+    @Test
     fun aConversationIsReadFromBothKindsOfPhone() {
         val android = """
             12/12/2025, 21:41 - Messages and calls are end-to-end encrypted.

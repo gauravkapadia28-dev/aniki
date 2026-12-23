@@ -89,6 +89,10 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     val story = Story(app, log)
     val finder = Finder(app, story, log)
     val erasing = Erasing(app, story, finder)
+    val adding = Adding(app, log)
+
+    /** Files that another app has handed over, until the screens have opened a page for each. */
+    val handed = MutableStateFlow<List<Uri>>(emptyList())
 
     /** The cost of the last days, and the entry it was worked out from. A new one comes once an hour. */
     @Volatile private var cost: Pair<Long?, Double?>? = null
@@ -418,6 +422,12 @@ class MainModel(application: Application) : AndroidViewModel(application) {
             open = null
             refresh()
         }
+    }
+
+    /** Takes only what another app keeps. A path could lead into Aniki's own files. */
+    fun hand(files: List<Uri>) {
+        val some = adding.texts(files.filter { it.scheme == "content" }.distinct())
+        if (some.isEmpty()) say("There was no text file in that. Aniki takes tables saved as CSV, and conversations that a chat app wrote out") else handed.value = some
     }
 
     fun say(text: String) {

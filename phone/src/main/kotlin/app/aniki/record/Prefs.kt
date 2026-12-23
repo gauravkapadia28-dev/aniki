@@ -2,6 +2,7 @@ package app.aniki.record
 
 import android.content.Context
 import android.net.Uri
+import app.aniki.record.sources.Reading
 import java.util.Base64
 
 /** The owner's few choices. Kept apart from the ledger, which holds only what was recorded. */
@@ -51,6 +52,16 @@ class Prefs(context: Context) {
                 .putLong("lock.since", value?.since ?: 0)
                 .commit()
         }
+
+    /** How files with the same columns are read, by the sign of the table. */
+    fun reading(sign: String): Reading? = store.getString("columns.$sign", null)?.split('|', limit = 3)?.let { (time, end, name) -> Reading(name, time.toInt(), end.toIntOrNull()) }
+
+    fun remember(sign: String, how: Reading) = store.edit().putString("columns.$sign", "${how.time}|${how.end ?: ""}|${how.name}").apply()
+
+    /** What the owner is called in the conversations they have added. */
+    var selves: Set<String>
+        get() = store.getStringSet("selves", emptySet()).orEmpty()
+        set(value) = store.edit().putStringSet("selves", value).apply()
 
     /** Of when the backup is that the owner last copied to a computer. */
     var copied: Long
