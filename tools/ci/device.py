@@ -913,6 +913,59 @@ def lay_texts(texts: list) -> int:
     return there()
 
 
+def timeline() -> None:
+    """A life that nobody lived takes the place of the ledger, and has to be told (S3, S12, T8). Nothing else works after this."""
+    sh(f"am force-stop {APP}")
+    home = f"/data/data/{APP}/databases"
+    owner = sh(f"stat -c %u:%g {home}")
+    sh(f"rm -f {home}/ledger.db* {home}/made.db*")
+    adb("push", str(Path(APK).with_name("invented-ledger.db")), f"{home}/ledger.db", check=True, wait=120)
+    sh(f"chown {owner} {home}/ledger.db; chmod 660 {home}/ledger.db; restorecon {home}/ledger.db")
+    launch(5)
+    began = time.time()
+    tap("Timeline")
+    told = until(lambda: shows("Hour by hour"), 240, 1)
+    notes.append(f"The first day of a hundred was told after {time.time() - began:.0f} s")
+    words = [n.get("text") for n in nodes()]
+    expect("A day is told in lanes (S3)", told and {"Sleep", "Places", "Moving", "People", "Phone", "Heart"} <= set(words), words[:40])
+    # Until the older weeks are worked out as well, the page is made anew all the time.
+    until(lambda: "scribe" not in sh(f"ps -T -p $(pidof {APP}) -o NAME"), 60)
+    time.sleep(20)
+    picture("timeline-day")
+    expect("A sleep is in it", seek(lambda: find("Asleep")))
+    picture("timeline-hours")
+    opened = tap("Asleep", 3)
+    expect("It opens down to what it rests on (T8)", opened and until(lambda: shows("What it rests on") and shows("How sure"), 10), [n.get("text") for n in nodes()][:20])
+    picture("timeline-sleep")
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    opened = seek(lambda: find("Home")) and tap("Home", 3) and tap("Home, all stays", 5)
+    expect("A place has a page (S12)", opened and until(lambda: shows("The last stays") and shows("Usually"), 10), [n.get("text") for n in nodes()][:20])
+    picture("timeline-place")
+    sh("input keyevent KEYCODE_BACK")
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    scroll(-6)
+    for name in ("Week", "Month", "Year"):
+        wide = tap(name, 5) and until(lambda: shows("On average"), 20)
+        time.sleep(1)
+        expect(f"A {name.lower()} is told in strips (S3)", wide, [n.get("text") for n in nodes()][:20])
+        picture(f"timeline-{name.lower()}")
+    tap("Month", 5)
+    time.sleep(2)
+    w, h = size()
+    sh(f"input tap {w // 2} {h // 2}")
+    expect("A strip opens its day (S3)", until(lambda: shows("Hour by hour") or shows("Places"), 15), [n.get("text") for n in nodes()][:20])
+    sh("cmd uimode night yes")
+    time.sleep(3)
+    picture("timeline-dark")
+    tap("Month", 5)
+    time.sleep(2)
+    picture("timeline-dark-month")
+    sh("cmd uimode night no")
+    expect("No crash in the timeline", not crashes(), crashes()[:2500])
+
+
 def without_secrets() -> None:
     """The same messages as in the unit tests, by way of a notification and as a text, on the pattern machine of a real Android (R13)."""
     lines = [line.split("\t") for line in MESSAGES.read_text("utf-8").splitlines() if line and not line.startswith("#")]
@@ -1464,8 +1517,10 @@ def save_log(name: str) -> None:
 HALVES = {
     "reads": [
         install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, from_guna, from_the_companion,
-        nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away,
+        nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away, timeline,
     ],
+    # Not a half but a glance, for the pictures.
+    "look": [install, timeline],
     "lives": [
         install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted,

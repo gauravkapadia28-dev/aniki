@@ -61,8 +61,8 @@ class MadeTest {
         }
         assertTrue("nothing new, nothing written", !scribe.write(maxAge = HOUR))
         val before = all(made)
-        val entries = made.episodes(one.start, one.end).first { it.episode.kind == Kind.SLEEP }.episode.entries
-        assertTrue("an episode opens down to its entries (T8)", entries.isNotEmpty() && entries.all { ledger.record(it)?.entry?.stream == "health.sleep" })
+        val sleeps = made.episodes(one.start, one.end).filter { it.episode.kind == Kind.SLEEP }.map { k -> k.episode.entries.map { ledger.record(it)!!.entry } }
+        assertTrue("an episode opens down to its entries (T8)", sleeps.size > 30 && sleeps.all { it.isNotEmpty() } && sleeps.count { s -> s.any { it.stream == "health.sleep" } } > 25)
         made.clear()
         assertTrue(scribe.write())
         assertEquals(before, all(made))

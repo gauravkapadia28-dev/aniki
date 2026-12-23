@@ -44,6 +44,9 @@ class Sleeps private constructor(private val book: Book, private val from: Long,
     private val signs = java.util.TreeSet<Long>()
     private val watched = ArrayList<Page>()
 
+    /** The entries of the ledger that tell of a charger plugged in or out. */
+    private val chargers = java.util.TreeMap<Long, Long>()
+
     /** Where some source was listening that would have noticed somebody awake or asleep. */
     private val heard = BooleanArray(n)
 
@@ -82,6 +85,7 @@ class Sleeps private constructor(private val book: Book, private val from: Long,
             // Nobody plugs in a phone in their sleep. That it is said at all tells something only when it is.
             says(step(page.t0), 0.02, 0.02, 0.005, 0.0015)
             signs += page.t0
+            chargers[page.t0] = page.id
         }
     }
 
@@ -340,10 +344,14 @@ class Sleeps private constructor(private val book: Book, private val from: Long,
         val sure = parts.sumOf { part -> (part[0]..part[1]).sumOf { p[it] } } / parts.sumOf { it[1] - it[0] + 1 }
         val up = parts.zipWithNext { x, y -> listOf(start(x[1] + 1), start(y[0])) }
         val seen = watched.filter { it.t0 < b && it.t1 > a }
+        // What it rests on besides: the last look at the phone before it and the first after it, and the charger.
+        val before = looks.all.lastOrNull { it.used && it.to <= a + 10 * MIN }?.entries.orEmpty()
+        val after = looks.all.firstOrNull { it.used && it.from >= b - 10 * MIN }?.entries.orEmpty()
+        val plugged = chargers.subMap(a - HOUR, a + HOUR).values + chargers.subMap(b - HOUR, b + HOUR).values
         return Episode(
             Kind.SLEEP, a, b, sure.coerceAtMost(0.99),
             detail = mapOf("asleep_min" to (b - a - up.sumOf { it[1] - it[0] }) / MIN, "up" to up, "watch" to seen.isNotEmpty()),
-            entries = seen.map { it.id },
+            entries = (seen.map { it.id } + before + plugged + after).distinct(),
         )
     }
 

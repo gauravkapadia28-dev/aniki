@@ -143,7 +143,7 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
 
     /** The episode of a [kind] about [what] that begins at [from]. Its number changes when its chapter is written anew, its beginning rarely does. */
     fun at(kind: Kind, from: Long, what: String?): Kept? =
-        readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY what IS ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what)).map { kept() }.firstOrNull()
+        readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY ifnull(what, '') = ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what.orEmpty())).map { kept() }.firstOrNull()
 
     private companion object {
         val ALL = listOf("chapter", "episode", "day", "place", "zone")
