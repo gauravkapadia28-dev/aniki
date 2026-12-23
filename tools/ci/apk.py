@@ -33,12 +33,18 @@ MODELS = (".tflite", ".litertlm", ".task", ".onnx", ".ort", ".gguf", ".ggml", ".
 tools = max((Path(os.environ["ANDROID_HOME"]) / "build-tools").iterdir(), key=lambda p: [int(n) for n in re.findall(r"\d+", p.name)])
 
 
+# The weather of many cities (Y4). It is the one large file that a screen doesn't need, and it says what it is.
+WEATHER = ("assets/weather.aniki", b"ANIKI WEATHER ", 12_000_000)
+
+
 def contents(apk: str) -> list:
     """What in the app is a model, runs one, or is too large to be anything a screen needs (G6)."""
     problems = []
     with zipfile.ZipFile(apk) as packed:
         for part in packed.infolist():
             name = part.filename
+            if name == WEATHER[0] and packed.read(name).startswith(WEATHER[1]) and part.file_size < WEATHER[2]:
+                continue
             if name.lower().endswith(MODELS):
                 problems.append(f"{name} may be a model")
             elif name.endswith(".so") and Path(name).name not in NATIVE:

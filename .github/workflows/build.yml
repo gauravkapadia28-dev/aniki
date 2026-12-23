@@ -35,6 +35,13 @@ jobs:
           gradle-version: '8.14.3'
           cache-read-only: false
 
+      - name: The weather of many cities, as it was made last
+        run: |
+          mkdir -p phone/src/main/assets
+          gh release download weather --repo "$GITHUB_REPOSITORY" --pattern weather.aniki --dir phone/src/main/assets --clobber || echo "There is none, so this app goes without"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Unit tests, lint and the finished apps
         run: |
           mkdir -p out && set -o pipefail

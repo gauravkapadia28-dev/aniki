@@ -1,0 +1,40 @@
+name: weather
+
+# Once a week the weather and the air of many cities are summed up anew and laid beside the releases. Every build takes
+# the file from there, so that no phone has to fetch anything (Y4).
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+  push:
+    branches-ignore: ['ci-out-**']
+    paths: ['tools/weather.py', '.github/workflows/weather.yml']
+
+concurrency:
+  group: weather
+
+permissions:
+  contents: write
+
+env:
+  TOKEN: ${{ github.token }}
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Fetch the code
+        run: git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
+      - name: The file
+        run: |
+          pip install -q omfiles fsspec s3fs numpy
+          python3 tools/weather.py make weather.aniki
+          python3 tools/weather.py show weather.aniki "Tokyo"
+      - name: Lay it beside the releases
+        run: |
+          gh release view weather --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create weather --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+            --title "Weather of many cities" --notes "The days since 2024 for 400 cities, summed up by tools/weather.py for the app. Weather: ERA5, Copernicus Climate Change Service. Air: Copernicus Atmosphere Monitoring Service. Both by way of Open-Meteo.com, CC BY 4.0. Cities: Natural Earth."
+          gh release upload weather weather.aniki --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

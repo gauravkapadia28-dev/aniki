@@ -6,6 +6,9 @@ local.properties
 *.iml
 __pycache__/
 
+# The builds fetch it from beside the releases.
+phone/src/main/assets/weather.aniki
+
 # Samsung's licence doesn't allow sharing its kit.
 *.aar
 kit.jar
