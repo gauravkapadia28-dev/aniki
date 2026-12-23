@@ -73,6 +73,9 @@ object Streams {
         import("phone.apps", "App use", "Which app and screen came to the front, to the millisecond"),
         import("phone.diary", "Android's diary", "Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery"),
         import("phone.calls", "Calls", "The phone's call list"),
+        event("phone.notices", "Notifications", "Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation"),
+        event("phone.words", "Words of messages", "What notifications and texts said, apart from who and when, so that it can be erased by itself. `of` names the entry it belongs to. One-time codes, passwords and card numbers are replaced"),
+        event("phone.notices_gone", "Notifications gone", "How a notification went away, and how many seconds after it came"),
         import("phone.calendar", "Calendar", "Calendar events from yesterday to two weeks ahead, stored again when they change"),
         event("phone.moves", "Setting off and resting", "When the phone began to move and when it came to rest, and what gave it away"),
         series(

@@ -33,6 +33,9 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.apps` | import | Which app and screen came to the front, to the millisecond |  |
 | `phone.diary` | import | Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery |  |
 | `phone.calls` | import | The phone's call list |  |
+| `phone.notices` | event | Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation |  |
+| `phone.words` | event | What notifications and texts said, apart from who and when, so that it can be erased by itself. `of` names the entry it belongs to. One-time codes, passwords and card numbers are replaced |  |
+| `phone.notices_gone` | event | How a notification went away, and how many seconds after it came |  |
 | `phone.calendar` | import | Calendar events from yesterday to two weeks ahead, stored again when they change |  |
 | `phone.moves` | event | When the phone began to move and when it came to rest, and what gave it away |  |
 | `phone.location` | series | Where the phone was | latitude (°); longitude (°); accuracy (m); altitude (m); speed (m/s); provider (1 satellite, 2 network, 3 fused, 4 passive) |
