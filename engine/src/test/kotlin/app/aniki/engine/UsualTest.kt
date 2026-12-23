@@ -118,7 +118,8 @@ class UsualTest {
             var all = 0
             for ((seed, habit) in (680L until 688L).zip(List(2) { Invented.Habit.entries.filter { it != Invented.Habit.STUDENT } }.flatten())) {
                 val one = Invented(seed, 100, habit)
-                val known = Kept.of(one, one.without(*sources.toTypedArray())).known(Side.WITH)
+                val chronicle = Chronicle(one.without(*sources.toTypedArray()), one.start)
+                val known = Kept((Chronicle.number(one.start)..Chronicle.number(one.end - 1)).map { chronicle.write(it, one.end) }).known(Side.WITH)
                 val figures = Register.own.measures.associate { it.id to known.figures(it.id) }
                 for (day in known.days.drop(20).dropLast(1)) {
                     val now = Newest.of(Register.own.measures, day.number) { id, from, to -> figures.getValue(id).filter { it.day in from..to } }.filter { it.usual != null && it.figure.day == day.number }

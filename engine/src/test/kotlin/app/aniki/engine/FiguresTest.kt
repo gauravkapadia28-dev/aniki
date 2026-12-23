@@ -77,6 +77,18 @@ class FiguresTest {
         assertTrue("awake" !in all(one.without("health.*")) && "deep" !in all(one.without("health.*")))
     }
 
+    /** Samsung keeps some values in files of their own beside a row. A file that is damaged leaves the day blank. */
+    @Test
+    fun theFilesBesideARowAreRead() {
+        val one = Invented(605, 20)
+        val night = one.sleeps.filter { it.length > 5 * HOUR }.sortedBy { it.from }
+        fun row(n: Span, file: String) = Invented.Said("samsung.health.hrv", n.from + HOUR, n.from + 2 * HOUR, "columns" to mapOf("binning_data" to "x.json"), "detail" to mapOf("binning_data" to file))
+        val book = one.with(row(night[5], """[{"start_time":${night[5].from + HOUR},"rmssd":30.5},{"start_time":${night[5].from + HOUR + 10 * MIN},"rmssd":40.5},{"start_time":${night[5].to + 5 * HOUR},"rmssd":99}]"""), row(night[8], "[{"))
+        val way = Way("export", "the export", From.ENTRIES, Take.MEAN, listOf(Seen.Value), 0.0, stream = "samsung.health.hrv", field = "binning_data.rmssd", during = During.NIGHT)
+        val all = Chronicle(book, one.start, listOf(Measure("hrv", "Variation", "ms", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }
+        assertEquals(listOf(35.5), all.mapNotNull { it.value })
+    }
+
     /** A plan that was called off stands in the calendar still. */
     @Test
     fun whatProbablyDidNotHappenIsNotCounted() {
@@ -182,8 +194,11 @@ class FiguresTest {
         val before = chapters(one).flatMap { it.figures }.map(::said).toSet()
         val then = chapters(one, one.with(Invented.Said("health.heart_rate", t - 6 * HOUR, t + 6 * HOUR, "app" to "com.example.watch", "samples" to (0..72).map { listOf(it * 10 * MIN, 70) }, key = "late"), Invented.Said("health.steps", t, t + 5 * MIN, "app" to "com.example.watch", "count" to 12_345, key = "late"))).flatMap { it.figures }
         val changed = then.filter { said(it) !in before }
-        assertEquals(setOf("steps"), changed.map { it.measure }.toSet())
-        assertEquals("watch" to 12_345.0, changed.single().let { it.way to it.value })
+        // The pulse that came with them belongs to that day as well, and so many steps in five minutes are a walk.
+        val touched = Register.own.measures.filter { m -> m.ways.any { way -> way.reads.any { it == "health.heart_rate" || it == "health.steps" } } }.map { it.id }.toSet()
+        assertEquals(1, changed.map { it.day }.toSet().size)
+        assertEquals(emptySet<String>(), changed.map { it.measure }.toSet() - touched)
+        assertEquals("watch" to 12_345.0, changed.single { it.measure == "steps" }.let { it.way to it.value })
     }
 
     /** Whether nobody was at home or nobody knows where that is are two things. */
