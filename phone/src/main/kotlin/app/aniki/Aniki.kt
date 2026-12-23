@@ -44,11 +44,16 @@ import app.aniki.record.sources.SensorList
 import app.aniki.record.sources.Steps
 import app.aniki.record.sources.TextsKept
 import app.aniki.record.sources.Walk
+import app.aniki.store.Joined
 import app.aniki.store.Ledger
 
 class Aniki : Application(), Host {
     val prefs by lazy { Prefs(this) }
-    val ledger by lazy { Ledger(this, "phone", "${Build.MANUFACTURER} ${Build.MODEL}", BuildConfig.VERSION_NAME) }
+    val ledger by lazy {
+        // A ledger that was put together from its backups comes into use here, before anybody has opened the other one.
+        if (Joined.takeOver(this)) deleteDatabase("made.db")
+        Ledger(this, "phone", "${Build.MANUFACTURER} ${Build.MODEL}", BuildConfig.VERSION_NAME)
+    }
     val backup by lazy { Backup(this, ledger, prefs) }
     val made by lazy { Made(this) }
     val scribe by lazy { Scribe(this, ledger, made) }

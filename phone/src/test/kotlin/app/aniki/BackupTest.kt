@@ -8,7 +8,9 @@ import app.aniki.core.Entry
 import app.aniki.record.Backup
 import app.aniki.record.Power
 import app.aniki.record.Prefs
+import app.aniki.record.Restore
 import app.aniki.record.Shelf
+import app.aniki.store.Joined
 import app.aniki.store.Ledger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,6 +101,60 @@ class BackupTest {
         assertEquals("one a day is enough", 1, backups().size)
         backup.ifDue(power, noon + day)
         assertEquals(2, backups().size)
+    }
+
+    private fun everything(l: Ledger) = (1..l.newestId).mapNotNull { l.record(it) }.map { s -> listOf(s.id, s.entry.stream, s.entry.t0, Entry.text(s.entry.enc, s.entry.body), s.entry.key, s.seen, s.read?.let { l.look(it)?.door }) }
+
+    /** L7 and L11: on a new phone, which has some entries of its own by then. */
+    @Test
+    fun aNewPhoneBringsItAllBack() {
+        val place = prefs.backupFolder!!
+        val slept = Entry("health.sleep", noon - 8 * 3_600_000L, noon - 3_600_000L, 0, 1, Enc.JSON, """{"app":"a watch"}""".toByteArray(), "night")
+        val look = ledger.opened("health", "health_connect", null, "sleep", noon)
+        ledger.append(listOf(slept), look)
+        ledger.alive(ledger.begin(noon, "test"), noon + 60_000)
+        backup.lock(words, noon)
+        backup.piece(noon)
+        note(4, 5)
+        backup.piece(noon + day)
+        note(6)
+        backup.piece(noon + 2 * day)
+        val old = everything(ledger)
+
+        val fresh = Ledger(context, "phone", "New phone", "0.3", name = "fresh.db") { noon + 3 * day }
+        fresh.append(listOf(slept), fresh.opened("health", "health_connect", null, "sleep", noon + 3 * day))
+        val own = fresh.opened("screen", "screen", null, null, noon + 3 * day)
+        fresh.append(listOf(Entry("phone.screen", noon + 3 * day, noon + 3 * day, 0, 1, Enc.JSON, """{"is":"on the new one"}""".toByteArray())), own)
+        fresh.alive(fresh.begin(noon + 3 * day, "test"), noon + 3 * day + 1)
+        fresh.mark("apps.until", "5")
+        val restore = Restore(context, fresh) { Plain() }
+        val set = restore.sets(place).single()
+        assertEquals(3, set.files.size)
+        assertTrue(assertThrows(IllegalStateException::class.java) { restore.bring(place, set, "not these words") }.message!!.contains("passphrase"))
+        val back = restore.bring(place, set, words)
+        assertEquals("what both have imported is there once", old.size + 1L, back.entries)
+        assertEquals(emptyList<LongRange>(), back.missing)
+        fresh.close()
+        assertTrue(Joined.takeOver(context, "fresh.db", noon))
+        assertFalse("only once", Joined.takeOver(context, "fresh.db", noon))
+        assertTrue("the other one is set aside", context.getDatabasePath("fresh-before-$noon.db").exists())
+
+        val joined = Ledger(context, "phone", "New phone", "0.3", name = "fresh.db") { noon + 3 * day }
+        assertEquals("entry for entry", old, everything(joined).take(old.size))
+        val last = everything(joined).drop(old.size).single()
+        assertTrue("$last", "on the new one" in "$last" && last.last() == "screen")
+        assertEquals("both phones", 2, joined.lives("phone").size)
+        assertEquals("the imports go on where they were", "5", joined.mark("apps.until"))
+        joined.append(listOf(Entry("phone.screen", noon + 4 * day, noon + 4 * day, 0, 1, Enc.JSON, "{}".toByteArray())))
+        assertEquals(last.first() as Long + 1, joined.newestId)
+        joined.close()
+        android.database.sqlite.SQLiteDatabase.openDatabase(context.getDatabasePath("fresh.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE).use { db ->
+            assertThrows("the past is safe again", android.database.sqlite.SQLiteException::class.java) { db.execSQL("DELETE FROM record WHERE id = 1") }
+        }
+
+        backups().first { it.endsWith("-5.db.gz.age") }.let { File(folder.root, it).delete() }
+        val holes = Ledger(context, "phone", "Another", "0.3", name = "holes.db") { noon }.let { l -> Restore(context, l) { Plain() }.bring(place, Restore(context, l) { Plain() }.sets(place).single(), words) }
+        assertEquals("a file that is missing is told", listOf(5L..6L), holes.missing)
     }
 
     @Test

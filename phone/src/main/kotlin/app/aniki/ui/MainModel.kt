@@ -25,6 +25,7 @@ import app.aniki.record.Need
 import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.RecorderService
+import app.aniki.record.Restore
 import app.aniki.record.Rounds
 import app.aniki.record.sources.DeviceFacts
 import app.aniki.record.sources.Health
@@ -33,6 +34,7 @@ import app.aniki.record.sources.SensorList
 import app.aniki.store.Ledger
 import app.aniki.store.Total
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -306,6 +308,37 @@ class MainModel(application: Application) : AndroidViewModel(application) {
                         val it = app.backup.tryOut(passphrase)
                         "It opens. The newest file, ${it.name}, holds ${String.format("%,d", it.entries)} entries. The last one was stored on ${clock(it.newest)}."
                     }
+                },
+            )
+        }
+    }
+
+    /** The ledgers of other installs whose files lie in the backup folder, or null when there is no folder. */
+    suspend fun others(): List<Restore.Set>? = withContext(Dispatchers.IO) { app.prefs.backupFolder?.let { folder -> runCatching { Restore(app, ledger).sets(folder) }.getOrDefault(emptyList()) } }
+
+    /**
+     * Puts one of them together, to take the place of this ledger when the app starts again. The recorder stands still
+     * meanwhile, or what it writes would stay behind. [done] gets what to say, and whether it went well.
+     */
+    fun bringBack(set: Restore.Set, passphrase: String, told: (String) -> Unit, done: (String, Boolean) -> Unit) {
+        val folder = app.prefs.backupFolder ?: return
+        viewModelScope.launch {
+            val was = app.prefs.recording
+            app.prefs.recording = false
+            RecorderService.end(app)
+            val back = withContext(Dispatchers.IO) {
+                delay(1_500)
+                runCatching { Restore(app, ledger).bring(folder, set, passphrase) { n -> told("File $n of ${set.files.size}") } }
+            }
+            app.prefs.recording = was
+            back.fold(
+                { b ->
+                    val holes = if (b.missing.isEmpty()) "" else " ${b.missing.sumOf { it.last - it.first + 1 }} entries are missing, because their file is."
+                    done("${String.format("%,d", b.entries)} entries are together.$holes", true)
+                },
+                { e ->
+                    wake()
+                    done("It didn't work: ${e.message ?: e.javaClass.simpleName}", false)
                 },
             )
         }

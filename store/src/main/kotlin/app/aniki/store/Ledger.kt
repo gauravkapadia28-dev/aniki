@@ -238,6 +238,8 @@ class Ledger(
 
     fun mark(name: String): String? = db.rawQuery("SELECT value FROM mark WHERE name = ?", arrayOf(name)).map { getString(0) }.firstOrNull()
 
+    fun marks(): Map<String, String> = db.rawQuery("SELECT name, value FROM mark", null).map { getString(0) to getString(1) }.toMap()
+
     fun mark(name: String, value: String) = db.execSQL("INSERT OR REPLACE INTO mark(name, value) VALUES(?,?)", arrayOf(name, value))
 
     /** Stores [entries] and moves the mark in one step, so a crash can neither lose nor repeat them. */

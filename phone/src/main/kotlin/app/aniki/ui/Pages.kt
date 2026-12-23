@@ -68,6 +68,7 @@ object Page {
     const val REPORT = "report:"
     const val PASSPHRASE = "passphrase:"
     const val TRY = "try:"
+    const val BACK = "back:"
 }
 
 /** What [load] says, asked again every few seconds for as long as someone is looking. Null until it has answered. */
@@ -98,6 +99,7 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "place" -> PlacePage(id.toInt(), model, actions, inset)
         "passphrase" -> PassphrasePage(model, actions, inset)
         "try" -> TryPage(model, inset)
+        "back" -> BackPage(model, actions, inset)
         else -> ReportPage(model, actions, inset)
     }
 }
@@ -438,6 +440,55 @@ private fun TryPage(model: MainModel, inset: PaddingValues) {
                     modifier = Modifier.padding(vertical = 8.dp),
                 ) { Text("Open the newest file") }
                 (if (busy) "It takes a few seconds." else found)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            }
+        }
+    }
+}
+
+/** Puts a ledger together again from its backup files. */
+@Composable
+private fun BackPage(model: MainModel, actions: Actions, inset: PaddingValues) {
+    val sets = fresh("others", 10_000) { model.others().orEmpty() }
+    var chosen by remember { mutableStateOf<String?>(null) }
+    var words by remember { mutableStateOf("") }
+    var said by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var ready by remember { mutableStateOf(false) }
+    ListPage(inset) {
+        item {
+            Heading(
+                "Bring back a ledger",
+                "From the backup files of another phone, or of an earlier install. Copy them into the backup folder first, with the key file that belongs to them. What this phone has recorded itself stays, behind the rest.",
+            )
+        }
+        if (sets == null) return@ListPage
+        if (sets.isEmpty()) item { Quiet("There are no files of another ledger in the backup folder.", Modifier.padding(horizontal = EDGE)) }
+        val one = sets.firstOrNull { it.mark == chosen } ?: sets.firstOrNull()
+        items(sets) { set ->
+            Line("${set.files.size} files, ${set.from} to ${set.to}", set.mark) {
+                if (set == one) Quiet("this one") else TextButton(onClick = { chosen = set.mark }, enabled = !busy) { Text("Take this one") }
+            }
+        }
+        if (one != null) item {
+            Column(Modifier.padding(horizontal = EDGE)) {
+                if (!ready) {
+                    Secret("Its passphrase", words, shown = false) { words = it }
+                    Button(
+                        onClick = {
+                            busy = true
+                            said = "This can take some minutes. Nothing is recorded meanwhile."
+                            model.bringBack(one, words.trim(), { said = it }) { what, well ->
+                                busy = false
+                                ready = well
+                                said = what
+                            }
+                        },
+                        enabled = !busy && words.isNotBlank(),
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    ) { Text("Put it together") }
+                }
+                said?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                if (ready) Button(onClick = actions.again, Modifier.padding(vertical = 8.dp)) { Text("Start Aniki again with it") }
             }
         }
     }

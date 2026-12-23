@@ -75,6 +75,8 @@ class Actions(
     val locked: () -> Unit,
     /** Deletes the backup files from before there was one. */
     val removeOpen: () -> Unit,
+    /** Ends the app and starts it again, for a ledger that was brought back. */
+    val again: () -> Unit,
     /** Offers the switch for the quick settings, or null where this Android has no question for that. */
     val tile: (() -> Unit)?,
     /** What a source is called, by its id. */
@@ -251,6 +253,7 @@ fun ChecksScreen(checks: List<Check>, numbers: Numbers, actions: Actions, inset:
                     if (numbers.backupAt != null) TextButton(onClick = { actions.open(Page.TRY) }) { Text("Try the passphrase") }
                     TextButton(onClick = { actions.open(Page.PASSPHRASE) }) { Text("Change it") }
                 }
+                if (numbers.backupFolder) TextButton(onClick = { actions.open(Page.BACK) }) { Text("Bring back a ledger") }
             } else {
                 Button(onClick = { actions.open(Page.PASSPHRASE) }, Modifier.padding(top = 10.dp)) { Text("Choose a passphrase") }
             }

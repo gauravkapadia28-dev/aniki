@@ -157,6 +157,7 @@ class MainActivity : ComponentActivity() {
                     if (!model.hasFolder()) folder.launch(onPhone("Documents"))
                 },
                 removeOpen = model::removeOpen,
+                again = ::again,
                 tile = if (Build.VERSION.SDK_INT >= 33) ::offerTile else null,
                 nameOf = model::sourceName,
             )
@@ -199,6 +200,12 @@ class MainActivity : ComponentActivity() {
         } catch (e: ActivityNotFoundException) {
             startActivity(ownPage())
         }
+    }
+
+    /** The ledger is open everywhere in the app, so another one can only come in with a new start. */
+    private fun again() {
+        startActivity(Intent.makeRestartActivityTask(ComponentName(this, MainActivity::class.java)))
+        Runtime.getRuntime().exit(0)
     }
 
     private fun share(report: String) {
