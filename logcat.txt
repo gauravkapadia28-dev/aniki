@@ -1,0 +1,298 @@
+12-23 14:19:35.417   673   673 V NotificationManagerService.NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:19:35.417   673   673 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-23 14:19:35.417   673   673 W ActivityManager: Unable to start service Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears } U=0: not found
+12-23 14:19:35.417   673   673 W NotificationManagerService.NotificationListeners: Unable to bind notification listener service: Intent { act=android.service.notification.NotificationListenerService xflg=0x4 cmp=app.aniki.companion/.Ears (has extras) } in user 0
+12-23 14:19:36.897   673   673 V StorageManagerService: Package app.aniki.companion does not have legacy storage
+12-23 14:19:36.899   673   673 V StorageManagerService: Package app.aniki.neighbour does not have legacy storage
+12-23 14:19:36.900   673   673 V StorageManagerService: Package app.aniki does not have legacy storage
+12-23 14:19:48.366   673   673 V NotificationManagerService.NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:19:48.372   673   673 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-23 14:19:48.409   673   706 I ActivityManager: Start proc 1990:app.aniki.companion/u0a239 for bound-service {app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:19:48.456  1990  1990 I Zygote  : Process 1990 created for app.aniki.companion
+12-23 14:19:48.986  1990  1990 D nativeloader: Configuring clns-9 for other apk /data/app/~~zPwyAApVJ3z6oNhsQjboQA==/app.aniki.companion-Trygoi84Gq5Q7vKz8F5MKw==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~zPwyAApVJ3z6oNhsQjboQA==/app.aniki.companion-Trygoi84Gq5Q7vKz8F5MKw==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.aniki.companion
+12-23 14:19:48.996  1990  1990 D ActivityThread: Set OS env TMPDIR to /data/user/0/app.aniki.companion/cache
+12-23 14:19:49.003  1990  1990 V GraphicsEnvironment: app.aniki.companion is not listed in per-application setting
+12-23 14:19:49.809   673   673 V NotificationManagerService.NotificationListeners: 0 notification listener service connected: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:19:52.338  1990  1990 I ActivityThread: ApplicationInfo updating for app.aniki.companion, new timestamp: 37849
+12-23 14:19:57.649  1099  1148 D AlphabeticIndexCompat: computeSectionName: cs: Aniki sectionName: A
+12-23 14:20:00.653  1099  1099 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:20:00.682  1099  1099 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:20:07.152   673   706 I ActivityManager: Start proc 3481:app.aniki/u0a238 for broadcast {app.aniki/app.aniki.record.BootReceiver}
+12-23 14:20:07.164  3481  3481 I Zygote  : Process 3481 created for app.aniki
+12-23 14:20:07.165  3481  3481 I app.aniki: Using generational CollectorTypeCMC GC.
+12-23 14:20:07.165  3481  3481 W app.aniki: Unexpected CPU variant for x86: x86_64.
+12-23 14:20:07.165  3481  3481 W app.aniki: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-23 14:20:07.268  3481  3481 D nativeloader: Configuring clns-9 for other apk /data/app/~~0_XqyCNIzpwht3JOIpj3UQ==/app.aniki-wqR0ZjlETCJ_TMiQSHkcww==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~0_XqyCNIzpwht3JOIpj3UQ==/app.aniki-wqR0ZjlETCJ_TMiQSHkcww==/lib/x86_64:/data/app/~~0_XqyCNIzpwht3JOIpj3UQ==/app.aniki-wqR0ZjlETCJ_TMiQSHkcww==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.aniki
+12-23 14:20:07.287  3481  3481 D ActivityThread: Set OS env TMPDIR to /data/user/0/app.aniki/cache
+12-23 14:20:07.296  3481  3481 V GraphicsEnvironment: app.aniki is not listed in per-application setting
+12-23 14:20:07.380   673  1973 I ActivityManager: Background started FGS: Allowed [callingPackage: app.aniki; callingUid: 10238; uidState: RCVR; uidBFSL: n/a; BFGS denied: false; intent: Intent { xflg=0x4 cmp=app.aniki/.record.PhoneService (has extras) }; code:SYSTEM_ALLOW_LISTED; tempAllowListReason:<,reasonCode:SYSTEM_ALLOW_LISTED,duration:9223372036854775807,callingUid:-1>; allowWiu:-1; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null; isBindService:false]
+12-23 14:20:07.436  3481  3481 V ActivityThread: getPackageInfo() caused update to cached ApplicationInfo for package app.aniki
+12-23 14:20:07.452   673   690 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service app.aniki/.record.PhoneService
+12-23 14:20:07.544   673   917 W ActivityManager: Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10238, TargetPkg: app.aniki
+12-23 14:20:07.546   673   705 W ActivityManager: Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10238, TargetPkg: app.aniki
+12-23 14:20:07.619   673  2304 D ConnectivityService: requestNetwork for uid/pid:10238/3481 activeRequest: null callbackRequest: 162 [NetworkRequest [ REQUEST id=163, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-23 14:20:07.623   673   834 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=163, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.623   673   834 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=163, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.623   673   834 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=163, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.623   673   834 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=163, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.623   673   834 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=163, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.644   673  2307 D ConnectivityService: requestNetwork for uid/pid:10238/3481 activeRequest: null callbackRequest: 164 [NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-23 14:20:07.648   673   834 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.648   673   834 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.648   673   834 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.648   673   834 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.648   673   834 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10238 RequestorUid: 10238 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-23 14:20:07.665   673  1972 W ActivityManager: Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10238, TargetPkg: app.aniki
+12-23 14:20:07.766   673   673 D NotifAttentionHelper: buzzBeepBlinkLocked NotificationRecord(0x06cbbe4f: pkg=app.aniki user=UserHandle{0} id=1 tag=null importance=2 key=0|app.aniki|1|null|10238: Notification(channel=recording shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=service actions=1 vis=PRIVATE template=null))
+12-23 14:20:07.829  1085  1291 D PhoneInterfaceManager: getAllCellInfo: package=app.aniki, uid=10238
+12-23 14:20:08.167   673   705 W ActivityManager: Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10238, TargetPkg: app.aniki
+12-23 14:20:08.523   673  1035 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:08.990  1791  1791 I adbd    : adbd service requested 'shell,v2,raw:dumpsys activity services app.aniki'
+12-23 14:20:09.801  1099  1099 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:20:09.951  1099  1099 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-23 14:20:12.848  3481  3690 D ProfileInstaller: Installing profile for app.aniki
+12-23 14:20:19.085  1791  1791 I adbd    : adbd service requested 'shell,v2,raw:am broadcast --user 0 -n app.aniki/app.aniki.record.RoundsReceiver'
+12-23 14:20:19.099   673  1972 I ActivityManager: Broadcasting: Intent { flg=0x400000 cmp=app.aniki/.record.RoundsReceiver }
+12-23 14:20:19.099   673  1972 I ActivityManager: Enqueued broadcast Intent { flg=0x400000 cmp=app.aniki/.record.RoundsReceiver }: 0
+12-23 14:20:19.104  1085  1392 D PhoneInterfaceManager: getAllCellInfo: package=app.aniki, uid=10238
+12-23 14:20:19.118   673   752 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:23.318  1791  1791 I adbd    : adbd service requested 'shell,v2,raw:am start -W --activity-clear-top -n app.aniki/.MainActivity'
+12-23 14:20:23.335   673   915 V SplashScreenExceptionList: SplashScreen checking exception for package app.aniki (target sdk:35) -> false
+12-23 14:20:23.335  1099  1099 D TopTaskTracker: handleTaskMovedToFront: TaskInfo{userId=0 taskId=14 effectiveUid=10238 seqId=0 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} realActivityIsAppLockEnabled=false numActivities=1 lastActiveTime=69063 supportsMultiWindow=true supportsMultiWindowWithoutConstraints=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.os.BinderProxy@11999f9} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{4669d3e app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isInteractive=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=null leafTaskBoundsFromOptions= false capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=503 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false isLeafTask= true eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null topNonResizableActivityAspectRatio=-1.0 idealTaskOrientation=-1} topActivityMainWindowFrame=null}
+12-23 14:20:23.337   673   915 V ActivityTaskManager: TaskLaunchParamsModifier: phase=2 task=Task{9d9263 #14 type=standard A=10238:app.aniki} activity=ActivityRecord{59656338 u0 app.aniki/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@256215908 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@256215908 skip-bounds-fullscreen
+12-23 14:20:23.337   673   915 I ActivityTaskManager: START u0 {flg=0x14000000 xflg=0x4 cmp=app.aniki/.MainActivity} with LAUNCH_SINGLE_TOP from uid 0 (com.android.shell) (BAL_ALLOW_ROOT_UID) result code=0
+12-23 14:20:23.340   673   752 D DifferentDisplayCheck: Focus gained for Task Task{9d9263 #14 type=standard A=10238:app.aniki} on display 0
+12-23 14:20:23.348  3481  3481 D app.aniki: Initializing ProtoLog
+12-23 14:20:23.349   977  1174 V WindowManagerShell: Transition requested (#10): android.os.BinderProxy@4cd5641 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=14 effectiveUid=10238 seqId=0 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} realActivityIsAppLockEnabled=false numActivities=1 lastActiveTime=69067 supportsMultiWindow=true supportsMultiWindowWithoutConstraints=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.os.BinderProxy@2fbb7e6} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{9199127 app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isInteractive=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=null leafTaskBoundsFromOptions= false capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=503 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false isLeafTask= true eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null topNonResizableActivityAspectRatio=-1.0 idealTaskOrientation=-1} topActivityMainWindowFrame=null}, pipChange = null, remoteTransitionInfo = null, displayChanges = null, requestedLocation = null, userChange = null, windowingLayerChange = null, fullscreenRequestChange = null, flags = 0, debugId = 10 }
+12-23 14:20:23.360   673   752 D WindowManager: setClientSurface Surface(name=VRI-Splash Screen app.aniki#98)/@0x5732524 for 49ce978 Splash Screen app.aniki
+12-23 14:20:23.361   673   752 D CoreBackPreview: Window{49ce978 u0 Splash Screen app.aniki}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@52ff88d, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 14:20:23.607   673   696 V WindowManager: Sent Transition (#10) createdAt=12-23 14:20:23.332 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=14 effectiveUid=10238 seqId=0 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} realActivityIsAppLockEnabled=false numActivities=1 lastActiveTime=69067 supportsMultiWindow=true supportsMultiWindowWithoutConstraints=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{ff8134a Task{9d9263 #14 type=standard A=10238:app.aniki}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{7bcf2bb app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isInteractive=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=null leafTaskBoundsFromOptions= false capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=503 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false isLeafTask= true eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null topNonResizableActivityAspectRatio=-1.0 idealTaskOrientation=-1} topActivityMainWindowFrame=null}, pipChange = null, remoteTransitionInfo = null, displayChanges = null, requestedLocation = null, userChange = null, windowingLayerChange = null, fullscreenRequestChange = null, flags = 0, debugId = 10 }
+12-23 14:20:23.608   673   696 V WindowManager:         {WCT{RemoteToken{ff8134a Task{9d9263 #14 type=standard A=10238:app.aniki}}} m=OPEN f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=14#95)/@0x3ec04ec sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},
+12-23 14:20:23.631  1099  1099 D TopTaskTracker: handleTaskMovedToFront: TaskInfo{userId=0 taskId=14 effectiveUid=10238 seqId=0 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} realActivityIsAppLockEnabled=false numActivities=1 lastActiveTime=69070 supportsMultiWindow=true supportsMultiWindowWithoutConstraints=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.os.BinderProxy@11999f9} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{4a61fd8 app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isInteractive=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=null leafTaskBoundsFromOptions= false capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=503 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false isLeafTask= true eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null topNonResizableActivityAspectRatio=-1.0 idealTaskOrientation=-1} topActivityMainWindowFrame=null}
+12-23 14:20:23.783   673   752 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:23.917   673  1035 D CoreBackPreview: Window{d70811c u0 app.aniki/app.aniki.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9929308, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 14:20:23.999   673  1035 D WindowManager: setClientSurface Surface(name=VRI-app.aniki/app.aniki.MainActivity#104)/@0x87d34c6 for d70811c app.aniki/app.aniki.MainActivity
+12-23 14:20:24.534   673   696 I ActivityTaskManager: Displayed app.aniki/.MainActivity for user 0: +1s202ms
+12-23 14:20:24.536   673  1035 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:24.633   673   792 I ImeTracker: app.aniki:fee35341: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false userId 0 displayId 0
+12-23 14:20:24.673  3481  3481 I ImeTracker: app.aniki:fee35341: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-23 14:20:24.681  1616  1616 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1532 onStartInput(EditorInfo{EditorInfo{packageName=app.aniki, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-23 14:20:24.682   673  1844 W PackageConfigPersister: App-specific configuration not found for packageName: app.aniki and userId: 0
+12-23 14:20:27.606  3842  3842 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:20:27.609  3842  3842 I AndroidRuntime: Using default boot image
+12-23 14:20:27.609  3842  3842 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:20:27.678  3842  3842 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:20:28.789  3842  3842 D AndroidRuntime: Shutting down VM
+12-23 14:20:29.531   673   935 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:31.691  3896  3896 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:20:31.694  3896  3896 I AndroidRuntime: Using default boot image
+12-23 14:20:31.694  3896  3896 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:20:31.755  3896  3896 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:20:32.795  3896  3896 D AndroidRuntime: Shutting down VM
+12-23 14:20:34.531   673   935 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:35.679  3930  3930 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:20:35.682  3930  3930 I AndroidRuntime: Using default boot image
+12-23 14:20:35.682  3930  3930 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:20:35.746  3930  3930 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:20:36.790  3930  3930 D AndroidRuntime: Shutting down VM
+12-23 14:20:39.532   673  2307 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:39.676  3965  3965 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:20:39.678  3965  3965 I AndroidRuntime: Using default boot image
+12-23 14:20:39.678  3965  3965 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:20:39.740  3965  3965 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:20:40.775  3965  3965 D AndroidRuntime: Shutting down VM
+12-23 14:20:43.659  4014  4014 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:20:43.662  4014  4014 I AndroidRuntime: Using default boot image
+12-23 14:20:43.662  4014  4014 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:20:43.726  4014  4014 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:20:44.532   673  1245 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:44.769  4014  4014 D AndroidRuntime: Shutting down VM
+12-23 14:20:47.655  4048  4048 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:20:47.658  4048  4048 I AndroidRuntime: Using default boot image
+12-23 14:20:47.658  4048  4048 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:20:47.721  4048  4048 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:20:48.771  4048  4048 D AndroidRuntime: Shutting down VM
+12-23 14:20:49.533   673  1972 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:54.534   673  1886 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:55.125   673   773 D ActivityManager: freezing 1990 app.aniki.companion
+12-23 14:20:55.543  4160  4160 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:20:55.545  4160  4160 I AndroidRuntime: Using default boot image
+12-23 14:20:55.546  4160  4160 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:20:55.608  4160  4160 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:20:56.643  4160  4160 D AndroidRuntime: Shutting down VM
+12-23 14:20:59.528  4209  4209 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:20:59.531  4209  4209 I AndroidRuntime: Using default boot image
+12-23 14:20:59.531  4209  4209 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:20:59.535   673  1972 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:20:59.593  4209  4209 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:00.624  4209  4209 D AndroidRuntime: Shutting down VM
+12-23 14:21:03.519  4244  4244 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:03.522  4244  4244 I AndroidRuntime: Using default boot image
+12-23 14:21:03.522  4244  4244 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:03.585  4244  4244 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:04.535   673  1245 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:04.615  4244  4244 D AndroidRuntime: Shutting down VM
+12-23 14:21:07.515  4278  4278 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:07.518  4278  4278 I AndroidRuntime: Using default boot image
+12-23 14:21:07.518  4278  4278 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:07.590  4278  4278 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:08.623  4278  4278 D AndroidRuntime: Shutting down VM
+12-23 14:21:09.536   673   975 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:11.555  4326  4326 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:11.557  4326  4326 I AndroidRuntime: Using default boot image
+12-23 14:21:11.557  4326  4326 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:11.622  4326  4326 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:12.655  4326  4326 D AndroidRuntime: Shutting down VM
+12-23 14:21:14.536   673  1245 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:15.557  4360  4360 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:15.560  4360  4360 I AndroidRuntime: Using default boot image
+12-23 14:21:15.560  4360  4360 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:15.624  4360  4360 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:16.651  4360  4360 D AndroidRuntime: Shutting down VM
+12-23 14:21:17.508  1085  1291 D PhoneInterfaceManager: getAllCellInfo: package=app.aniki, uid=10238
+12-23 14:21:17.531   673  1972 D ActivityManager: sync unfroze 1990 app.aniki.companion for 7
+12-23 14:21:18.117   673   975 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:18.123   673   975 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:19.536   673  1972 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:24.537   673  1844 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:28.030  4533  4533 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:28.033  4533  4533 I AndroidRuntime: Using default boot image
+12-23 14:21:28.033  4533  4533 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:28.112  4533  4533 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:29.159  4533  4533 D AndroidRuntime: Shutting down VM
+12-23 14:21:29.538   673  1245 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:32.046  4578  4578 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:32.049  4578  4578 I AndroidRuntime: Using default boot image
+12-23 14:21:32.049  4578  4578 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:32.109  4578  4578 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:33.137  4578  4578 D AndroidRuntime: Shutting down VM
+12-23 14:21:34.538   673  1886 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:36.027  4625  4625 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:36.029  4625  4625 I AndroidRuntime: Using default boot image
+12-23 14:21:36.029  4625  4625 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:36.090  4625  4625 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:37.121  4625  4625 D AndroidRuntime: Shutting down VM
+12-23 14:21:39.542   673  1245 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:40.023  4658  4658 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:40.026  4658  4658 I AndroidRuntime: Using default boot image
+12-23 14:21:40.026  4658  4658 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:40.088  4658  4658 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:41.120  4658  4658 D AndroidRuntime: Shutting down VM
+12-23 14:21:44.024  4692  4692 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:44.027  4692  4692 I AndroidRuntime: Using default boot image
+12-23 14:21:44.027  4692  4692 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:44.090  4692  4692 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:44.542   673   915 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:45.126  4692  4692 D AndroidRuntime: Shutting down VM
+12-23 14:21:48.033  4741  4741 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:21:48.035  4741  4741 I AndroidRuntime: Using default boot image
+12-23 14:21:48.035  4741  4741 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:21:48.099  4741  4741 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:21:49.130  4741  4741 D AndroidRuntime: Shutting down VM
+12-23 14:21:49.542   673  1972 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:49.986  1085  1291 D PhoneInterfaceManager: getAllCellInfo: package=app.aniki, uid=10238
+12-23 14:21:50.183  3481  3488 I app.aniki: Background young concurrent mark compact GC freed 4664KB AllocSpace bytes, 1(24KB) LOS objects, 12% free, 7626KB/8725KB, paused 522us,895us total 119.264ms
+12-23 14:21:50.265   673  1972 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:50.273   673  1972 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:54.542   673  1972 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:21:59.543   673  1973 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:00.091  1791  1791 I adbd    : adbd service requested 'shell,v2,raw:content call --uri content://app.aniki.neighbour --method post --arg eyJpZCI6IDksICJ0aXRsZSI6ICJSb2JpbiIsICJ0ZXh0IjogIldyaXR0ZW4gYWZ0ZXIgdGhlIHJlc3RhcnQiLCAia2luZCI6ICJtc2cifQ=='
+12-23 14:22:00.148  4851  4851 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:00.151  4851  4851 I AndroidRuntime: Using default boot image
+12-23 14:22:00.151  4851  4851 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:00.229  4851  4851 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-23 14:22:00.236   673  1973 I AppsFilter: interaction: PackageSetting{3fd5ef8 com.android.microdroid.empty_payload/10233} -> PackageSetting{77c6c71 app.aniki.neighbour/10240} BLOCKED
+12-23 14:22:00.240   673   875 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10240 package app.aniki.neighbour isStopped false
+12-23 14:22:00.244   673   706 I ActivityManager: Start proc 4861:app.aniki.neighbour/u0a240 for content provider {app.aniki.neighbour/app.aniki.neighbour.Neighbour}
+12-23 14:22:00.256  4861  4861 I Zygote  : Process 4861 created for app.aniki.neighbour
+12-23 14:22:00.269  4861  4861 D nativeloader: Configuring clns-9 for other apk /data/app/~~7FJ9eFJ3RRO62WFs0IMWdA==/app.aniki.neighbour--Uq7ya1P1ErZ3StIQ6madQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~7FJ9eFJ3RRO62WFs0IMWdA==/app.aniki.neighbour--Uq7ya1P1ErZ3StIQ6madQ==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.aniki.neighbour
+12-23 14:22:00.271  4861  4861 D ActivityThread: Set OS env TMPDIR to /data/user/0/app.aniki.neighbour/cache
+12-23 14:22:00.271  4861  4861 V GraphicsEnvironment: app.aniki.neighbour is not listed in per-application setting
+12-23 14:22:00.281  4851  4851 D AndroidRuntime: Shutting down VM
+12-23 14:22:00.532   673   673 D NotifAttentionHelper: buzzBeepBlinkLocked NotificationRecord(0x069872b4: pkg=app.aniki.neighbour user=UserHandle{0} id=9 tag=null importance=3 key=0|app.aniki.neighbour|9|null|10240: Notification(channel=letters shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=AUTO_CANCEL color=0x00000000 category=msg vis=PRIVATE template=null))
+12-23 14:22:03.130  1791  1791 I adbd    : adbd service requested 'shell,v2,raw:am start -W --activity-clear-top -n app.aniki/.MainActivity'
+12-23 14:22:03.145   673  1245 V ActivityTaskManager: TaskLaunchParamsModifier: phase=2 task=Task{9d9263 #14 type=standard A=10238:app.aniki} activity=ActivityRecord{857216 u0 app.aniki/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@256215908 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@256215908 skip-bounds-fullscreen
+12-23 14:22:03.145   673  1245 I ActivityTaskManager: START u0 {flg=0x14000000 xflg=0x4 cmp=app.aniki/.MainActivity} with LAUNCH_SINGLE_TOP from uid 0 (com.android.shell) (BAL_ALLOW_ROOT_UID) result code=3
+12-23 14:22:03.146   977  1174 D WindowManagerShell: onActivityRestartAttempt: topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity}, wasVisible=true, displayId=0, pipDisplayLayoutState#displayId=0
+12-23 14:22:03.151   673  1245 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:03.151   673  1245 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:05.257  4861  4991 W aniki.neighbour: Could not open the profile file: /data/misc/profiles/ref/app.aniki.neighbour/primary.prof: No such file or directory
+12-23 14:22:06.205  5007  5007 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:06.208  5007  5007 I AndroidRuntime: Using default boot image
+12-23 14:22:06.208  5007  5007 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:06.268  5007  5007 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:07.306  5007  5007 D AndroidRuntime: Shutting down VM
+12-23 14:22:08.150   673   935 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:10.203  5041  5041 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:10.206  5041  5041 I AndroidRuntime: Using default boot image
+12-23 14:22:10.206  5041  5041 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:10.266  5041  5041 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:10.309   673   773 D ActivityManager: freezing 4861 app.aniki.neighbour
+12-23 14:22:11.303  5041  5041 D AndroidRuntime: Shutting down VM
+12-23 14:22:13.151   673  1890 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:14.185  5074  5074 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:14.187  5074  5074 I AndroidRuntime: Using default boot image
+12-23 14:22:14.187  5074  5074 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:14.248  5074  5074 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:15.278  5074  5074 D AndroidRuntime: Shutting down VM
+12-23 14:22:18.153   673   915 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:18.174  5109  5109 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:18.176  5109  5109 I AndroidRuntime: Using default boot image
+12-23 14:22:18.176  5109  5109 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:18.235  5109  5109 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:19.264  5109  5109 D AndroidRuntime: Shutting down VM
+12-23 14:22:22.148  5155  5155 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:22.150  5155  5155 I AndroidRuntime: Using default boot image
+12-23 14:22:22.150  5155  5155 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:22.215  5155  5155 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:23.152   673  1844 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:23.247  5155  5155 D AndroidRuntime: Shutting down VM
+12-23 14:22:26.130  5190  5190 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:26.132  5190  5190 I AndroidRuntime: Using default boot image
+12-23 14:22:26.132  5190  5190 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:26.193  5190  5190 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:27.098   673   773 D ActivityManager: freezing 1990 app.aniki.companion
+12-23 14:22:27.234  5190  5190 D AndroidRuntime: Shutting down VM
+12-23 14:22:28.164   673  2307 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:33.160   673  2307 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:33.898  5290  5290 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:33.900  5290  5290 I AndroidRuntime: Using default boot image
+12-23 14:22:33.900  5290  5290 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:33.959  5290  5290 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:35.008  5290  5290 D AndroidRuntime: Shutting down VM
+12-23 14:22:37.899  5324  5324 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:37.901  5324  5324 I AndroidRuntime: Using default boot image
+12-23 14:22:37.901  5324  5324 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:37.961  5324  5324 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:38.161   673  1890 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:38.989  5324  5324 D AndroidRuntime: Shutting down VM
+12-23 14:22:41.885  5358  5358 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:41.887  5358  5358 I AndroidRuntime: Using default boot image
+12-23 14:22:41.887  5358  5358 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:41.946  5358  5358 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:42.983  5358  5358 D AndroidRuntime: Shutting down VM
+12-23 14:22:43.161   673  1025 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:45.865  5405  5405 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:45.867  5405  5405 I AndroidRuntime: Using default boot image
+12-23 14:22:45.868  5405  5405 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:45.928  5405  5405 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:46.966  5405  5405 D AndroidRuntime: Shutting down VM
+12-23 14:22:48.162   673  1025 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:49.853  5439  5439 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:49.856  5439  5439 I AndroidRuntime: Using default boot image
+12-23 14:22:49.856  5439  5439 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:49.919  5439  5439 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:50.951  5439  5439 D AndroidRuntime: Shutting down VM
+12-23 14:22:53.162   673  1245 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:53.834  5473  5473 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:22:53.837  5473  5473 I AndroidRuntime: Using default boot image
+12-23 14:22:53.837  5473  5473 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:22:53.899  5473  5473 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:22:54.926  5473  5473 D AndroidRuntime: Shutting down VM
+12-23 14:22:55.777  1085  1291 D PhoneInterfaceManager: getAllCellInfo: package=app.aniki, uid=10238
+12-23 14:22:55.799   673  1972 D ActivityManager: sync unfroze 1990 app.aniki.companion for 7
+12-23 14:22:56.056   673  1886 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:56.065   673  1886 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:22:58.163   673   975 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:23:03.164   673   975 W ContentProviderHelper: Permission Denial: opening provider com.android.externalstorage.ExternalStorageProvider from ProcessRecord{1f65ed2 3481:app.aniki/u0a238} (pid=3481, uid=10238) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-23 14:23:05.777  1791  1791 I adbd    : adbd service requested 'shell,v2,raw:dumpsys activity services app.aniki.companion'
