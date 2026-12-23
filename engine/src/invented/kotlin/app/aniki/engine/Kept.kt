@@ -27,6 +27,8 @@ class Kept(
         override fun figures(measure: String) = all.flatMap { it.figures }.filter { it.measure == measure }
         private val atlas by lazy { Atlas(all.map(::Sighted)) }
         override val places get() = atlas.places
+        private val directory by lazy { Directory(all.reversed().map { it.names }, all.flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct()) }
+        override fun ties(tie: Tie) = all.flatMap { c -> c.bonds.filter { it.tie == tie } }.map { it.by(directory) }
         override fun episodes(kind: Kind) = all.flatMap { c -> c.episodes.filter { it.kind == kind && !c.wrong.holds(it) }.map { atlas.across(c.number, it) } }
         override fun stays(role: Role) = all.flatMap { c -> c.episodes.filter { it.kind == Kind.STAY && !c.wrong.holds(it) && c.roles[it.what?.toIntOrNull()]?.first == role }.map { atlas.across(c.number, it) } }
     }

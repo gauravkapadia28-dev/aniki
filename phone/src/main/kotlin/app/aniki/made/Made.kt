@@ -286,6 +286,14 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     fun bonds(chapters: Collection<Long>): List<Bound> =
         readableDatabase.rawQuery("SELECT chapter, tie, name, hours, places, ways FROM bond WHERE chapter IN (${chapters.joinToString(",")})", null).map { bound() }
 
+    /** All of one kind in every chapter, with their days. */
+    fun ties(tie: Tie): List<Bond> {
+        val days = readableDatabase.rawQuery("SELECT chapter, name, day, t0, t1, often, long FROM touch WHERE tie = ? ORDER BY day", arrayOf("${tie.ordinal}"))
+            .map { (getLong(0) to getString(1)) to Touch(getLong(2), getLong(3), getLong(4), getInt(5), getLong(6)) }.groupBy({ it.first }, { it.second })
+        return readableDatabase.rawQuery("SELECT chapter, tie, name, hours, places, ways FROM bond WHERE tie = ? ORDER BY chapter, name", arrayOf("${tie.ordinal}")).map { bound() }
+            .map { (it.bond).run { Bond(tie, name, days[it.chapter to name].orEmpty(), hours, places, ways) } }
+    }
+
     private fun Cursor.bound() = Bound(
         getLong(0),
         Bond(Tie.entries[getInt(1)], getString(2), emptyList(), getString(3).split(' ').map { it.toLong() }, counts(getString(4)), counts(getString(5))),
