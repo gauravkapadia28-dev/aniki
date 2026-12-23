@@ -1,0 +1,155 @@
+{
+  "measures": [
+    {
+      "id": "calls", "title": "Calls in a day", "unit": "calls", "words": ["calls a day"],
+      "ways": [
+        { "id": "list", "title": "the phone's list of calls, and calls that apps made", "from": "episodes", "kind": "call", "take": "count", "seen": [{"source": "calls"}], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "calls_made", "title": "Calls you made", "unit": "calls", "words": ["calls i made"],
+      "ways": [
+        { "id": "list", "title": "the phone's list of calls", "from": "episodes", "kind": "call", "where": {"way": "out"}, "take": "count", "seen": [{"source": "calls"}], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "call_hours", "title": "On calls", "unit": "hours", "words": ["on calls", "talking"],
+      "ways": [
+        { "id": "list", "title": "the phone's list of calls, and calls that apps made", "from": "episodes", "kind": "call", "take": "sum", "seen": [{"source": "calls"}], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "messages", "title": "Messages to you", "unit": "messages", "words": ["messages", "texts"],
+      "ways": [
+        { "id": "notices", "title": "the notifications", "from": "entries", "stream": "phone.notices", "where": {"kind": "msg", "own": null, "chat": null}, "take": "count", "seen": [{"source": "notices"}], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "reply_minutes", "title": "Until you reply", "unit": "minutes", "words": ["reply", "answer", "write back", "call back"],
+      "ways": [
+        { "id": "asked", "title": "texts, missed calls and the conversations you added", "from": "ties", "tie": "person", "field": "reply_minutes", "take": "median", "seen": ["value"] }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "week_people", "title": "Who fills your week", "question": "With how many people do you have to do in a week, and with whom most?",
+      "reads": [["messages", "calls"]], "compute": "week_people", "days": 28,
+      "with": {
+        "over": 84,
+        "words": {
+          "one": "In a usual week you have to do with {people_a_week} people. {first} comes first, with {first_in_100} of 100 calls and messages, and the first three have {three_in_100}"
+        }
+      },
+      "expects": "Of the next four weeks, at least three have as many people as the weeks here had, between the fewest and the most.",
+      "origin": "The number of people a day is among the features of contact in table 2 of Barnett and others, Neuropsychopharmacology 43, 1660 (2018), and here it is counted for a week, over the last 12. Calls, texts and messages weigh the same, and groups and mail aren't counted. \"Evenness\" is 1 if everybody has as many and near 0 if one has nearly all: the normalized entropy that Saeb and others (Journal of Medical Internet Research 17(7), e175, 2015) use for places"
+    },
+    {
+      "id": "reply_usual", "title": "How fast you reply", "question": "How long do people wait until you write or call back?",
+      "reads": ["reply_minutes"], "compute": "usual", "days": 14,
+      "expects": "Half of the days that follow lie within two thirds of the spread around the middle.",
+      "origin": "Aniki's own: from the first text, message or missed call without an answer to your next text, message or call to the same person, if it comes within a day. Of each day the middle one counts, and then the middle of up to 60 days with a reply. What you never answer isn't in it. Notifications don't say when you write, so of chat apps only the conversations that you added count"
+    },
+    {
+      "id": "reply_within_the_hour", "title": "Whether you reply within the hour", "question": "On most days, do people wait less than an hour for you?",
+      "reads": ["reply_minutes"], "compute": "tendency", "with": { "below": 60, "yes": "On most days on which you reply to somebody, you do it within the hour", "no": "On most days on which you reply to somebody, it takes you an hour or longer" }, "days": 28,
+      "expects": "Of the days with a reply that follow, as many are below an hour as the range says.",
+      "origin": "Aniki's own: the share of days with a reply on which the middle one took less than an hour, counted as under \"How fast you reply\""
+    },
+    {
+      "id": "calls_usual", "title": "Your usual day of calls", "question": "How often are you on the phone with somebody, and how much does it vary?",
+      "reads": ["calls"], "compute": "usual", "days": 14,
+      "expects": "Half of the days that follow lie within two thirds of the spread around the middle.",
+      "origin": "Aniki's own: the middle and the spread of the last 60 valid days. The number of calls a day is one of the 16 features of contact in table 2 of Barnett and others, Neuropsychopharmacology 43, 1660 (2018)"
+    },
+    {
+      "id": "messages_usual", "title": "Your usual day of messages", "question": "How many messages reach you alone, and how much does it vary?",
+      "reads": ["messages"], "compute": "usual", "days": 14,
+      "expects": "Half of the days that follow lie within two thirds of the spread around the middle.",
+      "origin": "Aniki's own: the middle and the spread of the last 60 valid days. Messages to groups aren't counted, and neither are those that come while their conversation is open on the screen, because no notification tells of them"
+    },
+    {
+      "id": "calls_somebody", "title": "Whether you call somebody", "question": "Do you call somebody on most days?",
+      "reads": ["calls_made"], "compute": "tendency", "days": 28,
+      "with": { "above": 0, "yes": "On most days you call somebody", "no": "On most days you call nobody" },
+      "expects": "Of the days that follow, as many have a call of yours as the range says.",
+      "origin": "Aniki's own: the share of days with a call that you made and somebody took, by the phone's list. What you call through other apps isn't in it"
+    },
+    {
+      "id": "first_callees", "title": "Whom you call most", "question": "How are your calls spread over the people you call?",
+      "reads": ["calls_made"], "compute": "callees", "days": 84,
+      "with": {
+        "over": 182, "least": 60,
+        "words": {
+          "below": "{first} gets {first_in_100} of 100 calls that you make, and the first three get {three_in_100}. You spread them more evenly than most people of the study",
+          "within": "{first} gets {first_in_100} of 100 calls that you make, and the first three get {three_in_100}, as with most people of the study",
+          "above": "{first} gets {first_in_100} of 100 calls that you make, and the first three get {three_in_100}. You keep to a few people more than most in the study"
+        }
+      },
+      "yardstick": {
+        "source": "Saramäki and others, Persistence of social signatures in human communication, Proceedings of the National Academy of Sciences 111(3), 942",
+        "people": "24 students in the year and a half in which they left school, by the bills of their phones", "year": 2014,
+        "stands": "the results, on social signatures: the first three got 0.48 ± 0.10 of the calls of women and 0.40 ± 0.12 of those of men, and the first one 0.25 ± 0.08 and 0.20 ± 0.09. The span here goes from one spread below the men to one above the women",
+        "numbers": { "low": 0.28, "high": 0.58 }
+      },
+      "expects": "In the next half year the share of the first three stays within 15 in 100 of this one, even if they are other people. In the study this shape lasted while the people changed.",
+      "origin": "As in the study: the people you call, in the order of how often, over up to half a year and at least 60 calls that were taken. \"Evenness\" is 1 if all get as many and near 0 if one gets nearly all: the normalized entropy that Saeb and others (Journal of Medical Internet Research 17(7), e175, 2015) use for places"
+    },
+    {
+      "id": "circle_turnover", "title": "How your circle changes", "question": "Do you still call the same people as half a year before?",
+      "reads": ["calls_made"], "compute": "circle", "days": 300,
+      "with": {
+        "over": 182, "least": 30,
+        "words": {
+          "below": "Of the {people} people you called in a year, {both} were there in both halves. Your circle changes more than those in the study",
+          "within": "Of the {people} people you called in a year, {both} were there in both halves. In the study it was about as many",
+          "above": "Of the {people} people you called in a year, {both} were there in both halves. Your circle changes less than those in the study"
+        }
+      },
+      "yardstick": {
+        "source": "Saramäki and others, Persistence of social signatures in human communication, Proceedings of the National Academy of Sciences 111(3), 942",
+        "people": "24 students in the year and a half in which they left school, by the bills of their phones", "year": 2014,
+        "stands": "the results, on turnover: of all that were called in two half years next to each other, 0.22 ± 0.09 were called in both around the end of school, and 0.27 ± 0.09 after it. The span here goes from one spread below the first to one above the second. Many circles change less when no school ends",
+        "numbers": { "low": 0.13, "high": 0.36 }
+      },
+      "expects": "Of the people called in this half year and the next, a share within 15 in 100 of this one is called in both.",
+      "origin": "The Jaccard index of the study: those called in both half years, among all who were called in either. It counts whoever took a call of yours, so a shop you called once is one of them"
+    },
+    {
+      "id": "who_calls", "title": "Who calls whom", "question": "Do you call people, or do they call you?",
+      "reads": ["calls"], "compute": "starts", "days": 28,
+      "with": {
+        "over": 84, "least": 20,
+        "words": {
+          "one": "You made {yours} of the last {calls} calls. Of the {with_first} with {first}, whom you speak to most, you made {yours_with_first}"
+        }
+      },
+      "expects": "Of the next calls, as large a share is yours, within 15 in 100.",
+      "origin": "Call reciprocity is one of the 16 features of contact in table 2 of Barnett and others, Neuropsychopharmacology 43, 1660 (2018), which doesn't say how it is worked out. Here it is the share of the calls you made among those that were taken, by the phone's list, over 12 weeks"
+    },
+    {
+      "id": "call_times", "title": "When you are on calls", "question": "At what time of the day do you speak on the phone?",
+      "reads": ["calls"], "compute": "call_times", "days": 28,
+      "with": {
+        "over": 84, "least": 20,
+        "words": {
+          "one": "Of 100 calls, {fullest_in_100} begin {fullest}, and {night_in_100} between midnight and six"
+        }
+      },
+      "expects": "In the next 12 weeks the same quarter of the day has the most calls.",
+      "origin": "The four quarters of the day are those of Aledavood and others, Daily rhythms in mobile telephone communication, PLoS ONE 10(9), e0138098 (2015). They found that each of 24 students had a pattern of their own, which stayed when the people changed. The \"spread\" is the standard deviation on the circle of the clock"
+    },
+    {
+      "id": "contact_week", "title": "Contact through the week", "question": "Do you hear from people more at weekends or less?",
+      "reads": [["messages", "calls"]], "compute": "week", "days": 28,
+      "expects": "In the next four weeks the weekends differ from the other days in the same direction.",
+      "origin": "Aniki's own: messages to you alone, or calls where no messages are known, for each day of the week over the last 12 weeks"
+    },
+    {
+      "id": "contact_phases", "title": "Times of much and little contact", "question": "Are there phases in which you hear more from people, or less?",
+      "reads": [["messages", "calls"]], "compute": "phases", "days": 84,
+      "expects": "The days that follow fall into the same phases, or stay as they are if there are none.",
+      "origin": "Aniki's own: messages to you alone, or calls where no messages are known. Four explanations are laid beside each other, and phases are told only if they explain the days better than the other three"
+    }
+  ]
+}

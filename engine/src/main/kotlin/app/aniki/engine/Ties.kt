@@ -16,11 +16,14 @@ class Touch(val day: Long, val from: Long, val to: Long, val often: Int, val lon
 /**
  * A person, a group, an app or a device through one chapter. [hours] is when, by the clock on the wall, and [places]
  * where, by the number of the place, or `way`. In both, apps and devices weigh by their time and people by how often.
- * [ways] counts how: calls, texts, messages and through which app.
+ * [ways] counts how: calls, texts, messages and through which app. [replies] go from when a person first waited for an
+ * answer to when the owner gave one. They are there only while a chapter is written, for its figures.
  */
-class Bond(val tie: Tie, val name: String, val days: List<Touch>, val hours: List<Long>, val places: Map<String, Long>, val ways: Map<String, Long>) {
+class Bond(
+    val tie: Tie, val name: String, val days: List<Touch>, val hours: List<Long>, val places: Map<String, Long>, val ways: Map<String, Long>, val replies: List<Span> = emptyList(),
+) {
     /** The same under the name that [directory] has for them through all chapters. */
-    fun by(directory: Directory) = if (tie == Tie.PERSON) Bond(tie, directory.name(name), days, hours, places, ways) else this
+    fun by(directory: Directory) = if (tie == Tie.PERSON) Bond(tie, directory.name(name), days, hours, places, ways, replies) else this
 }
 
 /**
@@ -203,8 +206,51 @@ object Ties {
                 t = end
             }
         }
-        return sheets.map { (key, sheet) -> Bond(key.first, key.second, sheet.days.map { (day, d) -> Touch(day, d[0], d[1], d[2].toInt(), d[3]) }, sheet.hours.toList(), sheet.places, sheet.ways) }
+        val replies = replies(heard)
+        return sheets.map { (key, sheet) ->
+            val answered = if (key.first == Tie.PERSON) replies[key.second].orEmpty().filter { it.to in own.from until own.to } else emptyList()
+            Bond(key.first, key.second, sheet.days.map { (day, d) -> Touch(day, d[0], d[1], d[2].toInt(), d[3]) }, sheet.hours.toList(), sheet.places, sheet.ways, answered)
+        }
     }
+
+    /**
+     * How long each person waited for the owner: from the first text, message or missed call that had no answer yet to the
+     * next text, message or call from the owner. When the two speak because the other one called again, nobody waits any
+     * more. What comes more than a day later is hardly an answer. Notifications are left out: of what the owner writes they
+     * only know what was typed into them, and that is always quick.
+     */
+    private fun replies(heard: Heard): Map<String, List<Span>> {
+        val said = ArrayList<Triple<Long, String, Turn>>()
+        for (page in heard.calls) {
+            val who = heard.who(page.text("name"), page.text("number")) ?: continue
+            val taken = (page.long("seconds") ?: 0) > 0
+            val turn = if (page.long("type") == OUTGOING) Turn.ANSWERS else if (taken) Turn.SPEAK else if (page.long("type") in listOf(MISSED, REFUSED)) Turn.ASKS else continue
+            said += Triple(page.t0, who, turn)
+        }
+        for (page in heard.texts) said += Triple(page.t0, heard.who(null, page.text("number")) ?: continue, if (page.text("way") == "out") Turn.ANSWERS else Turn.ASKS)
+        for (page in heard.added) if (page.text("chat") == null) {
+            val who = page.text("with") ?: continue
+            said += Triple(page.t0, heard.who(who.takeIf { !Numbers.isOne(it) }, who) ?: who, if (page.yes("own") == true) Turn.ANSWERS else Turn.ASKS)
+        }
+        return said.groupBy { it.second }.mapValues { (_, some) ->
+            val out = ArrayList<Span>()
+            var since: Long? = null
+            for ((t, _, turn) in some.sortedBy { it.first }) {
+                if (turn == Turn.ASKS) since = since ?: t else {
+                    if (turn == Turn.ANSWERS) since?.takeIf { t - it <= 24 * HOUR }?.let { out += Span(it, t) }
+                    since = null
+                }
+            }
+            out
+        }
+    }
+
+    private enum class Turn { ASKS, ANSWERS, SPEAK }
+
+    // Android's numbers for the kinds of calls
+    private const val OUTGOING = 2L
+    private const val MISSED = 3L
+    private const val REFUSED = 5L
 
     /** From when to when each Bluetooth device was connected, by its name. Nothing is known of the time in which the recorder was down. */
     fun devices(book: Book, from: Long, to: Long): List<Pair<String, Span>> {
