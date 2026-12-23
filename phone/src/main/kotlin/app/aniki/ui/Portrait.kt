@@ -61,12 +61,12 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
             val before = s.kept.lastOrNull()
             val sure = "${percent(s.sure)} sure" + if (s.sure < CLOSE) ", so it may well be the other way" else ""
             return Said(
-                method.id, s.says,
+                method.id, if (method.compute == "phases") "${method.title}: ${s.says.replaceFirstChar { it.lowercase() }}" else s.says,
                 listOfNotNull(sure, "from ${days(s.days)}", before?.let { "right ${number(s.right)} of ${times(s.kept.size)}" }).joinToString(", ") + beside?.let { "\n$it" }.orEmpty(),
                 s.rival?.takeIf { s.rivalSure >= 0.5 }?.let { "But maybe: $it" },
                 listOfNotNull(
                     before?.let { "How that moved" to "${percent(it.sure)} on ${date(it.day)}, ${percent(s.sure)} now" },
-                    "What it says of" to "Most of the next ${Statements.AHEAD} ${method.with["next"] ?: "days"}",
+                    "What it says of" to if ("yes" in method.with) "Most of the next ${Statements.AHEAD} ${method.with["next"] ?: "days"}" else method.expects,
                     "What it rests on" to days(s.days) + if (s.rests < 0.995) ", which are ${percent(s.rests)} sure themselves" else "",
                     before?.let { "In the ${Statements.AHEAD} days after ${date(it.day)}" to "${it.held} of ${Statements.AHEAD} were like that" },
                     s.rival?.let { "What else it could be" to "$it. ${percent(s.rivalSure)} likely" },
