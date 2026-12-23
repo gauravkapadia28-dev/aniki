@@ -12,9 +12,10 @@ import kotlin.math.sqrt
 class Usual(val middle: Double, val spread: Double, private val values: List<Double>, val from: Long, val to: Long) {
     val days get() = values.size
 
+    // Where most days are alike, such as days without a workout, the others say how far such a day reaches.
     // Many measures reach farther to one side than to the other: a night can end much later than usual, but not much earlier.
-    private val down = maxOf(spread, distance(values.filter { it <= middle }, middle))
-    private val up = maxOf(spread, distance(values.filter { it >= middle }, middle))
+    private val down = maxOf(spread, distance(values.filter { it < middle }, middle))
+    private val up = maxOf(spread, distance(values.filter { it > middle }, middle))
 
     /** Where most days lie. It never goes beyond what there has been, so nobody usually walks fewer than no steps. */
     val low = maxOf(middle - MOST * down, values.first())
@@ -58,7 +59,7 @@ class Usual(val middle: Double, val spread: Double, private val values: List<Dou
         /** How often a day would be called unusual if all measures followed the bell curve. Real days are wilder, and with this about one in twenty is. */
         private const val FALSE_ALARM = 0.01
 
-        private fun distance(values: List<Double>, middle: Double) = values.map { abs(it - middle) }.let { off -> off.median().takeIf { it > 0 }?.times(BELL) ?: (off.average() * FLAT) }
+        private fun distance(values: List<Double>, middle: Double) = if (values.isEmpty()) 0.0 else values.map { abs(it - middle) }.let { off -> off.median().takeIf { it > 0 }?.times(BELL) ?: (off.average() * FLAT) }
 
         /** Beyond how many spreads one of [among] figures is unusual. A spread that comes from few [days] is itself in doubt, and that takes more. */
         private fun limit(among: Int, days: Int): Double {

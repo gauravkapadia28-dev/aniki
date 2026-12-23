@@ -1,6 +1,8 @@
 package app.aniki.made
 
 import android.content.Context
+import app.aniki.engine.Bond
+import app.aniki.engine.Directory
 import app.aniki.engine.Episode
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
@@ -9,6 +11,7 @@ import app.aniki.engine.Result
 import app.aniki.engine.Results
 import app.aniki.engine.Role
 import app.aniki.engine.Side
+import app.aniki.engine.Tie
 
 /**
  * Both versions of what the engine has made of the ledger (V3): one from the devices alone, and one with what the owner
@@ -39,6 +42,10 @@ class Both(private val context: Context, name: String? = NAME) : Results {
         override fun episodes(kind: Kind) = made.right(kind).map { atlas.across(it.chapter, it.episode) }
         private val atlas by lazy { made.atlas() }
         override val places get() = atlas.places
+        override fun ties(tie: Tie): List<Bond> {
+            val directory = Directory(made.aliases(), made.known().filter { it.tie == Tie.PERSON }.map { it.name }.distinct())
+            return made.ties(tie).map { it.by(directory) }
+        }
         override fun stays(role: Role): List<Episode> = made.roles().filterValues { it.first == role }.keys.let { places -> made.right(Kind.STAY).filter { k -> k.episode.what?.let { k.chapter to it.toInt() } in places }.map { atlas.across(it.chapter, it.episode) } }
     }
 
