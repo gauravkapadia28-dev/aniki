@@ -1,0 +1,143 @@
+# Simulated phone: 122 of 122 passed
+
+- Android 16 (API 36), sdk_gphone64_x86_64
+- Nothing allowed: {'waiting': ['apps', 'bluetooth', 'calendar', 'calls', 'cells', 'diary', 'export', 'health', 'photos', 'places'], 'missing': ['guna', 'notices', 'playing', 'steps', 'texts', 'walk'], 'working': ['audio', 'battery', 'clock', 'device', 'files', 'hold', 'humidity', 'installed', 'light', 'near', 'network', 'pressure', 'screen', 'sensors', 'settings', 'temperature', 'weather']}
+- Everything allowed: {'working': ['apps', 'audio', 'battery', 'bluetooth', 'calendar', 'calls', 'cells', 'clock', 'device', 'diary', 'files', 'health', 'hold', 'humidity', 'installed', 'light', 'near', 'network', 'places', 'pressure', 'screen', 'sensors', 'settings', 'temperature', 'weather'], 'waiting': ['export', 'photos'], 'missing': ['guna', 'notices', 'playing', 'steps', 'texts', 'walk']}
+-   export: waiting, export
+-   steps: missing, This device has no such sensor
+-   walk: missing, This device counts no steps, so a walk goes unnoticed
+-   notices: missing, Aniki's companion isn't on this phone. The install script brings it along
+-   playing: missing, Aniki's companion isn't on this phone. The install script brings it along
+-   texts: missing, Aniki's companion isn't on this phone. The install script brings it along
+-   photos: waiting, photos
+-   guna: missing, Guna isn't on this phone
+- The weather of 11 days, the first: [{'city': 'London', 'country': 'United Kingdom', 'low': 7, 'high': 15.5, 'night': 7.5, 'dew_point': 8, 'rain': 13.69, 'rain_hours': 12, 'pressure': 1004.5, 'pressure_range': 23.8, 'gust': 22.8, 'sun': 2.85, 'cloud': 100, 'pm2_5': 3.92, 'pm10': 5, 'ozone': 70, 'no2': 10.58, 'uv': 0.9}]
+- Of 46 messages 46 came as a notification; Android hid 0 of them itself
+- Of 46 messages 46 came as a text message; Android hid 0 of them itself
+- Accesses by Android's record that the log of reads knows of: FINE_LOCATION, READ_CALL_LOG, READ_CALENDAR, MONITOR_LOCATION, GET_USAGE_STATS, READ_MEDIA_VIDEO, READ_MEDIA_IMAGES, ACCESS_MEDIA_LOCATION, READ_WRITE_HEALTH_DATA, READ_HEART_RATE, READ_SMS
+- Android's diary, the first time: {'began': 1798033499000, 'rows': [[0, 100, 'status=charging plug=none +screen +plugged'], [0, 100, 'top=u0a216:"app.aniki"'], [0, 100, '-plugged'], [3028, 100, '-top=u0a216:"app.aniki"'], [3028, 100, '+top=u0a184:"com.google.android.apps.nexuslauncher"'], [3879, 100, '-screen'], [9110, 100, '+screen'], [9264, 100, '-top=u0a184:"com.google.android.apps.nexuslauncher"'], [9264, 100, '+top=u0a216:"app.aniki"']], 'took': {'1000': 0.013}}
+- What Aniki took by Android's own count, in mAh: [0.01, 0.481, 2.87, 4.07, 5.82, None, 0.017, 0.064, 0.152, 0.154, 0.717, None, None]
+- Lines of the app in Android's log: 1718
+
+- passed: It opens and records with nothing allowed (G3)
+- passed: No crash with nothing allowed (G3)
+- passed: No source breaks with nothing allowed (G3)
+- passed: What needs a yes waits for it (G3)
+- passed: The installer does its part (Q4)
+- passed: Android won't stop it for not being opened (R17)
+- passed: There is a button for a round at once
+- passed: No source breaks with everything allowed
+- passed: Nothing waits but for the folder of the export and for the photos
+- passed: No crash with everything allowed
+- passed: The ledger has phone.location
+- passed: The ledger has phone.apps
+- passed: The ledger has phone.screen
+- passed: The ledger has phone.battery
+- passed: The ledger has phone.network
+- passed: The ledger has phone.installed
+- passed: The ledger has phone.sensors
+- passed: The ledger has phone.device
+- passed: The ledger has phone.light
+- passed: The ledger refuses: UPDATE record SET t0 = 0 (L2)
+- passed: The ledger refuses: DELETE FROM record (L2)
+- passed: The ledger refuses: UPDATE read SET seen = 0 WHERE seen > 0 (L2)
+- passed: The ledger refuses: DELETE FROM read (L2)
+- passed: A switch turns one source off (R4)
+- passed: What is off is not read (T3)
+- passed: A switch turns one source on again (R4)
+- passed: A plan read twice is stored once (R9)
+- passed: A plan that changes is stored again, and the first version stays (R9)
+- passed: A call is stored once, with its length (R9)
+- passed: App use comes from the phone's own log (R8)
+- passed: A night comes in with its stages (H1)
+- passed: Its heartbeats too (H1)
+- passed: Read twice, it is stored once (R9)
+- passed: A weight that was corrected is stored beside the first (R9)
+- passed: What was added later comes in (H1)
+- passed: There is a button for the folder of the export
+- passed: The picker opens where Samsung Health leaves its exports
+- passed: The export is read (H2)
+- passed: Each row comes with its finer detail (H3)
+- passed: What nobody knows is kept or listed (H3)
+- passed: The screen says how old it is and what it covers (H5)
+- passed: It waits for the charger (B7)
+- passed: On the charger it is found and read by itself (H2)
+- passed: Only what is new is added (H4)
+- passed: Photos wait to be allowed (G3)
+- passed: The camera's folder is read, and nothing that others sent (Y2)
+- passed: A photo says where it was taken (Y2)
+- passed: And when, by the camera's own clock (Y2)
+- passed: A second look brings nothing twice (R9)
+- passed: A day of long ago has the weather of the nearest city (Y4)
+- passed: It comes once (R9)
+- passed: Its page names whom the numbers come from
+- passed: That day tells its weather (Y4)
+- passed: Without Guna it says so and goes on (V1)
+- passed: While Guna's door is shut, the page of the source says what to do
+- passed: And nothing came in
+- passed: Opened, everything comes over (V1)
+- passed: Each kind has a stream of its own
+- passed: A correction and a withdrawal come as versions of their own (V1)
+- passed: The withdrawal says so
+- passed: After a restore in Guna nothing is stored twice (V1)
+- passed: When Guna is taken away, what came stays (V1)
+- passed: Without the companion its sources say that it is missing, and the rest goes on (R14)
+- passed: The installer brings the companion along, and gives it its two rights (R14)
+- passed: Then its sources work, and Android has it listen
+- passed: A notification is kept with who wrote and through which app (R11)
+- passed: Its words stand apart from that
+- passed: A conversation comes message by message, and the owner's own is marked (R11)
+- passed: What changes all the time is kept now and then
+- passed: How each went away is kept as well (R11)
+- passed: What plays is kept when it begins and when it stops (R11)
+- passed: The log says how much was heard, and from when to when (T1)
+- passed: What came while the recorder was down is there afterwards
+- passed: The texts are in the phone's store
+- passed: No code, password or card number from a notification is in the ledger (R13)
+- passed: Every notification comes (R13)
+- passed: A notification without a secret comes through word for word (R13)
+- passed: No code, password or card number from a text message is in the ledger (R13)
+- passed: Every text message comes (R13)
+- passed: A text message without a secret comes through word for word (R13)
+- passed: Nor anywhere in the words that are stored (R13)
+- passed: With both sources off, Android has let go of the listener (T3)
+- passed: On again, it listens (T3)
+- passed: What came while it was off isn't kept, also when it is still on the screen (T3)
+- passed: A pause stops the companion as well (T3)
+- passed: And it goes on with Aniki (T3)
+- passed: Android's record holds no access that the log of reads lacks (T1)
+- passed: Nor one that nobody has thought of (T2)
+- passed: Every entry knows the read that brought it (T7)
+- passed: And the read knows its entries (T7)
+- passed: A source has a page of its own (T6)
+- passed: It shows what was read last (T6)
+- passed: And what that brought, word for word (T6)
+- passed: An entry opens (T7)
+- passed: It names its door (T7)
+- passed: A read opens to what it brought (T7)
+- passed: The report is shown before it can be shared (G9)
+- passed: No crash on any page
+- passed: A calendar can be left out (T5)
+- passed: Then nothing of it is kept (T5)
+- passed: The ledger says that something is left out, and not what (T5)
+- passed: Taken in again, it is read as before (T5)
+- passed: The computer lists the sources (T3)
+- passed: It switches one off (T3)
+- passed: Which is then not read (T3)
+- passed: The list says so (T3)
+- passed: And on again (T3)
+- passed: One tap in the quick settings pauses everything (T3)
+- passed: Paused, nothing is read, by Android's own record too (T3)
+- passed: A quiet notice says that it is paused (T3)
+- passed: Another tap, and it goes on (T3)
+- passed: Then the notice is gone (T3)
+- passed: One tap in the quick settings marks a moment (Y1)
+- passed: Android's diary is read (R16)
+- passed: It is kept without what else it holds (R16)
+- passed: It tells of the time when the app was down (R16)
+- passed: Nothing of it is stored twice (R9)
+- passed: In the dark and with large letters Sources can be reached (S11)
+- passed: In the dark and with large letters Checks can be reached (S11)
+- passed: No crash in the dark and with large letters (S11)
+- passed: Android's own log holds nothing of what was recorded (G9)
+- passed: Taken away, it leaves the recorder as it was, and what came stays (R14)
