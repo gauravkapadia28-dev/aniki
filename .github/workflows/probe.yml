@@ -1,0 +1,21 @@
+# A look at an open archive of weather. This branch is thrown away afterwards.
+name: probe
+on: push
+permissions:
+  contents: write
+env:
+  TOKEN: ${{ github.token }}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" .
+      - run: pip install -q omfiles fsspec s3fs numpy
+      - run: mkdir -p out && python3 look.py 2>&1 | tee out/look.txt
+      - if: always()
+        run: |
+          format=$(git rev-parse --show-object-format)
+          cd out && rm -rf .git && git init -q -b out --object-format="$format" && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "What the archive holds"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "out:ci-out-probe"
