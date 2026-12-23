@@ -1,4 +1,37 @@
 {
+  "measures": [
+    {
+      "id": "mid_sleep", "title": "Middle of the night's sleep", "unit": "clock", "words": ["mid-sleep", "middle of the night", "middle of my sleep"],
+      "ways": [
+        { "id": "watch", "title": "the watch's record of the night", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "middle", "seen": ["value"] },
+        { "id": "phone", "title": "how the phone lay still", "from": "episodes", "kind": "sleep", "during": "night", "take": "middle", "seen": ["phone"], "least": 0.8 }
+      ]
+    },
+    {
+      "id": "night_awake", "title": "Awake during the night", "unit": "minutes", "words": ["awake at night", "awake during the night", "lay awake"],
+      "ways": [
+        { "id": "watch", "title": "the watch's record of the night", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "awake_min", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "deep_sleep", "title": "Deep sleep", "unit": "minutes", "words": ["deep sleep"],
+      "ways": [
+        { "id": "watch", "title": "the watch's guess at deep sleep", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "deep_min", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "rem_sleep", "title": "Dreaming sleep", "unit": "minutes", "words": ["rem", "rem sleep", "dreaming sleep"],
+      "ways": [
+        { "id": "watch", "title": "the watch's guess at REM sleep", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "rem_min", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "night_screen", "title": "At the screen during the night", "unit": "minutes", "words": ["phone at night", "phone in the night", "screen at night"],
+      "ways": [
+        { "id": "phone", "title": "the phone's log of its screen", "from": "episodes", "kind": "session", "during": "night", "take": "sum", "times": 60, "seen": ["phone"], "least": 0.8, "none": 0 }
+      ]
+    }
+  ],
   "methods": [
     {
       "id": "sleep_usual", "title": "Your usual night", "question": "How long do you usually sleep, and how much does it vary?",
@@ -23,6 +56,116 @@
       "reads": ["sleep_hours"], "compute": "tendency", "with": { "below": 7, "yes": "Most of your nights are shorter than seven hours", "no": "Most of your nights are seven hours or longer" }, "days": 28,
       "expects": "Of the nights that follow, as many are short as the range says.",
       "origin": "Aniki's own: the share of short nights, with the range it may have in the long run"
+    },
+    {
+      "id": "falling_asleep_rhythm", "title": "How regular your falling asleep is", "question": "How far apart are the times at which you fall asleep?",
+      "reads": ["fell_asleep"], "compute": "timing", "with": { "over": 14 }, "days": 10,
+      "yardstick": {
+        "source": "Phillips and others, Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing, Scientific Reports 7, 3216",
+        "people": "the 12 most regular and the 12 least regular of 61 students between 18 and 24, over 30 days", "year": 2017,
+        "stands": "the results, under irregular sleepers having delayed sleep timing: the standard deviation of the times of falling asleep in the two groups",
+        "numbers": { "regular": 1.20, "irregular": 2.05 }
+      },
+      "expects": "The next two weeks give a spread closer to this one than to that of the other group in the study.",
+      "origin": "The standard deviation on the circle of the clock, over 14 days"
+    },
+    {
+      "id": "sleep_regularity", "title": "How alike your days and nights are", "question": "How often are you asleep or awake as you were 24 hours before?",
+      "reads": ["sleep_hours"], "compute": "day", "with": { "kind": "sleep", "over": 28 }, "days": 14,
+      "yardstick": {
+        "source": "Phillips and others, Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing, Scientific Reports 7, 3216",
+        "people": "61 students between 18 and 24, who kept a diary of their sleep for 30 days", "year": 2017,
+        "stands": "the results: a mean index of 73 with a standard deviation of 11 among all, and means of 84 and 52 in the most and the least regular fifth after two weeks. The formula stands in the methods",
+        "numbers": { "all": 73, "most_regular": 84, "least_regular": 52 }
+      },
+      "expects": "The index of the next four weeks lies within ten points of this one.",
+      "origin": "The sleep regularity index of that study, from minute to minute over 28 days, naps included. Stability, variability and amplitude follow Witting and others, 1990, by the formulas in Blume and others, MethodsX 3, 430, 2016, and are laid on sleep here instead of movement"
+    },
+    {
+      "id": "screen_rhythm", "title": "The shape of your day at the screen", "question": "At which hours are you at the phone, and is that the same every day?",
+      "reads": ["screen_hours"], "compute": "day", "with": { "kind": "session", "over": 28 }, "days": 14,
+      "expects": "In the next four weeks the five emptiest hours begin within two hours of where they begin now.",
+      "origin": "Stability, variability, and the fullest ten and emptiest five hours, by the formulas in Blume and others, MethodsX 3, 430, 2016. They were made for movement, and to use them on a screen is Aniki's own"
+    },
+    {
+      "id": "social_jet_lag", "title": "Your social jet lag", "question": "How much later do your nights lie before Saturdays and Sundays?",
+      "reads": ["mid_sleep"], "compute": "week", "with": { "clock": true, "over": 84 }, "days": 28,
+      "expects": "In the next four weeks the nights before Saturdays and Sundays lie on the same side of the others.",
+      "origin": "Roenneberg and others, Chronotype and social jetlag: a (self-)critical review, Biology 8(3), 54, 2019, equation 3: the middle of sleep on free days less that on workdays. Aniki takes Saturdays and Sundays for the free days, which is wrong for whoever works on them"
+    },
+    {
+      "id": "sleep_by_weekday", "title": "Your sleep through the week", "question": "Do you sleep longer into Saturdays and Sundays?",
+      "reads": ["sleep_hours"], "compute": "week", "with": { "over": 84 }, "days": 28,
+      "expects": "In the next four weeks the nights before Saturdays and Sundays differ from the others in the same direction.",
+      "origin": "Aniki's own: the nights into Saturday and Sunday against the five others, week by week"
+    },
+    {
+      "id": "sleep_through_the_year", "title": "Your sleep through the year", "question": "Do you sleep longer in some months, and more or less from year to year?",
+      "reads": ["sleep_hours"], "compute": "year", "days": 400,
+      "expects": "Next year the longer nights fall into the same half of the year.",
+      "origin": "Aniki's own: a wave of a year and a steady drift, laid through the means of four weeks each"
+    },
+    {
+      "id": "waking_through_the_year", "title": "Your waking through the year", "question": "Do you wake later in some months?",
+      "reads": ["woke"], "compute": "year", "with": { "clock": true }, "days": 400,
+      "expects": "Next year the later mornings fall into the same half of the year.",
+      "origin": "Aniki's own: a wave of a year and a steady drift, laid through the means of four weeks each. It goes by the clock on the wall, so a change to summer time is part of it"
+    },
+    {
+      "id": "sleep_phases", "title": "Phases of long and short nights", "question": "Are there weeks in which you sleep longer or shorter than in others?",
+      "reads": ["sleep_hours"], "compute": "phases", "with": { "over": 365 }, "days": 100,
+      "expects": "The same explanation is still ahead of the others after the next 100 nights.",
+      "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
+    },
+    {
+      "id": "timing_phases", "title": "Phases of early and late nights", "question": "Are there weeks in which your nights lie earlier or later than in others?",
+      "reads": ["mid_sleep"], "compute": "phases", "with": { "clock": true, "over": 365 }, "days": 100,
+      "expects": "The same explanation is still ahead of the others after the next 100 nights.",
+      "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
+    },
+    {
+      "id": "awake_at_night", "title": "How long you are awake at night", "question": "Are you awake for longer than in a good night?",
+      "reads": ["night_awake"], "compute": "against", "days": 14,
+      "with": {
+        "over": 60,
+        "words": {
+          "within": "Your watch sees you awake for {yours} minutes in a usual night. The panel took {high} or less for a sign of good sleep, but the watch misses part of it",
+          "above": "Your watch sees you awake for {yours} minutes in a usual night, more than the {high} that the panel took for a sign of good sleep. Only from 41 on did it agree that this is no sign of good sleep"
+        },
+        "caution": { "watch": "A watch takes lying still for sleep, so you may have been awake for longer" }
+      },
+      "yardstick": {
+        "source": "Ohayon and others, National Sleep Foundation's sleep quality recommendations: first report, Sleep Health 3(1), 6",
+        "people": "a panel of 18 experts who voted on 277 studies of healthy sleepers", "year": 2017,
+        "stands": "the results, under wake after sleep onset: 20 minutes or less are a sign of good sleep at every age from early childhood on, and 41 or more are none between 18 and 64",
+        "numbers": { "low": 0, "high": 20 }
+      },
+      "expects": "The middle of the next 60 nights lies on the same side of 20 minutes.",
+      "origin": "The middle of the last 60 nights that the watch saw, each with its minutes awake between falling asleep and waking for good"
+    },
+    {
+      "id": "deep_usual", "title": "Your usual deep sleep", "question": "How much deep sleep does your watch usually see?",
+      "reads": ["deep_sleep"], "compute": "usual", "days": 14,
+      "expects": "Half of the nights that follow lie within two thirds of the spread around the middle.",
+      "origin": "Aniki's own: the middle and the spread of the last 60 valid nights. Compare it with your own nights alone: beside a sleep laboratory, the best watches told the stages apart only moderately well (Lee and others, JMIR mHealth and uHealth 11, e50983, 2023)"
+    },
+    {
+      "id": "rem_usual", "title": "Your usual dreaming sleep", "question": "How much REM sleep does your watch usually see?",
+      "reads": ["rem_sleep"], "compute": "usual", "days": 14,
+      "expects": "Half of the nights that follow lie within two thirds of the spread around the middle.",
+      "origin": "Aniki's own: the middle and the spread of the last 60 valid nights. Compare it with your own nights alone: beside a sleep laboratory, the best watches told the stages apart only moderately well (Lee and others, JMIR mHealth and uHealth 11, e50983, 2023)"
+    },
+    {
+      "id": "after_midnight", "title": "Whether you fall asleep after midnight", "question": "Do most of your nights begin after midnight?",
+      "reads": ["fell_asleep"], "compute": "tendency", "with": { "above": 0, "yes": "On most nights you fall asleep after midnight", "no": "On most nights you fall asleep before midnight" }, "days": 28,
+      "expects": "Of the nights that follow, as many begin after midnight as the range says.",
+      "origin": "Aniki's own: the share of such nights, with the range it may have in the long run"
+    },
+    {
+      "id": "phone_at_night", "title": "Whether you take up the phone at night", "question": "Are you at the phone between falling asleep and waking?",
+      "reads": ["night_screen"], "compute": "tendency", "with": { "above": 3, "yes": "On most nights you are at the phone for more than three minutes before the night is over", "no": "On most nights you leave the phone alone until you wake" }, "days": 28,
+      "expects": "Of the nights that follow, as many have the phone in them as the range says.",
+      "origin": "Aniki's own: the share of nights with more than three minutes at the screen. Less than that can come from not knowing to the minute when a night began and ended"
     }
   ]
 }
