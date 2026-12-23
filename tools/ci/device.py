@@ -14,7 +14,6 @@ import json
 import os
 import pty
 import re
-import shlex
 import shutil
 import sqlite3
 import struct
@@ -927,44 +926,23 @@ def companion_taken_away() -> None:
 
 
 def lay_texts(texts: list) -> int:
-    """Puts text messages into the phone, and counts those that are there."""
-    held = "/data/user_de/0/com.android.providers.telephony/databases/mmssms.db"
-
+    """
+    Puts text messages into the phone, and counts those that are there. Some versions let only the messages app write
+    there, and Android's own tool stumbles over a colon. But the simulated phone opens its store to its owner.
+    """
     def there() -> int:
-        # From Android 16 on, the provider hides texts with a code even from the cable. The store itself has them.
-        copy = OUT / "texts"
-        copy.mkdir(exist_ok=True)
-        for end in ("", "-wal", "-shm"):
-            (copy / f"texts.db{end}").unlink(missing_ok=True)
-            adb("pull", held + end, str(copy / f"texts.db{end}"))
-        try:
-            db = sqlite3.connect(copy / "texts.db")
-            counted = db.execute("SELECT count(*) FROM sms").fetchone()[0]
-            db.close()
-        except sqlite3.Error:
-            counted = 0
-        shutil.rmtree(copy, ignore_errors=True)
-        return max(counted, len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M)))
+        return len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M))
 
-    now = clock()
-    rows = [(5550200 + i, now - (len(texts) - i) * 60_000, 1 + i % 2, text) for i, text in enumerate(texts)]
-    for number, at, way, text in rows:
-        sh(f"content insert --uri content://sms --bind address:s:{number} --bind date:l:{at} --bind type:i:{way} --bind body:s:{shlex.quote(text)}")
-    if there():
-        return there()
-    # Newer versions let only the messages app write there. But the simulated phone opens its store to its owner.
-    store = OUT / "texts.sql"
-    quoted = ((number, at, way, text.replace("'", "''")) for number, at, way, text in rows)
-    store.write_text("".join(f"INSERT INTO sms(address, date, type, read, seen, body) VALUES('{number}', {at}, {way}, 1, 1, '{text}');\n" for number, at, way, text in quoted), "utf-8")
-    adb("push", str(store), "/data/local/tmp/texts.sql")
-    said = sh(f"sqlite3 {held} < /data/local/tmp/texts.sql 2>&1")
-    store.unlink()
-    if not there():
-        notes.append(f"No text message could be laid into the store: {said[:300]}")
-        for number, _, _, text in rows:
-            adb("emu", "sms", "send", str(number), text)
-        until(lambda: there() >= len(rows), 90)
-    return there()
+    before, now = there(), clock()
+    rows = ((5550200 + i, now - (len(texts) - i) * 60_000, 1 + i % 2, text.replace("'", "''")) for i, text in enumerate(texts))
+    file = OUT / "texts.sql"
+    file.write_text("".join(f"INSERT INTO sms(address, date, type, read, seen, body) VALUES('{number}', {at}, {way}, 1, 1, '{text}');\n" for number, at, way, text in rows), "utf-8")
+    adb("push", str(file), "/data/local/tmp/texts.sql", check=True)
+    file.unlink()
+    said = sh("sqlite3 /data/user/0/com.android.providers.telephony/databases/mmssms.db < /data/local/tmp/texts.sql 2>&1")
+    if said:
+        notes.append(f"The store of the text messages said: {said[:300]}")
+    return there() - before
 
 
 def timeline() -> None:
@@ -1158,26 +1136,25 @@ def without_secrets() -> None:
     laid = lay_texts([text for text, *_ in lines])
     for tries in range(1, 4):
         read_now()
-        if until(lambda: len(events("phone.texts")) >= laid - 10, 30):
+        if until(lambda: len(events("phone.texts")) >= laid, 30):
             break
         notes.append(f"After {tries} rounds there are {len(events('phone.texts'))} of {laid} texts: {standing().get('texts')} {reads('texts')[-3:]}")
     names = {e["id"]: e.get("from") for e in notices()}
     letters = {names[e["of"]]: e.get("text", "") for e in events("phone.notice_words") if (names.get(e["of"]) or "").startswith("Letter ")}
     numbers = {key: ledger.unpack(enc, body, 0)["number"] for key, enc, body in query("SELECT r.key, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.texts'")}
     texts = {numbers[e["of"]]: e.get("text", "") for e in events("phone.text_words") if e["of"] in numbers}
-    expect("The texts are in the phone's store", laid >= len(lines) - 8, laid)
+    expect("The texts are in the phone's store", laid == len(lines), laid)
     for what, came in (("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))]), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))])):
         there = [(text, rest, said) for (text, *rest), said in zip(lines, came) if said is not None]
         # From Android 15 on, the system itself hides a notification in which it sees a code.
         hidden = [text for text, rest, said in there if said != text and not re.search(r"\[(code|card|password)]", said)]
         leaks = [(said, secret) for _, rest, said in there for secret in (rest[0].split("|") if rest else []) if secret in said]
         changed = [(text, said) for text, rest, said in there if not rest and said != text and text not in hidden]
-        # A text with a code it holds back for some hours altogether, and now and then one that only looks like it.
-        absent = [text for (text, *_), said in zip(lines, came) if said is None]
-        lost = [text for (text, *rest), said in zip(lines, came) if said is None and not rest]
-        notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself and held {len(absent)} back")
+        lost = [text for (text, *_), said in zip(lines, came) if said is None]
+        notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself")
         expect(f"No code, password or card number from a {what} is in the ledger (R13)", there and not leaks, leaks[:5] or "none came")
-        expect(f"Every {what} without a secret comes (R13)", len(lost) <= 2, lost)
+        # When many notifications come at once, Android drops one now and then.
+        expect(f"Every {what} comes (R13)", len(lost) <= (2 if what == "notification" else 0), lost)
         expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
     raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
     expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])
