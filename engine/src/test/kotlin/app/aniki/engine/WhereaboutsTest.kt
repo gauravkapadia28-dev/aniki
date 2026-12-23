@@ -1,6 +1,7 @@
 package app.aniki.engine
 
 import app.aniki.core.Fix
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -59,21 +60,64 @@ class WhereaboutsTest {
         )
     }
 
-    @Test
-    fun howWellItDoes() {
+    private fun tried(title: String, seeds: IntRange, worst: Double, usual: Double, book: (Invented) -> Book = { it }): List<Score> {
+        val all = ArrayList<Score>()
         for (habit in Invented.Habit.entries) {
-            val scores = (1..4).map { val one = Invented(it.toLong(), 42, habit); score(one, one) }
-            println(
-                "%-9s right %.3f (worst %.3f), missed %d of %d stays, made up %d, places %s for %s, ends off by %.1f min, %d trips, %.2f of them the right way".format(
-                    habit, scores.map { it.right }.average(), scores.minOf { it.right }, scores.sumOf { it.missed }, scores.sumOf { it.stays }, scores.sumOf { it.made }, scores.map { it.found }, scores.map { it.places },
-                    scores.map { it.ends }.average(), scores.sumOf { it.trips }, scores.map { it.mode }.average(),
-                ),
+            val scores = seeds.map { val one = Invented(it.toLong(), 42, habit); score(one, book(one)) }
+            val line = "%-18s %-9s right %.3f (worst %.3f), missed %d of %d stays, made up %d, places %s for %s, ends off by %.1f min, %d trips, %.2f of them the right way".format(
+                title, habit, scores.map { it.right }.average(), scores.minOf { it.right }, scores.sumOf { it.missed }, scores.sumOf { it.stays }, scores.sumOf { it.made }, scores.map { it.found }, scores.map { it.places },
+                scores.map { it.ends }.average(), scores.sumOf { it.trips }, scores.map { it.mode }.average(),
             )
-            for ((a, b) in listOf(0.0 to 0.7, 0.7 to 0.85, 0.85 to 0.95, 0.95 to 1.01)) {
-                val some = scores.flatMap { it.calls }.filter { it.first >= a && it.first < b }
-                print("   $a-$b: ${some.size}, said %.2f right %.2f".format(some.map { it.first }.average(), some.count { it.second } / some.size.toDouble()))
-            }
-            println()
+            println(line)
+            assertTrue(line, scores.minOf { it.right } > worst)
+            assertTrue(line, scores.map { it.ends }.average() < 6)
+            all += scores
         }
+        assertTrue("$title ${all.map { it.right }.average()}", all.map { it.right }.average() > usual)
+        for ((from, to) in listOf(0.5 to 0.85, 0.85 to 0.95, 0.95 to 1.0)) {
+            val some = all.flatMap { it.calls }.filter { it.first >= from && it.first < to }
+            val said = some.map { it.first }.average()
+            val right = some.count { it.second } / some.size.toDouble()
+            println("%s, certainty %.2f to %.2f: %d stays, said %.2f, right %.2f".format(title, from, to, some.size, said, right))
+            if (some.size >= 40) assertTrue("$title said $said, right $right", right > said - 0.12)
+        }
+        return all
+    }
+
+    @Test
+    fun withEverything() {
+        val all = tried("with everything", 201..204, worst = 0.94, usual = 0.975)
+        assertTrue(all.sumOf { it.missed } < all.sumOf { it.stays } * 0.02)
+        assertTrue(all.sumOf { it.made } < all.sumOf { it.stays } * 0.03)
+        assertTrue("the way they went", all.map { it.mode }.average() > 0.92)
+    }
+
+    @Test
+    fun withoutTheNamesOfNetworksOrSteps() {
+        tried("no Wi-Fi", 201..202, worst = 0.90, usual = 0.945) { it.without("phone.network") }
+        tried("no steps", 201..202, worst = 0.94, usual = 0.97) { it.without("phone.steps") }
+    }
+
+    @Test
+    fun withNothing() {
+        val one = Invented(205, 14)
+        for (book in listOf(one.without("phone.*", "health.*"), one.without("phone.location", "phone.moves"))) {
+            val found = Whereabouts.find(book, one.start, one.end)
+            assertEquals("no place without a position", 0, found.places.size + found.stays.size + found.trips.size)
+        }
+        assertEquals(0, Whereabouts.find(one, one.start, one.start).stays.size)
+    }
+
+    @Test
+    fun theSameTwiceAndWithoutHoles() {
+        val one = Invented(206, 28, gaps = 0.0)
+        val a = Whereabouts.find(one, one.start, one.end)
+        val b = Whereabouts.find(one, one.start, one.end)
+        assertEquals((a.stays + a.trips).map { "$it" }, (b.stays + b.trips).map { "$it" })
+        assertEquals(a.places.map { it.latitude to it.longitude }, b.places.map { it.latitude to it.longitude })
+        val all = (a.stays + a.trips).sortedBy { it.from }
+        assertTrue("nothing overlaps", all.zipWithNext().all { (x, y) -> x.to <= y.from })
+        assertTrue("little is unknown while it recorded", all.sumOf { it.length } > (one.end - one.start) * 0.98)
+        assertTrue("each says what it rests on", a.trips.count { it.entries.isNotEmpty() } > a.trips.size * 0.9)
     }
 }
