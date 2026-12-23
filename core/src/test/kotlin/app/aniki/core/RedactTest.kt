@@ -18,6 +18,8 @@ class RedactTest {
             val clean = Redact.clean(text)
             for (secret in secrets) assertTrue("\"$clean\" still has $secret", secret !in clean)
             assertTrue("$clean says that something was there", Regex("""\[(code|card|password)]""").containsMatchIn(clean))
+            // In a notification it stands below a sender, who says nothing of a code.
+            assertEquals(listOf("Robin", clean), Redact.clean(listOf("Robin", text)))
         }
     }
 
@@ -33,5 +35,6 @@ class RedactTest {
     fun oneTextOfAMessageTellsAboutTheOthers() {
         assertEquals(listOf("Example", null, "[code]", "Your one-time password"), Redact.clean(listOf("Example", null, "482913", "Your one-time password")))
         assertEquals(listOf("Example", "See you at 1830"), Redact.clean(listOf("Example", "See you at 1830")))
+        assertEquals("a number alone can be a code, and tells nothing about the rest", listOf("Room 2104", "[code]"), Redact.clean(listOf("Room 2104", "482913")))
     }
 }

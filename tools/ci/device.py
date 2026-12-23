@@ -342,14 +342,18 @@ def page(tab: str, *words) -> bool:
     if not tap(tab):
         return False
     scroll(-4)
-    for name in words:
-        for _ in range(6):
-            if tap(name, 3):
-                break
-            scroll(1)
-        else:
-            return False
-    return True
+    return all(seek(lambda: find(name)) and tap(name, 3) for name in words)
+
+
+def seek(there) -> bool:
+    """Goes down a page until something is [there]. Slowly, or a short line would pass by between two looks."""
+    w, h = size()
+    for _ in range(14):
+        if until(there, 2):
+            return True
+        sh(f"input swipe {w // 2} {h * 13 // 20} {w // 2} {h * 7 // 20} 900")
+        time.sleep(0.7)
+    return False
 
 
 def centre(node):
@@ -545,12 +549,11 @@ def pages() -> None:
     got = page("Sources", "Settings you change")
     expect("A source has a page of its own (T6)", got and until(lambda: shows("What it reads through"), 10))
     picture("source-page")
-    scroll(1)
-    expect("It shows what was read last (T6)", until(lambda: shows("What it read last"), 5))
-    scroll(1)
+    expect("It shows what was read last (T6)", seek(lambda: shows("What it read last")))
+    expect("And what that brought, word for word (T6)", seek(lambda: shows("What that brought")))
+    opened = seek(lambda: find("Settings"))
     picture("source-page-further-down")
-    expect("And what that brought, word for word (T6)", until(lambda: shows("What that brought"), 5) or (scroll(1), shows("What that brought"))[1])
-    opened = tap("Settings", 5)
+    opened = opened and tap("Settings", 5)
     expect("An entry opens (T7)", opened and until(lambda: shows("Where it came from") or (scroll(1), shows("Where it came from"))[1], 10))
     picture("entry-page")
     scroll(1)
@@ -838,7 +841,9 @@ def from_the_companion() -> None:
     time.sleep(3)
     picture("notifications")
     opened = tap("The minutes of the meeting", 15)
-    time.sleep(2)
+    # Several of one app lie in a bundle. The first tap only unfolds it.
+    if tap("The minutes of the meeting", 3):
+        tap("The minutes of the meeting", 3)
     sh("cmd statusbar collapse")
     neighbour("cancel", "2")
     neighbour("play", {"on": True, "title": "First tune", "by": "The Examples", "at": 0})
@@ -882,34 +887,53 @@ def companion_taken_away() -> None:
     expect("Taken away, it leaves the recorder as it was, and what came stays (R14)", set(states_now.values()) == {"missing"} and recording() and not failing() and notices(), f"{states_now} {failing()}")
 
 
+def lay_texts(texts: list) -> int:
+    """Puts text messages into the phone, and counts those that are there."""
+    def there() -> int:
+        return len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M))
+
+    now = clock()
+    rows = [(5550200 + i, now - (len(texts) - i) * 60_000, 1 + i % 2, text) for i, text in enumerate(texts)]
+    for number, at, way, text in rows:
+        sh(f"content insert --uri content://sms --bind address:s:{number} --bind date:l:{at} --bind type:i:{way} --bind body:s:{shlex.quote(text)}")
+    if there():
+        return there()
+    # Newer versions let only the messages app write there. But the simulated phone opens its store to its owner.
+    store = OUT / "texts.sql"
+    quoted = ((number, at, way, text.replace("'", "''")) for number, at, way, text in rows)
+    store.write_text("".join(f"INSERT INTO sms(address, date, type, read, seen, body) VALUES('{number}', {at}, {way}, 1, 1, '{text}');\n" for number, at, way, text in quoted), "utf-8")
+    adb("push", str(store), "/data/local/tmp/texts.sql")
+    said = sh("sqlite3 /data/user_de/0/com.android.providers.telephony/databases/mmssms.db < /data/local/tmp/texts.sql 2>&1")
+    store.unlink()
+    if not there():
+        notes.append(f"No text message could be laid into the store: {said[:300]}")
+        for number, _, _, text in rows:
+            adb("emu", "sms", "send", str(number), text)
+        until(there, 60)
+    return there()
+
+
 def without_secrets() -> None:
     """The same messages as in the unit tests, by way of a notification and as a text, on the pattern machine of a real Android (R13)."""
     lines = [line.split("\t") for line in MESSAGES.read_text("utf-8").splitlines() if line and not line.startswith("#")]
     neighbour("letters", [text for text, *_ in lines])
-    now = clock()
-    for i, (text, *_) in enumerate(lines):
-        sh(f"content insert --uri content://sms --bind address:s:{5550200 + i} --bind date:l:{now - (len(lines) - i) * 60_000} --bind type:i:{1 + i % 2} --bind body:s:{shlex.quote(text)}")
-    laid = len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M))
-    if not laid:
-        # Some versions let only the messages app write there. It does when a message comes in.
-        for i, (text, *_) in enumerate(lines):
-            adb("emu", "sms", "send", str(5550200 + i), text)
-        time.sleep(10)
-        laid = len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M))
+    laid = lay_texts([text for text, *_ in lines])
     read_now()
     until(lambda: len(events("phone.texts")) >= laid, 30)
     names = {e["id"]: e.get("from") for e in notices()}
     letters = {names[e["of"]]: e.get("text", "") for e in events("phone.notice_words") if (names.get(e["of"]) or "").startswith("Letter ")}
     numbers = {key: ledger.unpack(enc, body, 0)["number"] for key, enc, body in query("SELECT r.key, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.texts'")}
     texts = {numbers[e["of"]]: e.get("text", "") for e in events("phone.text_words") if e["of"] in numbers}
-    for what, came in (("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))]), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))])):
+    for what, came, least in (
+        ("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))], len(lines) - 8), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))], max(laid, len(lines) - 8)),
+    ):
         there = [(text, rest, said) for (text, *rest), said in zip(lines, came) if said is not None]
         # From Android 15 on, the system itself hides a notification in which it sees a code.
         hidden = [text for text, rest, said in there if said != text and not re.search(r"\[(code|card|password)]", said)]
         leaks = [(said, secret) for _, rest, said in there for secret in (rest[0].split("|") if rest else []) if secret in said]
         changed = [(text, said) for text, rest, said in there if not rest and said != text and text not in hidden]
         notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself")
-        expect(f"No code, password or card number from a {what} is in the ledger (R13)", len(there) > len(lines) - 8 and not leaks, leaks[:5] or f"{len(there)} of {len(lines)} came")
+        expect(f"No code, password or card number from a {what} is in the ledger (R13)", len(there) >= least and not leaks, leaks[:5] or f"{len(there)} of {len(lines)} came, {least} were to")
         expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
     raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
     expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])

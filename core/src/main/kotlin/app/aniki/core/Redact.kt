@@ -15,7 +15,7 @@ object Redact {
     /** The same texts without their secrets. They belong to one message, so what one of them says about codes counts for all. */
     fun clean(texts: List<String?>): List<String?> {
         val all = texts.filterNotNull().joinToString("\n")
-        val whole = STRONG.containsMatchIn(all) || ONLY.matches(all.trim())
+        val whole = STRONG.containsMatchIn(all)
         val near = whole || WEAK.containsMatchIn(all)
         return texts.map { text -> text?.let { clean(it, whole, near) } }
     }
@@ -25,7 +25,7 @@ object Redact {
     private fun clean(text: String, whole: Boolean, near: Boolean): String {
         var t = LONG.replace(text) { if (card(it.value)) CARD else it.value }
         t = SAID.replace(t) { it.groupValues[1] + PASSWORD }
-        if (whole) t = NUMBER.replace(t, CODE)
+        if (whole || ONLY.matches(text.trim())) t = NUMBER.replace(t, CODE)
         if (near) {
             t = AFTER.replace(t) { if (it.groupValues[2].any(Char::isDigit)) it.groupValues[1] + CODE else it.value }
             t = BEFORE.replace(t) { if (it.groupValues[1].any(Char::isDigit)) CODE + it.groupValues[2] else it.value }
