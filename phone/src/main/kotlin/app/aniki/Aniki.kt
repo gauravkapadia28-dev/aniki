@@ -31,13 +31,16 @@ import app.aniki.record.sources.Guna
 import app.aniki.record.sources.Health
 import app.aniki.record.sources.Hold
 import app.aniki.record.sources.Installed
+import app.aniki.record.sources.Listening
 import app.aniki.record.sources.NetworkState
+import app.aniki.record.sources.Notifications
 import app.aniki.record.sources.PhoneSettings
 import app.aniki.record.sources.Places
 import app.aniki.record.sources.SamsungExports
 import app.aniki.record.sources.Screen
 import app.aniki.record.sources.SensorList
 import app.aniki.record.sources.Steps
+import app.aniki.record.sources.TextsKept
 import app.aniki.record.sources.Walk
 import app.aniki.store.Ledger
 
@@ -104,6 +107,9 @@ class Aniki : Application(), Host {
             Glance(Doors.TEMPERATURE, "Air temperature", "Few phones measure this.", "phone.temperature"),
             Glance(Doors.HUMIDITY, "Humidity", "Few phones measure this.", "phone.humidity"),
             Bluetooth(),
+            Notifications(),
+            Listening(),
+            TextsKept(),
             Calls(),
             CalendarEvents(),
             Battery("phone.battery", "phone.power", "phone.capacity"),

@@ -165,9 +165,9 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
         item { Title("What it reads through") }
         items(source.doors, key = { "door ${it.id}" }) { DoorLine(it) }
         items(source.needs + source.helps, key = { "need ${it.id}" }) { NeedLine(it, model, actions) }
-        source.part?.let { part ->
-            item { Title("What is left out") }
-            item {
+        if (source.parts.isNotEmpty()) item { Title("What is left out") }
+        for (part in source.parts) {
+            item(key = "part ${part.name}") {
                 val left = model.left(part)
                 Line(if (left == 0) "Nothing" else "$left ${part.title.lowercase()}", part.about) {
                     FilledTonalButton(onClick = { actions.open(Page.leave(part)) }) { Text("Choose") }

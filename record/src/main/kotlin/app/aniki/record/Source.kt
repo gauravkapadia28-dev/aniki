@@ -88,6 +88,12 @@ abstract class Source(val id: String, val title: String, val about: String, val 
 
     open fun stop(r: Recording) = Unit
 
+    /**
+     * The owner has switched it off or paused Aniki. [stop] also comes when Android ends the recorder for a while; this is
+     * for a source that somebody else goes on with meanwhile. It is called once, and also when the source never ran.
+     */
+    open fun off(r: Recording) = Unit
+
     /** Called on a round, and once right after [start]. For things that are read, not heard. */
     open fun visit(r: Recording) = Unit
 

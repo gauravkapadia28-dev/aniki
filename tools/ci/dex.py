@@ -55,7 +55,7 @@ class Dex:
         return self.data[at:self.data.index(b"\0", at)].decode("utf-8", "replace")
 
     def classes(self):
-        """Yields each class with its parent, the names of its own methods, what its code uses, and the words in it."""
+        """Yields each class with its parent, the names of its own fields and methods, what its code uses, and the words in it."""
         for i in range(self.n_classes):
             kind, _, above, at_interfaces, _, _, at_members, at_values = struct.unpack_from("<8I", self.data, self.at_classes + 32 * i)
             parent = self.types[above] if above != 0xFFFFFFFF else None
@@ -65,22 +65,27 @@ class Dex:
                 (count,) = struct.unpack_from("<I", self.data, at_interfaces)
                 uses |= {self.types[t] for t in struct.unpack_from(f"<{count}H", self.data, at_interfaces + 4)}
             words = set()
-            for method, code in self.bodies(at_members) if at_members else ():
-                own.add(self.methods[method].rsplit(".", 1)[1])
+            for member, code in self.members(at_members) if at_members else ():
+                own.add(member.rsplit(".", 1)[1])
                 if code:
                     self.read(code, uses, words)
             if at_values:
                 self.values(at_values, words)
             yield self.types[kind], parent, own, uses, words
 
-    def bodies(self, at: int):
-        """Yields the number of each method of a class and where its code lies, which is 0 where it has none."""
+    def members(self, at: int):
+        """Yields each field and method of a class, and where the code of a method lies, which is 0 where it has none."""
         counts = []
         for _ in range(4):
             count, at = self.number(at)
             counts.append(count)
-        for _ in range(2 * (counts[0] + counts[1])):
-            _, at = self.number(at)
+        for group in counts[:2]:
+            field = 0
+            for _ in range(group):
+                step, at = self.number(at)
+                _, at = self.number(at)
+                field += step
+                yield self.fields[field], 0
         for group in counts[2:]:
             method = 0
             for _ in range(group):
@@ -88,7 +93,7 @@ class Dex:
                 _, at = self.number(at)
                 code, at = self.number(at)
                 method += step
-                yield method, code
+                yield self.methods[method], code
 
     def read(self, at: int, uses: set, words: set) -> None:
         (size,) = struct.unpack_from("<I", self.data, at + 12)

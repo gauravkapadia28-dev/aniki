@@ -66,7 +66,7 @@ Also while every source is off. It reaches the ledger only as words about the re
 | Which software it runs, to keep one copy of a diary that can't be read | `android.os.Build.DISPLAY` | `AndroidsDiary` |
 | Whether Samsung Health is installed, for the first screen | `android.content.pm.PackageManager.getPackageInfo` | `MainModel` |
 | Whether Guna is installed, and whether it hands anything over | `android.content.pm.PackageManager.getPackageInfo`, `android.content.pm.PackageManager.resolveContentProvider` | `Guna` |
-| Whether its companion is installed and what that may do, telling it what to listen to, and fetching what it has heard | `android.content.pm.PackageManager.getPackageInfo`, `android.content.pm.PackageManager.checkPermission`, `android.provider.Settings.Secure`, `android.content.ContentResolver.call` | `Mate`, `FromMateKt` |
+| Whether its companion is installed and what that may do, telling it what to listen to, and fetching what it has heard | `android.content.pm.PackageManager.getPackageInfo`, `android.content.pm.PackageManager.checkPermission`, `android.provider.Settings.Secure`, `android.content.ContentResolver.call`, `android.content.ContentResolver.query` | `Mate` |
 
 ## What can leave
 

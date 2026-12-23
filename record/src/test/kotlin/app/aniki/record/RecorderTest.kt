@@ -67,11 +67,12 @@ class RecorderTest {
     ) : Source(id, id, "", Group.DEVICE, way) {
         private val door = Door("door of $id", id, "A door", brings = listOf("recorder.note"))
         override val doors = listOf(door)
-        override var part: Part? = null
+        override var parts: List<Part> = emptyList()
         var broken = false
         var absent: String? = null
         var starts = 0
         var stops = 0
+        var offs = 0
         val spared = ArrayList<Boolean>()
 
         override fun paced(r: Recording) {
@@ -87,6 +88,10 @@ class RecorderTest {
 
         override fun stop(r: Recording) {
             stops++
+        }
+
+        override fun off(r: Recording) {
+            offs++
         }
 
         override fun visit(r: Recording) {
@@ -568,10 +573,40 @@ class RecorderTest {
         assertEquals("paused, nothing is", 9 * 3, ledger.reads("other").sumOf { it.seen })
     }
 
+    /** Somebody else may be listening for a source. That one has to stop as well, but not when only the recorder is down. */
+    @Test
+    fun aSourceIsToldWhenItsOwnerSwitchesItOff() {
+        val ear = Clerk("ear")
+        val eye = Clerk("eye")
+        switches["ear"] = false
+        val r = recorder(ear, eye)
+        r.start("test")
+        r.settle()
+        r.round()
+        assertEquals("off from the start, and told once", 1 to 0, ear.offs to eye.offs)
+        r.stop("the service was ended", goesOn = true)
+        r.settle()
+        assertEquals("the recorder is down for a moment", 1 to 0, ear.offs to eye.offs)
+        assertEquals(1, eye.stops)
+        r.start("test")
+        r.settle()
+        switches["ear"] = true
+        r.review()
+        r.settle()
+        switches["ear"] = false
+        r.review()
+        r.settle()
+        r.round()
+        assertEquals("switched off again", 3 to 0, ear.offs to eye.offs)
+        r.stop("paused")
+        r.settle()
+        assertEquals("a pause is for all, and the one that knows isn't told again", 3 to 1, ear.offs to eye.offs)
+    }
+
     @Test
     fun theLedgerSaysHowMuchIsLeftOutAndNotWhat() {
         var out = emptySet<String>()
-        val shelf = Clerk("shelf").apply { part = Part.WIFI }
+        val shelf = Clerk("shelf").apply { parts = listOf(Part.WIFI) }
         val r = Recorder(context, ledger, listOf(shelf), "0.1", time = time, free = { free }, power = { battery }, leftOut = { out })
         r.start("test")
         r.settle()

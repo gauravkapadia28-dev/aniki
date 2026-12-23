@@ -69,7 +69,7 @@ class Ears : NotificationListenerService() {
     private fun wanted() = current === this && aide.wants.on(Doors.NOTICES)
 
     override fun onNotificationPosted(one: StatusBarNotification, ranking: RankingMap?) {
-        if (!wanted() || one.packageName in OWN) return
+        if (!wanted() || one.packageName in OWN || one.postTime < aide.wants.since(Doors.NOTICES)) return
         if (!aide.wants.listening) return follow()
         val rank = Ranking()
         val loud = if (ranking?.getRanking(one.key, rank) == true) rank.importance >= android.app.NotificationManager.IMPORTANCE_DEFAULT else null
@@ -106,8 +106,9 @@ class Ears : NotificationListenerService() {
     private fun lines(x: Bundle): List<Posted.Line> {
         @Suppress("DEPRECATION")
         val messages = runCatching { x.getParcelableArray(Notification.EXTRA_MESSAGES) }.getOrNull() ?: return emptyList<Posted.Line>()
+        val since = aide.wants.since(Doors.NOTICES)
         val self = if (Build.VERSION.SDK_INT >= 33) x.getParcelable(Notification.EXTRA_MESSAGING_PERSON, Person::class.java) else @Suppress("DEPRECATION") x.getParcelable<Parcelable>(Notification.EXTRA_MESSAGING_PERSON) as? Person
-        return Notification.MessagingStyle.Message.getMessagesFromBundleArray(messages).map {
+        return Notification.MessagingStyle.Message.getMessagesFromBundleArray(messages).filter { it.timestamp >= since }.map {
             val who = it.senderPerson
             // Android leaves the name out for the owner's own messages. Some apps give it all the same.
             val own = who?.name == null || (who.key != null && who.key == self?.key) || (self?.name != null && who.name.toString() == self.name.toString())

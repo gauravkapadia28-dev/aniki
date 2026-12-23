@@ -182,10 +182,11 @@ object Doors {
         Use("Whether Guna is installed, and whether it hands anything over", listOf("android.content.pm.PackageManager.getPackageInfo", "android.content.pm.PackageManager.resolveContentProvider"), listOf("Guna")),
         Use(
             "Whether its companion is installed and what that may do, telling it what to listen to, and fetching what it has heard",
-            listOf("android.content.pm.PackageManager.getPackageInfo", "android.content.pm.PackageManager.checkPermission", "android.provider.Settings.Secure", "android.content.ContentResolver.call"),
-            listOf("Mate", "FromMateKt"),
+            listOf("android.content.pm.PackageManager.getPackageInfo", "android.content.pm.PackageManager.checkPermission", "android.provider.Settings.Secure", "android.content.ContentResolver.call", "android.content.ContentResolver.query"),
+            listOf("Mate"),
         ),
-        Use("Whether Aniki is on the phone, and whether it is Aniki that asks", listOf("android.content.pm.PackageManager.getPackagesForUid", "android.content.pm.PackageManager.checkSignatures", "android.content.pm.PackageManager.getPackageInfo", "android.os.Binder.getCallingUid"), listOf("Hatch", "Wants"), App.COMPANION),
+        Use("Whether Aniki is on the phone, and whether it is Aniki that asks", listOf("android.content.pm.PackageManager.checkSignatures", "android.content.pm.PackageManager.getPackageInfo"), listOf("Hatch", "Wants"), App.COMPANION),
+        Use("Having Android bind the listener again, once Aniki wants it to listen", listOf("android.service.notification.NotificationListenerService.requestRebind"), listOf("Wants"), App.COMPANION),
     )
 
     /** All that leaves the app, and only when its owner sets it going. */

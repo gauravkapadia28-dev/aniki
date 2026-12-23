@@ -27,6 +27,11 @@ COMMANDS = {
     "shell dumpsys deviceidle whitelist +APP",  # the recorder may go on while the phone sleeps
     "shell appops set APP AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore",  # and while nobody opens it for months
     "shell am start -n APP/.MainActivity",
+    # The companion gets the two rights it exists for.
+    "install -r COMPANION",
+    "shell pm grant MATE android.permission.READ_SMS",
+    "shell cmd notification allow_listener MATE/MATE.Ears",
+    "shell dumpsys deviceidle whitelist +MATE",
     # Orders to Aniki itself: which sources there are, and which to switch off or on.
     "shell am broadcast -a APP.ORDER -n APP/.record.Switchboard",
     "shell am broadcast -a APP.ORDER -n APP/.record.Switchboard --es source WHICH",
@@ -34,7 +39,7 @@ COMMANDS = {
 
 
 def tidy(command: str) -> str:
-    for name, stands_for in (("APK", r'\S*aniki-phone\.apk|\$apk'), ("APP", r"\$app\b"), ("RIGHT", r"\$right\b"), ("ORDER", r"\$1|\$action\b"), ("WHICH", r"\$2|\$source\b")):
+    for name, stands_for in (("COMPANION", r'\S*aniki-companion\.apk|\$mateapk\b'), ("APK", r'\S*aniki-phone\.apk|\$apk'), ("MATE", r"\$mate\b"), ("APP", r"\$app\b"), ("RIGHT", r"\$right\b"), ("ORDER", r"\$1|\$action\b"), ("WHICH", r"\$2|\$source\b")):
         command = re.sub(stands_for, name, command, flags=re.I)
     return " ".join(command.split())
 
@@ -43,7 +48,7 @@ class Rights(unittest.TestCase):
     def test_bash(self):
         text = (HERE / "install.sh").read_text()
         self.assertEqual(set(re.search(r"for right in ([A-Z_ ]+);", text)[1].split()), RIGHTS)
-        found = {tidy(re.split(r" >| \|\|", line)[0].replace('"', "")) for line in re.findall(r"^\s*on (.+)$", text, re.M)}
+        found = {tidy(re.split(r" >| \|\||; then", line)[0].replace('"', "")) for line in re.findall(r"^\s*(?:if )?on (.+)$", text, re.M)}
         self.assertEqual(found, COMMANDS)
         # Nothing reaches the phone but through "on".
         self.assertEqual(set(re.findall(r'"\$adb" ([\w-]+)', text)), {"-s", "devices", "start-server"})

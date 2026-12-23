@@ -24,7 +24,7 @@ subprojects {
                     // Every build is newer than the last, so each installs over the one before it and keeps the ledger.
                     val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
                     versionCode = run
-                    versionName = "0.1.$run"
+                    versionName = "0.2.$run"
                 }
                 compileOptions {
                     sourceCompatibility = JavaVersion.VERSION_17

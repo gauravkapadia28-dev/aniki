@@ -40,6 +40,12 @@ expect "It is allowed what a cable can allow" 'pm grant app\.aniki android\.perm
 expect "Use of apps too" 'GET_USAGE_STATS allow'
 expect "And it may run without battery limits" 'whitelist \+app\.aniki'
 expect "And it is started" 'am start -n app\.aniki/\.MainActivity'
+if ! grep -q companion "$work/adb.txt"; then echo "ok   Without the companion beside it, nothing is said of it"; else echo "FAIL Without the companion beside it, nothing is said of it"; bad=$((bad + 1)); fi
+touch "$work/app/aniki-companion.apk"
+try
+expect "The companion goes along" '^-s TEST123 install -r .*/aniki-companion\.apk$'
+expect "And gets the two rights it is there for" 'cmd notification allow_listener app\.aniki\.companion/app\.aniki\.companion\.Ears'
+expect "Texts too" 'pm grant app\.aniki\.companion android\.permission\.READ_SMS'
 try sources
 answers "It lists the sources, line by line" "on   screen: Screen"
 try off places

@@ -7,13 +7,15 @@
 #   bash install.sh on places        and on again
 #   bash install.sh off everything   pauses Aniki, until "on everything"
 #
-# To install, aniki-phone.apk has to lie beside this script. If the computer has no adb, Google's is fetched into
-# ~/.aniki. The rights it gives only let the app read. They stay when developer options are switched off again.
+# To install, aniki-phone.apk has to lie beside this script, and aniki-companion.apk if you want notifications and text
+# messages as well. If the computer has no adb, Google's is fetched into ~/.aniki. The rights it gives only let the apps
+# read. They stay when developer options are switched off again.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 home=${ANIKI_HOME:-$HOME/.aniki}
 app=app.aniki
+mate=app.aniki.companion
 
 say() { printf '\n%s\n' "$*"; }
 fail() { printf '\n%s\n' "$*" >&2; exit 1; }
@@ -73,13 +75,17 @@ case "${1:-}" in
     find_adb; find_phone
     if [ "$1" = on ]; then order ON "$2"; else order OFF "$2"; fi
     exit 0 ;;
-  *) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  *) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 0 ;;
 esac
 [ -f "$here/aniki-phone.apk" ] || fail "aniki-phone.apk is not here. Download it from the same page as this script and put it beside it."
 find_adb
 find_phone
 echo "Installing"
 on install -r "$here/aniki-phone.apk" || fail "The install was refused. If it speaks of signatures, an older test version is still there: copy its backups first, remove it, then try again. On a Samsung phone, Auto Blocker has to be off: Settings, Security and privacy."
+along=
+if [ -f "$here/aniki-companion.apk" ] && yes "Install the companion as well? It hears notifications and reads text messages, takes out codes, passwords and card numbers, and hands the rest to Aniki and to nobody else."; then
+  if on install -r "$here/aniki-companion.apk"; then along=1; else say "The companion was refused. Aniki works without it. If the phone asked something, look at it and run the script once more."; fi
+fi
 if yes "Allow it everything it can use now? You can also do that one by one in the app."; then
   for right in ACTIVITY_RECOGNITION BLUETOOTH_CONNECT POST_NOTIFICATIONS READ_CALL_LOG READ_CALENDAR ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION PACKAGE_USAGE_STATS DUMP; do
     # One that this Android doesn't know is no loss.
@@ -89,6 +95,11 @@ if yes "Allow it everything it can use now? You can also do that one by one in t
   on shell dumpsys deviceidle whitelist "+$app" >/dev/null
   # Or Android stops it after some months in which you don't open it. Android 10 doesn't do that and doesn't know the order.
   on shell appops set "$app" AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore >/dev/null 2>&1 || true
+  if [ -n "$along" ]; then
+    on shell pm grant "$mate" android.permission.READ_SMS >/dev/null 2>&1 || true
+    on shell cmd notification allow_listener "$mate/$mate.Ears" >/dev/null 2>&1 || true
+    on shell dumpsys deviceidle whitelist "+$mate" >/dev/null
+  fi
 fi
 on shell am start -n "$app/.MainActivity" >/dev/null
 say "Done. Two things are left:

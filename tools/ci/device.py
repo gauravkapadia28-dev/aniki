@@ -9,15 +9,19 @@ run low, goes for a walk, kills the app, updates it, fills a backup folder and r
 looks into the ledger with tools/ledger.py, the reader that knows nothing of the app. The numbers in brackets are those
 of the requirements list.
 """
+import base64
+import json
 import os
 import pty
 import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
 import sys
 import time
 import traceback
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from xml.etree import ElementTree
@@ -29,6 +33,8 @@ import ledger  # noqa: E402
 APP = "app.aniki"
 WRITER = "app.aniki.invented"
 GUNA = "app.guna.tracker"
+MATE, NEIGHBOUR = f"{APP}.companion", f"{APP}.neighbour"
+MESSAGES = TOOLS.parent / "core/src/test/resources/messages.txt"
 APK, OUT = sys.argv[1], Path(sys.argv[2])
 EXPORTS = "/sdcard/Download/Samsung Health"
 ROUND = f"am broadcast --user 0 -n {APP}/app.aniki.record.RoundsReceiver"
@@ -268,10 +274,10 @@ def asking() -> list:
     return [line for line in lines if APP in line and "request[" in line.lower() and "passive" not in line.lower()]
 
 
-def accesses() -> list:
+def accesses(app=APP) -> list:
     """Android's own record of what the app has used: the name of the access, and when it was last."""
     now, found = clock(), []
-    for name, ago in re.findall(r"([A-Z_]+): \w+; time=\+?(\S+) ago", sh(f"appops get {APP}")):
+    for name, ago in re.findall(r"([A-Z_]+): \w+; time=\+?(\S+) ago", sh(f"appops get {app}")):
         units = {"d": 86_400_000, "h": 3_600_000, "m": 60_000, "s": 1000, "ms": 1}
         found.append((name, now - sum(int(n) * units[u] for n, u in re.findall(r"(\d+)(ms|[dhms])", ago))))
     return found
@@ -505,7 +511,7 @@ PLACE = {"location", "connection", "cells", "wifi_stays"}
 BEHIND = {
     "COARSE_LOCATION": PLACE, "FINE_LOCATION": PLACE, "MONITOR_LOCATION": PLACE, "MONITOR_HIGH_POWER_LOCATION": PLACE, "GPS": PLACE, "WIFI_SCAN": PLACE, "NEIGHBORING_CELLS": PLACE, "READ_CELL_INFO": PLACE,
     "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "battery_diary"},
-    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"},
+    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"},
 }
 # Accesses that read nothing about anyone.
 ITS_OWN = {
@@ -524,7 +530,7 @@ def nothing_goes_unlogged() -> None:
     look(6)
     log = reads()
     seen, unknown, missed = [], [], []
-    for name, at in accesses():
+    for name, at in accesses() + accesses(MATE):
         if name in ITS_OWN:
             continue
         # From Android 16 on, each kind of health record is an access of its own.
@@ -789,6 +795,157 @@ def from_guna() -> None:
     adb("uninstall", GUNA)
     look()
     expect("When Guna is taken away, what came stays (V1)", len(entries()) == 1102 and standing().get("guna", {}).get("state") == "missing", standing().get("guna"))
+
+
+def neighbour(method: str, order=None) -> None:
+    """Has the app that plays all the others of a phone do something."""
+    arg = "" if order is None else order if isinstance(order, str) else json.dumps(order)
+    sh(f"content call --uri content://{NEIGHBOUR} --method {method}" + (f" --arg {base64.b64encode(arg.encode()).decode()}" if arg else ""), wait=300)
+
+
+def hears() -> bool:
+    """Whether Android has the companion's listener bound."""
+    return f"{MATE}/.Ears" in sh(f"dumpsys activity services {MATE}")
+
+
+def read_now(wait=8) -> None:
+    launch(3)
+    tap("Recorder")
+    scroll(-3)
+    tap("Read everything now")
+    time.sleep(wait)
+
+
+def with_the_companion() -> None:
+    """The installer brings the companion along (R14)."""
+    said = {s: standing().get(s, {}).get("state") for s in ("notices", "playing", "texts")}
+    expect("Without the companion its sources say that it is missing, and the rest goes on (R14)", set(said.values()) == {"missing"} and not failing(), said)
+    shutil.copy(Path(APK).with_name("aniki-companion.apk"), TOOLS / "aniki-companion.apk")
+    told = script()
+    given = MATE in sh("settings get secure enabled_notification_listeners") and re.search(r"READ_SMS: granted=true", sh(f"dumpsys package {MATE}"))
+    expect("The installer brings the companion along, and gives it its two rights (R14)", not told.startswith("FAILED") and given, told[-600:])
+    adb("install", "-r", str(Path(APK).with_name("neighbour.apk")), check=True)
+    sh(f"pm grant {NEIGHBOUR} android.permission.POST_NOTIFICATIONS")
+    read_now()
+    works = {s: standing().get(s, {}).get("state") for s in said}
+    expect("Then its sources work, and Android has it listen", set(works.values()) == {"working"} and until(hears, 30), f"{works} {sh(f'dumpsys activity services {MATE}')[:400]}")
+
+
+def notices(stream="phone.notices") -> list:
+    return [e for e in events(stream) if e.get("app", NEIGHBOUR) == NEIGHBOUR]
+
+
+def from_the_companion() -> None:
+    """Notifications, what plays, and text messages (R11, R13, R14)."""
+    with_the_companion()
+    at = clock()
+    neighbour("post", {"id": 1, "title": "Robin", "text": "The minutes of the meeting", "kind": "email"})
+    neighbour("post", {"id": 2, "title": "Reading circle", "text": "See you there", "kind": "msg", "chat": "Reading circle", "lines": [
+        {"who": "Sam", "text": "Are you coming?", "at": at + 1}, {"text": "Yes", "at": at + 2}, {"who": "Robin", "text": "See you there", "at": at + 3}]})
+    for n in range(8):
+        neighbour("post", {"id": 3, "title": "Timer", "text": f"{8 - n} minutes left", "lasting": True})
+    awake()
+    sh("cmd statusbar expand-notifications")
+    time.sleep(3)
+    picture("notifications")
+    opened = tap("The minutes of the meeting", 15)
+    time.sleep(2)
+    sh("cmd statusbar collapse")
+    neighbour("cancel", "2")
+    neighbour("play", {"on": True, "title": "First tune", "by": "The Examples", "at": 0})
+    time.sleep(4)
+    neighbour("play", {"on": False, "title": "First tune", "by": "The Examples", "at": 4_000})
+    time.sleep(4)
+    neighbour("leave")
+    time.sleep(4)
+    read_now()
+    said, words = notices(), {e["of"]: e for e in events("phone.notice_words")}
+    letter = next((e for e in said if e.get("kind") == "email"), {})
+    expect("A notification is kept with who wrote and through which app (R11)", letter.get("from") == "Robin" and letter.get("app") == NEIGHBOUR and letter.get("loud") is True, said[:3])
+    expect("Its words stand apart from that", words.get(letter.get("id"), {}).get("text") == "The minutes of the meeting" and "minutes" not in str(said), words.get(letter.get("id")))
+    chat = [(e.get("from"), e.get("own"), words.get(e["id"], {}).get("text")) for e in said if e.get("chat") == "Reading circle"]
+    expect("A conversation comes message by message, and the owner's own is marked (R11)", chat == [("Sam", None, "Are you coming?"), (None, True, "Yes"), ("Robin", None, "See you there")], chat)
+    timer = [e for e in said if words.get(e["id"], {}).get("title") == "Timer"]
+    expect("What changes all the time is kept now and then", len(timer) == 1, timer)
+    gone = {e["id"].split("|")[2]: e.get("how") for e in notices("phone.notices_gone")}
+    expect("How each went away is kept as well (R11)", opened and gone.get("1") == "opened" and gone.get("2") == "app", f"{opened} {gone}")
+    plays = [(e.get("state"), e.get("title"), e.get("by")) for e in events("phone.playing") if e.get("app") == NEIGHBOUR]
+    expect("What plays is kept when it begins and when it stops (R11)", plays[:2] == [("playing", "First tune", "The Examples"), ("paused", "First tune", "The Examples")] and plays[-1][0] == "stopped", plays)
+    log = reads("notices")
+    expect("The log says how much was heard, and from when to when (T1)", log and all(a <= b for _, a, b, *_ in log) and sum(r[3] for r in log) >= 12 and at - 60_000 < log[0][1] < clock(), log[-3:])
+    page("Sources", "Notifications")
+    picture("notifications-source")
+
+    # While the recorder is down, the companion goes on.
+    sh(f"am force-stop {APP}")
+    neighbour("post", {"id": 6, "title": "Robin", "text": "Written while Aniki was down", "kind": "msg"})
+    time.sleep(3)
+    read_now()
+    expect("What came while the recorder was down is there afterwards", "Written while Aniki was down" in str(events("phone.notice_words")), events("phone.notice_words")[-2:])
+    without_secrets()
+    left_alone()
+
+
+def companion_taken_away() -> None:
+    adb("uninstall", MATE)
+    look()
+    states_now = {s: standing().get(s, {}).get("state") for s in ("notices", "playing", "texts")}
+    expect("Taken away, it leaves the recorder as it was, and what came stays (R14)", set(states_now.values()) == {"missing"} and recording() and not failing() and notices(), f"{states_now} {failing()}")
+
+
+def without_secrets() -> None:
+    """The same messages as in the unit tests, by way of a notification and as a text, on the pattern machine of a real Android (R13)."""
+    lines = [line.split("\t") for line in MESSAGES.read_text("utf-8").splitlines() if line and not line.startswith("#")]
+    neighbour("letters", [text for text, *_ in lines])
+    now = clock()
+    for i, (text, *_) in enumerate(lines):
+        sh(f"content insert --uri content://sms --bind address:s:{5550200 + i} --bind date:l:{now - (len(lines) - i) * 60_000} --bind type:i:{1 + i % 2} --bind body:s:{shlex.quote(text)}")
+    laid = len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M))
+    if not laid:
+        # Some versions let only the messages app write there. It does when a message comes in.
+        for i, (text, *_) in enumerate(lines):
+            adb("emu", "sms", "send", str(5550200 + i), text)
+        time.sleep(10)
+        laid = len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M))
+    read_now()
+    until(lambda: len(events("phone.texts")) >= laid, 30)
+    names = {e["id"]: e.get("from") for e in notices()}
+    letters = {names[e["of"]]: e.get("text", "") for e in events("phone.notice_words") if (names.get(e["of"]) or "").startswith("Letter ")}
+    numbers = {key: ledger.unpack(enc, body, 0)["number"] for key, enc, body in query("SELECT r.key, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.texts'")}
+    texts = {numbers[e["of"]]: e.get("text", "") for e in events("phone.text_words") if e["of"] in numbers}
+    for what, came in (("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))]), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))])):
+        there = [(text, rest, said) for (text, *rest), said in zip(lines, came) if said is not None]
+        # From Android 15 on, the system itself hides a notification in which it sees a code.
+        hidden = [text for text, rest, said in there if said != text and not re.search(r"\[(code|card|password)]", said)]
+        leaks = [(said, secret) for _, rest, said in there for secret in (rest[0].split("|") if rest else []) if secret in said]
+        changed = [(text, said) for text, rest, said in there if not rest and said != text and text not in hidden]
+        notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself")
+        expect(f"No code, password or card number from a {what} is in the ledger (R13)", len(there) > len(lines) - 8 and not leaks, leaks[:5] or f"{len(there)} of {len(lines)} came")
+        expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
+    raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
+    expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])
+
+
+def left_alone() -> None:
+    """Switched off or paused, the companion doesn't listen, and what comes meanwhile is never read (T3)."""
+    for source in ("notices", "playing"):
+        script("off", source)
+    expect("With both sources off, Android has let go of the listener (T3)", until(lambda: not hears(), 30), sh(f"dumpsys activity services {MATE}")[:400])
+    neighbour("post", {"id": 7, "title": "Robin", "text": "Written while it was off", "kind": "msg"})
+    time.sleep(2)
+    for source in ("notices", "playing"):
+        script("on", source)
+    read_now()
+    expect("On again, it listens (T3)", until(hears, 30))
+    neighbour("post", {"id": 8, "title": "Robin", "text": "Written afterwards", "kind": "msg"})
+    time.sleep(2)
+    read_now()
+    words = str(events("phone.notice_words"))
+    expect("What came while it was off isn't kept, also when it is still on the screen (T3)", "Written afterwards" in words and "Written while it was off" not in words, words[-300:])
+    script("off", "everything")
+    expect("A pause stops the companion as well (T3)", until(lambda: not hears() and not recording(), 30))
+    script("on", "everything")
+    expect("And it goes on with Aniki (T3)", until(lambda: (look(), hears())[1], 60, 5))
 
 
 def export(number: int, days: range) -> None:
@@ -1261,15 +1418,20 @@ def restarted() -> None:
         return {"phone.location", "phone.apps", "phone.battery"} <= {name for name, in rows}
 
     expect("With the clock set back, places and app use go on (L4)", until(goes_on, 200, 15), [(s, t) for s, t in standing().items() if s in ("places", "apps")])
+    if MATE in sh("pm list packages"):
+        neighbour("post", {"id": 9, "title": "Robin", "text": "Written after the restart", "kind": "msg"})
+        time.sleep(2)
+        read_now()
+        expect("The companion listens again after a restart (R11)", hears() and "Written after the restart" in str(events("phone.notice_words")), events("phone.notice_words")[-2:])
     expect("No crash in all of this", not crashes(), crashes()[:2500])
 
 
 def says_nothing_aloud() -> None:
     """What was recorded must not stand in Android's own log, which other tools can read (G9)."""
-    uid = re.search(rf"package:{re.escape(APP)} uid:(\d+)", sh(f"pm list packages -U {APP}"))[1]
-    names = {uid, f"u0_a{int(uid) - 10_000}"}
+    uids = re.findall(rf"package:{re.escape(APP)}(?:\.companion)? uid:(\d+)", sh(f"pm list packages -U {APP}"))
+    names = {name for uid in uids for name in (uid, f"u0_a{int(uid) - 10_000}")}
     ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[:4])]
-    secrets = [word for word in ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test") if any(word in line for line in ours)]
+    secrets = [word for word in ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test", "Robin", "minutes of the", "482913", "First tune") if any(word in line for line in ours)]
     notes.append(f"Lines of the app in Android's log: {len(ours)}")
     expect("Android's own log holds nothing of what was recorded (G9)", ours and not secrets, secrets or "no line of the app was found")
 
@@ -1282,11 +1444,11 @@ def save_log(name: str) -> None:
 # What it reads, and how it lives. Neither half needs the other, so two simulated phones can share the work.
 HALVES = {
     "reads": [
-        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, from_guna, nothing_goes_unlogged, pages,
-        one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud,
+        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, from_guna, from_the_companion,
+        nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away,
     ],
     "lives": [
-        install, everything_allowed, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
+        install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted,
     ],
 }

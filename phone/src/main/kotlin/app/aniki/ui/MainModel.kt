@@ -28,6 +28,7 @@ import app.aniki.record.RecorderService
 import app.aniki.record.Rounds
 import app.aniki.record.sources.DeviceFacts
 import app.aniki.record.sources.Health
+import app.aniki.record.sources.Mate
 import app.aniki.record.sources.SensorList
 import app.aniki.store.Ledger
 import app.aniki.store.Total
@@ -173,6 +174,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     private fun hidden(need: Need) = when (need) {
         PhoneNeed.LOCATION_ALWAYS -> !PhoneNeed.LOCATION.met(app)
         PhoneNeed.HEALTH -> Health().missing(app) != null
+        PhoneNeed.NOTICES, PhoneNeed.TEXTS -> Mate.missing(app) != null
         PhoneNeed.EXPORT -> runCatching { app.packageManager.getPackageInfo(SAMSUNG_HEALTH, 0) }.isFailure
         else -> false
     }

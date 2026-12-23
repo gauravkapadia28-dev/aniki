@@ -2,7 +2,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 
 ## Install
 
-1. Download the four files below into one folder on your computer: `aniki-phone.apk`, `install.ps1` (Windows), `install.sh` (Mac and Linux) and `ledger.py`.
+1. Download the five files below into one folder on your computer: `aniki-phone.apk`, `aniki-companion.apk`, `install.ps1` (Windows), `install.sh` (Mac and Linux) and `ledger.py`.
 2. On a Samsung phone, switch off *Settings, Security and privacy, Auto Blocker* for now. While it is on, the phone takes no commands over the cable.
 3. *Settings, About phone, Software information*: tap *Build number* until the phone says that developer mode is on. Then *Settings, Developer options*: switch on *USB debugging*.
 4. Connect the cable, open a terminal in that folder and run one of these:
@@ -10,7 +10,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
        powershell -ExecutionPolicy Bypass -File .\install.ps1
        bash install.sh
 
-   The phone asks whether it may trust the computer, and the script asks whether to allow the app everything it can use.
+   The phone asks whether it may trust the computer. The script asks whether to install the companion as well, and whether to allow the apps everything they can use. The companion hears notifications and reads text messages; leave it out if you don't want that.
 5. Open Aniki and go through what stands under *To record more*. Health Connect always does, because Android has its own page for it.
 6. In Samsung Health, make an export: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
 7. In Aniki, under *Checks*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
@@ -34,4 +34,4 @@ You can refuse anything. The rest goes on without it.
 
 - An update installs over the old version and keeps everything. It needs developer options and the cable for some minutes.
 - The backup files are ordinary databases, compressed and locked. Copy the whole folder to the computer by file transfer, with the key file in it. `python3 ledger.py` asks for your passphrase, puts the files together, shows what is in them and traces an entry back to where it came from.
-- Removing the app removes its ledger. Copy the backups first.
+- Removing the app removes its ledger. Copy the backups first. Removing the companion only ends notifications and texts, and what came before stays.

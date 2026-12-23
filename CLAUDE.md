@@ -1,6 +1,6 @@
 # Aniki: for whoever builds here
 
-A personal recorder for one phone, for its owner alone. Read `README.md`, `docs/decisions.md`, `docs/data.md` and `docs/doors.md` first. What the app has to do is in a Claude Doc of the owner's, "Aniki: product requirements": its second tab numbers every requirement (R1, L2, Q4 and so on), and tests name the numbers they cover. That document wins over this repository where the two differ. Read it before starting a new build, and ask the owner before changing what it asks for.
+A personal recorder for one phone, for its owner alone. Read `README.md`, `docs/decisions.md`, `docs/data.md`, `docs/doors.md` and `docs/doors-companion.md` first. What the app has to do is in a Claude Doc of the owner's, "Aniki: product requirements": its second tab numbers every requirement (R1, L2, Q4 and so on), and tests name the numbers they cover. That document wins over this repository where the two differ. Read it before starting a new build, and ask the owner before changing what it asks for.
 
 ## Rules that don't bend
 
@@ -12,14 +12,14 @@ A personal recorder for one phone, for its owner alone. Read `README.md`, `docs/
 6. Nothing about the owner in this repository, which may be public: no readings, places, names, apps, habits or dates, in code, tests, screenshots, issues or commit messages. Invent examples, and don't hint at a city or a language.
 7. Whatever is read comes through a door in `core/…/Doors.kt`, belongs to one source and is logged. A source that is off is not read at all. What the owner took back outside the app stays off, and the first screen doesn't ask for it again.
 8. Battery first, on the phone and on the watch: live on what is kept anyway or arrives by itself, and ask for the rest sparingly. No sensor runs all day. All of it together may take 2% of a full battery a day.
-9. Nothing leaves the app but the backup and the test report, each set going by the owner. A backup is locked with the owner's passphrase, and the passphrase is never stored. Nothing recorded goes into Android's own log.
+9. Nothing leaves the app but the backup and the test report, each set going by the owner. A backup is locked with the owner's passphrase, and the passphrase is never stored. Nothing recorded goes into Android's own log. The companion hands what it hears to Aniki alone, and takes codes, passwords and card numbers out before it stores anything (`core/…/Redact.kt`).
 10. Samsung's sensor kit never enters the repository or a release. Its licence forbids it.
 
 ## How it is laid out
 
-`core` is plain Kotlin with no Android in it: put everything there that can be computed or tested without a phone. `store` is the ledger with its log of reads. `record` keeps a recorder alive and holds the sources that any device could have. `phone` adds the others and the screens. The watch app of an earlier plan rests on the branch `watch-for-build-6`.
+`core` is plain Kotlin with no Android in it: put everything there that can be computed or tested without a phone. `store` is the ledger with its log of reads. `record` keeps a recorder alive and holds the sources that any device could have. `phone` adds the others and the screens. `companion` is an app of its own, without a screen: it hears notifications, follows players and reads texts, for as long as `phone/…/sources/Mate.kt` asks it to. The watch app of an earlier plan rests on the branch `watch-for-build-6`.
 
-A source is one class (see `record/…/Source.kt`): what it needs, its way of reading (kept, arrives, asked for), `start`, `visit` on a round, `flush`, `stop`. Long work goes into an `Errand`, which has a thread of its own and waits for the charger. The recorder guards each source on its own, so one may simply throw. It hands what it reads to `Recording` with the door it came in by: `look` for something that is kept elsewhere, `saw` and `write` for what arrives. Streams are described in `core/…/Streams.kt` and doors in `core/…/Doors.kt`; run `tools/write-pages.sh` after a change to either.
+A source is one class (see `record/…/Source.kt`): what it needs, its way of reading (kept, arrives, asked for), `start`, `visit` on a round, `flush`, `stop`. Long work goes into an `Errand`, which has a thread of its own and waits for the charger. The recorder guards each source on its own, so one may simply throw. It hands what it reads to `Recording` with the door it came in by: `look` for something that is kept elsewhere, `saw` and `write` for what arrives. Streams are described in `core/…/Streams.kt` and doors in `core/…/Doors.kt`; run `tools/write-pages.sh` after a change to either. A source that somebody else listens for, like the companion, also has `off`.
 
 A new call of Android's needs a line in `Doors.kt`, or in the list of harmless ones in `tools/ci/doors.py` if it can tell nothing about the owner and send nothing anywhere. Until then the build stops.
 

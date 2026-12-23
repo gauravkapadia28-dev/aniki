@@ -88,6 +88,7 @@ class Calls : Source("calls", "Calls", "Who called or was called, when and for h
 
     override fun visit(r: Recording) = r.look(Doors.CALLS) { look ->
         val after = r.ledger.mark(MARK)?.toLongOrNull() ?: 0
+        val without = r.without(Part.PERSON)
         val columns = arrayOf(
             CallLog.Calls._ID, CallLog.Calls.DATE, CallLog.Calls.DURATION, CallLog.Calls.TYPE, CallLog.Calls.NUMBER,
             CallLog.Calls.CACHED_NAME, CallLog.Calls.CACHED_NUMBER_TYPE, CallLog.Calls.FEATURES, CallLog.Calls.PHONE_ACCOUNT_ID,
@@ -98,6 +99,7 @@ class Calls : Source("calls", "Calls", "Who called or was called, when and for h
             val began = getLong(1)
             val seconds = getLong(2)
             top = maxOf(top, id)
+            if (text(4) in without || text(5) in without) return@ask null
             val json = Json.obj(
                 "seconds" to seconds, "type" to getInt(3), "number" to text(4), "name" to text(5),
                 "number_type" to long(6), "features" to long(7), "line" to text(8),
@@ -111,7 +113,7 @@ class Calls : Source("calls", "Calls", "Who called or was called, when and for h
             val newest = r.context.ask(Doors.CALLS, CallLog.Calls.CONTENT_URI, arrayOf(CallLog.Calls._ID), order = "${CallLog.Calls._ID} DESC") { getLong(0) }.firstOrNull() ?: 0
             if (newest < after) top = 0
         }
-        if (calls.isNotEmpty() || top != after) look.keep(calls, MARK, "$top")
+        if (calls.isNotEmpty() || top != after) look.keep(calls.filterNotNull(), MARK, "$top")
     }
 
     private companion object {

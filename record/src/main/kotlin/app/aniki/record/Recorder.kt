@@ -90,6 +90,9 @@ class Recorder(
     private val failures = HashMap<Source, Failure>()
     private val noted = HashMap<String, String>()
 
+    /** The sources that know that they are switched off. */
+    private val told = HashSet<Source>()
+
     /** When each source was last visited, by the time since the device started. */
     private val calls = HashMap<Source, Long>()
 
@@ -219,11 +222,12 @@ class Recorder(
         }
     }
 
-    /** Stops in good order and says why. */
-    fun stop(why: String) = handler.post {
+    /** Stops in good order and says why. When it isn't the owner's doing, it [goesOn] soon. */
+    fun stop(why: String, goesOn: Boolean = false) = handler.post {
         if (life == null) return@post
         for (source in working.keys.toList()) guard(source) { source.stop(this) }
         working.clear()
+        if (!goesOn) for (source in sources) if (told.add(source)) guard(source) { source.off(this) }
         waiting += Waiting(null, costs.close(now(), ::zone))
         commit()
         hours.clear()
@@ -269,6 +273,7 @@ class Recorder(
         signed = time.up()
         signedAt = t
         noted.clear()
+        told.clear()
         failures.clear()
         calls.clear()
         interactive = context.getSystemService(PowerManager::class.java).isInteractive
@@ -429,6 +434,7 @@ class Recorder(
                     guard(source) { source.stop(this) }
                 }
             }
+            if (standing.state != State.OFF) told.remove(source) else if (told.add(source)) guard(source) { source.off(this) }
             log(standing(source, false))
         }
     }

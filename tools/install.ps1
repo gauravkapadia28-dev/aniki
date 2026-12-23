@@ -6,9 +6,9 @@
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1 on places        and on again
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1 off everything   pauses Aniki, until "on everything"
 #
-# To install, aniki-phone.apk has to lie beside this script. If the computer has no adb, Google's is fetched into
-# .aniki in your user folder. The rights it gives only let the app read. They stay when developer options are
-# switched off again.
+# To install, aniki-phone.apk has to lie beside this script, and aniki-companion.apk if you want notifications and text
+# messages as well. If the computer has no adb, Google's is fetched into .aniki in your user folder. The rights it gives
+# only let the apps read. They stay when developer options are switched off again.
 param([string]$What = 'phone', [string]$Which = '')
 
 $ErrorActionPreference = 'Stop'
@@ -19,6 +19,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Store = if ($env:ANIKI_HOME) { $env:ANIKI_HOME } else { Join-Path $HOME '.aniki' }
 $App = 'app.aniki'
+$Mate = 'app.aniki.companion'
 $script:Adb = $null
 $script:Device = $null
 
@@ -97,6 +98,13 @@ $said = On @('install', '-r', $apk)
 if ($LASTEXITCODE -ne 0) {
     Fail "The install was refused: $said`nIf it speaks of signatures, an older test version is still there: copy its backups first, remove it, then try again. On a Samsung phone, Auto Blocker has to be off: Settings, Security and privacy."
 }
+$along = $false
+$mateApk = Join-Path $Here 'aniki-companion.apk'
+if ((Test-Path $mateApk) -and (Yes 'Install the companion as well? It hears notifications and reads text messages, takes out codes, passwords and card numbers, and hands the rest to Aniki and to nobody else.')) {
+    $said = On @('install', '-r', $mateApk)
+    $along = $LASTEXITCODE -eq 0
+    if (-not $along) { Say "The companion was refused: $said`nAniki works without it. If the phone asked something, look at it and run the script once more." }
+}
 if (Yes 'Allow it everything it can use now? You can also do that one by one in the app.') {
     # One that this Android doesn't know is no loss.
     foreach ($right in 'ACTIVITY_RECOGNITION', 'BLUETOOTH_CONNECT', 'POST_NOTIFICATIONS', 'READ_CALL_LOG', 'READ_CALENDAR', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'PACKAGE_USAGE_STATS', 'DUMP') {
@@ -106,6 +114,11 @@ if (Yes 'Allow it everything it can use now? You can also do that one by one in 
     On @('shell', 'dumpsys', 'deviceidle', 'whitelist', "+$App") | Out-Null
     # Or Android stops it after some months in which you don't open it. Android 10 doesn't do that and doesn't know the order.
     On @('shell', 'appops', 'set', $App, 'AUTO_REVOKE_PERMISSIONS_IF_UNUSED', 'ignore') | Out-Null
+    if ($along) {
+        On @('shell', 'pm', 'grant', $Mate, 'android.permission.READ_SMS') | Out-Null
+        On @('shell', 'cmd', 'notification', 'allow_listener', "$Mate/$Mate.Ears") | Out-Null
+        On @('shell', 'dumpsys', 'deviceidle', 'whitelist', "+$Mate") | Out-Null
+    }
 }
 On @('shell', 'am', 'start', '-n', "$App/.MainActivity") | Out-Null
 Say 'Done. Two things are left:'

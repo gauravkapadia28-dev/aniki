@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Process
 import android.provider.Settings
 import app.aniki.record.sources.Health
+import app.aniki.record.sources.Mate
 
 /**
  * What the phone app asks for. [HEALTH] has a page of its own, in Health Connect; for [EXPORT] the owner picks a folder,
@@ -22,6 +23,8 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     LOCATION("Know where the phone is", "For places, trips and time at home."),
     LOCATION_ALWAYS("Know it all the time", "Choose \"Allow all the time\", or places stop after a restart."),
     ACTIVITY("Count steps", "Android calls this physical activity."),
+    NOTICES("Hear notifications", "Who writes and through which app, and what plays. The access goes to Aniki's companion, a small app without a screen."),
+    TEXTS("Read text messages", "The right goes to Aniki's companion. On the page that opens, look under Permissions."),
     CALLS("Read the call list", "Who called, when and for how long."),
     CALENDAR("Read the calendar", "For meetings, busy hours and free days."),
     BLUETOOTH("See Bluetooth devices", "When earbuds, the car or the watch connect and disconnect."),
@@ -38,14 +41,14 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     override val action: String?
         get() = when (this) {
             DUMP -> null
-            NEVER_SLEEP, KEEP -> "Open"
+            NEVER_SLEEP, KEEP, TEXTS -> "Open"
             EXPORT -> "Choose"
             else -> "Allow"
         }
 
     override val permissions: List<String>
         get() = when (this) {
-            BATTERY, NEVER_SLEEP, KEEP, USAGE, HEALTH, EXPORT, DUMP -> emptyList()
+            BATTERY, NEVER_SLEEP, KEEP, USAGE, HEALTH, EXPORT, DUMP, NOTICES, TEXTS -> emptyList()
             NOTIFY -> if (Build.VERSION.SDK_INT >= 33) listOf(permission.POST_NOTIFICATIONS) else emptyList()
             LOCATION -> listOf(permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION)
             LOCATION_ALWAYS -> listOf(permission.ACCESS_BACKGROUND_LOCATION)
@@ -58,6 +61,8 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     override fun met(context: Context): Boolean = when (this) {
         BATTERY -> context.unlimited
         KEEP -> context.spared
+        NOTICES -> Mate.hears(context)
+        TEXTS -> Mate.readsTexts(context)
         USAGE -> usageAccess(context)
         // The switch in the settings is enough for the list of apps in use, but the diary wants the right behind it as well.
         DUMP -> context.has(permission.DUMP) && context.has(permission.PACKAGE_USAGE_STATS)
@@ -75,6 +80,8 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
         // As Samsung describes it for the makers of apps. The number stands for the list of apps that never sleep.
         NEVER_SLEEP -> Intent("com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY").setPackage("com.samsung.android.lool").putExtra("activity_type", 2)
         USAGE -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        NOTICES -> Mate.hearingPage()
+        TEXTS -> Mate.ownPage()
         // Android 14 and later have a page for what one app may read. Before that, Health Connect shows all of them.
         HEALTH -> if (Build.VERSION.SDK_INT >= 34) {
             Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName)

@@ -22,7 +22,7 @@ abstract class Heard(private val door: Door, title: String, about: String, group
 
     override fun missing(context: Context): String? = Mate.missing(context)
 
-    override fun stop(r: Recording) {
+    override fun off(r: Recording) {
         if (Mate.missing(r.context) == null) Mate.want(r.context, door, false, r::without)
     }
 
@@ -75,8 +75,7 @@ class TextsKept : Errand(
 
     override fun missing(context: Context): String? = Mate.missing(context)
 
-    override fun stop(r: Recording) {
-        super.stop(r)
+    override fun off(r: Recording) {
         if (Mate.missing(r.context) == null) Mate.want(r.context, Doors.TEXTS, false, r::without)
     }
 

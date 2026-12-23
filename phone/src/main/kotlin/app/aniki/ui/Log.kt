@@ -120,10 +120,19 @@ class Log(private val app: Aniki) {
             }
             Part.DEVICE -> seen("phone.bluetooth").mapNotNull { o -> o.text("address")?.let { Triple("$it|${o.text("name").orEmpty()}", o.text("name") ?: it, it) } }
             Part.WIFI -> seen("phone.network").mapNotNull { it.text("wifi") }.map { Triple(it, it, null) }
+            Part.PERSON -> people()
         }
         // What was left out before stays on the list, also when it is no longer there to be seen.
         val gone = (out - there.map { it.first }.toSet()).map { Triple(it, it.substringAfter('|').ifEmpty { it }, null) }
         (there + gone).distinctBy { it.first }.sortedBy { it.second.lowercase() }.map { (key, title, about) -> Choice(key, title, about, key in out) }
+    }
+
+    /** Whoever wrote, texted or called, and conversations by their names, each with where it was seen. */
+    private fun people(): List<Triple<String, String, String?>> {
+        val heard = seen("phone.notices").flatMap { o -> listOfNotNull(o.text("from"), o.text("chat")).map { it to "writes in ${o.text("app")}" } } +
+            seen("phone.texts").mapNotNull { o -> o.text("number")?.let { it to "texts" } } +
+            seen("phone.calls").flatMap { o -> listOfNotNull(o.text("name"), o.text("number")).map { it to "calls" } }
+        return heard.groupBy({ it.first }, { it.second }).map { (name, how) -> Triple(name, name, how.distinct().take(3).joinToString(", ")) }
     }
 
     /** The entries of the last months, to learn from the ledger what there is to leave out. */

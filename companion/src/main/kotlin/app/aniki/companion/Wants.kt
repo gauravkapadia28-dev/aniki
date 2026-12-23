@@ -13,6 +13,9 @@ class Wants(private val context: Context) {
 
     fun on(door: Door): Boolean = store.getBoolean(door.id, false)
 
+    /** Since when. What came while it was off is left alone, also when it is still on the screen. */
+    fun since(door: Door): Long = store.getLong("${door.id}.since", 0)
+
     /** What the owner has left out. */
     val withoutApps: Set<String> get() = store.getStringSet("apps", emptySet()).orEmpty()
     val withoutPeople: Set<String> get() = store.getStringSet("people", emptySet()).orEmpty()
@@ -23,7 +26,9 @@ class Wants(private val context: Context) {
             runCatching { context.packageManager.getPackageInfo(App.ANIKI.id, 0) }.isSuccess
 
     fun tell(door: Door, on: Boolean, apps: Collection<String>, people: Collection<String>) {
-        store.edit().putBoolean(door.id, on).putStringSet("apps", apps.toSet()).putStringSet("people", people.toSet()).putLong("asked", System.currentTimeMillis()).commit()
+        val now = System.currentTimeMillis()
+        store.edit().apply { if (on && !on(door)) putLong("${door.id}.since", now) }
+            .putBoolean(door.id, on).putStringSet("apps", apps.toSet()).putStringSet("people", people.toSet()).putLong("asked", now).commit()
         follow()
     }
 

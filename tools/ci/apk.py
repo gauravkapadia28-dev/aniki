@@ -21,6 +21,9 @@ NEVER = {
     "BIND_ACCESSIBILITY_SERVICE": "it could read the screen",
     "SYSTEM_ALERT_WINDOW": "it could draw over other apps",
 }
+# The companion exists for two of them, and may ask for nothing else.
+EXCEPT = {"app.aniki.companion": {"READ_SMS", "BIND_NOTIFICATION_LISTENER_SERVICE"}}
+ONLY = {"app.aniki.companion": {"android.permission.READ_SMS"}}
 KEY = "0db25f64eafe93259eee306a4f1d7ad13d96372f4e9fbdb17c0892c7777f5eac"
 
 # Machine code that comes with the libraries of the screens. A library that runs a model would bring its own.
@@ -53,9 +56,13 @@ bad = 0
 for apk in sys.argv[1:]:
     manifest = run("aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml", apk)
     asked = sorted(set(re.findall(r"name='([^']+)'", run("aapt2", "dump", "permissions", apk))))
-    print(f"{apk}: {Path(apk).stat().st_size / 1e6:.1f} MB")
+    name_of_app = run("aapt2", "dump", "packagename", apk).strip()
+    print(f"{apk}: {name_of_app}, {Path(apk).stat().st_size / 1e6:.1f} MB")
     print("  asks for: " + ", ".join(p.removeprefix("android.permission.") for p in asked))
-    problems = [f"{name}: {why}" for name, why in NEVER.items() if any(p.endswith("." + name) for p in asked) or f"android.permission.{name}" in manifest]
+    fine = EXCEPT.get(name_of_app, set())
+    problems = [f"{name}: {why}" for name, why in NEVER.items() if name not in fine and (any(p.endswith("." + name) for p in asked) or f"android.permission.{name}" in manifest)]
+    if name_of_app in ONLY and set(asked) != ONLY[name_of_app]:
+        problems.append(f"it asks for {sorted(set(asked) ^ ONLY[name_of_app])}, more or less than it should")
     if not re.search(r"allowBackup\(0x[0-9a-f]+\)=false", manifest):
         problems.append("Android may back it up")
     if re.search(r"debuggable\(0x[0-9a-f]+\)=true", manifest):
@@ -64,8 +71,9 @@ for apk in sys.argv[1:]:
     if not signer or signer[1] != KEY:
         problems.append(f"signed with another key ({signer and signer[1]}), so it would not install as an update")
     parts = dex.take_apart(apk)
-    problems += contents(apk) + doors.strangers(parts) + doors.compare(parts, doors.PAGE.read_text())
-    print(f"  {len(parts.uses)} classes compared with {doors.PAGE.name}")
+    page = doors.PAGES[name_of_app]
+    problems += contents(apk) + doors.strangers(parts) + doors.compare(parts, page.read_text())
+    print(f"  {len(parts.uses)} classes compared with {page.name}")
     for p in problems:
         print("  FAIL " + p)
     bad += len(problems)

@@ -38,8 +38,8 @@ jobs:
       - name: Unit tests, lint and the finished apps
         run: |
           mkdir -p out && set -o pipefail
-          gradle --no-daemon --continue :core:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest \
-            :phone:lintRelease :phone:assembleRelease :invented:assembleRelease :guna:assembleRelease 2>&1 | tee out/build.log
+          gradle --no-daemon --continue :core:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :companion:testDebugUnitTest \
+            :phone:lintRelease :companion:lintRelease :phone:assembleRelease :companion:assembleRelease :invented:assembleRelease :guna:assembleRelease :neighbour:assembleRelease 2>&1 | tee out/build.log
 
       - name: The reader outside the app, and the rights the installer gives
         run: |
@@ -50,9 +50,11 @@ jobs:
         run: |
           mkdir -p apk && set -o pipefail
           cp phone/build/outputs/apk/release/phone-release.apk apk/aniki-phone.apk
+          cp companion/build/outputs/apk/release/companion-release.apk apk/aniki-companion.apk
           cp tools/ci/invented/build/outputs/apk/release/invented-release.apk apk/invented.apk
           cp tools/ci/guna/build/outputs/apk/release/guna-release.apk apk/guna.apk
-          python3 tools/ci/apk.py apk/aniki-phone.apk 2>&1 | tee out/apk.log
+          cp tools/ci/neighbour/build/outputs/apk/release/neighbour-release.apk apk/neighbour.apk
+          python3 tools/ci/apk.py apk/aniki-phone.apk apk/aniki-companion.apk 2>&1 | tee out/apk.log
 
       - uses: actions/upload-artifact@v4
         with:
@@ -124,7 +126,7 @@ jobs:
           path: apk
       - name: Hand over
         run: |
-          gh release create "build-$GITHUB_RUN_NUMBER" --title "Aniki 0.1.$GITHUB_RUN_NUMBER" --notes-file docs/release.md --latest \
-            apk/aniki-phone.apk tools/install.ps1 tools/install.sh tools/ledger.py
+          gh release create "build-$GITHUB_RUN_NUMBER" --title "Aniki 0.2.$GITHUB_RUN_NUMBER" --notes-file docs/release.md --latest \
+            apk/aniki-phone.apk apk/aniki-companion.apk tools/install.ps1 tools/install.sh tools/ledger.py
         env:
           GH_TOKEN: ${{ github.token }}

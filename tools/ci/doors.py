@@ -1,4 +1,4 @@
-"""Compares a finished app with docs/doors.md: what it can read, through what, and what can leave it (T2, G9).
+"""Compares a finished app with its page in docs: what it can read, through what, and what can leave it (T2, G9).
 
 Each class of Aniki's may only use the parts of Android that the page lists for it, or that are harmless. What is on
 neither list stops the build, until someone has decided what it is.
@@ -6,7 +6,8 @@ neither list stops the build, until someone has decided what it is.
 import re
 from pathlib import Path
 
-PAGE = Path(__file__).resolve().parents[2] / "docs/doors.md"
+DOCS = Path(__file__).resolve().parents[2] / "docs"
+PAGES = {"app.aniki": DOCS / "doors.md", "app.aniki.companion": DOCS / "doors-companion.md"}
 OURS = "app/aniki/"
 
 # What is looked at. The rest of Java and Kotlin can reach nothing outside the app.
