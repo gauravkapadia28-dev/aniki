@@ -1,5 +1,6 @@
 package app.aniki.engine.register
 
+import app.aniki.core.Json
 import app.aniki.engine.Figure
 import app.aniki.engine.Heart
 import app.aniki.engine.Invented
@@ -105,7 +106,13 @@ class HeartTest {
     fun theExportStandsIn() {
         val one = Invented(883, 40)
         val rows = one.read("health.sleep", one.start, one.end).map { Said("samsung.health.respiratory_rate", it.t0, it.t1, "columns" to mapOf("average" to "16.0")) }
-        val kept = Kept.of(one, one.with(*rows.toTypedArray()))
+        // The variation stands in a file beside its row, with a time of its own for each value.
+        val beside = one.read("health.sleep", one.start, one.end).map { p ->
+            Said("samsung.health.hrv", p.t0, p.t1, "detail" to mapOf("binning_data" to Json.write(listOf(40.0, 42.0, 50.0).mapIndexed { i, v -> mapOf("start_time" to p.t0 + (i + 1) * HOUR / 2, "rmssd" to v) })))
+        }
+        val kept = Kept.of(one, one.with(*(rows + beside).toTypedArray()))
+        assertEquals(42.0, kept.result("variation_lately").says["yours"] as Double, 1e-6)
+        assertEquals(setOf("export"), kept.result("strain_lately").used.getValue("night_variability").keys)
         assertEquals(16.0, kept.result("breathing_against_others").says["yours"] as Double, 1e-9)
         assertEquals(setOf("export"), kept.result("breathing_against_others").used.getValue("night_breathing").keys)
         assertTrue("nights are found", kept.result("breathing_against_others").says["days"] as Int > 28)
