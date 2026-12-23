@@ -1,16 +1,201 @@
 {
+  "measures": [
+    {
+      "id": "night_oxygen", "title": "Oxygen in the blood at night", "unit": "%", "words": ["oxygen", "blood oxygen"],
+      "ways": [
+        { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.oxygen_saturation", "field": "percent", "during": "night", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "travel_hours", "title": "On the way", "unit": "hours", "words": ["on the way", "travel", "commute"],
+      "ways": [
+        { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "trip", "take": "sum", "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "fitness", "title": "Most oxygen you can use", "unit": "ml a minute for each kg", "words": ["fitness", "vo2max"],
+      "ways": [
+        { "id": "watch", "title": "the watch's estimate", "from": "entries", "stream": "health.vo2max", "field": "ml_kg_min", "take": "median", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "weight", "title": "Weight", "unit": "kg", "words": ["weight", "weigh"],
+      "ways": [
+        { "id": "health", "title": "your health apps", "from": "entries", "stream": "health.weight", "field": "kg", "take": "median", "seen": ["value"] },
+        { "id": "export", "title": "Samsung Health's export", "from": "entries", "stream": "samsung.health.weight", "field": "weight", "take": "median", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "height", "title": "Height", "unit": "m", "words": ["height", "tall"],
+      "ways": [
+        { "id": "health", "title": "your health apps", "from": "entries", "stream": "health.height", "field": "m", "take": "last", "seen": ["value"] },
+        { "id": "export", "title": "Samsung Health's export", "from": "entries", "stream": "samsung.health.weight", "field": "height", "take": "last", "times": 0.01, "seen": ["value"] }
+      ]
+    }
+  ],
   "methods": [
     {
       "id": "sleep_against_others", "title": "Your nights beside other people's", "question": "Do you sleep as long as the people who were followed for years?",
-      "reads": ["sleep_hours"], "compute": "against", "with": { "over": 60 }, "days": 14,
+      "reads": ["sleep_hours"], "compute": "against", "days": 14, "version": 2,
+      "with": {
+        "over": 60,
+        "words": {
+          "below": "You sleep {yours} hours, less than the seven to eight that the study compares with. Those who said they slept short died somewhat more often, 112 for every 100",
+          "within": "You sleep {yours} hours, within the seven to eight that the study compares with",
+          "above": "You sleep {yours} hours, more than the seven to eight that the study compares with. Those who said they slept long died more often, 130 for every 100, which doesn't mean that the sleep did it"
+        },
+        "caution": { "phone": "This comes from how long the phone lay still, which is a guess at your sleep" }
+      },
       "yardstick": {
         "source": "Cappuccio and others, Sleep duration and all-cause mortality: a systematic review and meta-analysis of prospective studies, Sleep 33(5), 585",
         "people": "1,382,999 people in 16 studies in 8 countries, who said themselves how long they slept", "year": 2010,
-        "stands": "the discussion: short and long sleepers beside those who sleep seven to eight hours. By the methods, most of the studies took seven hours as their mark",
+        "stands": "the discussion: short and long sleepers beside those who sleep seven to eight hours, and the abstract for the relative risks of 1.12 and 1.30. By the methods, most of the studies took seven hours as their mark",
         "numbers": { "low": 7, "high": 8 }
       },
       "expects": "The middle of the next 60 nights lies on the same side of the seven to eight hours.",
-      "origin": "The middle of the last 60 valid nights, laid beside the span that the study compares with"
+      "origin": "The middle of the last 60 nights that were recorded alike, laid beside the span that the study compares with"
+    },
+    {
+      "id": "steps_against_others", "title": "Your steps on the curve of 15 studies", "question": "How did people fare who walked as much as you do?",
+      "reads": ["steps"], "compute": "curve", "days": 14,
+      "with": {
+        "over": 60, "take": "mean",
+        "words": {
+          "below": "You take {yours} steps a day, fewer than the middle of the quarter that walked least",
+          "within": "You take {yours} steps a day. For every 100 deaths in the quarter that walked least, there were about {in_100} among as many who walked like you",
+          "above": "You take {yours} steps a day, more than the middle of the quarter that walked most. For every 100 deaths in the quarter that walked least, that quarter had {in_100}"
+        },
+        "caution": { "phone": "The phone counts only while you carry it, so you walked at least this much" }
+      },
+      "yardstick": {
+        "source": "Paluch and others, Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts, The Lancet Public Health 7(3), e219",
+        "people": "47,471 adults in 15 studies, who wore a step counter and were followed for about seven years", "year": 2022,
+        "stands": "the table of hazard ratios by quarters of steps, model 2, total. The curve went flat at 6,000 to 8,000 steps from the age of 60 on, and at 8,000 to 10,000 before it",
+        "numbers": { "3553": 1, "5801": 0.60, "7842": 0.55, "10901": 0.47 }
+      },
+      "expects": "The mean of the next 60 days lies in the same quarter of the study.",
+      "origin": "The mean of the last 60 days that were recorded alike, on a line drawn straight between the middles of the four quarters. Those who walk more differ in other ways as well"
+    },
+    {
+      "id": "pulse_against_others", "title": "Your pulse at rest among others", "question": "Is your heart slower or faster at rest than other people's?",
+      "reads": ["night_pulse"], "compute": "among", "days": 14,
+      "with": {
+        "over": 60, "take": "mean", "doctor": { "below": 40, "above": 90 },
+        "words": {
+          "below": "Your pulse at night is {yours}, slower than most. Of 100 people in the study, about {lower_in_100} had a slower one",
+          "within": "Your pulse at night is {yours}, like that of most people. Of 100 in the study, about {lower_in_100} had a slower one",
+          "above": "Your pulse at night is {yours}, faster than most. Of 100 people in the study, about {lower_in_100} had a slower one"
+        }
+      },
+      "yardstick": {
+        "source": "Quer and others, Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year, PLoS ONE 15(2), e0227709",
+        "people": "92,457 adults who wore a Fitbit for at least 35 weeks", "year": 2020,
+        "stands": "the results, on the mean of all individuals: 65.5 ± 7.7 beats a minute",
+        "numbers": { "mean": 65.5, "sd": 7.7 }
+      },
+      "expects": "The mean of the next 60 nights lies within three beats of this one.",
+      "origin": "The mean over the last 60 nights that were recorded alike. The study took Fitbit's own resting rate, which rests mostly on sleep but isn't quite the middle of the night, so a few beats may come from that. Aniki chose the limits for its advice, about three spreads from the mean"
+    },
+    {
+      "id": "oxygen_against_others", "title": "Your oxygen at night beside others'", "question": "Is there as much oxygen in your blood at night as in other people's?",
+      "reads": ["night_oxygen"], "compute": "against", "days": 14,
+      "with": {
+        "over": 60, "take": "mean", "doctor": { "below": 91 },
+        "words": {
+          "below": "At night it is {yours}%, lower than usual among the people of the study",
+          "within": "At night it is {yours}%, as usual among the people of the study",
+          "above": "At night it is {yours}%, higher than usual among the people of the study"
+        },
+        "caution": { "watch": "A watch can be off by some points, and yours is another one than theirs" }
+      },
+      "yardstick": {
+        "source": "Shapiro and others, Pulse oximetry values from 33,080 participants in the Apple Heart & Movement Study, npj Digital Medicine 6, 134",
+        "people": "33,080 people who wore an Apple Watch", "year": 2023,
+        "stands": "the results, on the histograms: a mean of 95.38 with a standard deviation of 1.47 between one and five at night. The span reaches one of them to each side. It falls with age, weight and height above the sea",
+        "numbers": { "low": 93.91, "high": 96.85 }
+      },
+      "expects": "The mean of the next 60 nights lies on the same side of the span.",
+      "origin": "The mean over the last 60 nights. Aniki chose the limit for its advice, three standard deviations below the mean"
+    },
+    {
+      "id": "fitness_age", "title": "The age that your fitness is usual at", "question": "At what age are people usually as fit as you?",
+      "reads": ["fitness"], "compute": "age", "days": 3,
+      "with": {
+        "over": 10,
+        "words": { "within": "Your watch puts you at {yours}. By that, the age is {men} among men and {women} among women" },
+        "caution": { "watch": "The watch estimates this from walks and runs. In the study it was measured on a treadmill, with a mask" }
+      },
+      "yardstick": {
+        "source": "Kaminsky, Arena and Myers, Reference standards for cardiorespiratory fitness measured with cardiopulmonary exercise testing: data from the Fitness Registry and the Importance of Exercise National Database, Mayo Clinic Proceedings 90(11), 1515",
+        "people": "7,783 tests of men and women between 20 and 79 without heart disease", "year": 2015,
+        "stands": "table 3, the 50th percentiles of both groups, at the mean ages of table 1",
+        "numbers": {
+          "men_24.6": 48.0, "men_34.9": 42.4, "men_44.4": 37.8, "men_54.0": 32.6, "men_63.7": 28.2, "men_72.7": 24.4,
+          "women_24.8": 37.6, "women_34.9": 30.2, "women_44.6": 26.7, "women_54.2": 23.4, "women_63.6": 20.0, "women_73.1": 18.3
+        }
+      },
+      "expects": "The middle of the next ten estimates gives an age within five years of this one.",
+      "origin": "The middle of the watch's last ten estimates, on a line drawn straight between the ages of the study"
+    },
+    {
+      "id": "weight_against_others", "title": "Your weight for your height", "question": "Is your weight in the span in which the fewest died?",
+      "reads": ["weight", "height"], "compute": "body_mass", "days": 1,
+      "with": {
+        "over": 10, "doctor": { "below": 18.5, "above": 35 },
+        "words": {
+          "below": "Your weight by the square of your height is {yours}, below the 20 to 25 at which the fewest died",
+          "within": "Your weight by the square of your height is {yours}, within the 20 to 25 at which the fewest died",
+          "above": "Your weight by the square of your height is {yours}, above the 20 to 25 at which the fewest died"
+        }
+      },
+      "yardstick": {
+        "source": "The Global BMI Mortality Collaboration, Body-mass index and all-cause mortality: individual-participant-data meta-analysis of 239 prospective studies in four continents, The Lancet 388, 776",
+        "people": "3,951,455 people in 189 studies who had never smoked and had no lasting illness", "year": 2016,
+        "stands": "the abstract: mortality was lowest from 20 to 25 kg/m²",
+        "numbers": { "low": 20, "high": 25 }
+      },
+      "expects": "The middle of the next ten weighings lies on the same side of the span.",
+      "origin": "Weight in kilograms divided by the square of the height in metres, from the middle of the last ten days with a weight and the last height. Aniki chose the limits for its advice, from where on the study found half as many deaths again below the span, and nearly twice as many above it"
+    },
+    {
+      "id": "home_against_others", "title": "Your hours at home beside others'", "question": "Are you at home as much as other people?",
+      "reads": ["home_hours"], "compute": "against", "days": 14,
+      "with": {
+        "over": 60, "take": "mean",
+        "words": {
+          "below": "You are at home {yours} hours a day, less than people were on average",
+          "within": "You are at home {yours} hours a day, as people were on average",
+          "above": "You are at home {yours} hours a day, more than people were on average"
+        }
+      },
+      "yardstick": {
+        "source": "Klepeis and others, The National Human Activity Pattern Survey (NHAPS): a resource for assessing exposure to environmental pollutants, Journal of Exposure Analysis and Environmental Epidemiology 11, 231",
+        "people": "9,196 people in the United States, asked between 1992 and 1994 about the day before", "year": 2001,
+        "stands": "the authors' report LBNL-47713, in the table of minutes in each place by region: from 974 to 1,000 minutes a day in a home, and 990 for all. These are averages, and single people lie far around them",
+        "numbers": { "low": 16.2, "high": 16.7 }
+      },
+      "expects": "The mean of the next 60 days lies on the same side of the average.",
+      "origin": "The mean of the last 60 days that were recorded alike, beside the averages of ten regions"
+    },
+    {
+      "id": "travel_against_others", "title": "Your time on the way beside others'", "question": "Are you on the way as long as other people?",
+      "reads": ["travel_hours"], "compute": "against", "days": 14,
+      "with": {
+        "over": 60, "take": "mean",
+        "words": {
+          "below": "You are on the way {yours} hours a day, less than people are on average",
+          "within": "You are on the way {yours} hours a day, as people are on average",
+          "above": "You are on the way {yours} hours a day, more than people are on average"
+        }
+      },
+      "yardstick": {
+        "source": "Fajzel and others, The global human day, Proceedings of the National Academy of Sciences 120(25), e2219564120",
+        "people": "all of humanity, estimated from surveys of how people in many countries spend their time", "year": 2023,
+        "stands": "the results, on what doesn't change with wealth: 0.9 ± 0.2 hours a day of human transportation. That is how sure the average is, and single people lie far around it",
+        "numbers": { "low": 0.7, "high": 1.1 }
+      },
+      "expects": "The mean of the next 60 days lies on the same side of the average.",
+      "origin": "The mean of the last 60 days that were recorded alike"
     }
   ]
 }
