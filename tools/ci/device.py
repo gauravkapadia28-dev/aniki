@@ -1532,8 +1532,8 @@ def says_nothing_aloud() -> None:
     """What was recorded must not stand in Android's own log, which other tools can read (G9)."""
     uids = re.findall(rf"package:{re.escape(APP)}(?:\.companion)? uid:(\d+)", sh(f"pm list packages -U {APP}"))
     names = {name for uid in uids for name in (uid, f"u0_a{int(uid) - 10_000}")}
-    # Date, time and then the user. The number of a process can look just like it.
-    ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[2:3])]
+    # Date, time and then the user, for the number of a process can look just like it. The first two go: 51.49 seconds past the minute is no place.
+    ours = [line.split(None, 2)[2] for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[2:3])]
     # Android writes there how long it tidied up the app's memory, and that can be 51.49 microseconds.
     ours = [re.sub(r"\b\d+(?:\.\d+)?(?:[num]?s|[KMG]?B)\b", "", line) for line in ours]
     words = ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test", "Robin", "minutes of the", "482913", "First tune")
