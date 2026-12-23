@@ -42,6 +42,7 @@ Everything else stands on these, so nobody else starts before they are merged in
 | A method | An entry under `methods`. `compute` names a computation, and `with` has its numbers and words | `sleep.json`, tested by `register/SleepTest.kt` |
 | A comparison with others | A `yardstick` with source, people, year, where the number stands, and the numbers | `averages.json`, `Formulas.kt` |
 | A computation | A line in `computes` of your file. It gets a `Work` with the valid figures and with everything else that is known, and returns names with values. It throws `NotYet` when days are missing, calls `go()` now and then if it is slow, and names the days it used with `only()` | `Usual.kt`, `Rhythms.kt`, `Statements.kt` |
+| Where somebody was | `known.places` has the position of every place, by the number that the `what` of a stay and the `from` and `to` of a trip have in `known.episodes` | `FiguresTest.kt` |
 | Several witnesses, and doubt handed on | `Witnesses.weigh` and `Witnesses.handOn` | `WitnessesTest.kt` |
 | How sure a number is | `Figure.sure`: the certainty of the episodes it comes from, times how sure home or work is. It is 1 for what a device counted by itself | `FiguresTest.kt` |
 | The same with a source taken out | `known.sources` and `known.without(source, measure)`, for the last thirteen finished chapters. Both are empty until a night has worked it out | `Less.kt`, `BothTest.kt` |

@@ -36,6 +36,28 @@ class FiguresTest {
         for (measure in Register.own.measures) assertTrue(measure.id, figures(none, measure.id).all { it.value == null })
     }
 
+    /** The weather of a date and Samsung's sums of a day begin at midnight, hours before the day that they belong to. */
+    @Test
+    fun whatIsToldOfADateBelongsToThatDate() {
+        val one = Invented(605, 30)
+        val way = Way("file", "the weather", From.ENTRIES, Take.MEAN, listOf(Seen.Value), 0.0, stream = "world.weather", field = "high")
+        val dates = Math.floorDiv(one.start, DAY) + 2..Math.floorDiv(one.start, DAY) + 25
+        val book = one.with(*dates.map { d -> (d * DAY).let { t -> (t - one.zone(t) * MIN).let { Invented.Said("world.weather", it, it + DAY - 1, "city" to "Somewhere", "high" to d.toDouble()) } } }.toTypedArray())
+        val all = Chronicle(book, one.start, listOf(Measure("warm", "Warm", "degrees", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }
+        assertEquals(dates.associateWith { it.toDouble() }, all.filter { it.value != null }.associate { it.day to it.value })
+    }
+
+    /** The places have one number through all chapters, and it is known where they are. */
+    @Test
+    fun aPlaceHasOneNumberThroughAllChapters() {
+        val known = Kept.of(Invented(605, 90)).known(Side.WITH)
+        val home = known.stays(Role.HOME).map { it.what!!.toInt() }.toSet()
+        assertEquals(1, home.size)
+        assertTrue(home.single() in known.places)
+        assertTrue(known.episodes(Kind.STAY).mapNotNull { it.what?.toInt() }.all { it in known.places })
+        assertTrue(known.episodes(Kind.TRIP).mapNotNull { (it.detail["to"] as Number?)?.toInt() }.let { some -> some.size > 50 && some.all { it in known.places } })
+    }
+
     /** E24: a figure is as sure as what it comes from. */
     @Test
     fun aFigureTakesOverTheDoubtOfItsEpisodes() {

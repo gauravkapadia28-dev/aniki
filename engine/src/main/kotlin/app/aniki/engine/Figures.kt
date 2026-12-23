@@ -101,7 +101,7 @@ class Figures(
     private val book: Book, private val zones: Zones, private val looks: Looks, sleeps: List<Episode>, others: List<Episode>, private val roles: Map<Int, Pair<Role, Double>>, private val bonds: List<Bond>,
     private val span: Span, wrong: Wrong,
 ) {
-    private class Drop(val from: Long, val to: Long, val value: Double, val sure: Double = 1.0)
+    private class Drop(val from: Long, val to: Long, val value: Double, val sure: Double = 1.0, /** Set for what was told of a whole date. */ val date: Long? = null)
 
     private val sleeps = sleeps.filterNot(wrong::holds)
     private val episodes = others.filterNot(wrong::holds)
@@ -171,6 +171,8 @@ class Figures(
         From.STEPS -> steps.count(window.from, window.to)?.let { listOf(Drop(window.from, window.to, it)) }.orEmpty()
         From.EPISODES -> episodes(way, day, night, window)
         else -> drops.getOrPut(way) { (if (way.from == From.SERIES) samples(way) else fields(way)).sortedBy { it.from } }.let { all ->
+            // What is told of a date belongs to the day of that date, whenever somebody woke.
+            if (all.any { it.date != null }) return all.filter { if (it.date != null) it.date == day.number else it.from >= window.from && it.from < window.to }
             val first = all.binarySearch { if (it.from < window.from) -1 else 1 }.let { -it - 1 }
             all.subList(first, all.size).takeWhile { it.from < window.to }
         }
@@ -205,10 +207,11 @@ class Figures(
         for (page in last(stream)) {
             if (page.yes("withdrawn") == true || !way.where.all { (name, value) -> "${field(page, name)}" == value }) continue
             val by = page.text("app").orEmpty()
+            val date = date(page)
             when (val said = way.field?.let { field(page, it) }) {
-                null -> if (way.field == null) told += by to Drop(page.t0, page.t1, (page.t1 - page.t0) / HOUR.toDouble())
+                null -> if (way.field == null) told += by to Drop(page.t0, page.t1, (page.t1 - page.t0) / HOUR.toDouble(), date = date)
                 is List<*> -> for (row in said) if (row is List<*>) number(row.getOrNull(1))?.let { v -> (page.t0 + (row[0] as Number).toLong()).let { t -> told += by to Drop(t, t, v) } }
-                else -> number(said)?.let { told += by to Drop(page.t0, page.t1, it) }
+                else -> number(said)?.let { told += by to Drop(page.t0, page.t1, it, date = date) }
             }
         }
         // Several apps can write the same steps. On each date the one with the most to say is heard, and only that one.
@@ -217,6 +220,12 @@ class Figures(
             val by = some.groupBy({ it.first }, { it.second }).entries.sortedBy { it.key }.maxByOrNull { it.value.size }!!.key
             some.filter { it.first == by }.map { it.second }
         }
+    }
+
+    /** The date that an entry tells of when it goes from one midnight to the next, as the weather does and Samsung's sums of a day. */
+    private fun date(page: Page): Long? {
+        val local = page.t0 + page.entry.zone * MIN
+        return if (Math.floorMod(local, DAY) == 0L && page.t1 - page.t0 in 22 * HOUR..26 * HOUR) Math.floorDiv(local, DAY) else null
     }
 
     /** Of everything that was stored in several versions, the last one. */
