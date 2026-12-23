@@ -1,5 +1,11 @@
 The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
 
+## New in 0.2
+
+- Notifications, what plays, and text messages, by way of a companion: a second app without a screen, which hands what it hears to Aniki and to no other app. One-time codes, passwords and card numbers are taken out before anything is stored. You can leave out single apps and people.
+- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either.
+- What you enter in Guna, once Guna offers it.
+
 ## Install
 
 1. Download the five files below into one folder on your computer: `aniki-phone.apk`, `aniki-companion.apk`, `install.ps1` (Windows), `install.sh` (Mac and Linux) and `ledger.py`.
