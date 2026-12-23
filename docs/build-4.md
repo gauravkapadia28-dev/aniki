@@ -51,7 +51,7 @@ Everything else stands on these, so nobody else starts before they are merged in
 | A screen | `model.worked(LocalSide.current)` has figures, results, methods and `known`. `besides` asks both versions, and `beside` writes the other one's value below | `ui/WorkedPages.kt` |
 | Tests | `Kept.of(one)` works out both versions of an invented person in memory. `one.without(…)` takes sources away, `one.with(…)` adds entries. With `phone = false` there is only the life, which is fast enough for hundreds of people | `NightTest.kt`, `StatementsTest.kt` |
 
-What the computations take and say. `usual` and `against` are described in their own files. `tendency` makes a statement: `with` has the words for `yes` and `no`, and `below`, `above` or both, and `"on": "weekdays"` or `"weekends"` looks at those days alone. It needs 28 days to be judged fairly. Whatever returns `says` and `sure` also appears on *Portrait*.
+What the computations take and say. `usual` and `against` are described in their own files. `tendency` makes a statement: `with` has the words for `yes` and `no`, and `below`, `above` or both, and `"on": "weekdays"` or `"weekends"` looks at those days alone. Where it isn't about every day, `next` says about which, such as `days after a miss`. It needs 28 days to be judged fairly. Whatever returns `says` and `sure` also appears on *Portrait*.
 
 | `compute` | Reads | `with` | Says |
 | --- | --- | --- | --- |
