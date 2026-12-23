@@ -56,9 +56,24 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         val method = register.method(id) ?: return@withContext null
         val result = made.results()[id]
         MethodStory(
-            method.title, method.question, state(result), result?.says.orEmpty().mapNotNull { (name, value) -> plain(value)?.let { name.replace('_', ' ').replaceFirstChar { c -> c.uppercase() } to it } },
+            method.title, method.question, state(result), says(method, result),
             method.reads.flatten().mapNotNull { register.measure(it) }.map { m -> Hit(Page.measure(m.id), m.title, used(m, result)) }, about(method, result),
         )
+    }
+
+    /** What came of it, the words before the numbers. */
+    private fun says(method: Method, result: Result?): List<Pair<String, String>> {
+        val unit = method.reads.first().firstNotNullOfOrNull { register.measure(it) }?.unit.orEmpty()
+        return result?.says.orEmpty().entries.sortedBy { (name, _) -> WORDS.indexOf(name).let { if (it < 0) WORDS.size else it } }.mapNotNull { (name, value) ->
+            val said = when {
+                value !is Number -> plain(value)
+                name == "middle" -> value(value.toDouble(), unit)
+                name == "spread" -> value(value.toDouble(), if (unit == "clock") "hours" else unit)
+                name == "sure" || name.endsWith("_sure") -> percent(value.toDouble())
+                else -> plain(value)
+            }
+            said?.let { name.replace('_', ' ').replaceFirstChar { c -> c.uppercase() } to it }
+        }
     }
 
     /** T8 and E7: which method, in which version, over which days, by which yardstick. */
@@ -154,5 +169,6 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         const val HOUR = 3_600_000L
         const val NIGHT = 14 * HOUR
         const val DAYS = 60L
+        val WORDS = listOf("in_words", "says", "advice", "mind_that")
     }
 }

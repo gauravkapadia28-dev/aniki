@@ -49,6 +49,22 @@ Everything else stands on these, so nobody else starts before they are merged in
 | A screen | `model.worked(LocalSide.current)` has figures, results, methods and `known`. `besides` asks both versions, and `beside` writes the other one's value below | `ui/WorkedPages.kt` |
 | Tests | `Kept.of(one)` works out both versions of an invented person in memory. `one.without(…)` takes sources away, `one.with(…)` adds entries. With `phone = false` there is only the life, which is fast enough for hundreds of people | `NightTest.kt`, `StatementsTest.kt` |
 
+What the computations take and say. `usual`, `tendency` and `against` are described in their own files.
+
+| `compute` | Reads | `with` | Says |
+| --- | --- | --- | --- |
+| `timing` (as before) | a time of the clock | `over` (14) | `middle`, `spread`, `days`, `nearest` |
+| `day` | a measure that shows on which days somebody was looking, such as `screen_hours` or `sleep_hours` | `kind` of episode (required), `over` (28) | `hours` (24 shares), `fullest_from`, `emptiest_from`, `stability`, `variability`, `amplitude`, `index` (sleep regularity), `days` |
+| `week` | one measure | `over` (84), `clock` | `weekdays` (7 middles from Monday), `highest`, `lowest`, `apart` (weekend less Monday to Friday), `sure`, `weeks`, `days` |
+| `year` | one measure, two years of it | `clock` | `highest`, `lowest`, `swing`, `drift` a year, `sure`, `years`, `days` |
+| `phases` | one or more measures | `over` (365), `clock` | `says`, `sure`, `rival`, `rival_sure`, `days`, and if there are phases: `phases`, `now`, `now_sure`, `now_for_days`, `now_usually_lasts`, `share`, `lasts`, `middles`, `began` |
+
+`"clock": true` is for measures in hours of the clock, and holds for all that the method reads.
+
+`phases` lays four explanations beside each other: every day alike, a drift, kinds of days in no order, or phases that last. The week is taken out first. It says there are phases only if they explain the days better than the other three.
+
+`Formulas.kt` also has `among` (a place among 100 people), `curve` (between published points), `age` and `body_mass`. `Witnesses.learn` tells from their agreement alone how reliable several sources are, and `Witnesses.judge` works out a web of inferences in which doubt is handed on. A result may carry `in_words`, `mind_that` and `advice`, which the page of a method shows first. A measure stands in one file only: `night_oxygen`, `travel_hours`, `fitness`, `weight` and `height` are in `averages.json`, and any chapter may read them.
+
 How an entry is written:
 
 - A way has `id`, `title`, `from` (`episodes` with a `kind`, `entries` or `series` with a `stream`, `steps`, or `ties` with a `tie`), `take` (`sum`, `mean`, `median`, `low`, `high`, `spread`, `count`, `first`, `last`, `longest`, `begins`, `ends`) and `seen`. `during` is `day`, `night` or `awake`, and `where` narrows it down.
