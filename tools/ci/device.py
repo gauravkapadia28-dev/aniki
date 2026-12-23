@@ -1355,6 +1355,14 @@ def weathers() -> None:
     seen = len(skies)
     read_now()
     expect("It comes once (R9)", len(events("world.weather")) == seen, len(events("world.weather")))
+    named = page("Sources", "Weather and air") and seek(says("Copernicus"))
+    expect("Its page names whom the numbers come from", named, [n.get("text") for n in nodes()][:30])
+    picture("weather-source")
+    to_timeline()
+    opened = tap("Find", 10) and fill(0, day.strftime("%Y-%m-%d")) and until(lambda: shows("The whole day"), 10) and tap("The whole day", 5)
+    expect("That day tells its weather (Y4)", opened and until(lambda: any(says("London: ")(n) for n in nodes()), 10), [n.get("text") for n in nodes()][:20])
+    picture("a-day-with-weather")
+    to_timeline()
     sh("dumpsys battery reset")
 
 
