@@ -77,6 +77,18 @@ class FiguresTest {
         assertTrue("awake" !in all(one.without("health.*")) && "deep" !in all(one.without("health.*")))
     }
 
+    /** Samsung keeps some values in files of their own beside a row. A file that is damaged leaves the day blank. */
+    @Test
+    fun theFilesBesideARowAreRead() {
+        val one = Invented(605, 20)
+        val night = one.sleeps.filter { it.length > 5 * HOUR }.sortedBy { it.from }
+        fun row(n: Span, file: String) = Invented.Said("samsung.health.hrv", n.from + HOUR, n.from + 2 * HOUR, "columns" to mapOf("binning_data" to "x.json"), "detail" to mapOf("binning_data" to file))
+        val book = one.with(row(night[5], """[{"start_time":${night[5].from + HOUR},"rmssd":30.5},{"start_time":${night[5].from + HOUR + 10 * MIN},"rmssd":40.5},{"start_time":${night[5].to + 5 * HOUR},"rmssd":99}]"""), row(night[8], "[{"))
+        val way = Way("export", "the export", From.ENTRIES, Take.MEAN, listOf(Seen.Value), 0.0, stream = "samsung.health.hrv", field = "binning_data.rmssd", during = During.NIGHT)
+        val all = Chronicle(book, one.start, listOf(Measure("hrv", "Variation", "ms", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }
+        assertEquals(listOf(35.5), all.mapNotNull { it.value })
+    }
+
     /** A plan that was called off stands in the calendar still. */
     @Test
     fun whatProbablyDidNotHappenIsNotCounted() {
