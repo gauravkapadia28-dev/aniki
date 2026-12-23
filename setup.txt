@@ -1,0 +1,10 @@
+14:43:39 Android's tools
+14:43:41 The platform
+14:43:50 The libraries
+14:45:59 Ready: gradle :core:test :engine:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :phone:lintRelease
+
+real	2m19.666s
+user	0m18.617s
+sys	0m2.649s
+473M	/opt/android-sdk
+du: cannot access '/github/home/.gradle': No such file or directory

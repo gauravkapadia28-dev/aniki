@@ -1,0 +1,60 @@
+> Task :store:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses
+> Task :store:bundleLibCompileToJarDebug
+> Task :store:bundleLibRuntimeToJarDebug
+> Task :engine:compileTestKotlin
+> Task :engine:compileTestJava NO-SOURCE
+> Task :engine:testClasses UP-TO-DATE
+> Task :store:compileDebugUnitTestKotlin
+> Task :store:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :store:processDebugJavaRes
+> Task :store:processDebugUnitTestJavaRes
+> Task :core:test
+> Task :record:compileDebugKotlin
+> Task :record:compileDebugJavaWithJavac NO-SOURCE
+> Task :record:bundleLibRuntimeToJarDebug
+> Task :record:bundleLibCompileToJarDebug
+> Task :record:processDebugJavaRes
+> Task :record:compileDebugUnitTestKotlin
+> Task :record:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :record:processDebugUnitTestJavaRes
+> Task :engine:test
+> Task :store:testDebugUnitTest
+> Task :phone:compileDebugKotlin
+> Task :record:testDebugUnitTest
+
+> Task :phone:compileDebugKotlin
+w: file:///__w/aniki/aniki/aniki/phone/src/main/kotlin/app/aniki/ui/Story.kt:567:76 'static field FORMAT_UTC: Int' is deprecated. Deprecated in Java.
+
+> Task :phone:compileDebugJavaWithJavac
+> Task :phone:processDebugJavaRes
+> Task :phone:bundleDebugClassesToCompileJar
+> Task :phone:bundleDebugClassesToRuntimeJar
+
+> Task :phone:compileDebugUnitTestKotlin
+w: file:///__w/aniki/aniki/aniki/engine/src/invented/kotlin/app/aniki/engine/Invented.kt:93:60 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'kotlin.collections.(Mutable)Map.(Mutable)Entry<kotlin.Long!, kotlin.Int!>?'.
+w: file:///__w/aniki/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:193:15 'fun addEvent(p0: String!, p1: Long, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///__w/aniki/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:194:15 'fun addEvent(p0: String!, p1: Long, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///__w/aniki/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:248:15 'fun addEvent(p0: String!, p1: Long, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///__w/aniki/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:249:15 'fun addEvent(p0: String!, p1: Long, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///__w/aniki/aniki/aniki/phone/src/test/kotlin/app/aniki/AnikiTest.kt:270:57 'field triggerAtTime: Long' is deprecated. Deprecated in Java.
+
+> Task :phone:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :phone:processDebugUnitTestJavaRes
+> Task :phone:testDebugUnitTest
+
+[Incubating] Problems report is available at: file:///__w/aniki/aniki/aniki/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 42s
+99 actionable tasks: 75 executed, 24 from cache
+
+real	2m42.492s
+user	0m2.417s
+sys	0m0.411s
