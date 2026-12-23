@@ -12,7 +12,7 @@ anything is stored, and hands the rest to Aniki, which writes it into the ledger
 | --- | --- | --- | --- | --- | --- | --- |
 | `notifications` | `notices` | Notifications, as Android hands them to a listener | notification access for the companion | `phone.notices`, `phone.notice_words`, `phone.notices_gone` | `android.service.notification`, `android.app.Notification`, `android.app.Person` | `Ears` |
 | `players` | `playing` | What players tell Android about what they play, never the sound itself | notification access for the companion | `phone.playing` | `android.media.session`, `android.media.MediaMetadata` | `Players` |
-| `text_messages` | `texts` | The phone's text messages | the companion's right to read them | `phone.texts`, `phone.text_words` | the store `sms`, `android.provider.Telephony`, `android.content.ContentResolver.query` | `Texts` |
+| `text_messages` | `texts` | The phone's text messages | the companion's right to read them, and on Android 17 the one for what the system keeps back | `phone.texts`, `phone.text_words` | the store `sms`, `android.provider.Telephony`, `android.content.ContentResolver.query` | `Texts` |
 
 ## What it looks at for its own running
 

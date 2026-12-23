@@ -262,12 +262,15 @@ def alarms() -> list:
 
 
 def asking() -> list:
-    """The positions it asks for. Those of others that it only overhears don't count."""
+    """
+    The positions it asks for. Those of others that it only overhears don't count, and neither does what the provider
+    itself was last told: Android 12 leaves that standing for a while after nobody asks any more.
+    """
     text = sh("dumpsys location")
     begin = max(text.find("Location Providers:"), text.find("Active Records by Provider"), 0)
     ends = [i for word in ("Historical", "Event Log") if (i := text.find(word, begin)) > 0]
     lines = [line.strip() for line in text[begin:min(ends, default=len(text))].splitlines()]
-    return [line for line in lines if APP in line and "request[" in line.lower() and "passive" not in line.lower()]
+    return [line for line in lines if APP in line and "request[" in line.lower() and "passive" not in line.lower() and not line.startswith("service:")]
 
 
 def accesses(app=APP) -> list:
@@ -308,11 +311,7 @@ def nodes() -> list:
 
 
 def find(words: str):
-    for n in nodes():
-        said = (n.get("text") or "", n.get("content-desc") or "")
-        if any(s.strip().lower() == words.lower() for s in said):
-            return n
-    return None
+    return next((n for n in nodes() if is_it(n, words)), None)
 
 
 def shows(words: str) -> bool:
@@ -321,11 +320,10 @@ def shows(words: str) -> bool:
 
 def switch(words: str):
     """The switch that goes by [words], wherever on the page it is."""
-    for _ in range(6):
-        node = next((n for n in nodes() if n.get("content-desc") == words and n.get("checkable") == "true"), None)
-        if node is not None:
-            return node
-        scroll(1)
+    def it(node) -> bool:
+        return node.get("content-desc") == words and node.get("checkable") == "true"
+
+    return next(filter(it, nodes()), None) if seek(it) else None
 
 
 def flip(words: str) -> bool:
@@ -341,18 +339,42 @@ def page(tab: str, *words) -> bool:
     """Opens a tab, and from there one thing after the other."""
     if not tap(tab):
         return False
-    scroll(-4)
-    return all(seek(lambda: find(name)) and tap(name, 3) for name in words)
+    top()
+    return all(seek(lambda n: is_it(n, name)) and tap(name, 3) for name in words)
 
 
-def seek(there) -> bool:
-    """Goes down a page until something is [there]. Slowly, or a short line would pass by between two looks."""
+def is_it(node, words: str) -> bool:
+    return any(s.strip().lower() == words.lower() for s in (node.get("text") or "", node.get("content-desc") or ""))
+
+
+def says(words: str):
+    return lambda node: words in (node.get("text") or "")
+
+
+def top() -> None:
+    """Back to where a page begins, however long it is."""
     w, h = size()
-    for _ in range(14):
-        if until(there, 2):
+    for _ in range(5):
+        sh(f"input swipe {w // 2} {h * 3 // 10} {w // 2} {h * 17 // 20} 90")
+        time.sleep(0.4)
+    time.sleep(1)
+
+
+def seek(wanted) -> bool:
+    """Goes down a page until something on it is [wanted]. Not too fast, or a short line would pass by between two looks."""
+    w, h = size()
+    before, still = None, 0
+    for _ in range(40):
+        now = nodes()
+        if any(map(wanted, now)):
             return True
-        sh(f"input swipe {w // 2} {h * 13 // 20} {w // 2} {h * 7 // 20} 900")
-        time.sleep(0.7)
+        words = [n.get("text") for n in now]
+        still = still + 1 if words == before else 0
+        if still == 2:
+            return False  # the end of the page, and nothing more has come
+        before = words
+        sh(f"input swipe {w // 2} {h * 7 // 10} {w // 2} {h * 3 // 10} 900")
+        time.sleep(0.8)
     return False
 
 
@@ -426,6 +448,10 @@ def everything_allowed() -> None:
     spared = sh(f"appops get {APP} AUTO_REVOKE_PERMISSIONS_IF_UNUSED")
     asked = [n.get("text") for n in nodes() if "when you don't open it" in (n.get("text") or "")]
     expect("Android won't stop it for not being opened (R17)", "ignore" in spared and not asked, f"{spared} {asked}")
+    # The light of Android 12's simulator is only felt when it changes.
+    for lux in ("140", "20"):
+        adb("emu", "sensor", "set", "light", lux)
+        time.sleep(2)
     expect("There is a button for a round at once", tap("Read everything now"))
     time.sleep(20)
     launch(15)
@@ -459,7 +485,7 @@ def everything_allowed() -> None:
             return True
         # Older simulated phones may take minutes to find out where they are.
         tap("Recorder")
-        scroll(-3)
+        top()
         tap("Read everything now")
         time.sleep(5)
         return len(events("phone.location")) > 0
@@ -517,7 +543,7 @@ def nothing_goes_unlogged() -> None:
     """Android keeps its own record of accesses. The log of reads has to know of each of them (T1)."""
     launch(3)
     tap("Recorder")
-    scroll(-3)
+    top()
     tap("Read everything now")
     time.sleep(15)
     look(6)
@@ -549,9 +575,9 @@ def pages() -> None:
     got = page("Sources", "Settings you change")
     expect("A source has a page of its own (T6)", got and until(lambda: shows("What it reads through"), 10))
     picture("source-page")
-    expect("It shows what was read last (T6)", seek(lambda: shows("What it read last")))
-    expect("And what that brought, word for word (T6)", seek(lambda: shows("What that brought")))
-    opened = seek(lambda: find("Settings"))
+    expect("It shows what was read last (T6)", seek(says("What it read last")))
+    expect("And what that brought, word for word (T6)", seek(says("What that brought")))
+    opened = seek(lambda n: is_it(n, "Settings"))
     picture("source-page-further-down")
     opened = opened and tap("Settings", 5)
     expect("An entry opens (T7)", opened and until(lambda: shows("Where it came from") or (scroll(1), shows("Where it came from"))[1], 10))
@@ -564,13 +590,12 @@ def pages() -> None:
     tap("Reads")
     time.sleep(2)
     picture("reads-later")
-    looked = tap("Calendar", 5)
+    looked = seek(lambda n: is_it(n, "Calendar")) and tap("Calendar", 5)
     expect("A read opens to what it brought (T7)", looked and until(lambda: shows("What it brought"), 10))
     picture("read-page")
     tap("Checks")
     time.sleep(3)
-    scroll(3)
-    report = tap("The test report", 10)
+    report = seek(lambda n: is_it(n, "The test report")) and tap("The test report", 10)
     expect("The report is shown before it can be shared (G9)", report and until(lambda: shows("Aniki test report") and shows("Share it"), 10))
     picture("report-page")
     expect("No crash on any page", not crashes(), crashes()[:1500])
@@ -586,7 +611,7 @@ def one_left_out() -> None:
            f" --bind dtstart:l:{t + 3_600_000} --bind dtend:l:{t + 7_200_000} --bind eventTimezone:s:UTC")
         launch(3)
         tap("Recorder")
-        scroll(-3)
+        top()
         tap("Read everything now")
         time.sleep(5)
         return any(title in str(e) for e in events("phone.calendar"))
@@ -646,7 +671,7 @@ def androids_diary() -> None:
     sh("dumpsys battery unplug")
     launch(3)
     tap("Recorder")
-    scroll(-3)
+    top()
     tap("Read everything now")
     until(lambda: last("phone.diary"), 40)
     first = last("phone.diary")
@@ -667,7 +692,7 @@ def androids_diary() -> None:
     up = clock()
     launch(6)
     tap("Recorder")
-    scroll(-3)
+    top()
     tap("Read everything now")
     until(lambda: len(events("phone.diary")) > 1, 40)
     rows = query("SELECT r.t0, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.diary' ORDER BY r.id")
@@ -695,7 +720,7 @@ def imports() -> None:
     time.sleep(3)
     launch(14)  # the last seconds of the log of app use are left for the next time
     tap("Recorder")
-    scroll(-3)
+    top()
 
     def read(words: str) -> list:
         tap("Read everything now")
@@ -728,7 +753,7 @@ def health() -> None:
         said = adb("logcat", "-d", "-s", "Invented:I").splitlines()[-1]
         launch(3)
         tap("Recorder")
-        scroll(-3)
+        top()
         tap("Read everything now")
         time.sleep(12)
         return said
@@ -752,7 +777,7 @@ def from_guna() -> None:
     def ask() -> None:
         launch(3)
         tap("Recorder")
-        scroll(-3)
+        top()
         tap("Read everything now")
         time.sleep(8)
 
@@ -803,7 +828,7 @@ def hears() -> bool:
 def read_now(wait=8) -> None:
     launch(3)
     tap("Recorder")
-    scroll(-3)
+    top()
     tap("Read everything now")
     time.sleep(wait)
 
@@ -832,6 +857,13 @@ def from_the_companion() -> None:
     with_the_companion()
     at = clock()
     neighbour("post", {"id": 1, "title": "Robin", "text": "The minutes of the meeting", "kind": "email"})
+    # Opened while it is alone. Several of one app lie in a bundle, which every version unfolds in its own way.
+    awake()
+    sh("cmd statusbar expand-notifications")
+    time.sleep(3)
+    opened = tap("The minutes of the meeting", 15)
+    time.sleep(2)
+    sh("cmd statusbar collapse")
     neighbour("post", {"id": 2, "title": "Reading circle", "text": "See you there", "kind": "msg", "chat": "Reading circle", "lines": [
         {"who": "Sam", "text": "Are you coming?", "at": at + 1}, {"text": "Yes", "at": at + 2}, {"who": "Robin", "text": "See you there", "at": at + 3}]})
     for n in range(8):
@@ -840,10 +872,6 @@ def from_the_companion() -> None:
     sh("cmd statusbar expand-notifications")
     time.sleep(3)
     picture("notifications")
-    opened = tap("The minutes of the meeting", 15)
-    # Several of one app lie in a bundle. The first tap only unfolds it.
-    if tap("The minutes of the meeting", 3):
-        tap("The minutes of the meeting", 3)
     sh("cmd statusbar collapse")
     neighbour("cancel", "2")
     neighbour("play", {"on": True, "title": "First tune", "by": "The Examples", "at": 0})
@@ -987,7 +1015,7 @@ def exports() -> None:
     """Exports of Samsung Health: the first by hand, the next by themselves."""
     launch(3)
     tap("Sources")
-    scroll(-3)
+    top()
     expect("There is a button for the folder of the export", tap("Choose"))
     time.sleep(4)
     picture("export-folder")
@@ -1001,7 +1029,7 @@ def exports() -> None:
     expect("Each row comes with its finer detail (H3)", nights and all("rmssd" in n.get("detail", {}).get("binning_data", "") for n in nights), nights[:1])
     expect("What nobody knows is kept or listed (H3)", len(events("samsung.new.thing")) == 1 and found.get("unread") == ["readme.html"], found)
     tap("Recorder")
-    scroll(-3)
+    top()
     told = until(lambda: shows("The newest is from") and shows("It covers"), 10) or (scroll(1), shows("The newest is from") and shows("It covers"))[1]
     expect("The screen says how old it is and what it covers (H5)", told)
     picture("export-read")
@@ -1093,7 +1121,7 @@ def low_battery() -> None:
     sh("dumpsys battery unplug")
     launch(3)
     tap("Recorder")
-    scroll(-3)
+    top()
     for level, pace, words in ((15, "sparing", "Slowed down"), (8, "bare", "almost empty")):
         sh(f"dumpsys battery set level {level}")
         time.sleep(2)
@@ -1121,7 +1149,7 @@ def paused() -> None:
     """A pause holds until its owner ends it."""
     launch(3)
     tap("Recorder")
-    scroll(-3)
+    top()
     tap("Pause")
     expect("Paused, it stops", until(lambda: not recording(), 20))
     look()
@@ -1282,7 +1310,7 @@ def backed_up() -> None:
     look(10)
     launch(3)
     tap("Recorder")
-    scroll(-3)
+    top()
     expect("A backup that fails is told on the first screen", until(lambda: any("backup didn't work" in (n.get("text") or "") for n in nodes()), 30), [n.get("text") for n in nodes()][:12])
     picture("backup-failed")
 
@@ -1326,7 +1354,7 @@ def withdrawn_one_by_one() -> None:
         if permission == "READ_CALENDAR":
             launch(5)
             tap("Recorder")
-            scroll(-3)
+            top()
             asked = shows("Read the calendar") or (scroll(1), shows("Read the calendar"))[1]
             expect("What was taken back in Android is not asked for again (T4)", not asked)
         sh(f"pm grant {APP} android.permission.{permission}")
@@ -1414,7 +1442,7 @@ def restarted() -> None:
     expect("What is kept elsewhere waits until the phone has started up", not quiet, quiet)
     launch(3)
     tap("Recorder")
-    scroll(-3)
+    top()
 
     def again() -> bool:
         tap("Read everything now")
