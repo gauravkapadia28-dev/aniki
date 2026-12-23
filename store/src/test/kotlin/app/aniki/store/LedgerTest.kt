@@ -48,6 +48,15 @@ class LedgerTest {
     }
 
     @Test
+    fun whatSeemsToComeFromTheFutureIsNoPlaceToGoOnFrom() {
+        phone.append(listOf(light(noon), light(noon + 72 * hour)))
+        assertEquals(noon + 1000, phone.until("phone.light", noon - hour, noon + hour))
+        assertEquals("one that isn't over yet by that time doesn't count", null, phone.until("phone.light", noon - hour, noon + 500))
+        assertEquals("nor one from long ago", null, phone.until("phone.light", noon + 1, noon + hour))
+        assertEquals(null, phone.until("phone.steps", 0, noon))
+    }
+
+    @Test
     fun anImportReadTwiceIsStoredOnce() {
         assertEquals(2, phone.append(listOf(call(1, noon), call(2, noon + 5))))
         assertEquals(1, phone.append(listOf(call(2, noon + 5), call(3, noon + 9))))

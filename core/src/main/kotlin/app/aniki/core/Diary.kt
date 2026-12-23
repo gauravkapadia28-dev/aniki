@@ -20,6 +20,15 @@ class Diary(
     /** [said] is what the diary says, in its own words: "+screen", or "-top" with the name of an app. */
     class Line(val t: Long, val level: Int?, val said: String)
 
+    /**
+     * What was written after [last], the time of the last line that was read before. The lines stand in the order in
+     * which things happened, so the place of that line counts and not its time: the clock may have been set back since.
+     */
+    fun after(last: Long): Diary {
+        val at = lines.indexOfLast { it.t == last }
+        return Diary(began, if (at < 0) lines.filter { it.t > last } else lines.drop(at + 1), took)
+    }
+
     /** Leaves out some apps, by their package names, as if the diary had not mentioned them. */
     fun without(apps: Set<String>): Diary {
         if (apps.isEmpty()) return this

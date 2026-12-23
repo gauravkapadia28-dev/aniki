@@ -277,6 +277,17 @@ def accesses() -> list:
     return found
 
 
+def pretend_places() -> None:
+    """Lets the simulated phone be told where it is. Older versions only take that for the satellites, so there the network is off."""
+    if api() >= 31:
+        for who in ("0", "2000", "com.android.shell"):
+            sh(f"appops set {who} android:mock_location allow")
+        for provider in ("network", "fused"):
+            print(provider, [sh(f"cmd location providers {order}") for order in (f"add-test-provider {provider}", f"set-test-provider-enabled {provider} true")], flush=True)
+    else:
+        sh("settings put secure location_providers_allowed -network")
+
+
 def place(latitude: float, longitude: float) -> None:
     """Carries the phone to an invented place."""
     if api() >= 31:
@@ -406,14 +417,7 @@ def everything_allowed() -> None:
         sh(f"pm grant {APP} android.permission.health.READ_{kind}")
     sh("cmd location set-location-enabled true")
     sh("svc wifi enable")
-    # A pretended place, at Greenwich. Older versions only take one for the satellites, so there the network is off.
-    if api() >= 31:
-        for who in ("0", "2000", "com.android.shell"):
-            sh(f"appops set {who} android:mock_location allow")
-        for provider in ("network", "fused"):
-            print(provider, [sh(f"cmd location providers {order}") for order in (f"add-test-provider {provider}", f"set-test-provider-enabled {provider} true")], flush=True)
-    else:
-        sh("settings put secure location_providers_allowed -network")
+    pretend_places()
     place(51.4779, 0.0)
     launch(8)
     sh("input keyevent KEYCODE_SLEEP")
@@ -446,7 +450,18 @@ def everything_allowed() -> None:
     picture("checks")
     scroll(2)
     picture("checks-further-down")
-    expect("The ledger has phone.location", len(events("phone.location")) > 0, sh("dumpsys location")[:3000])
+
+    def located() -> bool:
+        if events("phone.location"):
+            return True
+        # Older simulated phones may take minutes to find out where they are.
+        tap("Recorder")
+        scroll(-3)
+        tap("Read everything now")
+        time.sleep(5)
+        return len(events("phone.location")) > 0
+
+    expect("The ledger has phone.location", until(located, 300, 15), sh("dumpsys location")[:3000])
     for stream in ("phone.apps", "phone.screen", "phone.battery", "phone.network", "phone.installed", "phone.sensors", "phone.device", "phone.light"):
         expect(f"The ledger has {stream}", len(events(stream)) > 0)
 
@@ -1196,6 +1211,9 @@ def restarted() -> None:
     # Bank apps want them off. The cable itself stays connected, or the test would lose the phone.
     sh("settings put global development_settings_enabled 0")
     save_log("logcat-before-restart.txt")
+    # By their order and not by the clock, which this restart sets right again: an earlier step moved it days ahead.
+    log = len(reads())
+    ahead = clock() - time.time() * 1000
     adb("reboot")
     time.sleep(20)
     adb("wait-for-device", wait=300)
@@ -1212,7 +1230,7 @@ def restarted() -> None:
     look()
     works = states(standing()).get("working", [])
     expect("With developer options off everything goes on (Q3)", set(worked_before) <= set(works), f"{sorted(set(worked_before) - set(works))}: {states(standing())} {failing()}")
-    quiet = [d for d, t0, *_ in reads() if t0 > now[-1][1] and d in ("health_connect", "calendar", "call_list", "usage_log")]
+    quiet = [d for d, *_ in reads()[log:] if d in ("health_connect", "calendar", "call_list", "usage_log")]
     expect("What is kept elsewhere waits until the phone has started up", not quiet, quiet)
     launch(3)
     tap("Recorder")
@@ -1225,7 +1243,20 @@ def restarted() -> None:
 
     settled = until(again, 240, 20)
     notes.append(f"After the restart, what was tried and failed: {failing()}")
-    expect("Asked for, everything is read again", settled and any(d == "calendar" and t0 > now[-1][1] for d, t0, *_ in reads()), failing())
+    expect("Asked for, everything is read again", settled and any(d == "calendar" for d, *_ in reads()[log:]), failing())
+    # Nothing may wait until the old time comes round again.
+    expect("The restart has set the clock back by days", ahead - (clock() - time.time() * 1000) > 86_400_000, ahead)
+    pretend_places()
+    began = now[-1][1]
+
+    def goes_on() -> bool:
+        place(51.5, 0.01)
+        tap("Read everything now")
+        time.sleep(8)
+        rows = query("SELECT s.name FROM record r JOIN stream s ON s.id = r.stream WHERE r.t1 BETWEEN ? AND ?", began, clock() + 60_000)
+        return {"phone.location", "phone.apps", "phone.battery"} <= {name for name, in rows}
+
+    expect("With the clock set back, places and app use go on (L4)", until(goes_on, 200, 15), [(s, t) for s, t in standing().items() if s in ("places", "apps")])
     expect("No crash in all of this", not crashes(), crashes()[:2500])
 
 

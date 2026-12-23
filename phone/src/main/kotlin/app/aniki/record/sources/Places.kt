@@ -72,7 +72,7 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
 
     override fun start(r: Recording) {
         recording = r
-        newest = r.ledger.newest("phone.location")?.entry?.t1 ?: 0
+        newest = r.now().let { r.ledger.until("phone.location", it - 24 * 60 * 60_000L, it) } ?: 0
         moves = Moves(r.now())
         val locations = r.context.locations
         if (LocationManager.PASSIVE_PROVIDER in locations.allProviders) {
@@ -230,8 +230,9 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
         r.saw(Doors.LOCATION)
         // By the phone's own clock, like everything else here: a satellite's clock can be years out.
         val t = r.time(location.elapsedRealtimeNanos)
-        // The same position can come in several ways; a repeat of the last one says nothing new.
-        if (t < newest + 1_000) return
+        // The same position can come in several ways; a repeat of the last one says nothing new. A last one that lies
+        // ahead only shows that the clock was set back.
+        if (t < newest + 1_000 && newest < r.now() + 60_000) return
         newest = t
         val accuracy = if (location.hasAccuracy()) location.accuracy.toDouble() else Double.NaN
         r.write(

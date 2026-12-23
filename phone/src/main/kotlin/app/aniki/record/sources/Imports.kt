@@ -38,7 +38,12 @@ class Apps : Source("apps", "App use", "Which app came to the front and for how 
         val without = r.without(Part.APP)
         // The log is written with a short delay; the last seconds are left for next time.
         val end = r.now() - 10_000
-        var from = r.ledger.mark(MARK)?.toLongOrNull() ?: (end - 10 * DAY)
+        val oldest = end - 10 * DAY
+        // When the clock is set right again, Android moves its log along. So it goes on from what is here with a time
+        // that can be true, and not from a mark that was made while the clock was wrong.
+        val marked = r.ledger.mark(MARK)?.toLongOrNull()?.takeIf { it <= end + MINUTE } ?: oldest
+        val stored = r.ledger.until("phone.apps", oldest, end)?.plus(1) ?: oldest
+        var from = maxOf(oldest, marked, stored)
         while (from < end) {
             val to = minOf(from + SLICE, end)
             look.keep(listOfNotNull(slice(r, look, usage, from, to, without)), MARK, "$to")

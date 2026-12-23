@@ -380,7 +380,7 @@ class Recorder(
         return when {
             asked -> true
             pace == Pace.BARE && source.way != Way.ARRIVES -> false
-            // What is kept can wait until the phone has started up, and some of its stores don't answer before.
+            // What is kept can wait until the phone has started up. By then its clock is right as well.
             source.way == Way.KEPT && up < STARTED_UP -> false
             source.heavy && !battery.ample -> false
             last == null -> true

@@ -110,6 +110,18 @@ class DiaryTest {
     }
 
     @Test
+    fun readAgainItGivesOnlyWhatIsNew() {
+        val diary = read(older)!!
+        assertEquals(listOf("SHUTDOWN", "+screen +audio"), diary.after(diary.lines[5].t).lines.map { it.said })
+        assertEquals("nothing new", 0, diary.after(diary.lines.last().t).lines.size)
+        assertEquals("a line that is no longer there", 2, diary.after(diary.lines[5].t + 1).lines.size)
+        // The clock is set back by a day in between. What came after it is new all the same.
+        val back = read(older.replace("TIME: 2026-12-22-19-00-00", "TIME: 2026-12-21-19-00-00"))!!
+        assertTrue(back.lines.last().t < back.began)
+        assertEquals(listOf("+screen +audio"), back.after(back.lines[back.lines.size - 2].t).lines.map { it.said })
+    }
+
+    @Test
     fun anAppThatIsLeftOutIsNotMentioned() {
         val diary = read(newer)!!.without(setOf("com.example.private"))
         assertTrue(diary.lines.none { "private" in it.said })

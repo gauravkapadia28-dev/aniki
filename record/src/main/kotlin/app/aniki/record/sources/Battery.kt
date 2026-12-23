@@ -51,7 +51,8 @@ class Battery(series: String, private val events: String, private val wear: Stri
 
     /** Once a day, when there is enough charge to reckon with. */
     private fun wear(r: Recording, state: Intent) {
-        if (r.now() - (r.ledger.newest(wear)?.entry?.t0 ?: 0) < Source.ONCE_A_DAY) return
+        val now = r.now()
+        if (r.ledger.until(wear, now - Source.ONCE_A_DAY, now) != null) return
         val holds = Capacity.now(r.context) ?: return
         r.event(
             door, wear, "holds_mAh" to holds, "new_mAh" to Capacity.new(r.context),
@@ -84,7 +85,7 @@ class Battery(series: String, private val events: String, private val wear: Stri
         val t = r.now()
         val before = last
         val news = before == null || before[0] != v[0] || before[4] != v[4] || before[5] != v[5] || abs(before[1] - v[1]) >= 1
-        if (news || (always && t - lastAt > 4 * 60_000)) {
+        if (news || (always && t - lastAt !in 0..4 * 60_000)) {
             r.write(door, buffer.add(t, *v))
             last = v
             lastAt = t

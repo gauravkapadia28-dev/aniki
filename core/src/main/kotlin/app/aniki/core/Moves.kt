@@ -75,7 +75,14 @@ class Moves(began: Long) {
 
     /** Time goes by. True when the asking ends because nothing came of it. */
     fun wait(t: Long): Boolean {
-        if (!asking || t - since < PATIENCE) return false
+        if (!asking) return false
+        if (t < since - 60_000) {
+            // The clock was set back. By the old time the phone would have to be asked until that time comes round again.
+            since = t
+            spot = null
+            held = null
+        }
+        if (t - since < PATIENCE) return false
         rest()
         return true
     }

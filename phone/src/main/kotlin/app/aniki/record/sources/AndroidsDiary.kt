@@ -57,13 +57,13 @@ class AndroidsDiary : Errand(
                 error("Android's diary has a form that this version of Aniki can't read")
             }
             else -> {
-                val told = diary.without(without)
                 val (began, until) = r.ledger.mark(MARK)?.split('|')?.map { it.toLongOrNull() ?: 0 } ?: listOf(0L, 0L)
-                val new = if (began == diary.began) told.lines.filter { it.t > until } else told.lines
+                val told = (if (began == diary.began) diary.after(until) else diary).without(without)
+                val new = told.lines
                 val last = diary.lines.last().t
                 if (new.isNotEmpty()) {
-                    val from = new.first().t
-                    val to = maxOf(from, new.last().t)
+                    val from = new.minOf { it.t }
+                    val to = new.maxOf { it.t }
                     val json = Json.obj("began" to diary.began, "rows" to new.map { listOf(it.t - from, it.level, it.said) }, "took" to told.took.mapValues { Math.round(it.value * 1000) / 1000.0 })
                     look.keep(listOf(Entry.packed("phone.diary", from, to, r.zone(from), new.size, json, "${diary.began}@$last")), MARK, "${diary.began}|$last")
                 }
