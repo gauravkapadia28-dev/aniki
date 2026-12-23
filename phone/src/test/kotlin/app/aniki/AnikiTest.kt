@@ -165,6 +165,34 @@ class AnikiTest {
         assertEquals(emptySet<String>(), app.recorder.without(Part.APP))
     }
 
+    /** The date was days ahead for a while. Android has moved its log back with the clock, and Aniki goes on with it. */
+    @Test
+    fun aClockThatIsSetBackLosesNoAppUse() {
+        ShadowSystemClock.advanceBy(Duration.ofDays(400))
+        val now = System.currentTimeMillis()
+        val hour = 3_600_000L
+        fun kept(t: Long) = Entry.packed("phone.apps", t, t + 1_000, 0, 1, Json.obj("names" to listOf("com.example.before"), "rows" to listOf(listOf(0, 1, 0))))
+        app.ledger.append(listOf(kept(now - 30 * hour), kept(now + 72 * hour)))
+        app.ledger.mark("apps.until", "${now + 73 * hour}")
+        val usage = shadowOf(app.getSystemService(UsageStatsManager::class.java))
+        usage.addEvent("com.example.known", now - 40 * hour, UsageEvents.Event.ACTIVITY_RESUMED)
+        usage.addEvent("com.example.missed", now - 20 * hour, UsageEvents.Event.ACTIVITY_RESUMED)
+        app.recorder.start("test")
+        settle()
+        fun said() = app.ledger.read("phone.apps", 0, now + hour).joinToString { Entry.text(it.entry.enc, it.entry.body) }
+        assertTrue(said(), "com.example.missed" in said())
+        assertFalse("what is older than the last entry was read before", "com.example.known" in said())
+        assertTrue(app.ledger.mark("apps.until")!!.toLong() <= now + hour)
+
+        // The other way round: a phone that thought it was 1970 doesn't go through half a century.
+        app.ledger.mark("apps.until", "0")
+        val began = System.nanoTime()
+        app.recorder.visit(asked = true)
+        settle()
+        assertEquals("nothing twice", 1, Regex("com.example.missed").findAll(said()).count())
+        assertTrue("${(System.nanoTime() - began) / 1_000_000} ms", System.nanoTime() - began < 20_000_000_000)
+    }
+
     /** R2: Android 10 may end a service again that it has just brought back. */
     @Test
     fun endedByAndroidItComesBackInAMinute() {

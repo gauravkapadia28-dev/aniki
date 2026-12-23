@@ -52,7 +52,7 @@ class Health : Errand(
             val granted = runBlocking { client.permissionController.getGrantedPermissions() }
             Prefs(context).healthGranted = HEALTH_TYPES.count { it.permission in granted }
             // Once a day it looks two weeks back, for records that were corrected or came in late.
-            val deep = now - (ledger.mark(DEEP)?.toLongOrNull() ?: 0) > 20 * HOUR
+            val deep = now - (ledger.mark(DEEP)?.toLongOrNull() ?: 0) !in 0..20 * HOUR
             var worked = 0
             var failure: Exception? = null
             for (type in HEALTH_TYPES) {
@@ -78,7 +78,8 @@ class Health : Errand(
             val from = when {
                 // The first time, as far back as there is anything: 30 days, or years where that is allowed.
                 until == null -> now - (if (history) 3_650 else 30) * DAY
-                deep -> minOf(until, now - 14 * DAY)
+                // Also when the mark lies ahead: then the clock has been set back since.
+                deep || until > now -> minOf(until, now - 14 * DAY)
                 else -> until - DAY
             }
             window(type, look, from, now)

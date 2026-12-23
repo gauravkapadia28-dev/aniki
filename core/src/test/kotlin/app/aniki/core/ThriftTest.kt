@@ -94,6 +94,21 @@ class ThriftTest {
     }
 
     @Test
+    fun aClockThatIsSetBackDoesNotKeepItAsking() {
+        val day = 24 * 60 * minute
+        val moves = Moves(3 * day)
+        moves.fix(at(3 * day + 4 * minute, 0.0))
+        // The date was three days ahead, and is set right on the way.
+        assertFalse(moves.wait(5 * minute))
+        assertFalse(moves.fix(at(8 * minute, 0.0)))
+        assertFalse(moves.fix(at(12 * minute, 0.0)))
+        assertTrue("it rests after the usual time, not three days later", moves.fix(at(16 * minute, 0.0)))
+        val lost = Moves(3 * day)
+        assertFalse(lost.wait(5 * minute))
+        assertTrue("and gives up after the usual time", lost.wait(25 * minute))
+    }
+
+    @Test
     fun aWalkIsKnownFromTheStepCounter() {
         fun after(vararg pace: Pair<Int, Int>, tail: Long = 0): Boolean { // seconds and steps a minute
             val strides = Strides()

@@ -166,6 +166,16 @@ class Ledger(
         return db.rawQuery("$RECORDS WHERE r.stream = ? ORDER BY r.t0 DESC LIMIT 1", arrayOf("$id")).map { stored() }.firstOrNull()
     }
 
+    /**
+     * Where the last record of [stream] ends that lies between [from] and [to], or null. A record that seems to come
+     * from the future was made while the clock was wrong, so [newest] is not what an import should go on from.
+     */
+    fun until(stream: String, from: Long, to: Long): Long? {
+        val id = streams()[stream] ?: return null
+        return db.rawQuery("SELECT max(t1) FROM record WHERE stream = ? AND t0 >= ? AND t0 <= ? AND t1 <= ?", arrayOf("$id", "$from", "$to", "$to"))
+            .map { if (isNull(0)) null else getLong(0) }.firstOrNull()
+    }
+
     /** Which of [keys] the ledger already holds for [stream]. */
     fun known(stream: String, keys: Collection<String>): Set<String> {
         val id = streams()[stream] ?: return emptySet()
