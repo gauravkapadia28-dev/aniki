@@ -418,6 +418,32 @@ def install() -> None:
     export(1, range(4, 1, -1))
 
 
+def over_the_last() -> None:
+    """The version that is out comes first, with a ledger of its own, and this one is installed over it, as its owner will (Q2)."""
+    old = Path(APK).with_name("aniki-released.apk")
+    if not old.exists():
+        return notes.append("There is no released version to begin with")
+    adb("uninstall", APP)
+    adb("install", str(old), check=True, wait=300)
+    launch(10)
+    for right in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "ACTIVITY_RECOGNITION", "READ_CALENDAR", "READ_CALL_LOG", "POST_NOTIFICATIONS"):
+        sh(f"pm grant {APP} android.permission.{right}")
+    sh(f"appops set {APP} GET_USAGE_STATS allow")
+    launch(3)
+    until(recording, 60)
+    read_now(15)
+    before, runs, version = ledger.contents(book()), len(lives()), sh(f"dumpsys package {APP} | grep versionName")
+    adb("install", "-r", APK, check=True, wait=300)
+    came = back(runs, 240)
+    time.sleep(10)
+    after = ledger.contents(book())
+    lost = [k for k, v in before.items() if after.get(k) != v]
+    notes.append(f"Over {version.strip()}: {len(before)} entries before, {len(after)} after")
+    expect("Installed over the version that is out, it goes on by itself with the same ledger (Q2)", came and len(before) > 20 and not lost and len(after) > len(before), f"back: {came}, {len(before)} before, {len(after)} after, lost: {lost[:3]}")
+    read_now(15)
+    expect("What that version recorded, this one can show (Q2)", tap("Reads") and not failing() and not crashes(), f"{failing()} {crashes()[:1500]}")
+
+
 def nothing_allowed() -> None:
     launch(12)
     expect("It opens and records with nothing allowed (G3)", until(recording, 40), sh(f"dumpsys activity services {APP}")[:600])
@@ -1528,7 +1554,7 @@ HALVES = {
         nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away,
     ],
     "lives": [
-        install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
+        install, over_the_last, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted,
     ],
 }

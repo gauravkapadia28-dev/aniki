@@ -54,7 +54,10 @@ jobs:
           cp tools/ci/invented/build/outputs/apk/release/invented-release.apk apk/invented.apk
           cp tools/ci/guna/build/outputs/apk/release/guna-release.apk apk/guna.apk
           cp tools/ci/neighbour/build/outputs/apk/release/neighbour-release.apk apk/neighbour.apk
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern aniki-phone.apk --output apk/aniki-released.apk || echo "No version is out yet"
           python3 tools/ci/apk.py apk/aniki-phone.apk apk/aniki-companion.apk 2>&1 | tee out/apk.log
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - uses: actions/upload-artifact@v4
         with:
