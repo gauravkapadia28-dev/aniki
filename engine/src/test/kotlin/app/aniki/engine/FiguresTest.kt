@@ -58,6 +58,22 @@ class FiguresTest {
         assertTrue(known.episodes(Kind.TRIP).mapNotNull { (it.detail["to"] as Number?)?.toInt() }.let { some -> some.size > 50 && some.all { it in known.places } })
     }
 
+    /** A watch tells deep sleep and dreams apart, and the phone can't. */
+    @Test
+    fun aNightHasItsPartsAndItsMiddle() {
+        val one = Invented(602, 40)
+        fun night(id: String, take: Take, field: String?) = Measure(id, id, "min", listOf(Way("night", "the night", From.EPISODES, take, listOf(Seen.Value), 0.0, kind = Kind.SLEEP, during = During.NIGHT, field = field)))
+        fun all(book: Book) = Chronicle(book, one.start, listOf(night("deep", Take.SUM, "deep_min"), night("rem", Take.SUM, "rem_min"), night("asleep", Take.SUM, "asleep_min"), night("middle", Take.MIDDLE, null)))
+            .let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }.filter { it.value != null }.groupBy { it.measure }
+        val with = all(one)
+        val share = with.getValue("deep").map { d -> d.value!! / with.getValue("asleep").single { it.day == d.day }.value!! }.typical()
+        assertTrue("$share", with.getValue("deep").size > 20 && share in 0.17..0.23 && with.getValue("rem").size == with.getValue("deep").size)
+        val nights = nights(one)
+        val off = with.getValue("middle").mapNotNull { f -> nights[f.day]?.let { n -> abs(f.value!! - ((n.from + n.to) / 2 + one.zone(n.to) * MIN - f.day * DAY) / HOUR.toDouble()) } }
+        assertTrue("${off.typical()}", off.size > 30 && off.typical() < 0.35)
+        assertTrue("deep" !in all(one.without("health.*")))
+    }
+
     /** E24: a figure is as sure as what it comes from. */
     @Test
     fun aFigureTakesOverTheDoubtOfItsEpisodes() {

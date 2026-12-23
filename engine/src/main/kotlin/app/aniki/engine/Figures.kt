@@ -13,8 +13,8 @@ private const val DAY = 24 * HOUR
 /** Where a way gets its values from. */
 enum class From { EPISODES, ENTRIES, SERIES, STEPS, TIES }
 
-/** What becomes of the values of a day. [BEGINS] and [ENDS] are hours after the midnight with which the date begins, so eleven in the evening before is -1. */
-enum class Take { SUM, MEAN, MEDIAN, LOW, HIGH, SPREAD, COUNT, FIRST, LAST, LONGEST, BEGINS, ENDS }
+/** What becomes of the values of a day. [BEGINS], [ENDS] and [MIDDLE], which lies halfway between them, are those of the longest and in hours after the midnight with which the date begins, so eleven in the evening before is -1. */
+enum class Take { SUM, MEAN, MEDIAN, LOW, HIGH, SPREAD, COUNT, FIRST, LAST, LONGEST, BEGINS, ENDS, MIDDLE }
 
 /** Which part of a day counts. The night of a day is the one that it began with. */
 enum class During { DAY, NIGHT, AWAKE }
@@ -287,6 +287,7 @@ class Figures(
             Take.LONGEST -> values.max()
             Take.BEGINS -> hours(some.maxBy { it.to - it.from }.from, day)
             Take.ENDS -> hours(some.maxBy { it.to - it.from }.to, day)
+            Take.MIDDLE -> hours(some.maxBy { it.to - it.from }.let { (it.from + it.to) / 2 }, day)
             Take.COUNT -> null
         }
     }
