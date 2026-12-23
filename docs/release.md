@@ -1,5 +1,17 @@
 The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
 
+## New in 0.3
+
+- *Timeline* tells any day in lanes: sleep, places, ways, calls and plans, the phone, the heartbeat. A week, a month or a year lie side by side, and each bar opens the readings it rests on. All of it is worked out on the phone, from what has been recorded since the first day.
+- *Find*, the lens on the timeline, looks for people, places, apps, devices, kinds of time and dates. Each person, place, app and device has a page: when, how often, how long, and what goes on around it.
+- The little flag marks a moment, and so does a tile in the quick settings. A word can be added then or later.
+- Photos tell when and where they were taken, as far back as they go. Aniki asks for that right when you tap *Allow*, and never looks at the pictures.
+- Your own files can be added: a table with times in it, or a conversation that a chat app has written out. Share them with Aniki, or choose them under *Sources, Your own files*.
+- Weather and air of the nearest large city come inside each version, for 400 cities at once, so the phone still fetches nothing.
+- A stretch of a day, a source, a place or a person can be erased for good, also from the backups.
+- The screens ask for the phone's own lock after a minute away. *Checks* has a switch for that.
+- A ledger can be brought back from its backups, on a new phone or after a damage: *Checks, Backup, Bring back a ledger*.
+
 ## New in 0.2
 
 - Notifications, what plays, and text messages, by way of a companion: a second app without a screen, which hands what it hears to Aniki and to no other app. One-time codes, passwords and card numbers are taken out before anything is stored. You can leave out single apps and people.

@@ -1,0 +1,68 @@
+# Build 4, and how several sessions can work on it at once
+
+For the conversation that coordinates it, and for every thread it starts. `CLAUDE.md` holds the rules, `docs/decisions.md` the reasons for what is there, and the owner's document "Aniki: product requirements" says what the app has to do. That document is private, so read it through the Claude Docs connector. The numbers below are the ones in its second tab.
+
+## Where things stand
+
+| Build | What it does | State |
+| --- | --- | --- |
+| 1 | Records what the phone and its health apps know | Released. On trial on the owner's phone, see `docs/test-build.md` |
+| 2 | Notifications, texts, what plays; locked backups; Guna's door | On the branch `build-2`. Released once build 1 has passed on the phone |
+| 3 | Sleeps, places, ways, people and days on a timeline; search; files, photos, weather; erasing; restoring | On the branch `build-3`. Released after build 2 |
+| 4 | What is usual, what shape the days have, and what that says about its owner | This page |
+
+No build rests on one that hasn't passed on the phone, so nothing is merged to `main` without the owner's word. A push to `main` is a release.
+
+## What build 4 has to do
+
+- **The register** (E6 to E8, E18, E25): each method is an entry in a file, with its question, what it reads and the second best of that, its computation, the days it needs, its yardstick with source, people and year, what it expects, and where it comes from. A method runs, waits for more days, or waits for a source, and the app shows which.
+- **Daily numbers** (E4, E20, E21): each has its sources in order of preference, says which it used and how much of the day that saw, and stays blank below its minimum. What arrives late lands on its own day.
+- **Three computations** (E5): the usual range, formulas with their yardsticks, and rhythms with states.
+- **Statements** (S6, E9, E23 to E25): the Portrait, in chapters. Each says how sure it is, what it rests on, which rival comes closest and what would change it. The days that follow keep the score.
+- **Now and the question bar** (S5, S7).
+- **Two versions** (V3, V4, V6): one from the devices alone, one with what the owner enters. Entered is whatever begins with `guna.`, `said.` or `file.`. The version alone never reads those, and a test takes them out of the ledger to prove it.
+- **No illness is named** (P3), and a night's work ends within 15 minutes with five years in the ledger (E19).
+
+## First, by one thread alone: the floor
+
+Everything else stands on these, so nobody else starts before they are merged into `build-4`.
+
+1. `engine/…/Figures of a day`: a measure with its ways, in the order in which they are trusted, and the share of the day each of them saw. They are written with the chapters and follow the same law (E1): the same ledger gives the same numbers.
+2. `engine/…/Register`: the reader of `engine/src/main/resources/register/*.json`. It refuses an entry that names no expectation, or a yardstick without its source, people and year.
+3. `engine/…/Night`: runs what is due, method by method, each guarded by itself, within a time it is given, and goes on where it stopped.
+4. `phone/…/made`: figures and results beside the chapters, for both versions. It can still be thrown away as a whole.
+5. The switch between the versions, and the two new tabs *Now* and *Portrait*, still empty. *Reads*, *Sources* and *Checks* move under *Recorder*, as the requirements have it. `tools/ci/device.py` learns the new way there.
+6. For each kind of piece below, one worked example with its test, so that the others can copy the pattern.
+
+## Then side by side
+
+Each piece has files of its own. What isn't listed under a piece isn't changed by it.
+
+| Piece | Requirements | Its files |
+| --- | --- | --- |
+| The usual range, and *Now* | E5, S5 | `engine/…/Usual.kt`, `phone/…/ui/Now.kt` |
+| Rhythms and states | E3's days as input | `engine/…/Rhythms.kt` |
+| Formulas and yardsticks | E8 | `engine/…/Formulas.kt`, `engine/…/register/averages.json` |
+| Witnesses and doubt | E23, E24 | `engine/…/Witnesses.kt` |
+| Statements and their score, and *Portrait* | S6, E9, E25 | `engine/…/Statements.kt`, `phone/…/ui/Portrait.kt` |
+| The question bar | S7 | `engine/…/Questions.kt`, `phone/…/ui/Ask.kt` |
+| The register, one chapter to a thread: sleep and rhythm; heart and strain; illness; body and movement; places; attention; people; mind and habits | E6 | `engine/…/register/<chapter>.json` and a test of the same name |
+
+A thread that needs something of the floor changed asks the coordinator, who does it once for all. The coordinator alone changes `Chronicle.kt`, `Story.kt`, `Pages.kt`, `MainActivity.kt`, `Made.kt`, `Doors.kt`, `Streams.kt`, `docs/decisions.md`, `tools/ci/device.py` and the workflows, and merges the pieces.
+
+A method comes from the owner's "Doc 3 v2", which is also private. Each is checked against the paper it names before it goes into the register, and the entry says where the number stands. What can't be found there doesn't go in.
+
+## When a piece is done
+
+- It is tested on people who don't exist. `engine/src/invented` makes up whole lives, to the second, and the broken ledger that a phone in their pocket would have kept. Extend that rather than writing a second one. Find the numbers on some people and measure on others.
+- What says "80% sure" is right 80 times in 100, within five. A test holds it to that.
+- With a source taken out, the result is less certain or blank, and never wrong with confidence.
+- `gradle :engine:test` passes in the session. For the whole, push to a branch of its own. One push of the coordinator's, without `WIP`, then runs the simulated phones for all pieces together. They take most of an hour and share a limited number of machines.
+
+## The cloud environment
+
+`tools/cloud/setup.sh` says at its top which settings it needs: the domain `dl.google.com`, one variable, and the script itself. With them a session compiles the apps and runs all unit tests. Without them it can still do the engine, which is most of this build.
+
+## For the project's instructions
+
+> Aniki is a personal recorder for one phone, for its owner alone. Before anything else read CLAUDE.md, docs/decisions.md and docs/build-4.md in the repository, and the requirements in the Claude Doc "Aniki: product requirements". The repository may be public: nothing about its owner goes into code, tests, screenshots, issues or commit messages. No internet permission, no language model, no library that brings either. Work on a branch of your own that begins at build-4, and open a pull request to build-4. Nothing is merged to main without the owner's yes. The repository guna-app may be read and never written to.

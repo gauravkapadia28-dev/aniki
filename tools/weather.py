@@ -35,7 +35,7 @@ COLUMNS = [
     ("low", "°C", "even", 0.5, -65), ("high", "°C", "even", 0.5, -65), ("night", "°C", "even", 0.5, -65), ("dew_point", "°C", "even", 0.5, -65),
     ("rain", "mm", "square", 0.01, 0), ("rain_hours", "h", "even", 1, 0), ("pressure", "hPa", "even", 0.5, 925), ("pressure_range", "hPa", "even", 0.2, 0),
     ("gust", "m/s", "even", 0.4, 0), ("sun", "MJ/m²", "even", 0.15, 0), ("cloud", "%", "even", 0.5, 0),
-    ("pm2_5", "µg/m³", "square", 0.02, 0), ("pm10", "µg/m³", "square", 0.03, 0), ("ozone", "µg/m³", "even", 2, 0), ("no2", "µg/m³", "square", 0.005, 0), ("uv", "", "even", 0.1, 0),
+    ("pm2_5", "µg/m³", "square", 0.02, 0), ("pm10", "µg/m³", "square", 0.05, 0), ("ozone", "µg/m³", "even", 2, 0), ("no2", "µg/m³", "square", 0.005, 0), ("uv", "", "even", 0.1, 0),
 ]
 
 
