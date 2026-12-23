@@ -130,14 +130,14 @@
         "over": 60, "take": "mean",
         "words": {
           "within": "Your watch sees you awake for {yours} minutes a night on average. The panel took {high} or less for a sign of good sleep, but the watch misses part of it",
-          "above": "Your watch sees you awake for {yours} minutes a night on average, more than the {high} that the panel took for a sign of good sleep. Only from 41 on did it agree that this is no sign of good sleep"
+          "above": "Your watch sees you awake for {yours} minutes a night on average, more than the {high} that the panel took for a sign of good sleep"
         },
         "caution": { "watch": "A watch takes lying still for sleep, so you may have been awake for longer" }
       },
       "yardstick": {
         "source": "Ohayon and others, National Sleep Foundation's sleep quality recommendations: first report, Sleep Health 3(1), 6",
-        "people": "a panel of 18 experts who voted on 277 studies of healthy sleepers", "year": 2017,
-        "stands": "the results, under wake after sleep onset: 20 minutes or less are a sign of good sleep at every age from early childhood on, and 41 or more are none between 18 and 64",
+        "people": "a panel of experts who voted on what 277 studies had found in otherwise healthy people", "year": 2017,
+        "stands": "the foundation's own summary of the report, of 23 January 2017, among the signs of good sleep: being awake for 20 minutes or less after first falling asleep. The abstract says that the panel agreed on this kind of measure",
         "numbers": { "low": 0, "high": 20 }
       },
       "expects": "The mean of the next 60 nights lies on the same side of 20 minutes.",
