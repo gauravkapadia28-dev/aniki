@@ -87,7 +87,7 @@ jobs:
       matrix:
         # Android 12, 16 and 17: the oldest that is supported, and the two newest.
         api: ${{ fromJSON(startsWith(github.event.head_commit.message, 'WIP') && '["36"]' || '["31", "36", "37.2"]') }}
-        half: ${{ fromJSON(startsWith(github.event.head_commit.message, 'WIP') && '["look"]' || '["reads", "lives"]') }}
+        part: ${{ fromJSON(startsWith(github.event.head_commit.message, 'WIP') && '["tells"]' || '["reads", "lives", "tells"]') }}
     steps:
       - name: Fetch the code
         run: |
@@ -114,10 +114,10 @@ jobs:
           ram-size: 4096M
           disk-size: 8000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 tools/ci/device.py apk/aniki-phone.apk out ${{ matrix.half }}
+          script: python3 tools/ci/device.py apk/aniki-phone.apk out ${{ matrix.part }}
       - name: Leave the results where they can be read
         if: always()
-        run: tools/ci/publish.sh out phone-${{ matrix.api }}-${{ matrix.half }}
+        run: tools/ci/publish.sh out phone-${{ matrix.api }}-${{ matrix.part }}
 
   release:
     needs: [test, phone]

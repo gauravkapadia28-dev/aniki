@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Puts the finished app through its paces on a simulated phone.
 
-    device.py <app.apk> <folder for results> [reads|lives]
+    device.py <app.apk> <folder for results> [reads|lives|tells]
 
-Without the last word it does both halves. It installs the app as its owner would, refuses it everything, allows it everything, switches it off from inside and
-outside, compares its log of reads with Android's own record, takes permissions away again one by one, lets the battery
-run low, goes for a walk, kills the app, updates it, fills a backup folder and restarts the phone. After each step it
-looks into the ledger with tools/ledger.py, the reader that knows nothing of the app. The numbers in brackets are those
-of the requirements list.
+Without the last word it does all three parts. It installs the app as its owner would, refuses it everything, allows it
+everything, switches it off from inside and outside, compares its log of reads with Android's own record, takes
+permissions away again one by one, lets the battery run low, goes for a walk, kills the app, updates it, fills a backup
+folder, restarts the phone, and has a life that nobody lived told on the timeline. After each step it looks into the
+ledger with tools/ledger.py, the reader that knows nothing of the app. The numbers in brackets are those of the
+requirements list.
 """
 import base64
 import json
@@ -1876,14 +1877,13 @@ def save_log(name: str) -> None:
     (OUT / name).write_text("\n".join(line for line in adb("logcat", "-d", wait=120).splitlines() if any(k in line for k in keep))[-400_000:])
 
 
-# What it reads, and how it lives. Neither half needs the other, so two simulated phones can share the work.
-HALVES = {
+# What it reads, how it lives, and what it tells. No part needs another, so three simulated phones can share the work.
+PARTS = {
     "reads": [
         install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
-        nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away, timeline,
+        nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away,
     ],
-    # Not a half but a glance, for the pictures.
-    "look": [install, photos, weathers, timeline],
+    "tells": [install, photos, weathers, timeline],
     "lives": [
         install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted, brought_back,
@@ -1892,7 +1892,7 @@ HALVES = {
 
 
 def main() -> int:
-    for step in HALVES[sys.argv[3]] if len(sys.argv) > 3 else dict.fromkeys(HALVES["reads"] + HALVES["lives"]):
+    for step in PARTS[sys.argv[3]] if len(sys.argv) > 3 else dict.fromkeys(PARTS["reads"] + PARTS["lives"] + PARTS["tells"]):
         print(f"--- {step.__name__}", flush=True)
         try:
             step()

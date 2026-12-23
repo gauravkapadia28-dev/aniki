@@ -29,7 +29,7 @@ GitHub Actions does all of it on every push: unit tests, lint, the app, `tools/c
 
 The simulated phones take most of an hour. A commit whose message begins with `WIP` leaves them out, and with `[look]` in it as well, one phone goes through the timeline and takes pictures. A new push cancels what is still running on the same branch.
 
-A run leaves its results on branches that can be read with Git alone: `ci-out-<branch>-test` has `failures.md`, `apk.log` and `build.log`, and `ci-out-<branch>-phone-<version>-<reads, lives or look>` has `report.md`, the pictures and the phone's log. They go when the branch goes.
+A run leaves its results on branches that can be read with Git alone: `ci-out-<branch>-test` has `failures.md`, `apk.log` and `build.log`, and `ci-out-<branch>-phone-<version>-<reads, lives or tells>` has `report.md`, the pictures and the phone's log. They go when the branch goes.
 
 In a cloud environment that was set up with `tools/cloud/setup.sh`, a session can compile everything and run the unit tests itself: `gradle :core:test :engine:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :phone:lintRelease`. Where Google's Maven can't be reached, `core` and `engine` still compile with `kotlinc` alone, and the rest is left to GitHub.
 
