@@ -1313,8 +1313,9 @@ def photos() -> None:
     old = int(sh("getprop ro.build.version.sdk")) < 33
     for right in (["READ_EXTERNAL_STORAGE"] if old else ["READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO"]) + ["ACCESS_MEDIA_LOCATION"]:
         sh(f"pm grant {APP} android.permission.{right}")
-    launch(3)
-    until(lambda: (look(4), events("phone.photos"))[1], 180, 5)
+    # By itself it would wait until the phone has been up for a while.
+    read_now()
+    until(lambda: events("phone.photos"), 60)
     kept = query("SELECT r.t0, r.zone FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.photos' ORDER BY r.id")
     said = sorted(events("phone.photos"), key=lambda e: e["kind"])
     expect("The camera's folder is read, and nothing that others sent (Y2)", [e["kind"] for e in said] == ["photo", "screenshot"], f"{said} {standing().get('photos')}")
@@ -1322,8 +1323,35 @@ def photos() -> None:
     expect("A photo says where it was taken (Y2)", there, said)
     expect("And when, by the camera's own clock (Y2)", (int(taken.timestamp()) * 1000, 120) in kept, f"{kept} {taken}")
     seen = len(reads("photos"))
-    look(6)
-    expect("A second look brings nothing twice (R9)", len(events("phone.photos")) == 2, f"{seen} {reads('photos')[-2:]}")
+    read_now()
+    expect("A second look brings nothing twice (R9)", len(reads("photos")) > seen and len(events("phone.photos")) == 2, f"{seen} {reads('photos')[-2:]}")
+    sh("dumpsys battery reset")
+
+
+def weathers() -> None:
+    """What the weather was on a day that only an old photo knows of, from the file that comes inside the app (Y4)."""
+    if standing().get("weather", {}).get("state") == "missing":
+        return notes.append("This app came without the weather file")
+    sh("dumpsys battery set ac 1")
+    sh("dumpsys battery set status 2")
+    day = datetime.fromtimestamp(clock() / 1000, timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0) - timedelta(days=60)
+    file = OUT / "old.jpg"
+    file.write_bytes(photo(day, "+00:00", 51.5, -0.125))
+    adb("push", str(file), "/sdcard/DCIM/Camera/old.jpg", check=True)
+    file.unlink()
+    sh("content call --uri content://media --method scan_volume --arg external_primary")
+    read_now()
+    until(lambda: len(events("phone.photos")) == 3, 60)
+    # The photo and the weather are fetched side by side, so the weather may have to be asked for once more.
+    read_now()
+    until(lambda: events("world.weather"), 60)
+    skies = events("world.weather")
+    notes.append(f"The weather of {len(skies)} days, the first: {skies[:1]}")
+    fair = skies and all(s["city"] == "London" and -15 < s["low"] <= s["high"] < 40 for s in skies)
+    expect("A day of long ago has the weather of the nearest city (Y4)", fair, f"{skies[:2]} {standing().get('weather')}")
+    seen = len(skies)
+    read_now()
+    expect("It comes once (R9)", len(events("world.weather")) == seen, len(events("world.weather")))
     sh("dumpsys battery reset")
 
 
@@ -1874,11 +1902,11 @@ def save_log(name: str) -> None:
 # What it reads, and how it lives. Neither half needs the other, so two simulated phones can share the work.
 HALVES = {
     "reads": [
-        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, from_guna, from_the_companion,
+        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
         nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away, timeline,
     ],
     # Not a half but a glance, for the pictures.
-    "look": [install, photos, timeline],
+    "look": [install, photos, weathers, timeline],
     "lives": [
         install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted, brought_back,
