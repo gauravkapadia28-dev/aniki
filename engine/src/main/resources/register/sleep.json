@@ -127,10 +127,10 @@
       "id": "awake_at_night", "title": "How long you are awake at night", "question": "Are you awake for longer than in a good night?",
       "reads": ["night_awake"], "compute": "against", "days": 14,
       "with": {
-        "over": 60,
+        "over": 60, "take": "mean",
         "words": {
-          "within": "Your watch sees you awake for {yours} minutes in a usual night. The panel took {high} or less for a sign of good sleep, but the watch misses part of it",
-          "above": "Your watch sees you awake for {yours} minutes in a usual night, more than the {high} that the panel took for a sign of good sleep. Only from 41 on did it agree that this is no sign of good sleep"
+          "within": "Your watch sees you awake for {yours} minutes a night on average. The panel took {high} or less for a sign of good sleep, but the watch misses part of it",
+          "above": "Your watch sees you awake for {yours} minutes a night on average, more than the {high} that the panel took for a sign of good sleep. Only from 41 on did it agree that this is no sign of good sleep"
         },
         "caution": { "watch": "A watch takes lying still for sleep, so you may have been awake for longer" }
       },
@@ -140,8 +140,8 @@
         "stands": "the results, under wake after sleep onset: 20 minutes or less are a sign of good sleep at every age from early childhood on, and 41 or more are none between 18 and 64",
         "numbers": { "low": 0, "high": 20 }
       },
-      "expects": "The middle of the next 60 nights lies on the same side of 20 minutes.",
-      "origin": "The middle of the last 60 nights that the watch saw, each with its minutes awake between falling asleep and waking for good"
+      "expects": "The mean of the next 60 nights lies on the same side of 20 minutes.",
+      "origin": "The mean of the last 60 nights that the watch saw, each with its minutes awake between falling asleep and waking for good"
     },
     {
       "id": "deep_usual", "title": "Your usual deep sleep", "question": "How much deep sleep does your watch usually see?",
