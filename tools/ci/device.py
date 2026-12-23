@@ -420,6 +420,32 @@ def install() -> None:
     export(1, range(4, 1, -1))
 
 
+def over_the_last() -> None:
+    """The version that is out comes first, with a ledger of its own, and this one is installed over it, as its owner will (Q2)."""
+    old = Path(APK).with_name("aniki-released.apk")
+    if not old.exists():
+        return notes.append("There is no released version to begin with")
+    adb("uninstall", APP)
+    adb("install", str(old), check=True, wait=300)
+    launch(10)
+    for right in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "ACTIVITY_RECOGNITION", "READ_CALENDAR", "READ_CALL_LOG", "POST_NOTIFICATIONS"):
+        sh(f"pm grant {APP} android.permission.{right}")
+    sh(f"appops set {APP} GET_USAGE_STATS allow")
+    launch(3)
+    until(recording, 60)
+    read_now(15)
+    before, runs, version = ledger.contents(book()), len(lives()), sh(f"dumpsys package {APP} | grep versionName")
+    adb("install", "-r", APK, check=True, wait=300)
+    came = back(runs, 240)
+    time.sleep(10)
+    after = ledger.contents(book())
+    lost = [k for k, v in before.items() if after.get(k) != v]
+    notes.append(f"Over {version.strip()}: {len(before)} entries before, {len(after)} after")
+    expect("Installed over the version that is out, it goes on by itself with the same ledger (Q2)", came and len(before) > 20 and not lost and len(after) > len(before), f"back: {came}, {len(before)} before, {len(after)} after, lost: {lost[:3]}")
+    read_now(15)
+    expect("What that version recorded, this one can show (Q2)", tap("Reads") and not failing() and not crashes(), f"{failing()} {crashes()[:1500]}")
+
+
 def nothing_allowed() -> None:
     launch(12)
     expect("It opens and records with nothing allowed (G3)", until(recording, 40), sh(f"dumpsys activity services {APP}")[:600])
@@ -1154,8 +1180,7 @@ def without_secrets() -> None:
         lost = [text for (text, *_), said in zip(lines, came) if said is None]
         notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself")
         expect(f"No code, password or card number from a {what} is in the ledger (R13)", there and not leaks, leaks[:5] or "none came")
-        # When many notifications come at once, Android drops one now and then.
-        expect(f"Every {what} comes (R13)", len(lost) <= (2 if what == "notification" else 0), lost)
+        expect(f"Every {what} comes (R13)", not lost, lost)
         expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
     raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
     expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])
@@ -1883,7 +1908,7 @@ PARTS = {
         install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
         nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away,
     ],
-    "tells": [install, photos, weathers, timeline],
+    "tells": [install, over_the_last, photos, weathers, timeline],
     "lives": [
         install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted, brought_back,
