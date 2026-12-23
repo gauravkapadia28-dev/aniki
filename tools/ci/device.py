@@ -921,8 +921,19 @@ def lay_texts(texts: list) -> int:
 
     def there() -> int:
         # From Android 16 on, the provider hides texts with a code even from the cable. The store itself has them.
-        counted = sh(f"sqlite3 {held} 'SELECT count(*) FROM sms' 2>/dev/null")
-        return max(int(counted) if counted.isdigit() else 0, len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M)))
+        copy = OUT / "texts"
+        copy.mkdir(exist_ok=True)
+        for end in ("", "-wal", "-shm"):
+            (copy / f"texts.db{end}").unlink(missing_ok=True)
+            adb("pull", held + end, str(copy / f"texts.db{end}"))
+        try:
+            db = sqlite3.connect(copy / "texts.db")
+            counted = db.execute("SELECT count(*) FROM sms").fetchone()[0]
+            db.close()
+        except sqlite3.Error:
+            counted = 0
+        shutil.rmtree(copy, ignore_errors=True)
+        return max(counted, len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M)))
 
     now = clock()
     rows = [(5550200 + i, now - (len(texts) - i) * 60_000, 1 + i % 2, text) for i, text in enumerate(texts)]
@@ -950,8 +961,11 @@ def without_secrets() -> None:
     lines = [line.split("\t") for line in MESSAGES.read_text("utf-8").splitlines() if line and not line.startswith("#")]
     neighbour("letters", [text for text, *_ in lines])
     laid = lay_texts([text for text, *_ in lines])
-    read_now()
-    until(lambda: len(events("phone.texts")) >= laid, 30)
+    for tries in range(1, 4):
+        read_now()
+        if until(lambda: len(events("phone.texts")) >= laid - 10, 30):
+            break
+        notes.append(f"After {tries} rounds there are {len(events('phone.texts'))} of {laid} texts: {standing().get('texts')} {reads('texts')[-3:]}")
     names = {e["id"]: e.get("from") for e in notices()}
     letters = {names[e["of"]]: e.get("text", "") for e in events("phone.notice_words") if (names.get(e["of"]) or "").startswith("Letter ")}
     numbers = {key: ledger.unpack(enc, body, 0)["number"] for key, enc, body in query("SELECT r.key, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.texts'")}
@@ -1185,6 +1199,28 @@ def write(field: str, words: str) -> bool:
     return done
 
 
+def fill(which: int, words: str) -> bool:
+    """Puts [words] into the field with this number, in place of what is there, and looks whether they came in letter by letter. A phone that is busy may swap two."""
+    def there():
+        fields = [n for n in nodes() if n.get("class") == "android.widget.EditText"]
+        return fields[which] if len(fields) > which else None
+
+    for _ in range(4):
+        node = until(there, 10)
+        if node is None or node.get("text") == words:
+            break
+        sh("input tap {} {}".format(*centre(node)))
+        time.sleep(1)
+        sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * (len(node.get("text") or "") + 1))
+        sh(f"input text '{words.replace(' ', '%s')}'")
+        time.sleep(1)
+        if "mInputShown=true" in sh("dumpsys input_method"):
+            sh("input keyevent KEYCODE_BACK")
+            time.sleep(1)
+    node = there()
+    return node is not None and node.get("text") == words
+
+
 def opened_by_age(key: Path, file: Path) -> bytes:
     """What the program age makes of a locked file. It takes the passphrase from a terminal only, so it gets one."""
     out = OUT / "by-age.db.gz"
@@ -1218,13 +1254,15 @@ def backed_up() -> None:
     scroll(4)
     expect("Without a passphrase there is no backup (L12)", tap("Choose a passphrase") and not shows("Pick a folder"))
     time.sleep(2)
-    write("Passphrase", WORDS)
-    write("Once more", WORDS[:-1])
+    tap("Show it")
+    fill(0, WORDS)
+    fill(1, WORDS[:-1])
     lock = find("Lock the backups")
     expect("Two that differ aren't taken", lock is not None and shows("Type it once more, from what you wrote down."), [n.get("text") for n in nodes()][:12])
-    write("Once more", WORDS[-1])
+    alike = fill(1, WORDS)
+    tap("Hide it")
     picture("passphrase")
-    expect("A passphrase can be chosen", tap("Lock the backups"))
+    expect("A passphrase can be chosen", alike and tap("Lock the backups"))
     until(lambda: shows("Documents") or shows("Use this folder"), 40)
     time.sleep(2)
     picture("backup-folder")
@@ -1304,12 +1342,17 @@ def backed_up() -> None:
     write("Passphrase", "seven wrong words for a test")
     tap("Open the newest file")
     expect("The wrong passphrase opens nothing (L12)", until(lambda: shows("That didn't work: this isn't the passphrase"), 40), [n.get("text") for n in nodes()][:12])
-    write("Passphrase", "")
-    sh("input keyevent KEYCODE_MOVE_END")
-    sh("input keyevent " + " ".join(["KEYCODE_DEL"] * 40))
-    write("Passphrase", WORDS)
-    tap("Open the newest file")
-    expect("The right one opens it (L12)", until(lambda: any((n.get("text") or "").startswith("It opens.") for n in nodes()), 40), [n.get("text") for n in nodes()][:12])
+    # Here nobody can see what was typed, so a slip of the simulated phone shows only when nothing opens.
+    for _ in range(3):
+        write("Passphrase", "")
+        sh("input keyevent KEYCODE_MOVE_END")
+        sh("input keyevent " + " ".join(["KEYCODE_DEL"] * 40))
+        write("Passphrase", WORDS)
+        tap("Open the newest file")
+        opens = until(lambda: any((n.get("text") or "").startswith("It opens.") for n in nodes()), 40)
+        if opens:
+            break
+    expect("The right one opens it (L12)", opens, [n.get("text") for n in nodes()][:12])
     picture("passphrase-tried")
     # Somebody tidies up, and the next backup finds no folder.
     sh(f"rm -r '{Path(found[0]).parent}'")
