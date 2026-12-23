@@ -216,7 +216,7 @@ class BothTest {
 
         val worked = stories.mapValues { Worked(app, it.value) }
         val (with, alone) = worked.getValue(Side.WITH) to worked.getValue(Side.ALONE)
-        assertEquals(Register.CHAPTERS.filterKeys { name -> Register.own.methods.any { it.chapter == name } }.values.toList(), with.methods().map { it.title })
+        assertEquals("every chapter that has methods", Register.CHAPTERS.filterKeys { name -> Register.own.methods.any { it.chapter == name } }.values.toList(), with.methods().map { it.title })
         val method = with.method("sleep_usual")!!
         assertEquals("Runs", method.state)
         assertTrue("${method.about}", method.about.any { it.first == "Days" } && method.rests.single().about.contains("from the watch"))
