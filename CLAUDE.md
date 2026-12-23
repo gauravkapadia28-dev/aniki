@@ -27,7 +27,11 @@ A new call of Android's needs a line in `Doors.kt`, or in the list of harmless o
 
 GitHub Actions does all of it on every push: unit tests, lint, the app, `tools/ci/apk.py`, which takes the finished app apart, and `tools/ci/device.py`, which puts it through refusals, switches, kills, updates, backups and restarts on simulated phones with Android 12, 16 and 17. It compares the app's log of reads with Android's own record of accesses. The installers are tried on Windows and on a Mac when they change. A push to `main` also publishes a release, so work on a branch and merge when everything is green.
 
-Sessions without access to Google's Maven can't build the Android parts. They can compile `core` with `kotlinc` and run its tests, check the rest against a platform stub, and read the results of a run on the branches `ci-out-test` and `ci-out-phone-<version>-<reads or lives>`: `report.md`, `failures.md`, `apk.log`, screenshots and logs.
+The simulated phones take most of an hour. A commit whose message begins with `WIP` leaves them out, and with `[look]` in it as well, one phone goes through the timeline and takes pictures. A new push cancels what is still running on the same branch.
+
+A run leaves its results on branches that can be read with Git alone: `ci-out-<branch>-test` has `failures.md`, `apk.log` and `build.log`, and `ci-out-<branch>-phone-<version>-<reads, lives or look>` has `report.md`, the pictures and the phone's log. They go when the branch goes.
+
+In a cloud environment that was set up with `tools/cloud/setup.sh`, a session can compile everything and run the unit tests itself: `gradle :core:test :engine:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :phone:lintRelease`. Where Google's Maven can't be reached, `core` and `engine` still compile with `kotlinc` alone, and the rest is left to GitHub.
 
 The repository names its commits with SHA-256. Clone it with a Git of version 2.42 or newer.
 

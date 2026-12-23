@@ -1,0 +1,22 @@
+name: tidy
+
+# The results of a branch lie on branches of their own, and go with it.
+on: delete
+
+permissions:
+  contents: write
+
+jobs:
+  results:
+    if: github.event.ref_type == 'branch' && !startsWith(github.event.ref, 'ci-out-')
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          name="ci-out-${GONE//\//-}-"
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/$name" --paginate --jq '.[].ref' | while read -r ref; do
+            # Another branch may begin with the same letters: build-3 and build-3-try.
+            case "${ref#refs/heads/$name}" in test|phone-*) gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/$ref" && echo "$ref";; esac
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GONE: ${{ github.event.ref }}
