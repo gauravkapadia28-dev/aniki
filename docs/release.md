@@ -6,6 +6,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 - Aniki works out numbers for each day, such as how long you slept, when you woke and how far you walked. Each says which source it comes from and how much of the day that source saw, and stays blank when it was too little. A source's page lists what rests on it.
 - *Portrait, How it is worked out* lists every method, what it rests on, whom it compares you with, and what it still waits for.
 - Everything there is in two versions: one from the devices alone, and one with your entries. As soon as you have entered something, a switch at the top goes from one to the other, and the pages say where they differ.
+- *Now* has a line for questions. It knows when something last happened, how much or how often it does, and how some days differ from others: *When did I last work out? How often did I sleep less than 6 hours last month? How do weekends differ from weekdays?* Each answer opens down to the days it rests on. Aniki says how many days are missing, and names the words it doesn't understand. Nothing you ask is stored.
 
 ## New in 0.3
 
