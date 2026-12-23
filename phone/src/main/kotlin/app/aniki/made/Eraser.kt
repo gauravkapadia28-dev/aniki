@@ -25,7 +25,7 @@ class Eraser(private val ledger: Ledger) {
         Picked(ledger.names().filter { name -> brings.any { it == name || it.endsWith(".*") && name.startsWith(it.dropLast(1)) } }.flatMapTo(HashSet()) { ledger.numbers(it) })
 
     /**
-     * Whatever tells where a place is: positions near it, also those in photos, the networks there, and the mobile cells during the [stays]. That
+     * Whatever tells where a place is: positions near it, also those in photos, the networks there, the mobile cells during the [stays] and the weather of those days. That
      * somebody was at rest then, and what they did meanwhile, can still be told, but not where.
      */
     fun place(site: Site, stays: List<Span>): Picked {
@@ -46,6 +46,8 @@ class Eraser(private val ledger: Ledger) {
         fun some(stream: String, meant: (Stored) -> Boolean) = each(stream) { if (meant(it)) picked += it.id }
         some("phone.network") { said(it)["router"] in site.routers }
         some("phone.cells") { s -> stays.any { s.entry.t0 in it.from - MARGIN..it.to + MARGIN } }
+        // The weather names the city.
+        some("world.weather") { s -> stays.any { it.from <= s.entry.t1 && it.to >= s.entry.t0 } }
         // A photo was still taken, only nobody can tell where.
         each("phone.photos") { s ->
             val o = said(s)

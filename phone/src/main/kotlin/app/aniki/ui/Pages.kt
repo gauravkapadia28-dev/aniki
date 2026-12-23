@@ -167,6 +167,7 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
     val looks = fresh(source.id) { model.log.looks(source.id, 60) }
     val newest = fresh(source.id) { model.log.newest(source.id) }
     val rests = fresh(source.id, 60_000) { model.finder.restsOn(source.doors.flatMap { it.brings }) }.orEmpty()
+    val credits = fresh(source.id, 3_600_000) { if (source.id == Doors.WEATHER.source) model.credits() else emptyList() }.orEmpty()
     val files = source.id == Doors.FILES.source
     val kinds = fresh(files) { if (files) model.adding.kinds() else emptyList() }.orEmpty()
     ListPage(inset) {
@@ -184,6 +185,7 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
         item { Title("What it reads through") }
         items(source.doors, key = { "door ${it.id}" }) { DoorLine(it) }
         items(source.needs + source.helps, key = { "need ${it.id}" }) { NeedLine(it, model, actions) }
+        items(credits, key = { "credit $it" }) { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 3.dp)) }
         if (source.parts.isNotEmpty()) item { Title("What is left out") }
         for (part in source.parts) {
             item(key = "part ${part.name}") {

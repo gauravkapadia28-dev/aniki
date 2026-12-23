@@ -33,7 +33,7 @@ class Erasing(private val app: Aniki, private val story: Story, private val find
             )
             "place" -> Triple(
                 "Where \"${story.place(name.toInt())?.title ?: return@withContext null}\" is",
-                "Positions near it, its Wi-Fi, the mobile cells while you were there, and the name you gave it. That you were somewhere for those hours can still be told, and what you did on the phone meanwhile, but not where.",
+                "Positions near it, its Wi-Fi, the mobile cells while you were there, the weather of those days, and the name you gave it. That you were somewhere for those hours can still be told, and what you did on the phone meanwhile, but not where.",
                 Meant.Place(name.toInt()),
             )
             "table" -> Triple(

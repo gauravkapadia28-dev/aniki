@@ -28,6 +28,7 @@ import app.aniki.record.PhoneNeed
 import app.aniki.record.RecorderService
 import app.aniki.record.Restore
 import app.aniki.record.Rounds
+import app.aniki.record.sources.CityWeather
 import app.aniki.record.sources.DeviceFacts
 import app.aniki.record.sources.Health
 import app.aniki.record.sources.Mate
@@ -409,6 +410,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         app.prefs.copied = app.backup.last?.at ?: return say("There is no backup to copy yet")
         refresh()
     }
+
+    /** Whom the weather comes from. */
+    suspend fun credits(): List<String> = withContext(Dispatchers.IO) { CityWeather.credits(app) }
 
     /** What can be left out one by one. */
     suspend fun choices(part: Part): List<Choice> = if (part == Part.PLACE) story.places() else log.choices(part)

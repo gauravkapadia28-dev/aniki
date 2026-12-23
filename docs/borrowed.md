@@ -12,3 +12,5 @@ Code is only taken where its licence allows it, and is named here. Facts are nam
 | Test files for the age format | [CCTV](https://github.com/C2SP/CCTV) by the age authors | 0BSD | `core/src/test/resources/age-vectors.zip`, without those for features that aren't used |
 | 2048 words that can't be mistaken for one another | [BIP 39](https://github.com/bitcoin/bips/tree/master/bip-0039) by Marek Palatinus and others | MIT | `core/…/Words.kt` |
 | The form of finished apps, for taking them apart | [Dalvik executable format](https://source.android.com/docs/core/runtime/dex-format), the Android project | CC BY 4.0 | `tools/ci/dex.py` |
+| Weather by the hour (ERA5) and air by the hour (CAMS), for any place | The Copernicus services for climate change and for the atmosphere, laid out by [Open-Meteo](https://github.com/open-meteo/open-data) | CC BY 4.0 | `tools/weather.py` sums them up by the day; the app shows the names on the page of that source |
+| The largest cities, with their positions and time zones | [Natural Earth](https://www.naturalearthdata.com) | Public domain | `tools/weather.py` |

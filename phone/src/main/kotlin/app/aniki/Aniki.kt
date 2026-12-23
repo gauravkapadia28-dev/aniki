@@ -30,6 +30,7 @@ import app.aniki.record.sources.Bluetooth
 import app.aniki.record.sources.CalendarEvents
 import app.aniki.record.sources.Calls
 import app.aniki.record.sources.Cells
+import app.aniki.record.sources.CityWeather
 import app.aniki.record.sources.Clock
 import app.aniki.record.sources.DeviceFacts
 import app.aniki.record.sources.Glance
@@ -134,6 +135,7 @@ class Aniki : Application(), Host {
             Calls(),
             CalendarEvents(),
             Photos(),
+            CityWeather(),
             Battery("phone.battery", "phone.power", "phone.capacity"),
             Clock(),
             Installed(),

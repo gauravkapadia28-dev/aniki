@@ -117,6 +117,10 @@ object Doors {
         listOf("android.provider.MediaStore", "android.media.ExifInterface", "android.content.ContentResolver.openFileDescriptor", "android.os.ParcelFileDescriptor"), listOf("Photos"),
         looked = true, provider = "media",
     )
+    val WEATHER = Door(
+        "weather_file", "weather", "The file with the weather of many cities that comes inside Aniki", brings = listOf("world.weather"),
+        by = listOf("android.content.res.AssetManager", "android.content.Context.getAssets"), where = listOf("CityWeather"), looked = true,
+    )
     val BATTERY = Door(
         "battery", "battery", "What Android says of the battery", brings = listOf("phone.battery", "phone.power", "phone.capacity"),
         by = listOf("android.os.BatteryManager", "android.content.Context.registerReceiver", "android.os.PowerManager.isDeviceIdleMode", "android.os.PowerManager.isPowerSaveMode", "android.os.PowerManager.isInteractive", "android.os.PowerManager.addThermalStatusListener", "android.os.PowerManager.removeThermalStatusListener", "android.os.PowerManager.OnThermalStatusChangedListener"),
@@ -168,7 +172,7 @@ object Doors {
     /** In the order in which the app shows its sources. */
     val all = listOf(
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, CALLS, CALENDAR, PHOTOS, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, CALLS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */

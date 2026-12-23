@@ -51,6 +51,8 @@ class DayStory(
     val span: Span,
     val title: String,
     val summary: String,
+    /** The weather and the air of the city that was nearest, or null when nobody knows. */
+    val weather: String?,
     val lanes: List<Lane>,
     /** The heartbeat, one value for five minutes. */
     val heart: List<Pair<Long, Int>>,
@@ -226,6 +228,17 @@ class Story(private val app: Aniki, private val log: Log) {
         if (some.isEmpty()) null else Filed(Streams.describe(stream).title, Page.table(stream), some.take(ROWS).map(::row), max(0, some.size - ROWS))
     }
 
+    private fun weather(day: Day): String? = app.ledger.read("world.weather", day.from, day.to).filter { Math.floorDiv(it.entry.t0 + it.entry.zone * MIN, 24 * HOUR) == day.number }.map { s ->
+        val o = Json.fields(Entry.text(s.entry.enc, s.entry.body))
+        fun number(name: String) = (o[name] as? Number)?.toDouble()
+        val said = listOfNotNull(
+            number("low")?.let { low -> number("high")?.let { "${low.roundToInt()} to ${it.roundToInt()} °C" } },
+            number("rain")?.takeIf { it >= 0.5 }?.let { "${it.roundToInt().coerceAtLeast(1)} mm of rain" },
+            number("pm2_5")?.let { "${it.roundToInt()} µg/m³ of fine dust" },
+        )
+        "${o["city"]}: ${said.joinToString(", ")}"
+    }.joinToString(". ").ifEmpty { null }
+
     /** Photos that were taken soon after each other are one moment, with the place if it has a name. */
     private fun photos(day: Day, names: Names): List<Pair<Long, Moment>> {
         class Taken(val at: Long, val kind: String, val where: Fix?)
@@ -284,7 +297,7 @@ class Story(private val app: Aniki, private val log: Log) {
         }
         val dates = reach()
         DayStory(
-            day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), summary(day, sleeps, stays, phone, names), lanes, heart(span), hours(span, names.zones),
+            day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), summary(day, sleeps, stays, phone, names), weather(day), lanes, heart(span), hours(span, names.zones),
             (told.map { it.episode.from to moment(it, names, since = day.from) } + marks.map { it.at to moment(it, names) } + photos(day, names)).sortedBy { it.first }.map { it.second }, filed(day), others(day.number, names),
             (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last },
         )

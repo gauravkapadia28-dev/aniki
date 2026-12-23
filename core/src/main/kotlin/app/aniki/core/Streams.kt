@@ -95,6 +95,11 @@ object Streams {
         ),
 
         import("phone.photos", "Photos", "When the owner took a photo or a video, where as far as the camera wrote it down, and how long a video is. Of the picture itself nothing is kept"),
+        import(
+            "world.weather", "Weather and air",
+            "A day in the city that was nearest: `low`, `high`, `night` (from ten to six before that day) and `dew_point` in °C, `rain` in mm and `rain_hours`, `pressure` and `pressure_range` in hPa, `gust` in m/s, " +
+                "`sun` in MJ/m², `cloud` by day in %, `pm2_5`, `pm10`, `ozone` (the highest mean of eight hours) and `no2` in µg/m³, and the highest `uv`. Worked out by tools/weather.py from models of weather and air, not measured where the phone was",
+        ),
         import("file.chat", "Conversations you added", "Who wrote when, in a conversation that a chat app wrote out. `with` is the other one of two, `chat` the name of a group, `own` marks the owner's messages"),
         import("file.chat_words", "Words of conversations you added", "What those messages said, apart from who and when. `of` names the entry in `file.chat`. One-time codes, passwords and card numbers are taken out"),
         event("samsung.export", "Samsung Health's export", "An export that was read: when it was made, how many rows of each kind it held, and what could not be read"),

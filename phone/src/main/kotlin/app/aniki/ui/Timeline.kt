@@ -182,7 +182,8 @@ private const val DAY = 24 * 60 * 60_000L
 /** A day in full. [pick] asks for another one by its date, where that is offered. */
 internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: Actions, pick: (() -> Unit)? = null) {
     item { Stepper(story.title, "The day before", story.earlier, "The day after", story.later, go, pick) }
-    item { Quiet(story.summary, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
+    item { Quiet(story.summary, Modifier.padding(horizontal = EDGE).padding(bottom = if (story.weather == null) 10.dp else 2.dp)) }
+    story.weather?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) } }
     items(story.lanes) { LaneRow(it, story, actions) }
     if (story.heart.size > 6) item { HeartRow(story) }
     item { Hours(story) }
