@@ -2,7 +2,7 @@
 # A message without them has to come through as it is. Both RedactTest and tools/ci/device.py read this file.
 482913 is your OTP for logging in to Example. Do not share it with anyone.	482913
 Your one-time password is 482913. It expires in 10 minutes.	482913
-OTP: 4829 for your payment of INR 1,250.00 at CORNER SHOP on card XX1234	4829
+OTP: 4829 for your payment of EUR 1,250.00 at CORNER SHOP on card XX1234	4829
 Dear customer, 48291376 is the one time password for a transaction of Rs.4500.00 on card ending 1234. Never share it.	48291376
 G-482913 is your Example verification code.	482913
 Your Example code: 482-913. Don't share this code with others	482-913|482|913
@@ -35,7 +35,7 @@ My card is 4111 1111 1111 1111, valid until 12/29	4111
 4111-1111-1111-1111	4111
 Amex 378282246310005 was declined	378282246310005
 New sign-in attempt. If it was you, enter 48 29 13? No: enter 482913	482913
-Paid INR 1,250.00 to Corner Shop on 22-12-2026 at 18:30. Ref 423512345678
+Paid SGD 1,250.00 to Corner Shop on 22-12-2026 at 18:30. Ref 423512345678
 Your account XX1234 is debited by Rs.4500.00. Balance Rs 12,345.67
 Meet at 1830 in room 2104
 Your parcel 84736251 arrives today between 10:00 and 13:00

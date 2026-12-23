@@ -3,9 +3,7 @@ package app.aniki.companion
 import android.app.Notification
 import android.app.Person
 import android.content.ComponentName
-import android.os.Build
 import android.os.Bundle
-import android.os.Parcelable
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import app.aniki.core.App
@@ -73,7 +71,13 @@ class Ears : NotificationListenerService() {
         if (!aide.wants.listening) return follow()
         val rank = Ranking()
         val loud = if (ranking?.getRanking(one.key, rank) == true) rank.importance >= android.app.NotificationManager.IMPORTANCE_DEFAULT else null
-        aide.notices.heard(notices.posted(posted(one, loud)))
+        val said = try {
+            posted(one, loud)
+        } catch (e: RuntimeException) {
+            // An app can put things of its own into a notification that nobody else can unpack.
+            Posted(one.key, one.packageName, one.postTime, one.notification.category, one.notification.channelId, loud = loud)
+        }
+        aide.notices.heard(notices.posted(said))
     }
 
     override fun onNotificationRemoved(one: StatusBarNotification, ranking: RankingMap?, reason: Int) {
@@ -84,7 +88,6 @@ class Ears : NotificationListenerService() {
     private fun posted(one: StatusBarNotification, loud: Boolean?): Posted {
         val n = one.notification
         val x = n.extras
-        val lines = lines(x)
         return Posted(
             id = one.key,
             app = one.packageName,
@@ -93,7 +96,7 @@ class Ears : NotificationListenerService() {
             channel = n.channelId,
             title = x.words(Notification.EXTRA_TITLE),
             text = x.words(Notification.EXTRA_BIG_TEXT) ?: x.words(Notification.EXTRA_TEXT) ?: x.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n"),
-            lines = lines,
+            lines = lines(x),
             chat = x.words(Notification.EXTRA_CONVERSATION_TITLE),
             lasting = one.isOngoing,
             moving = x.getInt(Notification.EXTRA_PROGRESS_MAX) > 0 || x.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE),
@@ -102,19 +105,22 @@ class Ears : NotificationListenerService() {
         )
     }
 
-    /** The messages of a conversation, for apps that show them one by one. */
+    /** The messages of a conversation, for apps that show them one by one. Each is a bundle whose names haven't changed since Android 7. */
     private fun lines(x: Bundle): List<Posted.Line> {
-        @Suppress("DEPRECATION")
-        val messages = runCatching { x.getParcelableArray(Notification.EXTRA_MESSAGES) }.getOrNull() ?: return emptyList<Posted.Line>()
         val since = aide.wants.since(Doors.NOTICES)
-        val self = if (Build.VERSION.SDK_INT >= 33) x.getParcelable(Notification.EXTRA_MESSAGING_PERSON, Person::class.java) else @Suppress("DEPRECATION") x.getParcelable<Parcelable>(Notification.EXTRA_MESSAGING_PERSON) as? Person
-        return Notification.MessagingStyle.Message.getMessagesFromBundleArray(messages).filter { it.timestamp >= since }.map {
-            val who = it.senderPerson
+        val self = x.person(Notification.EXTRA_MESSAGING_PERSON)
+        @Suppress("DEPRECATION")
+        return x.getParcelableArray(Notification.EXTRA_MESSAGES).orEmpty().filterIsInstance<Bundle>().filter { it.getLong("time") >= since }.map {
+            val who = it.person("sender_person")
+            val name = who?.name?.toString() ?: it.words("sender")
             // Android leaves the name out for the owner's own messages. Some apps give it all the same.
-            val own = who?.name == null || (who.key != null && who.key == self?.key) || (self?.name != null && who.name.toString() == self.name.toString())
-            Posted.Line(if (own) null else who?.name.toString(), it.text?.toString(), it.timestamp)
+            val own = name == null || (who?.key != null && who.key == self?.key) || name == self?.name?.toString()
+            Posted.Line(if (own) null else name, it.words("text"), it.getLong("time"))
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun Bundle.person(name: String): Person? = getParcelable(name)
 
     private fun Bundle.words(name: String): String? = getCharSequence(name)?.toString()?.trim()?.ifEmpty { null }
 

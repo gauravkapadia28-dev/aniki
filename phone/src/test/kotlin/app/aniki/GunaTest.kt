@@ -97,14 +97,9 @@ class GunaTest {
     /** One round, a day after the last, until the source is done with its errand. */
     private fun day() {
         time.wall += 24 * 3_600_000L
-        val looks = ledger.reads("guna", limit = 1_000).size
         recorder.visit()
         settle()
-        repeat(200) {
-            if (ledger.reads("guna", limit = 1_000).size > looks) return@repeat
-            Thread.sleep(10)
-        }
-        Thread.sleep(150)
+        while (source.busy) Thread.sleep(5)
         settle()
     }
 

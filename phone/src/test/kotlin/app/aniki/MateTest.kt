@@ -95,8 +95,9 @@ class MateTest {
     private val minute = 60_000L
     private val time = Hands(noon)
     private var off = emptySet<String>()
+    private val texting = TextsKept()
     private val ledger = Ledger(context, "phone", "Test phone", "0.2", name = "mate.db") { time.wall }
-    private val recorder = Recorder(context, ledger, listOf(Notifications(), Listening(), TextsKept()), "0.2", { it !in off }, time, { 50_000_000_000L }, { Power(90.0, charging = true, saver = false) })
+    private val recorder = Recorder(context, ledger, listOf(Notifications(), Listening(), texting), "0.2", { it !in off }, time, { 50_000_000_000L }, { Power(90.0, charging = true, saver = false) })
 
     private fun install(listens: Boolean = true, reads: Boolean = true) {
         val door = ProviderInfo().apply {
@@ -129,7 +130,7 @@ class MateTest {
         time.wall += after
         recorder.visit()
         settle()
-        Thread.sleep(200) // texts are fetched on a thread of their own
+        while (texting.busy) Thread.sleep(5) // on a thread of its own
         settle()
     }
 

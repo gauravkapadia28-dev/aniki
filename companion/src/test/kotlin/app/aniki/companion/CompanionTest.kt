@@ -210,8 +210,8 @@ class CompanionTest {
         post("Robin", "Hello")
         assertNull(Ears.current)
         assertFalse(Aide.of(context).wants.listening)
-        install("a1")
-        assertEquals("what came then was not kept", 0, heard().size)
+        Aide.of(context).notices.close()
+        assertEquals("what came then was not kept", 0, Aide.of(context).outbox.beyond(app.aniki.core.Doors.NOTICES, 0, 10).size)
     }
 
     @Test

@@ -24,7 +24,7 @@ class RedactTest {
     @Test
     fun theRestOfAMessageStays() {
         for (text in stays) assertEquals(text, Redact.clean(text))
-        assertEquals("OTP: [code] for your payment of INR 1,250.00 at CORNER SHOP on card XX1234", Redact.clean("OTP: 4829 for your payment of INR 1,250.00 at CORNER SHOP on card XX1234"))
+        assertEquals("OTP: [code] for your payment of EUR 1,250.00 at CORNER SHOP on card XX1234", Redact.clean("OTP: 4829 for your payment of EUR 1,250.00 at CORNER SHOP on card XX1234"))
         assertEquals("Use code [code] for 20% off orders over 1500", Redact.clean("Use code SAVE20 for 20% off orders over 1500"))
         assertEquals("a code without a number is a word", "The dress code is casual, see you at 1930", Redact.clean("The dress code is casual, see you at 1930"))
     }

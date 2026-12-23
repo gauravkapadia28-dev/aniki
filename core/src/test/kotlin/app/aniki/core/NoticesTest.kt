@@ -83,9 +83,9 @@ class NoticesTest {
 
     @Test
     fun aTextMessageIsTwoEntriesWithoutSecrets() {
-        val made = TextMessages.entries(Texted(7, noon, out = false, number = "AB-EXMPLE", text = "Your one-time password is 482913. Rs 250.00 at the bookshop."), 570)
-        assertEquals(listOf("""{"way":"in","number":"AB-EXMPLE","length":60}"""), made.of("phone.texts"))
-        assertEquals(listOf("""{"of":"7@$noon","text":"Your one-time password is [password] Rs 250.00 at the bookshop."}"""), made.of("phone.text_words"))
+        val made = TextMessages.entries(Texted(7, noon, out = false, number = "EXAMPLE", text = "Your one-time password is 482913. EUR 25.00 at the bookshop."), 570)
+        assertEquals(listOf("""{"way":"in","number":"EXAMPLE","length":60}"""), made.of("phone.texts"))
+        assertEquals(listOf("""{"of":"7@$noon","text":"Your one-time password is [password] EUR 25.00 at the bookshop."}"""), made.of("phone.text_words"))
         assertEquals("a picture has no words", 1, TextMessages.entries(Texted(8, noon, out = true, number = "5550100", text = null), 570).size)
         assertTrue("not without end", TextMessages.entries(Texted(9, noon, out = true, number = "5550100", text = "a".repeat(100_000)), 570).sumOf { it.body.size } < 5_000)
     }

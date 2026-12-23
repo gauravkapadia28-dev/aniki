@@ -118,13 +118,16 @@ abstract class Errand(id: String, title: String, about: String, group: Group, wa
     private val worker = Executors.newSingleThreadExecutor { Thread(it, id).apply { isDaemon = true } }
     private var running: Future<*>? = null
 
+    /** Whether it is on its way. */
+    val busy: Boolean get() = running?.isDone == false
+
     /** How long one errand may keep the phone awake. */
     protected abstract val patience: Long
 
     protected abstract fun run(r: Recording)
 
     final override fun visit(r: Recording) {
-        if (running?.isDone == false) return
+        if (busy) return
         val sleep = r.awake(this, patience)
         running = worker.submit {
             val before = Debug.threadCpuTimeNanos()
