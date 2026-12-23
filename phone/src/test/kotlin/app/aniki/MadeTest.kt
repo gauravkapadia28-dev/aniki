@@ -1,6 +1,7 @@
 package app.aniki
 
 import android.content.Context
+import android.text.format.DateUtils
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Entry
 import app.aniki.core.Json
@@ -92,6 +93,19 @@ class MadeTest {
         val anew = made.chapters().filter { before[it.number] != it.through }.map { it.number }
         assertEquals(before.keys.filter { chronicle.reach(it).touches(Span(old, old + HOUR)) }, anew)
         assertTrue("$anew of ${before.keys}", anew.size < before.size)
+    }
+
+    /** The timeline reaches back over the years, and a December of long ago must not look like the last one. */
+    @Test
+    fun aDateOfAnotherYearSaysWhich() {
+        val story = Story(app, Log(app))
+        fun day(year: Int, month: Int, day: Int) = java.time.LocalDate.of(year, month, day).toEpochDay()
+        val long = DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE
+        assertEquals("Tuesday, December 22", story.date(day(2026, 12, 22), long, thisYear = 2026))
+        assertEquals("Tue, December 24, 2024", story.date(day(2024, 12, 24), long, thisYear = 2026))
+        assertEquals("Nov 24 to Dec 23", story.dates(day(2026, 11, 24), day(2026, 12, 23), thisYear = 2026))
+        assertEquals("Nov 24 to Dec 23, 2025", story.dates(day(2025, 11, 24), day(2025, 12, 23), thisYear = 2026))
+        assertEquals("Dec 24, 2025 to Dec 23, 2026", story.dates(day(2025, 12, 24), day(2026, 12, 23), thisYear = 2026))
     }
 
     /** S3 and S12 with five years of life. */

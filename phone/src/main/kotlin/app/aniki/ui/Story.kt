@@ -25,6 +25,7 @@ import app.aniki.record.Part
 import app.aniki.store.Stored
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.util.Date
 import java.util.SimpleTimeZone
 import kotlin.math.max
@@ -349,7 +350,7 @@ class Story(private val app: Aniki, private val log: Log) {
         val some = strips.count { it.parts.isNotEmpty() }.coerceAtLeast(1)
         val said = listOfNotNull(nights.takeIf { it.isNotEmpty() }?.let { "asleep ${Checks.span(it.sum() / it.size)} a day" }, "away from home ${Checks.span(out / some)} a day")
         Spread(
-            "${date(numbers.first, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)} to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}", strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}",
+            dates(numbers.first, numbers.last), strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}",
             (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last },
         )
     }
@@ -530,11 +531,11 @@ class Story(private val app: Aniki, private val log: Log) {
 
     /** What stands below a strip: each day of a week, each seventh of a month, each month of a year. */
     private fun label(number: Long, count: Int): String? {
-        val date = java.time.LocalDate.ofEpochDay(number)
+        val date = LocalDate.ofEpochDay(number)
         val here = java.util.Locale.getDefault()
         return when {
             count <= 7 -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, here)
-            count <= 60 -> if (date.dayOfWeek == java.time.DayOfWeek.MONDAY) date(number, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) else null
+            count <= 60 -> if (date.dayOfWeek == java.time.DayOfWeek.MONDAY) written(number, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) else null
             else -> if (date.dayOfMonth == 1) date.month.getDisplayName(java.time.format.TextStyle.NARROW, here) else null
         }
     }
@@ -543,7 +544,21 @@ class Story(private val app: Aniki, private val log: Log) {
     private fun time(t: Long, zones: Zones): String =
         android.text.format.DateFormat.getTimeFormat(app).apply { timeZone = SimpleTimeZone((zones.at(t) * MIN).toInt(), "there") }.format(Date(t))
 
-    internal fun date(number: Long, how: Int): String = DateUtils.formatDateTime(app, number * 24 * HOUR, how or DateUtils.FORMAT_UTC or if (how and DateUtils.FORMAT_SHOW_YEAR == 0) DateUtils.FORMAT_NO_YEAR else 0)
+    /** A date the way this phone writes it. One of another year says which, and shortens the weekday to make room for it. */
+    internal fun date(number: Long, how: Int, thisYear: Int = LocalDate.now().year): String =
+        written(number, if (year(number) == thisYear) how else how or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_WEEKDAY)
+
+    /** From one date to another. A year they share is said once, and this year not at all. */
+    internal fun dates(first: Long, last: Long, thisYear: Int = LocalDate.now().year): String {
+        val short = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL
+        val shared = year(first) == year(last)
+        return "${written(first, if (shared) short else short or DateUtils.FORMAT_SHOW_YEAR)} to ${written(last, if (shared && year(last) == thisYear) short else short or DateUtils.FORMAT_SHOW_YEAR)}"
+    }
+
+    private fun year(number: Long) = LocalDate.ofEpochDay(number).year
+
+    private fun written(number: Long, how: Int): String =
+        DateUtils.formatDateTime(app, number * 24 * HOUR, how or DateUtils.FORMAT_UTC or if (how and DateUtils.FORMAT_SHOW_YEAR == 0) DateUtils.FORMAT_NO_YEAR else 0)
 
     private fun List<Kept>.of(vararg kinds: Kind) = filter { it.episode.kind in kinds }
     private fun Episode.span() = Span(from, to)
