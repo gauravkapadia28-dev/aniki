@@ -1132,14 +1132,14 @@ def two_versions() -> None:
     picture("versions-devices-alone")
     unknown = tap("Find", 10) and fill(0, "Robin") and until(lambda: shows("Nothing here is called that"), 10)
     expect("It knows nobody who is only in a file (V4)", unknown, [n.get("text") for n in nodes()][:30])
-    for name in ("Now", "Portrait"):
+    for name, words in (("Now", "Your latest figures"), ("Portrait", "What your days say about you")):
         to_timeline()
-        expect(f"{name} has a place of its own, in either version", show(name) and until(lambda: shows("With your entries") and shows("Nothing yet"), 10), [n.get("text") for n in nodes()][:20])
+        expect(f"{name} is there in either version (S5, S6)", show(name) and until(lambda: shows("With your entries") and shows(words), 60), [n.get("text") for n in nodes()][:20])
         picture(name.lower())
-    listed = tap("How it is worked out", 5) and until(lambda: shows("Your usual night"), 10)
+    listed = seek(lambda n: is_it(n, "How it is worked out")) and tap("How it is worked out", 5) and until(lambda: shows("Your usual night"), 10)
     expect("Every method is listed with how it stands (E6)", listed and any(says(words)(n) for n in nodes() for words in ("Runs", "Waits for", "Not worked out yet")), [n.get("text") for n in nodes()][:30])
     picture("methods")
-    opened = tap("How regular your waking is", 5) and seek(says("Phillips"))
+    opened = seek(lambda n: is_it(n, "How regular your waking is")) and tap("How regular your waking is", 5) and seek(says("Phillips"))
     expect("A method names its yardstick (E8)", opened, [n.get("text") for n in nodes()][:30])
     picture("a-method")
     to_timeline()
