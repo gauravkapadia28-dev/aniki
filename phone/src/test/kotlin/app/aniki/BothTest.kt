@@ -216,7 +216,7 @@ class BothTest {
 
         val worked = stories.mapValues { Worked(app, it.value) }
         val (with, alone) = worked.getValue(Side.WITH) to worked.getValue(Side.ALONE)
-        assertEquals(app.aniki.engine.Register.own.methods.map { app.aniki.engine.Register.CHAPTERS[it.chapter] }.distinct(), with.methods().map { it.title })
+        assertEquals(Register.own.methods.map { Register.CHAPTERS[it.chapter] }.distinct(), with.methods().map { it.title })
         val method = with.method("sleep_usual")!!
         assertEquals("Runs", method.state)
         assertTrue("${method.about}", method.about.any { it.first == "Days" } && method.rests.single().about.contains("from the watch"))
