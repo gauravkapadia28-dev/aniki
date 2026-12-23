@@ -12,3 +12,6 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 }
+
+// The lives of the invented people are long.
+tasks.test { maxHeapSize = "2g" }

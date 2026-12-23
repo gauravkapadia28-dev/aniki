@@ -62,7 +62,12 @@ class Invented(
     val trips = ArrayList<Trip>()
     val sessions = ArrayList<Span>()
     val calls = ArrayList<Span>()
+    /** Calls by way of an app. The phone's list knows nothing of them. */
+    val spoken = ArrayList<Span>()
+
+    /** What stood in the calendar, and whether it took place. */
     val meetings = ArrayList<Pair<Span, Boolean>>()
+    val workouts = ArrayList<Span>()
 
     /** From when on which offset holds, in minutes. */
     private val zones = java.util.TreeMap<Long, Int>()
@@ -178,8 +183,30 @@ class Invented(
             wake = up
         }
         stays.last().to = maxOf(end, stays.last().from + MIN)
+        plan()
         phone()
         call()
+        train()
+    }
+
+    /** Meetings at work, and some in the evening. A quarter comes to nothing. */
+    private fun plan() {
+        for (stay in stays) {
+            val works = stay.spot == job || stay.spot == farJob
+            val room = stay.to - stay.from
+            if (!works || room < 3 * HOUR || stay.to > end) continue
+            var t = stay.from + ms(between(20.0, 120.0))
+            while (t < stay.to - 70 * MIN && meetings.size < days * 3) {
+                val quarter = t - Math.floorMod(t, 15 * MIN)
+                val s = Span(quarter, quarter + 30 * MIN * (1 + r.nextInt(3)))
+                if (s.from > stay.from && s.to < stay.to) meetings += s to chance(0.75)
+                t = s.to + ms(30 + wait(150.0))
+            }
+        }
+    }
+
+    private fun train() {
+        for (stay in stays) if (stay.spot.name == "gym" && stay.to - stay.from > 45 * MIN && stay.to < end && chance(0.7)) workouts += Span(stay.from + ms(between(5.0, 14.0)), stay.to - ms(between(5.0, 18.0)))
     }
 
     private fun at(date: LocalDate, minutes: Double): Long {
@@ -300,7 +327,8 @@ class Invented(
             }
         }
         for (a in awakenings) if (chance(0.35)) out += Span(a.from + 30_000, minOf(a.to, a.from + ms(between(1.0, 7.0))))
-        sessions += out.merged(1_000).filter { s -> s.to <= end && left.none { it.touches(s) } }
+        val held = meetings.filter { it.second }.map { it.first }
+        sessions += out.merged(1_000).filter { s -> s.to <= end && left.none { it.touches(s) } && (held.none { it.touches(s) } || chance(0.2)) }
     }
 
     private fun call() {
@@ -312,6 +340,12 @@ class Invented(
                 keep("phone.calls", s.from, s.to, "$t", "seconds" to s.length / 1000, "type" to 1 + r.nextInt(2), "number" to "55501${10 + r.nextInt(12)}", "name" to "Friend ${1 + r.nextInt(12)}")
             }
             t += ms(wait(700.0))
+        }
+        t = start + ms(wait(2_000.0))
+        while (t < end) {
+            val s = Span(t, t + ms(exp(normal(ln(9.0), 0.9)).coerceIn(0.5, 90.0)))
+            if (hour(t) > 8 && (sleeps + calls).none { Span(it.from - 5 * MIN, it.to + 5 * MIN).touches(s) }) spoken += s
+            t = s.to + ms(wait(2_000.0))
         }
     }
 
@@ -348,6 +382,21 @@ class Invented(
         position()
         surroundings()
         wrist()
+        for (s in spoken) {
+            event("phone.audio", s.from, "mode" to 3, "ringer" to 2)
+            event("phone.audio", s.to, "mode" to 0, "ringer" to 2)
+        }
+        for ((k, meeting) in meetings.withIndex()) {
+            val (s, held) = meeting
+            val called = !held && chance(0.15)
+            // It was put in days before, and read again when something about it changed.
+            keep("phone.calendar", s.from, s.to, "$k@${s.from}#a", "all_day" to false, "title" to "Plan $k", "status" to 1, "answer" to 1, "calendar" to "Work", "guests" to 1)
+            if (called) keep("phone.calendar", s.from, s.to, "$k@${s.from}#b", "all_day" to false, "title" to "Plan $k", "status" to 2, "answer" to 1, "calendar" to "Work", "guests" to 1)
+        }
+        if (watch > 0) for (s in workouts) {
+            keep("health.exercise", s.from, s.to, "${s.from}", "app" to "com.example.watch", "type" to 70)
+            if (chance(0.2)) keep("health.exercise", s.from + 20_000, s.to - 40_000, "b${s.from}", "app" to "com.example.other", "type" to 70)
+        }
     }
 
     private companion object {

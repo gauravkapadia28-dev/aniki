@@ -11,6 +11,7 @@ import android.provider.CallLog
 import app.aniki.core.Doors
 import app.aniki.core.Entry
 import app.aniki.core.Json
+import app.aniki.core.Plans
 import app.aniki.record.Group
 import app.aniki.record.Look
 import app.aniki.record.Looks
@@ -151,7 +152,8 @@ class CalendarEvents : Source("calendar", "Calendar", "Meetings and plans, and h
             Entry.packed("phone.calendar", begin, maxOf(begin, getLong(2)), r.zone(begin), 1, json, "${getLong(0)}@$begin#${Integer.toHexString(json.hashCode())}")
         }
         look.saw(events.size)
-        look.keep(events)
+        val stored = r.ledger.read("phone.calendar", now, now + 14 * DAY).sortedBy { it.id }.map { it.entry }
+        look.keep(Plans.news(stored, events, now, now + 14 * DAY, without.mapTo(HashSet()) { it.substringBefore('|') }))
         Unit
     }
 

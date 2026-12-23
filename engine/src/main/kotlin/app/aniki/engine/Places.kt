@@ -305,16 +305,19 @@ class Whereabouts private constructor(private val book: Book, private val from: 
             val a = if (k == 0) from else ends[k - 1]
             val b = if (k == parts.size - 1) to else ends[k]
             if (b <= a) continue
-            val sure = ((part.first..part.last).sumOf { p[it][part.state] } / (part.last - part.first + 1)).coerceAtMost(0.99)
-            // More likely wrong than right: that is not knowing.
-            if (sure < 0.5) continue
+            fun share(state: Int) = (part.first..part.last).sumOf { p[it][state] } / (part.last - part.first + 1)
+            val sure = share(part.state).coerceAtMost(0.99)
             val seen = fixes.filter { it.fix.t in a..b }
             val on = wifi.filter { it.from < b && it.to > a }
             val entries = (seen.map { it.entry } + on.map { it.entry }).distinct()
             val unheard = (b - a - known.sumOf { it.shared(Span(a, b)) }) / MIN
             if (part.state < way) {
-                stays += Episode(Kind.STAY, a, b, sure, places.getOrNull(part.state)?.let { "${it.id}" }, mapOf("unheard_min" to unheard), entries)
-            } else {
+                val place = places.getOrNull(part.state)?.takeIf { sure >= CLAIM }
+                // It may be sure that somebody was at rest and not sure where.
+                val rested = if (place != null) sure else (1 - share(way)).coerceAtMost(0.99)
+                val maybe = if (place != null) null else places.map { listOf(it.id, share(it.id - 1)) }.filter { it[1].toDouble() > 0.1 }.sortedByDescending { it[1].toDouble() }.take(3)
+                if (rested >= CLAIM) stays += Episode(Kind.STAY, a, b, rested, place?.let { "${it.id}" }, mapOf("unheard_min" to unheard, "maybe" to maybe).filterValues { it != null }, entries)
+            } else if (sure >= CLAIM) {
                 trips += trip(a, b, sure, places.getOrNull(parts.getOrNull(k - 1)?.state ?: -1), places.getOrNull(parts.getOrNull(k + 1)?.state ?: -1), seen.map { it.fix }, entries, unheard)
             }
         }
@@ -437,6 +440,9 @@ class Whereabouts private constructor(private val book: Book, private val from: 
 
         /** A stay lasts at least this long. */
         private const val SHORTEST = 10 * MIN
+
+        /** Below this nothing is claimed. */
+        private const val CLAIM = 0.6
 
         /** What is usual counts as much as this many steps of one's own. */
         private const val DOUBT = 200.0
