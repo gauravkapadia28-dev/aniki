@@ -74,7 +74,7 @@
     },
     {
       "id": "pulse_lately", "title": "Your pulse this week", "question": "Has your heart beaten faster or slower at night this week than before?",
-      "reads": [["night_pulse", "resting_pulse"]], "compute": "lately", "days": 17,
+      "reads": [["night_pulse", "resting_pulse"]], "compute": "lately", "days": 17, "version": 2,
       "with": {
         "words": {
           "below": "Over the last seven nights your pulse was {yours}, slower than the {usual} of the weeks before",
@@ -93,7 +93,7 @@
     },
     {
       "id": "variation_lately", "title": "The variation of your heartbeat this week", "question": "Is the time from beat to beat more or less even this week than before?",
-      "reads": ["night_variability"], "compute": "lately", "days": 17,
+      "reads": ["night_variability"], "compute": "lately", "days": 17, "version": 2,
       "with": {
         "log": true,
         "words": {
@@ -114,7 +114,7 @@
     },
     {
       "id": "strain_lately", "title": "Rested or strained", "question": "What do your pulse and its variation say together this week?",
-      "reads": ["night_variability", "night_pulse"], "compute": "lately_both", "days": 17,
+      "reads": ["night_variability", "night_pulse"], "compute": "lately_both", "days": 17, "version": 2,
       "with": {
         "words": {
           "within": "Your pulse and its variation haven't both moved away from what is usual for you, so together they say nothing this week",
@@ -156,7 +156,7 @@
     },
     {
       "id": "pulse_phases", "title": "Phases of your pulse", "question": "Are there stretches of weeks in which your heart runs higher or lower?",
-      "reads": ["night_pulse"], "compute": "phases_of", "with": { "over": 365, "about": "Your pulse at night" }, "days": 60,
+      "reads": ["night_pulse"], "compute": "phases_of", "with": { "over": 365, "about": "Your pulse at night" }, "days": 60, "version": 2,
       "expects": "The days to come fit this explanation better than its rival.",
       "origin": "Four explanations of the last year laid beside each other: all days alike, a drift, kinds of days in no order, and phases that last"
     },

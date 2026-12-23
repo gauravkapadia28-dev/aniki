@@ -224,4 +224,24 @@ class FiguresTest {
         assertTrue("${today["woke"]}", today.getValue("woke").valid)
     }
 
+
+    /** In spring the clocks go forward and in autumn back. Each date still has one day, and nights are told by the clock on the wall. */
+    @Test
+    fun whenTheClocksAreMoved() {
+        for (first in listOf(60, -60)) {
+            val one = Invented(631, 70, clocks = mapOf(27 to first, 55 to -first))
+            val known = Kept.of(one).known(Side.WITH)
+            assertTrue(known.days.zipWithNext().all { (a, b) -> b.number == a.number + 1 && b.from == a.to })
+            val woke = known.figures("woke").filter { it.valid }.associateBy { it.day }
+            val slept = known.figures("sleep_hours").filter { it.valid }.associateBy { it.day }
+            val begun = Math.floorDiv(one.start + one.zone(one.start) * 60_000L, 86_400_000L)
+            for (night in one.sleeps.filter { it.length > 3 * 3_600_000L && it.to < one.end }) {
+                val wall = night.to + one.zone(night.to) * 60_000L
+                val day = Math.floorDiv(wall, 86_400_000L)
+                if (day - begun !in 26L..29L && day - begun !in 54L..57L) continue
+                assertEquals("$first, day ${day - begun}", Math.floorMod(wall, 86_400_000L) / 3_600_000.0, woke.getValue(day).value!!, 0.5)
+                assertEquals("$first, day ${day - begun}", (night.length - one.awakenings.sumOf { it.shared(night) }) / 3_600_000.0, slept.getValue(day).value!!, 0.8)
+            }
+        }
+    }
 }

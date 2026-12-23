@@ -45,6 +45,8 @@ class Invented(
     phone: Boolean = true,
     /** How many beats a minute the heart goes faster than usual, for whom that matters. Nobody is ever ill by themselves. */
     private val strain: (Long) -> Double = { 0.0 },
+    /** On which days, counted from the first, all clocks are moved at two in the morning, and by how many minutes. */
+    private val clocks: Map<Int, Int> = emptyMap(),
 ) : Book {
     enum class Habit { OFFICE, SHIFTS, HOME, STUDENT, TRAVELLER }
 
@@ -736,6 +738,7 @@ class Invented(
     // Last, because everything above has to be there first.
     init {
         zones[Long.MIN_VALUE] = home.rules.getOffset(java.time.Instant.ofEpochMilli(start)).totalSeconds / 60
+        for ((day, minutes) in clocks.toSortedMap()) (start + day * DAY + 2 * HOUR).let { zones[it] = zone(it - 1) + minutes }
         live()
         if (phone) {
             carry()

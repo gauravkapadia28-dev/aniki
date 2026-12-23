@@ -2,7 +2,7 @@
   "methods": [
     {
       "id": "pulse_raised", "title": "Whether your pulse at night is raised", "question": "Is something coming?",
-      "reads": ["night_pulse"], "compute": "raised", "days": 14, "with": { "doctor": 7 },
+      "reads": ["night_pulse"], "compute": "raised", "days": 14, "version": 2, "with": { "doctor": 7 },
       "yardstick": {
         "source": "Alavi and others, Nature Medicine 28, 175, doi 10.1038/s41591-021-01593-2",
         "people": "84 people with a watch who fell ill or tested positive, and more than 2,000 others", "year": 2022,
@@ -38,7 +38,7 @@
     },
     {
       "id": "signs_together", "title": "Whether several signs go together", "question": "Are your pulse, your breathing and the warmth of your skin out of line in the same night?",
-      "reads": ["night_pulse", ["night_breathing", "night_skin_temperature", "night_variability", "night_oxygen"]], "compute": "together", "days": 21,
+      "reads": ["night_pulse", ["night_breathing", "night_skin_temperature", "night_variability", "night_oxygen"]], "compute": "together", "days": 21, "version": 2,
       "with": { "far": 2, "signs": { "night_pulse": 1, "night_breathing": 1, "night_skin_temperature": 1, "night_variability": -1, "night_oxygen": -1 } },
       "yardstick": {
         "source": "Smarr and others, Scientific Reports 10, 21640, doi 10.1038/s41598-020-78355-6",
