@@ -943,12 +943,12 @@ def lay_texts(texts: list) -> int:
 
 def timeline() -> None:
     """A life that nobody lived takes the place of the ledger, and has to be told (S3, S12, T8). Nothing else works after this."""
+    launch(5)
     sh(f"am force-stop {APP}")
     home = f"/data/data/{APP}/databases"
-    owner = sh(f"stat -c %u:%g {home}")
-    sh(f"rm -f {home}/ledger.db* {home}/made.db*")
-    adb("push", str(Path(APK).with_name("invented-ledger.db")), f"{home}/ledger.db", check=True, wait=120)
-    sh(f"chown {owner} {home}/ledger.db; chmod 660 {home}/ledger.db; restorecon {home}/ledger.db")
+    adb("push", str(Path(APK).with_name("invented-ledger.db")), "/data/local/tmp/life.db", check=True, wait=120)
+    # Poured into the file that is there, it keeps its owner and everything else that lets the app in.
+    sh(f"rm -f {home}/ledger.db-wal {home}/ledger.db-shm {home}/made.db*; cat /data/local/tmp/life.db > {home}/ledger.db; rm /data/local/tmp/life.db")
     launch(5)
     began = time.time()
     tap("Timeline")
