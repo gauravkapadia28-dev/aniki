@@ -138,7 +138,7 @@ jobs:
           path: apk
       - name: Hand over
         run: |
-          gh release create "build-$GITHUB_RUN_NUMBER" --title "Aniki 0.3.$GITHUB_RUN_NUMBER" --notes-file docs/release.md --latest \
+          gh release create "build-$GITHUB_RUN_NUMBER" --title "Aniki 0.4.$GITHUB_RUN_NUMBER" --notes-file docs/release.md --latest \
             apk/aniki-phone.apk apk/aniki-companion.apk tools/install.ps1 tools/install.sh tools/ledger.py
         env:
           GH_TOKEN: ${{ github.token }}

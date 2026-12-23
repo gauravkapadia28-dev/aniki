@@ -31,7 +31,8 @@ yes 2>/dev/null | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/n
 # clone is only for that. While the repository is private it may not work here, and then the first session fetches them.
 say "The libraries"
 warm=$(mktemp -d)
-if git clone -q --depth 1 https://github.com/gauravkapadia28-dev/aniki "$warm/aniki"; then
+home=https://github.com/gauravkapadia28-dev/aniki
+if git clone -q --depth 1 --branch build-4 "$home" "$warm/aniki" || git clone -q --depth 1 "$home" "$warm/aniki"; then
   cd "$warm/aniki" && timeout 200 gradle --no-daemon -q :phone:compileReleaseUnitTestKotlin || say "not all of them, the first compile fetches the rest"
 fi
 cd / && rm -rf "$warm"

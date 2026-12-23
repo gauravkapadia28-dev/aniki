@@ -57,6 +57,7 @@ A method comes from the owner's "Doc 3 v2", which is also private. Each is check
 - It is tested on people who don't exist. `engine/src/invented` makes up whole lives, to the second, and the broken ledger that a phone in their pocket would have kept. Extend that rather than writing a second one. Find the numbers on some people and measure on others.
 - What says "80% sure" is right 80 times in 100, within five. A test holds it to that.
 - With a source taken out, the result is less certain or blank, and never wrong with confidence.
+- `docs/release.md` has a line for whatever its owner will see of it, under *New in 0.4*.
 - `gradle :engine:test` passes in the session, and so do the other unit tests where it can compile the apps. On GitHub every branch gets the unit tests, lint and the check of the finished app. The simulated phones run for `build-4` alone, once the pieces are merged. They take most of an hour and share a limited number of machines.
 
 ## The cloud environment

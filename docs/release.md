@@ -1,5 +1,9 @@
 The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
 
+## New in 0.4
+
+- Still being made.
+
 ## New in 0.3
 
 - *Timeline* tells any day in lanes: sleep, places, ways, calls and plans, the phone, the heartbeat. A week, a month or a year lie side by side, and each bar opens the readings it rests on. All of it is worked out on the phone, from what has been recorded since the first day.
