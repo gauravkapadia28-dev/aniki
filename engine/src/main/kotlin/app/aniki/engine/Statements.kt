@@ -21,9 +21,6 @@ object Statements {
     /** What is older than this hardly counts any more, and is left out. */
     private const val WINDOW = 4 * HALF
 
-    /** Nothing is ever called surer than this. */
-    private const val MOST = 0.99
-
     /** A rival that tells two kinds of days apart needs so many of each. */
     private const val FEW = 5
 
@@ -57,7 +54,7 @@ object Statements {
             val rival = rivals(days, holds).maxBy { it.second }
             mapOf(
                 "says" to words.getValue(if (holds) "yes" else "no"), "sure" to maxOf(sure, 1 - sure), "days" to days.size, "share" to days.count { it.yes } / days.size.toDouble(),
-                "rests" to days.map { it.sure }.average(), "rival" to rival.first, "rival_sure" to minOf(rival.second, MOST), "change" to turns(days, holds),
+                "rests" to days.map { it.sure }.average(), "rival" to rival.first, "rival_sure" to minOf(rival.second, Witnesses.MOST), "change" to turns(days, holds),
                 "kept" to kept.map { listOf(it.day, if (holds) it.said else 1 - it.said, if (holds) it.came else AHEAD - it.came) },
                 "score" to kept.takeIf { it.isNotEmpty() }?.map { (it.said - it.outcome).pow(2) }?.average(), "scored" to kept.size, "without" to without(work, kept, holds),
             )
@@ -85,7 +82,7 @@ object Statements {
 
     /** How sure it is of a yes after [days]. It can't be surer than the days that it rests on (E24). */
     private fun sure(days: List<One>): Double =
-        Witnesses.handOn(most(days.map { it.yes }), 0.5, listOf(Ground("days", days.takeLast(WINDOW).map { it.sure }.average()))).coerceIn(1 - MOST, MOST)
+        Witnesses.handOn(most(days.map { it.yes }), 0.5, listOf(Ground("days", days.takeLast(WINDOW).map { it.sure }.average()))).coerceIn(1 - Witnesses.MOST, Witnesses.MOST)
 
     /**
      * How likely it is that more than half of the next days are a yes, after [days]. Neighbouring days resemble each

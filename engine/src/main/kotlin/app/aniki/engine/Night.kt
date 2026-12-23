@@ -14,7 +14,7 @@ interface Known {
     /** The stays at home or at work. */
     fun stays(role: Role): List<Episode>
 
-    /** The sources that can be taken out one at a time, by their names in Doors.kt. */
+    /** The sources that were taken out one at a time, by their names in Doors.kt. None as long as no night has done that. */
     val sources: List<String> get() = emptyList()
 
     /** The figures of a [measure] as they would be if [source] were off, for the last finished chapters that were worked out in that way (E9). */

@@ -159,6 +159,9 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     /** The last finished chapters for which that wasn't worked out yet, the newest first. */
     fun whole(): List<Long> = chapters().filter { it.settled }.takeLast(Less.CHAPTERS).map { it.number }.minus(readableDatabase.rawQuery("SELECT chapter FROM lesser", null).map { getLong(0) }.toSet()).reversed()
 
+    /** Whether it was worked out for any chapter. */
+    fun lessened(): Boolean = readableDatabase.rawQuery("SELECT 1 FROM lesser LIMIT 1", null).map { true }.isNotEmpty()
+
     /** The figures of one chapter. */
     fun within(chapter: Long): List<Figure> = readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE chapter = ? ORDER BY measure, day", arrayOf("$chapter")).map { figure() }
 
