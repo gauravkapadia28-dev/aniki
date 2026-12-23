@@ -63,6 +63,16 @@ class FormatTest {
     }
 
     @Test
+    fun jsonIsReadAsItWasWritten() {
+        val whole = mapOf("a" to 1L, "b" to listOf(1L, 2.5, null, true, emptyList<Any>()), "c" to "q\"\\\n\u2028é😀", "d" to mapOf("e" to -3L, "f" to 1.5e-7), "g" to emptyMap<String, Any>())
+        assertEquals(whole, Json.read(Json.write(whole)))
+        assertEquals(mapOf("text" to "a/b\tA", "n" to null), Json.read(""" { "text" : "a\/b\t\u0041" , "n":null } """))
+        for (broken in listOf("", "{", "[1,]", "{\"a\"}", "[1] 2", "nul", "\"open", "{\"a\":1,}", "[1 2]")) {
+            assertThrows("$broken", IllegalArgumentException::class.java) { Json.read(broken) }
+        }
+    }
+
+    @Test
     fun longTextIsCompressedAndReadable() {
         val json = Json.write(List(500) { mapOf("app" to "org.example.reader", "at" to it) })
         val entry = Entry.packed("phone.apps", 10, 20, 570, 500, json)

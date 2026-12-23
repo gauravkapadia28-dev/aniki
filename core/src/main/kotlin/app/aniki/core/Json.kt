@@ -1,11 +1,113 @@
 package app.aniki.core
 
 /**
- * Writes JSON. Reading is left to each platform's own parser.
+ * Writes JSON, and reads what it wrote.
  *
  * A field without a value is left out: in this app a missing field means "not known", never zero.
  */
 object Json {
+    /** Objects come back as maps, lists as lists, whole numbers as Long and all others as Double. */
+    fun read(text: String): Any? = Parser(text).run {
+        val value = value()
+        space()
+        require(done) { "more than one value" }
+        value
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun fields(text: String): Map<String, Any?> = read(text) as? Map<String, Any?> ?: throw IllegalArgumentException("no object")
+
+    private class Parser(private val s: String) {
+        private var i = 0
+        val done get() = i == s.length
+
+        fun space() {
+            while (i < s.length && s[i] <= ' ') i++
+        }
+
+        private fun next(): Char {
+            require(i < s.length) { "it ends too early" }
+            return s[i]
+        }
+
+        private fun take(c: Char) {
+            space()
+            require(next() == c) { "'$c' expected at $i" }
+            i++
+        }
+
+        private fun word(word: String, value: Any?): Any? {
+            require(s.startsWith(word, i)) { "nothing known at $i" }
+            i += word.length
+            return value
+        }
+
+        fun value(): Any? {
+            space()
+            return when (next()) {
+                '{' -> LinkedHashMap<String, Any?>().also { map -> many('}') { val name = text(); take(':'); map[name] = value() } }
+                '[' -> ArrayList<Any?>().also { list -> many(']') { list += value() } }
+                '"' -> text()
+                't' -> word("true", true)
+                'f' -> word("false", false)
+                'n' -> word("null", null)
+                else -> number()
+            }
+        }
+
+        private inline fun many(end: Char, one: () -> Unit) {
+            i++
+            space()
+            if (next() == end) {
+                i++
+                return
+            }
+            while (true) {
+                space()
+                one()
+                space()
+                val c = next()
+                i++
+                if (c == end) return
+                require(c == ',') { "',' expected at ${i - 1}" }
+            }
+        }
+
+        private fun text(): String {
+            take('"')
+            val from = i
+            while (next() != '"' && s[i] != '\\') i++
+            if (s[i] == '"') return s.substring(from, i++)
+            val out = StringBuilder(s.substring(from, i))
+            while (true) {
+                when (val c = next().also { i++ }) {
+                    '"' -> return out.toString()
+                    '\\' -> when (val e = next().also { i++ }) {
+                        'n' -> out.append('\n')
+                        't' -> out.append('\t')
+                        'r' -> out.append('\r')
+                        'b' -> out.append('\b')
+                        'f' -> out.append('\u000c')
+                        'u' -> {
+                            require(i + 4 <= s.length) { "it ends too early" }
+                            out.append(s.substring(i, i + 4).toInt(16).toChar())
+                            i += 4
+                        }
+                        else -> out.append(e)
+                    }
+                    else -> out.append(c)
+                }
+            }
+        }
+
+        private fun number(): Number {
+            val from = i
+            while (i < s.length && (s[i].isDigit() || s[i] in "+-.eE")) i++
+            val digits = s.substring(from, i)
+            return digits.toLongOrNull() ?: digits.toDoubleOrNull() ?: throw IllegalArgumentException("nothing known at $from")
+        }
+    }
+
     /** Text that is JSON already, and is taken over as it is. */
     class Raw(val text: String)
 
