@@ -104,7 +104,9 @@ class Figures(
     private class Drop(val from: Long, val to: Long, val value: Double, val sure: Double = 1.0, /** Set for what was told of a whole date. */ val date: Long? = null)
 
     private val sleeps = sleeps.filterNot(wrong::holds)
-    private val episodes = others.filterNot(wrong::holds)
+
+    /** A plan that was called off stands in the calendar still. What probably didn't happen isn't counted. */
+    private val episodes = others.filter { it.certainty >= 0.5 && !wrong.holds(it) }
     private val pages = HashMap<String, List<Page>>()
     private val drops = HashMap<Way, List<Drop>>()
     private val views = HashMap<Seen, List<Span>>()
