@@ -41,6 +41,8 @@ class Invented(
     /** How often a day the recorder is down for a while. */
     private val gaps: Double = 0.08,
     private val home: ZoneId = ZoneId.of("Etc/GMT-2"),
+    /** Without a phone there is only the life and no ledger, which is much faster when many people are wanted. */
+    phone: Boolean = true,
 ) : Book {
     enum class Habit { OFFICE, SHIFTS, HOME, STUDENT, TRAVELLER }
 
@@ -116,6 +118,18 @@ class Invented(
 
         override fun lives() = lives
     }
+
+    /** Adds what somebody entered or what another source brought. Each has its stream, its beginning and its end, and its fields. */
+    fun with(vararg more: Said): Book = object : Book {
+        private val said = more.withIndex().groupBy({ it.value.stream }) { (i, s) -> Page(10_000_000L + i, Entry.packed(s.stream, s.from, s.to, zone(s.from), 1, Json.obj(*s.fields), s.key)) }
+
+        override fun read(stream: String, from: Long, to: Long): List<Page> =
+            said[stream]?.let { some -> (this@Invented.read(stream, from, to) + some.filter { it.t0 <= to && it.t1 >= from }).sortedBy { it.t0 } } ?: this@Invented.read(stream, from, to)
+
+        override fun lives() = lives
+    }
+
+    class Said(val stream: String, val from: Long, val to: Long, vararg val fields: Pair<String, Any?>, val key: String? = null)
 
     fun asleep(t: Long) = sleeps.any { t >= it.from && t < it.to } && awakenings.none { t >= it.from && t < it.to }
 
@@ -724,8 +738,10 @@ class Invented(
     init {
         zones[Long.MIN_VALUE] = home.rules.getOffset(java.time.Instant.ofEpochMilli(start)).totalSeconds / 60
         live()
-        carry()
-        company()
+        if (phone) {
+            carry()
+            company()
+        }
         var id = 0L
         val numbered = pages.flatMap { (stream, entries) -> entries.map { stream to it } }.sortedBy { it.second.t1 }.map { (stream, e) -> stream to Page(++id, e) }
         for ((stream, some) in numbered.groupBy({ it.first }, { it.second })) book[stream] = some.sortedBy { it.t0 }

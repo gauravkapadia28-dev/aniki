@@ -11,10 +11,15 @@ import app.aniki.engine.Chapter
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Day
 import app.aniki.engine.Episode
+import app.aniki.engine.Figure
 import app.aniki.engine.Kind
+import app.aniki.engine.Mark
 import app.aniki.engine.Place
+import app.aniki.engine.Result
 import app.aniki.engine.Role
+import app.aniki.engine.Side
 import app.aniki.engine.Sighted
+import app.aniki.engine.Standing
 import app.aniki.engine.Tie
 import app.aniki.engine.Touch
 import app.aniki.engine.Zones
@@ -23,8 +28,8 @@ import java.util.TreeMap
 /** An episode as it is kept here. [id] is good until the chapter is written anew. */
 class Kept(val id: Long, val chapter: Long, val episode: Episode)
 
-/** A chapter that is written: from when to when, whether it is finished, and the newest record of the ledger it knows. */
-class Written(val number: Long, val from: Long, val to: Long, val settled: Boolean, val through: Long)
+/** A chapter that is written: from when to when, whether it is finished, the newest record of the ledger it knows, and by which [measures] its figures are. */
+class Written(val number: Long, val from: Long, val to: Long, val settled: Boolean, val through: Long, val measures: String)
 
 /** A person, a group, an app or a device by the [name] that some chapters give it, over a time. [first] and [last] are dates. */
 class Known(val tie: Tie, val name: String, val days: Int, val often: Long, val long: Long, val first: Long, val last: Long)
@@ -36,10 +41,11 @@ class Visits(val chapter: Long, val place: Int, val times: Int, val last: Long)
 class Bound(val chapter: Long, val bond: Bond)
 
 /**
- * What the engine has made of the ledger. None of it is a reading: the whole file can be thrown away and is made anew
- * from the ledger, with the same result (E1). That is also what happens when a new version would make something else.
+ * One version of what the engine has made of the ledger, see [Both]. None of it is a reading: the whole file can be thrown
+ * away and is made anew from the ledger, with the same result (E1). That is also what happens when a new version would
+ * make something else.
  */
-class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(context, name, null, Chronicle.VERSION * 100 + SHAPE) {
+class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(context, name, null, Chronicle.VERSION * 100 + SHAPE) {
     init {
         setWriteAheadLoggingEnabled(true)
     }
@@ -55,15 +61,16 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
 
     fun clear() = writableDatabase.atomically { for (table in ALL) execSQL("DELETE FROM $table") }
 
-    fun chapters(): List<Written> = readableDatabase.rawQuery("SELECT chapter, t0, t1, settled, through FROM chapter ORDER BY chapter", null)
-        .map { Written(getLong(0), getLong(1), getLong(2), getInt(3) == 1, getLong(4)) }
+    fun chapters(): List<Written> = readableDatabase.rawQuery("SELECT chapter, t0, t1, settled, through, measures FROM chapter ORDER BY chapter", null)
+        .map { Written(getLong(0), getLong(1), getLong(2), getInt(3) == 1, getLong(4), getString(5)) }
 
-    /** Puts [chapter] in the place of an earlier version of it. */
-    fun put(chapter: Chapter, through: Long) = writableDatabase.atomically {
+    /** Puts [chapter] in the place of an earlier version of it. Its figures follow the register whose [measures] have this print. */
+    fun put(chapter: Chapter, through: Long, measures: String) = writableDatabase.atomically {
         val number = chapter.number
-        for (table in ALL) execSQL("DELETE FROM $table WHERE chapter = ?", arrayOf(number))
-        execSQL("INSERT INTO chapter(chapter, t0, t1, settled, through) VALUES(?,?,?,?,?)", arrayOf(number, chapter.from, chapter.to, if (chapter.settled) 1 else 0, through))
-        compileStatement("INSERT INTO episode(chapter, kind, t0, t1, certainty, what, detail, entries) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
+        for (table in BY_CHAPTER) execSQL("DELETE FROM $table WHERE chapter = ?", arrayOf(number))
+        changed()
+        execSQL("INSERT INTO chapter(chapter, t0, t1, settled, through, measures) VALUES(?,?,?,?,?,?)", arrayOf(number, chapter.from, chapter.to, if (chapter.settled) 1 else 0, through, measures))
+        compileStatement("INSERT INTO episode(chapter, kind, t0, t1, certainty, what, detail, entries, wrong) VALUES(?,?,?,?,?,?,?,?,?)").use { insert ->
             for (e in chapter.episodes) {
                 insert.clearBindings()
                 insert.bindLong(1, number)
@@ -74,10 +81,11 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
                 e.what?.let { insert.bindString(6, it) }
                 if (e.detail.isNotEmpty()) insert.bindString(7, Json.obj(*e.detail.map { (k, v) -> k to v }.toTypedArray()))
                 insert.bindString(8, e.entries.joinToString(" "))
+                insert.bindLong(9, if (chapter.wrong.holds(e)) 1 else 0)
                 insert.executeInsert()
             }
         }
-        // Two chapters agree on where one ends and the other begins, but an unfinished one can reach into the next.
+        // Two chapters agree on where one ends and the other begins, but one of them can be older than the other for a while.
         for (d in chapter.days) execSQL("INSERT OR REPLACE INTO day(number, chapter, t0, t1, woke) VALUES(?,?,?,?,?)", arrayOf(d.number, number, d.from, d.to, if (d.woke) 1 else 0))
         for (p in chapter.places) {
             val role = chapter.roles[p.id]
@@ -87,6 +95,20 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
             )
         }
         for ((t, minutes) in chapter.zones) execSQL("INSERT INTO zone(chapter, t0, minutes) VALUES(?,?,?)", arrayOf(number, t, minutes))
+        compileStatement("INSERT OR REPLACE INTO figure(measure, day, chapter, value, way, share, seen, marks) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
+            for (f in chapter.figures) {
+                insert.clearBindings()
+                insert.bindString(1, f.measure)
+                insert.bindLong(2, f.day)
+                insert.bindLong(3, number)
+                f.value?.let { insert.bindDouble(4, it) }
+                f.way?.let { insert.bindString(5, it) }
+                insert.bindDouble(6, f.share)
+                insert.bindString(7, Json.write(f.seen))
+                insert.bindLong(8, f.marks.sumOf { 1L shl it.ordinal })
+                insert.executeInsert()
+            }
+        }
         for ((n, name) in chapter.names) execSQL("INSERT OR REPLACE INTO alias(chapter, number, name) VALUES(?,?,?)", arrayOf(number, n, name))
         compileStatement("INSERT INTO touch(chapter, tie, name, day, t0, t1, often, long) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
             for (b in chapter.bonds) {
@@ -109,7 +131,53 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
         }
     }
 
-    fun remove(chapter: Long) = writableDatabase.atomically { for (table in ALL) execSQL("DELETE FROM $table WHERE chapter = ?", arrayOf(chapter)) }
+    fun remove(chapter: Long) = writableDatabase.atomically {
+        for (table in BY_CHAPTER) execSQL("DELETE FROM $table WHERE chapter = ?", arrayOf(chapter))
+        changed()
+    }
+
+    private fun SQLiteDatabase.changed() = execSQL("INSERT OR REPLACE INTO note(name, value) VALUES('changes', ifnull((SELECT value FROM note WHERE name = 'changes'), 0) + 1)")
+
+    /** Goes up with every chapter that is written or removed. */
+    fun changes(): Long = readableDatabase.rawQuery("SELECT value FROM note WHERE name = 'changes'", null).map { getLong(0) }.firstOrNull() ?: 0
+
+    // Figures and results
+
+    /** The figures of a measure, the oldest first, also those that are blank. */
+    fun figures(measure: String, from: Long = Long.MIN_VALUE, to: Long = Long.MAX_VALUE): List<Figure> =
+        readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE measure = ? AND day BETWEEN ? AND ? ORDER BY day", arrayOf(measure, "$from", "$to")).map { figure() }
+
+    /** All figures of one date. */
+    fun figures(date: Long): List<Figure> = readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE day = ? ORDER BY measure", arrayOf("$date")).map { figure() }
+
+    private fun Cursor.figure() = Figure(
+        getString(0), getLong(1), if (isNull(2)) null else getDouble(2), if (isNull(3)) null else getString(3), getDouble(4), Json.fields(getString(5)).mapValues { (it.value as Number).toDouble() },
+        Mark.entries.filter { getInt(6) and (1 shl it.ordinal) != 0 }.toSet(),
+    )
+
+    /** What came of the methods, by their names. Those that were never begun are missing. */
+    fun results(): Map<String, Result> = readableDatabase.rawQuery("SELECT method, version, standing, says, t0, t1, used, more, lacks, trouble FROM result", null).map {
+        @Suppress("UNCHECKED_CAST")
+        val used = Json.fields(getString(6)).mapValues { (_, some) -> (some as Map<String, Any?>).mapValues { (it.value as Number).toInt() } }
+        Result(
+            getString(0), getInt(1), side, Standing.valueOf(getString(2)), Json.fields(getString(3)), if (isNull(4)) null else getLong(4), if (isNull(5)) null else getLong(5), used, getInt(7),
+            getString(8).split(' ').filter { it.isNotEmpty() }, if (isNull(9)) null else getString(9),
+        )
+    }.associateBy { it.method }
+
+    fun put(result: Result, stamp: String) = writableDatabase.execSQL(
+        "INSERT OR REPLACE INTO result(method, version, standing, says, t0, t1, used, more, lacks, trouble, stamp) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        arrayOf(result.method, result.version, result.standing.name, Json.write(result.says), result.from, result.to, Json.write(result.used), result.more, result.lacks.joinToString(" "), result.trouble, stamp),
+    )
+
+    fun stamps(): Map<String, String> = readableDatabase.rawQuery("SELECT method, stamp FROM result", null).map { getString(0) to getString(1) }.toMap()
+    fun begun(): Map<String, Long> = readableDatabase.rawQuery("SELECT method, turn FROM begun", null).map { getString(0) to getLong(1) }.toMap()
+    fun begin(method: String) = writableDatabase.execSQL("INSERT OR REPLACE INTO begun(method, turn) VALUES(?, ifnull((SELECT max(turn) FROM begun), 0) + 1)", arrayOf(method))
+
+    /** Drops what came of all methods but these. */
+    fun keep(methods: Set<String>) {
+        for (gone in (stamps().keys + begun().keys) - methods) for (table in listOf("result", "begun")) writableDatabase.execSQL("DELETE FROM $table WHERE method = ?", arrayOf(gone))
+    }
 
     /** What the clock on the wall said, through all chapters. */
     fun zones(): Zones = Zones(readableDatabase.rawQuery("SELECT t0, minutes FROM zone ORDER BY t0", null).map { getLong(0) to getInt(1) }.toMap(TreeMap()))
@@ -126,6 +194,9 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
     /** The last episodes of a [kind] that are about [what], the newest first. */
     fun about(kind: Kind, what: String, limit: Int = 200): List<Kept> =
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND what = ? ORDER BY t0 DESC LIMIT ?", arrayOf("${kind.ordinal}", what, "$limit")).map { kept() }
+
+    /** All episodes of a [kind], the earliest first, but for those that the owner called wrong. What is worked out further rests on these. */
+    fun right(kind: Kind): List<Kept> = readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND wrong = 0 ORDER BY t0", arrayOf("${kind.ordinal}")).map { kept() }
 
     fun days(from: Long, to: Long): List<Day> =
         readableDatabase.rawQuery("SELECT number, t0, t1, woke FROM day WHERE t0 < ? AND t1 > ? ORDER BY t0", arrayOf("$to", "$from")).map { day() }
@@ -228,17 +299,19 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY ifnull(what, '') = ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what.orEmpty())).map { kept() }.firstOrNull()
 
     private companion object {
-        val ALL = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias")
-        const val SHAPE = 2
+        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure")
+        val ALL = BY_CHAPTER + listOf("result", "begun", "note")
+        const val SHAPE = 3
+        const val FIGURE = "measure, day, value, way, share, seen, marks"
         const val EPISODE = "id, chapter, kind, t0, t1, certainty, what, detail, entries"
 
         /** Nothing here is longer: a stay is cut where a chapter ends. */
         const val LONGEST = 32L * 24 * 60 * 60_000
 
         val TABLES = listOf(
-            "CREATE TABLE chapter(chapter INTEGER PRIMARY KEY, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, settled INTEGER NOT NULL, through INTEGER NOT NULL)",
+            "CREATE TABLE chapter(chapter INTEGER PRIMARY KEY, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, settled INTEGER NOT NULL, through INTEGER NOT NULL, measures TEXT NOT NULL)",
             """CREATE TABLE episode(id INTEGER PRIMARY KEY, chapter INTEGER NOT NULL, kind INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL,
-                certainty REAL NOT NULL, what TEXT, detail TEXT, entries TEXT NOT NULL)""",
+                certainty REAL NOT NULL, what TEXT, detail TEXT, entries TEXT NOT NULL, wrong INTEGER NOT NULL)""",
             "CREATE INDEX episode_by_time ON episode(t0)",
             "CREATE INDEX episode_by_subject ON episode(kind, what, t0)",
             "CREATE INDEX episode_by_chapter ON episode(chapter)",
@@ -252,6 +325,14 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
                 often INTEGER NOT NULL, long INTEGER NOT NULL, PRIMARY KEY(tie, name, day, chapter)) WITHOUT ROWID""",
             "CREATE INDEX touch_by_day ON touch(day)",
             "CREATE INDEX touch_by_chapter ON touch(chapter)",
+            """CREATE TABLE figure(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL, marks INTEGER NOT NULL,
+                PRIMARY KEY(measure, day)) WITHOUT ROWID""",
+            "CREATE INDEX figure_by_day ON figure(day)",
+            "CREATE INDEX figure_by_chapter ON figure(chapter)",
+            """CREATE TABLE result(method TEXT PRIMARY KEY, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL, more INTEGER NOT NULL,
+                lacks TEXT NOT NULL, trouble TEXT, stamp TEXT NOT NULL) WITHOUT ROWID""",
+            "CREATE TABLE begun(method TEXT PRIMARY KEY, turn INTEGER NOT NULL) WITHOUT ROWID",
+            "CREATE TABLE note(name TEXT PRIMARY KEY, value INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE alias(chapter INTEGER NOT NULL, number TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(chapter, number)) WITHOUT ROWID",
         )
     }

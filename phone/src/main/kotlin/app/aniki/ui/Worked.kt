@@ -1,0 +1,158 @@
+package app.aniki.ui
+
+import android.text.format.DateFormat
+import android.text.format.DateUtils
+import app.aniki.Aniki
+import app.aniki.core.Checks
+import app.aniki.core.Streams
+import app.aniki.engine.During
+import app.aniki.engine.Figure
+import app.aniki.engine.Kind
+import app.aniki.engine.Known
+import app.aniki.engine.Mark
+import app.aniki.engine.Measure
+import app.aniki.engine.Method
+import app.aniki.engine.Register
+import app.aniki.engine.Result
+import app.aniki.engine.Side
+import app.aniki.engine.Standing
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.Date
+import java.util.SimpleTimeZone
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+
+/** A method with how it stands, what came of it and what it rests on. */
+class MethodStory(val title: String, val question: String, val state: String, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>)
+
+/** What is known of a measure: its sources in the order in which they are trusted, and the last days. */
+class MeasureStory(val title: String, val ways: List<Pair<String, String>>, val days: List<Hit>)
+
+/** One number of one day, and the entries of its source on that day. */
+class FigureStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Hit>)
+
+/** Tells of the figures and of what the methods of the register made of them, for one version. *Now*, *Portrait* and the question bar take what they show from here. */
+class Worked(private val app: Aniki, private val story: Story, private val register: Register = Register.own) {
+    val side: Side get() = story.side
+    private val made get() = app.made.of(side)
+
+    /** What a method can look at, for whoever wants to work something out on the spot. */
+    val known: Known get() = app.made.known(side)
+
+    suspend fun results(): Map<String, Result> = withContext(Dispatchers.IO) { made.results() }
+
+    /** The figures of a date, by their measure. */
+    suspend fun figures(date: Long): Map<String, Figure> = withContext(Dispatchers.IO) { made.figures(date).associateBy { it.measure } }
+
+    /** Every method, chapter by chapter, with how it stands (E6). */
+    suspend fun methods(): List<Hits> = withContext(Dispatchers.IO) {
+        val results = made.results()
+        Register.CHAPTERS.map { (chapter, title) -> Hits(title, register.methods.filter { it.chapter == chapter }.map { Hit(Page.method(it.id), it.title, state(results[it.id])) }) }.filter { it.some.isNotEmpty() }
+    }
+
+    suspend fun method(id: String): MethodStory? = withContext(Dispatchers.IO) {
+        val method = register.method(id) ?: return@withContext null
+        val result = made.results()[id]
+        MethodStory(
+            method.title, method.question, state(result), result?.says.orEmpty().mapNotNull { (name, value) -> plain(value)?.let { name.replace('_', ' ').replaceFirstChar { c -> c.uppercase() } to it } },
+            method.reads.flatten().mapNotNull { register.measure(it) }.map { m -> Hit(Page.measure(m.id), m.title, used(m, result)) }, about(method, result),
+        )
+    }
+
+    /** T8 and E7: which method, in which version, over which days, by which yardstick. */
+    private fun about(method: Method, result: Result?): List<Pair<String, String>> = listOfNotNull(
+        result?.from?.let { from -> "Days" to story.dates(from, checkNotNull(result.to)) },
+        "Needs" to "${method.days} days", "Comes from" to method.origin,
+        method.yardstick?.let { "Compared with" to "${it.people} (${it.year})" }, method.yardstick?.let { "Read in" to "${it.source}. There: ${it.stands}" },
+        "It would be wrong if this failed" to method.expects, "Version" to "${result?.version ?: method.version}",
+    )
+
+    private fun used(measure: Measure, result: Result?): String {
+        val ways = result?.used?.get(measure.id) ?: return "Not used so far"
+        return ways.entries.sortedByDescending { it.value }.joinToString(", ") { (way, n) -> "${if (n == 1) "1 day" else "$n days"} from ${measure.way(way)?.title ?: way}" }.replaceFirstChar { it.uppercase() }
+    }
+
+    fun state(result: Result?): String = when (result?.standing) {
+        null -> "Not worked out yet. That happens while the phone is on the charger."
+        Standing.RUNS -> "Runs"
+        Standing.WAITS -> if (result.more == 1) "Waits for one more day" else "Waits for ${result.more} more days"
+        Standing.LACKS -> "Waits for a source. Nothing tells ${result.lacks.joinToString(" or ") { "\"${register.measure(it)?.title ?: it}\"" }} yet"
+        Standing.BROKE -> "It didn't work: ${result.trouble}"
+    }
+
+    suspend fun measure(id: String): MeasureStory? = withContext(Dispatchers.IO) {
+        val measure = register.measure(id) ?: return@withContext null
+        val last = made.dates()?.last
+        val days = if (last == null) emptyList() else made.figures(id, last - DAYS, last).reversed()
+        MeasureStory(
+            measure.title, measure.ways.mapIndexed { i, w -> (if (i == 0) "First" else "Or else") to "${w.title}, if it saw ${percent(w.least)} of ${part(w.during)}" },
+            days.map { f -> Hit(Page.figure(id, f.day), date(f.day), "${value(f, measure)}${notes(f).let { if (it.isEmpty()) "" else ", ${it.joinToString(", ")}" }}") },
+        )
+    }
+
+    suspend fun figure(id: String, day: Long): FigureStory? = withContext(Dispatchers.IO) {
+        val measure = register.measure(id) ?: return@withContext null
+        val figure = made.figures(id, day, day).firstOrNull() ?: return@withContext null
+        val span = made.day(day)?.takeIf { it.number == day }
+        val way = measure.way(figure.way)
+        // The night of a day lies before it.
+        val from = span?.let { if (way?.during == During.NIGHT || way?.kind == Kind.SLEEP) it.from - NIGHT else it.from }
+        FigureStory(
+            measure.title,
+            listOfNotNull("When" to date(day), "How much" to value(figure, measure), way?.let { "From" to it.title }) +
+                measure.ways.mapNotNull { w -> figure.seen[w.id]?.let { "Seen by ${w.title}" to "${percent(it)} of ${part(w.during)}" + if (it < w.least) ", too little" else "" } } +
+                notes(figure).map { "Mind that" to it },
+            if (span == null || from == null) emptyList() else way?.reads.orEmpty().filter { app.ledger.touched(listOf(it), from, span.to) }.sorted().map { Hit(Page.entries(it, from, span.to), Streams.describe(it).title, "The entries of that time, word for word") },
+        )
+    }
+
+    /** What rests on some streams (T8), for the page of a source. */
+    suspend fun restsOn(brings: List<String>): List<Hit> = withContext(Dispatchers.IO) {
+        fun touches(streams: Set<String>) = streams.any { s -> brings.any { it == s || it.endsWith(".*") && s.startsWith(it.dropLast(1)) } }
+        val measures = register.measures.filter { m -> m.ways.any { touches(it.reads) } }
+        val names = measures.map { it.id }.toSet()
+        measures.map { Hit(Page.measure(it.id), it.title, "A number for each day") } + register.methods.filter { m -> m.reads.flatten().any { it in names } }.map { Hit(Page.method(it.id), it.title, it.question) }
+    }
+
+    // In words
+
+    fun value(figure: Figure, measure: Measure): String = figure.value?.let { value(it, measure.unit) } ?: "Blank"
+
+    /** A number the way somebody would say it. */
+    fun value(x: Double, unit: String): String = when (unit) {
+        "hours" -> Checks.span((x * HOUR).roundToLong())
+        "clock" -> DateFormat.getTimeFormat(app).apply { timeZone = SimpleTimeZone(0, "there") }.format(Date(Math.floorMod((x * HOUR).roundToLong(), 24 * HOUR)))
+        else -> "${number(x)} $unit"
+    }
+
+    /** What has to be known of a figure before anybody makes something of it. */
+    private fun notes(f: Figure): List<String> = listOfNotNull(
+        if (f.value != null) null else if (f.seen.isEmpty()) "nobody saw it" else "too little of it was seen", if (Mark.OPEN in f.marks) "the day isn't over" else null,
+        if (Mark.THIN in f.marks) "thinly recorded" else null, if (Mark.SPARING in f.marks) "while saving the battery" else null,
+    )
+
+    private fun part(during: During) = when (during) {
+        During.DAY -> "the day"
+        During.NIGHT -> "the night"
+        During.AWAKE -> "the time awake"
+    }
+
+    private fun plain(value: Any?): String? = when (value) {
+        is String -> value
+        is Boolean -> if (value) "yes" else "no"
+        is Number -> number(value.toDouble())
+        else -> null
+    }
+
+    private fun number(x: Double) = if (abs(x) >= 100 || x == Math.rint(x)) String.format("%,d", x.roundToLong()) else "%.2f".format(x).trimEnd('0')
+    private fun percent(x: Double) = "${(x * 100).roundToInt()}%"
+    private fun date(number: Long) = story.date(number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)
+
+    private companion object {
+        const val HOUR = 3_600_000L
+        const val NIGHT = 14 * HOUR
+        const val DAYS = 60L
+    }
+}

@@ -1,0 +1,157 @@
+package app.aniki.engine
+
+import app.aniki.core.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private const val HOUR = 3_600_000L
+private const val DAY = 24 * HOUR
+
+/** E6, E7, E18, E19 and V4. */
+class NightTest {
+    private fun entry(id: String, compute: String, days: Int = 5, reads: List<Any> = listOf("numbers")) =
+        mapOf("id" to id, "title" to id, "question" to "?", "reads" to reads, "compute" to compute, "days" to days, "expects" to "something", "origin" to "a test")
+
+    private fun measure(id: String) = mapOf("id" to id, "title" to id, "unit" to "1", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
+    private fun register(vararg entries: Map<String, Any?>, computes: Set<String>) =
+        Register.of(mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers"), measure("others")), "methods" to entries.toList()))), computes).also { assertEquals(emptyList<Refused>(), it.refused) }
+
+    private fun kept(vararg days: Pair<String, Int>) =
+        Kept(listOf(Chapter(1, 0, 1, true, figures = days.flatMap { (name, n) -> figures(List(n) { it.toDouble() }).map { Figure(name, it.day, it.value, it.way, it.share, it.seen) } })))
+
+    private val mean = Computation { w -> mapOf("mean" to w.first.map { it.value!! }.average()) }
+
+    @Test
+    fun oneThatBreaksDoesNotStopTheOthers() {
+        val computes = mapOf("mean" to mean, "breaks" to Computation { error("no idea") }, "circles" to Computation { round(1); emptyMap() })
+        val kept = kept("numbers" to 10)
+        assertEquals(0, Night(register(entry("a", "breaks"), entry("b", "circles"), entry("c", "mean"), computes = computes.keys), kept, computes).work())
+        assertEquals(Standing.BROKE to "no idea", kept.result("a").let { it.standing to it.trouble })
+        assertEquals(Standing.BROKE, kept.result("b").standing)
+        assertEquals(4.5, kept.result("c").says["mean"])
+    }
+
+    private fun round(n: Int): Int = round(n + 1) + 1
+
+    @Test
+    fun aMethodRunsOrSaysWhatItWaitsFor() {
+        val computes = mapOf("mean" to mean, "picky" to Computation { throw NotYet(3) })
+        val kept = kept("numbers" to 10)
+        Night(register(entry("runs", "mean"), entry("waits", "mean", days = 14), entry("lacks", "mean", reads = listOf("others")), entry("second", "mean", reads = listOf(listOf("others", "numbers"))), entry("picky", "picky"), computes = computes.keys), kept, computes).work()
+        kept.result("runs").run {
+            assertEquals(listOf(Standing.RUNS, 1, 20_000L, 20_009L, mapOf("numbers" to mapOf("watch" to 10))), listOf(standing, version, from, to, used))
+        }
+        assertEquals(Standing.WAITS to 4, kept.result("waits").let { it.standing to it.more })
+        assertEquals(Standing.LACKS to listOf("others"), kept.result("lacks").let { it.standing to it.lacks })
+        assertEquals("the second best stands in", Standing.RUNS, kept.result("second").standing)
+        assertEquals(Standing.WAITS to 3, kept.result("picky").let { it.standing to it.more })
+    }
+
+    @Test
+    fun onlyWhatIsDueRunsAndTheRestGoesOnTheNextNight() {
+        val ran = ArrayList<String>()
+        val computes = mapOf("noted" to Computation { ran += it.method.id; emptyMap() })
+        val register = register(entry("a", "noted"), entry("b", "noted"), entry("c", "noted"), computes = computes.keys)
+        val kept = kept("numbers" to 10)
+        var time = 2
+        assertEquals("two of six are done", 4, Night(register, kept, computes).work { time-- > 0 })
+        assertEquals(0, Night(register, kept, computes).work())
+        assertEquals("each once for each version", listOf("a", "a", "b", "b", "c", "c"), ran.sorted())
+        assertEquals(0, Night(register, kept, computes).work())
+        assertEquals("nothing has changed", 6, ran.size)
+        kept.state++
+        Night(register, kept, computes).work()
+        assertEquals(12, ran.size)
+        // An entry that was changed is worked out again, and one that is gone leaves nothing behind.
+        Night(register(entry("a", "noted", days = 6), entry("b", "noted"), computes = computes.keys), kept, computes).work()
+        assertEquals(14, ran.size)
+        assertEquals(setOf("a", "b"), kept.results.keys.map { it.first }.toSet())
+    }
+
+    /** One that takes for ever gets its turn, but not before all others had theirs. */
+    @Test
+    fun aSlowOneHoldsNobodyUp() {
+        val ran = ArrayList<String>()
+        var time = 0
+        val computes = mapOf("noted" to Computation { ran += it.method.id; emptyMap() }, "slow" to Computation { w -> while (true) { time--; w.go() }; @Suppress("UNREACHABLE_CODE") emptyMap() })
+        val register = register(entry("a", "slow"), entry("b", "noted"), entry("c", "noted"), computes = computes.keys)
+        val kept = kept("numbers" to 10)
+        repeat(3) {
+            time = 100
+            Night(register, kept, computes).work { time > 0 }
+        }
+        assertEquals(listOf("b", "b", "c", "c"), ran.sorted())
+        assertNull("it has no result, and isn't called broken", kept.results["a" to Side.WITH])
+    }
+
+    /** E6: a method and what it measures are added with nothing but an entry. */
+    @Test
+    fun anEntryIsAllThatANewMethodNeeds() {
+        val one = Invented(611, 40)
+        val light = """{ "measures": [ { "id": "brightest", "title": "Brightest light", "unit": "lux", "ways": [
+            { "id": "phone", "title": "light on the phone", "from": "series", "stream": "phone.light", "field": "light", "during": "awake", "take": "high", "seen": [ { "source": "light" } ] } ] } ],
+            "methods": [ { "id": "usual_light", "title": "Light", "question": "How bright are your days?", "reads": ["brightest"], "compute": "usual", "days": 14, "expects": "the same", "origin": "a test" } ] }"""
+        val result = Kept.of(one, register = Register.of(mapOf("mind" to light))).result("usual_light")
+        assertEquals(Standing.RUNS, result.standing)
+        assertTrue("${result.says}", result.says["middle"] as Double > 0)
+    }
+
+    /**
+     * V4. Everything that can be entered is entered: conversations, words of the owner's, something from Guna. Then it is
+     * taken out and everything is worked out anew. The version alone may not differ in a single digit.
+     */
+    @Test
+    fun theVersionAloneKnowsNothingOfWhatIsEntered() {
+        val one = Invented(612, 60, Invented.Habit.SHIFTS)
+        val night = Chronicle(one, one.start).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).episodes } }.first { it.kind == Kind.SLEEP && it.from > one.start + 20 * DAY && it.length > 5 * HOUR }
+        val said = ArrayList<Invented.Said>()
+        for (d in 1 until 60) {
+            val t = one.start + d * DAY + 13 * HOUR
+            said += Invented.Said("guna.sleep", t, t, "payload" to mapOf("hours" to 3 + d % 5), key = "night $d@1")
+            said += Invented.Said("file.chat", t, t, "with" to "Someone", "own" to (d % 2 == 0), key = "line $d")
+        }
+        said += Invented.Said("said.wrong", one.end - HOUR, one.end - HOUR, "kind" to "SLEEP", "from" to night.from, "wrong" to true)
+        said += Invented.Said("said.mark", night.to, night.to, "word" to "slept badly")
+        // One measure trusts what was entered most, so the two versions differ where they should.
+        val diary = Register.of(
+            mapOf(
+                "common" to Register::class.java.getResource("/register/common.json")!!.readText(), "sleep" to Register::class.java.getResource("/register/sleep.json")!!.readText(),
+                "mind" to """{ "measures": [ { "id": "told_sleep", "title": "Sleep as told", "unit": "hours", "ways": [
+                    { "id": "diary", "title": "what you entered", "from": "entries", "stream": "guna.sleep", "field": "hours", "take": "last", "seen": ["value"] },
+                    { "id": "watch", "title": "the night", "from": "episodes", "kind": "sleep", "during": "night", "take": "sum", "field": "asleep_min", "times": 0.0167, "seen": ["phone"] } ] } ],
+                    "methods": [ { "id": "told", "title": "As told", "question": "?", "reads": ["told_sleep"], "compute": "usual", "days": 14, "expects": "the same", "origin": "a test" } ] }""",
+            ),
+        )
+        assertEquals(emptyList<Refused>(), diary.refused)
+        fun told(kept: Kept, side: Side): List<String> = kept.chapters.getValue(side).flatMap { c -> listOf("${c.number} ${c.from} ${c.to} ${c.days.map { it.number to it.from }} ${c.episodes} ${c.roles} ${c.names}") + c.figures.map { "$it" } + c.bonds.map { "${it.tie} ${it.name} ${it.days.size}" } } +
+            diary.methods.map { m -> kept.result(m.id, side).run { "$method $standing $says $from $to $used" } }
+        // The invented people write to each other in a chat, but nobody has added a file of it yet.
+        val with = Kept.of(one, one.with(*said.toTypedArray()), diary)
+        val without = Kept.of(one, one, diary)
+        assertEquals(told(without, Side.ALONE), told(with, Side.ALONE))
+        assertEquals("with nothing entered both are the same", told(without, Side.ALONE), told(without, Side.WITH))
+        val a = told(with, Side.ALONE)
+        val b = told(with, Side.WITH)
+        assertTrue("what was entered does count in the other", a != b && b.any { "diary" in it } && a.none { "diary" in it })
+        val day = with.chapters.getValue(Side.ALONE).flatMap { it.figures }.first { it.measure == "sleep_hours" && it.valid && it.day == Math.floorDiv(night.to + one.zone(night.to) * 60_000L, DAY) }.day
+        assertTrue("a night that was called wrong counts for nothing", with.chapters.getValue(Side.WITH).flatMap { it.figures }.none { it.measure == "sleep_hours" && it.day == day && it.valid })
+    }
+
+    /** E19: five years of days, and a hundred times the methods there are. A phone is some ten times slower than what runs the tests. */
+    @Test
+    fun fiveYearsAreNotTooMany() {
+        val r = java.util.Random(613)
+        val years = Kept(listOf(Chapter(1, 0, 1, true, figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, it.way, it.share, it.seen) } })))
+        val began = System.nanoTime()
+        repeat(100) {
+            years.state++
+            assertEquals(0, Night(Register.own, years).work())
+        }
+        val seconds = (System.nanoTime() - began) / 1e9
+        println("a hundred nights' work took %.1f s".format(seconds))
+        assertTrue("$seconds", seconds < 60)
+        assertTrue(years.results.values.all { it.standing == Standing.RUNS })
+    }
+}

@@ -28,7 +28,7 @@ sealed interface Meant {
  * Erases for good what the owner names (L6): in the ledger, and in everything that was made of it. The backups are files
  * of the owner's; what they still hold is told, and [renew] replaces them.
  */
-class Erasure(private val context: Context, private val ledger: Ledger, private val made: Made, private val scribe: Scribe, private val backup: Backup, private val zone: (Long) -> Int) {
+class Erasure(private val context: Context, private val ledger: Ledger, private val made: Both, private val scribe: Scribe, private val backup: Backup, private val zone: (Long) -> Int) {
     private val eraser = Eraser(ledger)
 
     /** Which entries it would take. Nothing happens yet. */
@@ -38,6 +38,7 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
         is Meant.Stream -> eraser.source(listOf(meant.name) + if (meant.name == "file.chat") listOf("file.chat_words") else emptyList())
         is Meant.Person -> eraser.person(meant.names)
         is Meant.Place -> {
+            val made = made.with
             val atlas = made.atlas()
             val here = made.places().filter { (chapter, place) -> atlas.site(chapter, place) == meant.site }
             val stays = here.flatMap { (chapter, place) -> made.stays(chapter, place) }.filter { it.episode.kind == Kind.STAY }.map { Span(it.episode.from, it.episode.to) }
@@ -53,8 +54,7 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
         val picked = picked(meant)
         val note = ledger.erase(picked.numbers, picked.instead, backup.holding(picked.numbers), now, zone(now))
         // All of it is made anew from what is left.
-        made.close()
-        context.deleteDatabase(checkNotNull(made.databaseName))
+        made.delete()
         note
     }
 

@@ -11,7 +11,9 @@ import app.aniki.engine.Day
 import app.aniki.engine.Directory
 import app.aniki.engine.Episode
 import app.aniki.engine.Kind
+import app.aniki.engine.Register
 import app.aniki.engine.Role
+import app.aniki.engine.Side
 import app.aniki.engine.Span
 import app.aniki.engine.Steps
 import app.aniki.engine.Tie
@@ -19,6 +21,7 @@ import app.aniki.engine.Zones
 import app.aniki.engine.merged
 import app.aniki.made.Kept
 import app.aniki.made.LedgerBook
+import app.aniki.made.Made
 import app.aniki.record.Hidden
 import app.aniki.record.Marked
 import app.aniki.record.Part
@@ -66,13 +69,15 @@ class DayStory(
     val others: List<Hits>,
     val earlier: Long?,
     val later: Long?,
+    /** In what the other version differs on this day, or null when it doesn't (V6). */
+    val differs: String?,
 )
 
 /** A date as a strip, from midnight to midnight. Parts of it are shares of that day. */
 class Strip(val number: Long, val label: String?, val parts: List<Triple<Double, Double, Tone>>)
 
 /** Some weeks at a glance. */
-class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?)
+class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?, /** On how many of these days the other version shows something else. */ val differing: Int)
 
 /** An episode by itself, with the entries it rests on. [subject] leads on to all about the place or the person in it. [wrong] when its owner says so. */
 class EpisodeStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Told>, val more: Int, val subject: Hit?, val wrong: Boolean)
@@ -86,9 +91,12 @@ class MarkStory(val time: String, val word: String, val words: List<String>, val
 /** One of the places, by its number, with how often somebody stayed there and when last. */
 class Spotted(val site: Int, val title: String, val stays: Int, val last: Long)
 
-/** Tells what the engine has made of the ledger, in words and in shapes that can be drawn. */
-class Story(private val app: Aniki, private val log: Log) {
-    private val made get() = app.made
+/**
+ * Tells what the engine has made of the ledger, in words and in shapes that can be drawn. There is one for each version:
+ * the one from the devices alone knows nothing of marks and files. Only the names of places are labels in both.
+ */
+class Story(private val app: Aniki, private val log: Log, val side: Side = Side.WITH) {
+    private val made get() = app.made.of(side)
 
     /** What places and people are called. It is good for as long as the chapters are the same. */
     internal class Names(
@@ -122,12 +130,12 @@ class Story(private val app: Aniki, private val log: Log) {
             given[site.id] = o["name"] as? String ?: ""
         }
         val wrong = HashMap<Pair<String, Long>, Boolean>()
-        for (o in said("said.wrong")) wrong["${o["kind"]}" to (o["from"] as Number).toLong()] = o["wrong"] == true
+        if (side == Side.WITH) for (o in said("said.wrong")) wrong["${o["kind"]}" to (o["from"] as Number).toLong()] = o["wrong"] == true
         val people = made.known().filter { it.tie == Tie.PERSON }.map { it.name }
         val aliases = made.aliases()
         val directory = Directory(aliases, people)
         return Names(
-            now, sites, roles.mapValues { it.value.first }, known, made.zones(), given.filterValues { it.isNotBlank() }, wrong.filterValues { it }.keys, app.marks.all(), directory, people.groupBy(directory::name), aliases,
+            now, sites, roles.mapValues { it.value.first }, known, made.zones(), given.filterValues { it.isNotBlank() }, wrong.filterValues { it }.keys, if (side == Side.WITH) app.marks.all() else emptyList(), directory, people.groupBy(directory::name), aliases,
         ).also { names = it }
     }
 
@@ -218,7 +226,7 @@ class Story(private val app: Aniki, private val log: Log) {
         made.day(number)?.takeIf { it.number == number } ?: reach()?.takeIf { number in it }?.let { Day(number, names.zones.time(number, 4.0), names.zones.time(number + 1, 4.0), false) }
 
     /** The kinds of file that were added, apart from conversations, which are told as people. */
-    private fun files(): List<String> = app.ledger.names().filter { it.startsWith(Streams.FILE) && it != "file.chat" && it != Adding.WORDS }.sorted()
+    private fun files(): List<String> = if (side == Side.ALONE) emptyList() else app.ledger.names().filter { it.startsWith(Streams.FILE) && it != "file.chat" && it != Adding.WORDS }.sorted()
 
     /** What the files say about a day. A row without an hour belongs to its date, and any other to the day in which it lies. */
     private fun filed(day: Day): List<Filed> = files().mapNotNull { stream ->
@@ -306,8 +314,36 @@ class Story(private val app: Aniki, private val log: Log) {
             day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE),
             if (silent && early && (moments.isNotEmpty() || files.isNotEmpty())) "From before Aniki. What is here comes from your photos and files." else summary,
             weather(day), if (silent) emptyList() else lanes, heart(span), hours(span, names.zones), moments, files, others(day.number, names),
-            (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last },
+            (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last }, differs(day),
         )
+    }
+
+    /** What the two versions have for a day of the one with everything, and in what they aren't the same (V6). */
+    private fun differs(day: Day): String? {
+        val (with, alone) = app.made.with to app.made.alone
+        val date = day.number
+        if (alone.dates()?.contains(date) != true) return null
+        val said = LinkedHashSet<String>()
+        fun some(made: Made) = made.episodes(day.from, day.to).groupBy { it.episode.kind }.mapValues { (_, some) -> some.map { listOf(it.episode.from, it.episode.to, it.episode.certainty, it.episode.detail) } }
+        val (a, b) = some(with) to some(alone)
+        for (kind in Kind.entries) if (a[kind] != b[kind]) said += NOUNS.getValue(kind)
+        fun others(made: Made, tie: Tie) = made.on(date).filter { it.tie == tie }.map { listOf(it.name, it.often, it.long) }.toSet()
+        for ((tie, name) in listOf(Tie.PERSON to "people", Tie.GROUP to "groups", Tie.APP to "apps", Tie.DEVICE to "devices")) if (others(with, tie) != others(alone, tie)) said += name
+        fun figures(made: Made) = made.figures(date).associate { it.measure to it.value }
+        val (x, y) = figures(with) to figures(alone)
+        for (measure in Register.own.measures) if (x[measure.id] != y[measure.id]) said += "\"${measure.title}\""
+        if (app.marks.all().any { it.at in day.from until day.to }) said += "marks"
+        if (app.ledger.names().any { it.startsWith(Streams.FILE) && it != "file.chat" && it != Adding.WORDS && app.ledger.touched(listOf(it), day.from, day.to) }) said += "files"
+        return said.takeIf { it.isNotEmpty() }?.joinToString(", ")
+    }
+
+    /** On which dates between two moments the versions have other sleeps, stays or ways. */
+    private fun differing(from: Long, to: Long, zones: Zones): Int {
+        val kinds = listOf(Kind.SLEEP, Kind.STAY, Kind.TRIP)
+        fun some(made: Made) = made.episodes(from, to, kinds).map { listOf(it.episode.kind, it.episode.from, it.episode.to) }.toSet()
+        val dates = app.made.alone.dates() ?: return 0
+        val (a, b) = some(app.made.with) to some(app.made.alone)
+        return ((a - b) + (b - a)).map { zones.day(it[1] as Long) }.distinct().count { it in dates }
     }
 
     /** An episode as a line. What began before the time [since] says so, and [dated] puts the date in front instead of the hour. */
@@ -357,7 +393,7 @@ class Story(private val app: Aniki, private val log: Log) {
         val said = listOfNotNull(nights.takeIf { it.isNotEmpty() }?.let { "asleep ${Checks.span(it.sum() / it.size)} a day" }, "away from home ${Checks.span(out / some)} a day")
         Spread(
             if (count > 60) "The year to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}" else dates(numbers.first, numbers.last), strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}",
-            (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last },
+            (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last }, differing(from, to, names.zones),
         )
     }
 
@@ -596,6 +632,9 @@ class Story(private val app: Aniki, private val log: Log) {
 
         /** A name belongs to a place no further off than this. Places move a little as more is known of them. */
         const val SAME = 150.0
+        val NOUNS = mapOf(
+            Kind.SLEEP to "sleep", Kind.STAY to "places", Kind.TRIP to "ways", Kind.WALK to "walks", Kind.WORKOUT to "workouts", Kind.CALL to "calls", Kind.MEETING to "meetings", Kind.SESSION to "times at the phone",
+        )
         val DAYS = listOf("Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays")
 
         /** Health Connect's numbers for the commonest kinds. */

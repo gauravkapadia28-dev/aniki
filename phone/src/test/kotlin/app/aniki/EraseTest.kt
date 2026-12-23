@@ -12,7 +12,7 @@ import app.aniki.engine.Invented
 import app.aniki.engine.Kind
 import app.aniki.engine.Tie
 import app.aniki.made.Erasure
-import app.aniki.made.Made
+import app.aniki.made.Both
 import app.aniki.made.Meant
 import app.aniki.made.Scribe
 import app.aniki.record.Backup
@@ -49,7 +49,8 @@ class EraseTest {
     private val one = Invented(601, 40)
     private val words = "a passphrase that only the owner knows"
     private lateinit var ledger: Ledger
-    private lateinit var made: Made
+    private lateinit var both: Both
+    private val made get() = both.with
     private lateinit var scribe: Scribe
     private lateinit var prefs: Prefs
     private lateinit var backup: Backup
@@ -92,18 +93,18 @@ class EraseTest {
         ledger = Ledger(context, "phone", "invented", "test", "erase.db") { one.end }
         for (life in one.lives()) ledger.alive(ledger.begin(life.started, "test"), life.alive)
         ledger.append((Chronicle.READS.flatMap { one.read(it, one.start, one.end) }.sortedBy { it.id }.map { it.entry } + met).sortedBy { it.t1 })
-        made = Made(context, "erase-made.db")
-        scribe = Scribe(context, ledger, made) { one.end }
+        both = Both(context, "erase-made.db")
+        scribe = Scribe(context, ledger, both) { one.end }
         prefs = Prefs(context)
         prefs.backupFolder = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FAniki")
         backup = Backup(context, ledger, prefs, cost = 10) { Plain() }
-        erasure = Erasure(context, ledger, made, scribe, backup) { 120 }
+        erasure = Erasure(context, ledger, both, scribe, backup) { 120 }
         assertTrue("${scribe.trouble}", scribe.write())
     }
 
     @After
     fun close() {
-        made.close()
+        both.close()
         ledger.close()
     }
 
@@ -122,7 +123,7 @@ class EraseTest {
         assertEquals(met.size, note.count)
         val left = raw("erase.db")
         assertEquals("nothing of it is in the file any more", emptyList<String>(), signs.filter { it in left })
-        assertTrue("nor in what was made of it", !context.getDatabasePath("erase-made.db").exists())
+        assertTrue("nor in what was made of it", listOf("erase-made.db", "alone-erase-made.db").none { context.getDatabasePath(it).exists() })
         val after = all()
         assertEquals("nobody else is missing", before.size - met.size + 1, after.size)
         assertEquals(before.filter { s -> after.any { it.id == s.id } }.map { it.id }, after.dropLast(1).map { it.id })

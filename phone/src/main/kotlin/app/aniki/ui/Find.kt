@@ -45,7 +45,7 @@ class KindStory(val title: String, val facts: List<Pair<String, String>>, val mo
 
 /** Finds people, places, apps, devices, kinds of episode and days by what they are called (S4), and tells all about one of them (S12). */
 class Finder(private val app: Aniki, private val story: Story, private val log: Log) {
-    private val made get() = app.made
+    private val made get() = app.made.of(story.side)
 
     /** What was found for some [words]. Without any, those that came up most in the last weeks. */
     suspend fun find(words: String): List<Hits> = withContext(Dispatchers.IO) {

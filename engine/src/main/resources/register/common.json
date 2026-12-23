@@ -1,0 +1,50 @@
+{
+  "measures": [
+    {
+      "id": "sleep_hours", "title": "Asleep at night", "unit": "hours", "words": ["sleep", "asleep", "slept"],
+      "ways": [
+        { "id": "watch", "title": "the watch's record of the night", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "asleep_min", "times": 0.016666666666666666, "seen": ["value"] },
+        { "id": "phone", "title": "how the phone lay still", "from": "episodes", "kind": "sleep", "during": "night", "take": "sum", "field": "asleep_min", "times": 0.016666666666666666, "seen": ["phone"], "least": 0.8 }
+      ]
+    },
+    {
+      "id": "fell_asleep", "title": "Fell asleep", "unit": "clock", "words": ["bedtime", "fall asleep", "went to sleep"],
+      "ways": [
+        { "id": "watch", "title": "the watch's record of the night", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "begins", "seen": ["value"] },
+        { "id": "phone", "title": "how the phone lay still", "from": "episodes", "kind": "sleep", "during": "night", "take": "begins", "seen": ["phone"], "least": 0.8 }
+      ]
+    },
+    {
+      "id": "woke", "title": "Woke up", "unit": "clock", "words": ["wake", "woke", "waking", "get up"],
+      "ways": [
+        { "id": "watch", "title": "the watch's record of the night", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "ends", "seen": ["value"] },
+        { "id": "phone", "title": "how the phone lay still", "from": "episodes", "kind": "sleep", "during": "night", "take": "ends", "seen": ["phone"], "least": 0.8 }
+      ]
+    },
+    {
+      "id": "night_pulse", "title": "Pulse at night", "unit": "beats a minute", "words": ["pulse", "heart rate"],
+      "ways": [
+        { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.heart_rate", "field": "samples", "during": "night", "take": "median", "seen": [{ "entries": "health.heart_rate", "minutes": 20 }] }
+      ]
+    },
+    {
+      "id": "steps", "title": "Steps", "unit": "steps", "words": ["steps", "walk", "walked"],
+      "ways": [
+        { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.steps", "field": "count", "during": "awake", "take": "sum", "seen": [{ "entries": "health.heart_rate", "minutes": 20 }], "least": 0.6 },
+        { "id": "phone", "title": "the phone, while it was carried", "from": "steps", "during": "awake", "take": "sum", "seen": [{ "source": "steps" }], "least": 0.6 }
+      ]
+    },
+    {
+      "id": "screen_hours", "title": "At the screen", "unit": "hours", "words": ["screen", "phone"],
+      "ways": [
+        { "id": "phone", "title": "the phone's log of its screen", "from": "episodes", "kind": "session", "take": "sum", "seen": ["phone"], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "home_hours", "title": "At home", "unit": "hours", "words": ["home", "at home"],
+      "ways": [
+        { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "stay", "role": "home", "take": "sum", "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
+      ]
+    }
+  ]
+}

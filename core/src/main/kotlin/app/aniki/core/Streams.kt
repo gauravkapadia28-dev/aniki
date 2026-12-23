@@ -119,6 +119,9 @@ object Streams {
     /** What the owner says inside the app. It comes through no door. */
     const val SAID = "said."
 
+    /** Whether [name] holds what the owner has entered, and not what a device has noticed (V3). */
+    fun entered(name: String): Boolean = name.startsWith(GUNA) || name.startsWith(FILE) || name.startsWith(SAID)
+
     fun find(name: String): StreamSpec? = byName[name]
 
     operator fun get(name: String): StreamSpec = byName[name] ?: error("unknown stream $name")

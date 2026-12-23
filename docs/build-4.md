@@ -34,6 +34,30 @@ Everything else stands on these, so nobody else starts before they are merged in
 5. The switch between the versions, and the two new tabs *Now* and *Portrait*, still empty. *Reads*, *Sources* and *Checks* move under *Recorder*, as the requirements have it. `tools/ci/device.py` learns the new way there.
 6. For each kind of piece below, one worked example with its test, so that the others can copy the pattern.
 
+## What the floor offers
+
+| For | Take | The example to copy |
+| --- | --- | --- |
+| A number for each day | An entry under `measures` in your chapter's file. Its ways stand in the order in which they are trusted. `common.json` has those that several chapters read | `sleep_hours` in `common.json` |
+| A method | An entry under `methods`. `compute` names a computation, and `with` has its numbers and words | `sleep.json`, tested by `register/SleepTest.kt` |
+| A comparison with others | A `yardstick` with source, people, year, where the number stands, and the numbers | `averages.json`, `Formulas.kt` |
+| A computation | A line in `computes` of your file. It gets a `Work` with the valid figures and with everything else that is known, and returns names with values. It throws `NotYet` when days are missing, calls `go()` now and then if it is slow, and names the days it used with `only()` | `Usual.kt`, `Rhythms.kt`, `Statements.kt` |
+| Several witnesses, and doubt handed on | `Witnesses.weigh` and `Witnesses.handOn` | `WitnessesTest.kt` |
+| A question | A form in `Questions.kt` | "how much" |
+| A screen | `model.worked(LocalSide.current)` has figures, results, methods and `known`. `besides` asks both versions, and `beside` writes the other one's value below | `ui/WorkedPages.kt` |
+| Tests | `Kept.of(one)` works out both versions of an invented person in memory. `one.without(…)` takes sources away, `one.with(…)` adds entries. With `phone = false` there is only the life, which is fast enough for hundreds of people | `NightTest.kt`, `StatementsTest.kt` |
+
+How an entry is written:
+
+- A way has `id`, `title`, `from` (`episodes` with a `kind`, `entries` or `series` with a `stream`, `steps`, or `ties` with a `tie`), `take` (`sum`, `mean`, `median`, `low`, `high`, `spread`, `count`, `first`, `last`, `longest`, `begins`, `ends`) and `seen`. `during` is `day`, `night` or `awake`, and `where` narrows it down.
+- `seen` says how it can be told that somebody was looking: `"phone"`, `"value"` when one value stands for the day, or `{"source": …}`, `{"entries": …, "minutes": …}`, `{"episodes": […]}`. `least` is the share of the day below which the number stays blank. `none` is what it is when somebody looked and there was nothing. Without it, that day is blank too.
+- `reads` names measures. A list in the place of a name holds those that stand in for each other, the best first.
+- A measure that reads a stream beginning with `guna.`, `said.` or `file.` is blank in the version alone, or takes the next way.
+- A word that nobody knows is an error, and `RegisterTest` shows it. `version` goes up when a computation changes and the same readings give something else.
+- "Doc 3 v2" holds private details beside its methods. Take the method, the paper and its numbers, and nothing about the owner.
+
+What it doesn't do yet: when a later version of an entry in Guna moves it to another day, the day it came from isn't worked out again. No measure reads Guna so far. Whoever adds the first one says so in the report, and the floor's thread does it.
+
 ## Then side by side
 
 Each piece has files of its own. What isn't listed under a piece isn't changed by it.

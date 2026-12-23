@@ -1,0 +1,293 @@
+package app.aniki.engine
+
+import app.aniki.core.Kind as Form
+import app.aniki.core.Streams
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+private const val MIN = 60_000L
+private const val HOUR = 60 * MIN
+private const val DAY = 24 * HOUR
+
+/** Where a way gets its values from. */
+enum class From { EPISODES, ENTRIES, SERIES, STEPS, TIES }
+
+/** What becomes of the values of a day. [BEGINS] and [ENDS] are hours after the midnight with which the date begins, so eleven in the evening before is -1. */
+enum class Take { SUM, MEAN, MEDIAN, LOW, HIGH, SPREAD, COUNT, FIRST, LAST, LONGEST, BEGINS, ENDS }
+
+/** Which part of a day counts. The night of a day is the one that it began with. */
+enum class During { DAY, NIGHT, AWAKE }
+
+/** How it can be told that somebody was looking. Where several witnesses are named, one of them is enough. */
+sealed interface Seen {
+    /** The recorder's own source [source] was listening. */
+    data class Source(val source: String) : Seen
+
+    /** The phone's log of its screen, or the recorder's ear for it. */
+    data object Phone : Seen
+
+    /** Entries of [stream], each of which speaks for the [minutes] around it. */
+    data class Entries(val stream: String, val minutes: Long) : Seen
+
+    /** Episodes of these [kinds]: where somebody was is known as long as they stayed or went somewhere. */
+    data class Episodes(val kinds: Set<Kind>) : Seen
+
+    /** One value stands for the whole day, such as a weight. */
+    data object Value : Seen
+}
+
+/** One way to get at a measure. [least] is the share of the day that has to be seen, and [times] turns the values into the unit of the measure. */
+class Way(
+    val id: String, val title: String, val from: From, val take: Take, val seen: List<Seen>, val least: Double,
+    val stream: String? = null, val kind: Kind? = null, val tie: Tie? = null, val field: String? = null, val role: String? = null,
+    val where: Map<String, String> = emptyMap(), val during: During = During.DAY, val times: Double = 1.0, /** What it is when somebody looked and there was nothing. */ val none: Double? = null,
+) {
+    /** The streams it rests on, apart from the recorder's word on when it was listening. */
+    val reads: Set<String> = when (from) {
+        From.EPISODES -> Chronicle.USES.getValue(checkNotNull(kind))
+        From.TIES -> Chronicle.TIES.getValue(checkNotNull(tie))
+        From.STEPS -> setOf("phone.steps")
+        else -> setOf(checkNotNull(stream))
+    } + seen.flatMap { s ->
+        when (s) {
+            is Seen.Entries -> setOf(s.stream)
+            is Seen.Phone -> setOf("phone.apps", "phone.screen")
+            is Seen.Episodes -> s.kinds.flatMap { Chronicle.USES.getValue(it) }
+            else -> emptySet()
+        }
+    }
+
+    /** Whether it can tell anything to the version alone. */
+    val entered get() = stream?.let(Streams::entered) == true
+}
+
+/** Something that has a number for each day (E4). [ways] are its sources, the one that is trusted most first. [words] are what somebody might call it. */
+class Measure(val id: String, val title: String, val unit: String, val ways: List<Way>, val words: List<String> = emptyList()) {
+    fun way(id: String?) = ways.firstOrNull { it.id == id }
+}
+
+/** What has to be known of a figure before it is compared with another (E20). */
+enum class Mark {
+    /** Less of the day was seen than a full day has. */
+    THIN,
+
+    /** The recorder was sparing the battery. */
+    SPARING,
+
+    /** The day isn't over. */
+    OPEN,
+}
+
+/**
+ * A measure on the day of the date [day]. [way] is the one it comes from, and [share] how much of the day that one saw.
+ * [value] is null when no way saw enough; [seen] has the share of each, so that it can be told why.
+ */
+class Figure(val measure: String, val day: Long, val value: Double?, val way: String?, val share: Double, val seen: Map<String, Double>, val marks: Set<Mark> = emptySet()) {
+    /** Whether it counts among the days that a method needs. */
+    val valid get() = value != null && Mark.OPEN !in marks
+
+    /** Whether both were recorded alike. Only such days may be compared (E20). */
+    fun alike(other: Figure) = way == other.way && Mark.THIN in marks == Mark.THIN in other.marks && Mark.SPARING in marks == Mark.SPARING in other.marks
+
+    override fun toString() = "$measure $day $value $way $share $seen ${marks.sorted()}"
+}
+
+/** Works out the figures of some days. They follow from the same entries as the chapter around them, and are written with it (E1). */
+class Figures(
+    private val book: Book, private val zones: Zones, private val looks: Looks, sleeps: List<Episode>, others: List<Episode>, private val roles: Map<Int, Pair<Role, Double>>, private val bonds: List<Bond>,
+    private val span: Span, wrong: Wrong,
+) {
+    private class Drop(val from: Long, val to: Long, val value: Double)
+
+    private val sleeps = sleeps.filterNot(wrong::holds)
+    private val episodes = others.filterNot(wrong::holds)
+    private val pages = HashMap<String, List<Page>>()
+    private val drops = HashMap<Way, List<Drop>>()
+    private val views = HashMap<Seen, List<Span>>()
+    private val steps by lazy { Steps.of(book, span.from, span.to) }
+
+    /** Where the recorder went slowly. Before its first word on that it is taken to have gone at full speed. */
+    private val sparing: List<Span> by lazy {
+        val said = pages("recorder.pace")
+        said.mapIndexedNotNull { i, page -> if (page.text("pace") == "full") null else Span(page.t0, said.getOrNull(i + 1)?.t0 ?: span.to) }
+    }
+
+    /**
+     * All of [measures] on all of [days]. The last day is still open when it ends [now]. A day that nobody saw is blank,
+     * but where a measure was never seen at all there is nothing to say about it.
+     */
+    fun of(measures: List<Measure>, days: List<Day>, now: Long): List<Figure> =
+        measures.flatMap { m -> days.map { one(m, it, open = it.to >= now) }.takeIf { some -> some.any { it.seen.isNotEmpty() } }.orEmpty() }
+
+    private fun one(measure: Measure, day: Day, open: Boolean): Figure {
+        val night = sleeps.filter { it.length >= 3 * HOUR && it.certainty >= 0.5 && it.to >= day.from - HOUR && it.to < day.to }.minByOrNull { it.to }
+        val seen = LinkedHashMap<String, Double>()
+        var used: Way? = null
+        var value: Double? = null
+        for (way in measure.ways) {
+            // As long as nobody knows where home is, nobody knows either that somebody wasn't there.
+            if (way.role != null && roles.values.none { it.first.name.lowercase() == way.role }) continue
+            val window = window(way, day, night) ?: continue
+            if (window.length <= 0) continue
+            val some = drops(way, day, night, window)
+            val share = share(way, window, some.isNotEmpty())
+            if (share <= 0) continue
+            seen[way.id] = share
+            if (used != null || share < way.least) continue
+            value = (take(way, day, some) ?: way.none)?.times(way.times) ?: continue
+            used = way
+        }
+        val share = used?.let { seen[it.id] } ?: 0.0
+        val marks = HashSet<Mark>()
+        // The night that a day began with is over, even while the day isn't.
+        if (open && used?.during != During.NIGHT) marks += Mark.OPEN
+        if (used != null) {
+            if (share < FULL) marks += Mark.THIN
+            val window = checkNotNull(window(used, day, night))
+            if (used.seen.any { it is Seen.Source } && sparing.sumOf { it.shared(window) } > window.length / 4) marks += Mark.SPARING
+        }
+        return Figure(measure.id, day.number, value, used?.id, share, seen, marks)
+    }
+
+    private fun window(way: Way, day: Day, night: Episode?): Span? = when (way.during) {
+        During.NIGHT -> night?.let { Span(it.from, it.to) }
+        During.AWAKE -> Span(day.from, sleeps.filter { it.length >= 3 * HOUR && it.to >= day.to && it.from < day.to }.minByOrNull { it.from }?.from ?: day.to)
+        // The night before belongs to a day, so what is said of its sleeps begins there.
+        During.DAY -> Span(if (way.kind == Kind.SLEEP) min(night?.from ?: day.from, day.from) else day.from, day.to)
+    }
+
+    // What there is to count
+
+    private fun drops(way: Way, day: Day, night: Episode?, window: Span): List<Drop> = when (way.from) {
+        // One value a day has no hour that would say more than its date.
+        From.TIES -> bonds.filter { it.tie == way.tie }.mapNotNull { b -> b.days.firstOrNull { it.day == day.number }?.takeIf { it.often > 0 || it.long > 0 } }
+            .map { Drop(it.from, it.to, if (way.field == "hours") it.long / HOUR.toDouble() else it.often.toDouble()) }
+        From.STEPS -> steps.count(window.from, window.to)?.let { listOf(Drop(window.from, window.to, it)) }.orEmpty()
+        From.EPISODES -> episodes(way, day, night, window)
+        else -> drops.getOrPut(way) { (if (way.from == From.SERIES) samples(way) else fields(way)).sortedBy { it.from } }.let { all ->
+            val first = all.binarySearch { if (it.from < window.from) -1 else 1 }.let { -it - 1 }
+            all.subList(first, all.size).takeWhile { it.from < window.to }
+        }
+    }
+
+    private fun episodes(way: Way, day: Day, night: Episode?, window: Span): List<Drop> {
+        val meant = (if (way.kind == Kind.SLEEP) sleeps else episodes).filter { e ->
+            e.kind == way.kind && way.where.all { (name, value) -> "${if (name == "what") e.what else e.detail[name]}" == value } && (way.role == null || role(e) == way.role)
+        }
+        // A sleep belongs to the day on which it ends, and anything else to the one in which it begins, unless its length can be shared out.
+        val own = when {
+            way.kind == Kind.SLEEP -> meant.filter { if (way.during == During.NIGHT) it == night else it == night || it.to >= day.from && it.to < day.to }
+            way.field == null && way.take in SHARED -> return meant.map { Span(it.from, it.to) }.filter { it.touches(window) }.map { Drop(max(it.from, window.from), min(it.to, window.to), it.shared(window) / HOUR.toDouble()) }
+            else -> meant.filter { it.from >= window.from && it.from < window.to }
+        }
+        return own.mapNotNull { e -> (if (way.field == null) e.length / HOUR.toDouble() else number(e.detail[way.field]))?.let { Drop(e.from, e.to, it) } }
+    }
+
+    private fun role(e: Episode): String = e.what?.toIntOrNull()?.let { roles[it]?.first?.name?.lowercase() }.orEmpty()
+
+    private fun samples(way: Way): List<Drop> {
+        val column = Streams[checkNotNull(way.stream)].columns.indexOfFirst { it.name == way.field }
+        return pages(way.stream).flatMap { page -> page.series.run { (0 until size).mapNotNull { i -> channels[column][i].takeIf { it.isFinite() }?.let { Drop(times[i], times[i], it) } } } }
+    }
+
+    private fun fields(way: Way): List<Drop> {
+        val stream = checkNotNull(way.stream)
+        val told = ArrayList<Pair<String, Drop>>()
+        for (page in last(stream)) {
+            if (page.yes("withdrawn") == true || !way.where.all { (name, value) -> "${field(page, name)}" == value }) continue
+            val by = page.text("app").orEmpty()
+            when (val said = way.field?.let { field(page, it) }) {
+                null -> if (way.field == null) told += by to Drop(page.t0, page.t1, (page.t1 - page.t0) / HOUR.toDouble())
+                is List<*> -> for (row in said) if (row is List<*>) number(row.getOrNull(1))?.let { v -> (page.t0 + (row[0] as Number).toLong()).let { t -> told += by to Drop(t, t, v) } }
+                else -> number(said)?.let { told += by to Drop(page.t0, page.t1, it) }
+            }
+        }
+        // Several apps can write the same steps. On each date the one with the most to say is heard, and only that one.
+        if (!stream.startsWith(Streams.HEALTH)) return told.map { it.second }
+        return told.groupBy { zones.day(it.second.from) }.values.flatMap { some ->
+            val by = some.groupBy({ it.first }, { it.second }).entries.sortedBy { it.key }.maxByOrNull { it.value.size }!!.key
+            some.filter { it.first == by }.map { it.second }
+        }
+    }
+
+    /** Of everything that was stored in several versions, the last one. */
+    private fun last(stream: String): List<Page> {
+        val all = pages(stream)
+        if (VERSIONED.none(stream::startsWith)) return all
+        return all.sortedBy { it.id }.associateBy { it.entry.key?.substringBefore('@') ?: "${it.id}" }.values.toList()
+    }
+
+    /** A field by its name. Samsung's tables put their own name before some of their columns, and Guna has an envelope around what was entered. */
+    private fun field(page: Page, name: String): Any? {
+        page.said[name]?.let { return it }
+        (page.said["payload"] as? Map<*, *>)?.get(name)?.let { return it }
+        val columns = page.said["columns"] as? Map<*, *> ?: return null
+        return columns[name] ?: columns.entries.firstOrNull { "${it.key}".substringAfterLast('.') == name }?.value
+    }
+
+    private fun number(value: Any?): Double? = when (value) {
+        is Number -> value.toDouble()
+        is String -> value.toDoubleOrNull()
+        else -> null
+    }?.takeIf { it.isFinite() }
+
+    private fun pages(stream: String) = pages.getOrPut(stream) { book.read(stream, span.from, span.to).filter { it.t0 >= span.from - DAY } }
+
+    // How much of it was seen
+
+    private fun share(way: Way, window: Span, any: Boolean): Double {
+        if (Seen.Value in way.seen && any) return 1.0
+        val seen = way.seen.flatMap { s -> if (s is Seen.Value) emptyList() else views.getOrPut(s) { view(s) } }.merged()
+        return min(1.0, seen.sumOf { it.shared(window) } / window.length.toDouble())
+    }
+
+    private fun view(seen: Seen): List<Span> = when (seen) {
+        is Seen.Source -> book.listening(seen.source, span.from, span.to)
+        is Seen.Phone -> looks.known
+        is Seen.Episodes -> (sleeps + episodes).filter { it.kind in seen.kinds }.map { Span(it.from, it.to) }.merged()
+        is Seen.Entries -> pages(seen.stream).flatMap { page ->
+            val around = seen.minutes * MIN / 2
+            val rows = if (Streams.find(seen.stream)?.kind == Form.SERIES) page.series.times.toList() else page.rows("samples").map { page.t0 + (it[0] as Number).toLong() }
+            if (rows.isEmpty()) listOf(Span(page.t0 - around, page.t1 + around)) else rows.map { Span(it - around, it + around) }
+        }.merged()
+        is Seen.Value -> emptyList()
+    }
+
+    private fun take(way: Way, day: Day, some: List<Drop>): Double? {
+        if (way.take == Take.COUNT) return if (some.isEmpty()) null else some.size.toDouble()
+        if (some.isEmpty()) return null
+        val values = some.map { it.value }
+        return when (way.take) {
+            Take.SUM -> values.sum()
+            Take.MEAN -> values.average()
+            Take.MEDIAN -> values.median()
+            Take.LOW -> values.min()
+            Take.HIGH -> values.max()
+            Take.SPREAD -> if (values.size < 2) null else values.average().let { mean -> sqrt(values.sumOf { (it - mean) * (it - mean) } / (values.size - 1)) }
+            Take.FIRST -> values.first()
+            Take.LAST -> values.last()
+            Take.LONGEST -> values.max()
+            Take.BEGINS -> hours(some.maxBy { it.to - it.from }.from, day)
+            Take.ENDS -> hours(some.maxBy { it.to - it.from }.to, day)
+            Take.COUNT -> null
+        }
+    }
+
+    /** By the clock on the wall, from the midnight with which the date of [day] began. */
+    private fun hours(t: Long, day: Day) = (t + zones.at(t) * MIN - day.number * DAY) / HOUR.toDouble()
+
+    companion object {
+        /** A day of which more than this was seen is a full one. */
+        const val FULL = 0.8
+
+        private val SHARED = setOf(Take.SUM, Take.LONGEST)
+        private val VERSIONED = listOf(Streams.HEALTH, "samsung.", Streams.GUNA)
+
+        /** The days of [all] from which on something was recorded in another way than before (E20). */
+        fun breaks(all: List<Figure>): List<Long> = all.filter { it.valid }.zipWithNext().filter { (a, b) -> !a.alike(b) }.map { it.second.day }
+    }
+}
+
+/** The middle one, or the mean of the two in the middle. */
+fun List<Double>.median(): Double = sorted().let { s -> if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2 }
