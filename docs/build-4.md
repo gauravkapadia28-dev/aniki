@@ -71,7 +71,7 @@ Give each measure the words that somebody would type for it, under `words`: the 
 
 How an entry is written:
 
-- A way has `id`, `title`, `from` (`episodes` with a `kind`, `entries` or `series` with a `stream`, `steps`, or `ties` with a `tie`), `take` (`sum`, `mean`, `median`, `low`, `high`, `spread`, `count`, `first`, `last`, `longest`, `begins`, `ends`, `middle`) and `seen`. `during` is `day`, `night` or `awake`, and `where` narrows it down. A sleep has the field `asleep_min`, and with a watch that tells them apart also `awake_min`, `deep_min` and `rem_min`.
+- A way has `id`, `title`, `from` (`episodes` with a `kind`, `entries` or `series` with a `stream`, `steps`, or `ties` with a `tie`), `take` (`sum`, `mean`, `median`, `low`, `high`, `spread`, `count`, `first`, `last`, `longest`, `begins`, `ends`, `middle`) and `seen`. `during` is `day`, `night` or `awake`, and `where` narrows it down. A `field` such as `binning_data.rmssd` is a value for each moment out of the file that Samsung keeps beside a row. A sleep has the field `asleep_min`, and with a watch that tells them apart also `awake_min`, `deep_min` and `rem_min`.
 - `seen` says how it can be told that somebody was looking: `"phone"`, `"value"` when one value stands for the day, or `{"source": …}`, `{"entries": …, "minutes": …}`, `{"episodes": […]}`. `least` is the share of the day below which the number stays blank. `none` is what it is when somebody looked and there was nothing. Without it, that day is blank too.
 - `reads` names measures. A list in the place of a name holds those that stand in for each other, the best first.
 - A measure that reads a stream beginning with `guna.`, `said.` or `file.` is blank in the version alone, or takes the next way.
