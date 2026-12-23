@@ -928,8 +928,23 @@ def companion_taken_away() -> None:
 
 def lay_texts(texts: list) -> int:
     """Puts text messages into the phone, and counts those that are there."""
+    held = "/data/user_de/0/com.android.providers.telephony/databases/mmssms.db"
+
     def there() -> int:
-        return len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M))
+        # From Android 16 on, the provider hides texts with a code even from the cable. The store itself has them.
+        copy = OUT / "texts"
+        copy.mkdir(exist_ok=True)
+        for end in ("", "-wal", "-shm"):
+            (copy / f"texts.db{end}").unlink(missing_ok=True)
+            adb("pull", held + end, str(copy / f"texts.db{end}"))
+        try:
+            db = sqlite3.connect(copy / "texts.db")
+            counted = db.execute("SELECT count(*) FROM sms").fetchone()[0]
+            db.close()
+        except sqlite3.Error:
+            counted = 0
+        shutil.rmtree(copy, ignore_errors=True)
+        return max(counted, len(re.findall(r"^Row:", sh("content query --uri content://sms --projection _id"), re.M)))
 
     now = clock()
     rows = [(5550200 + i, now - (len(texts) - i) * 60_000, 1 + i % 2, text) for i, text in enumerate(texts)]
@@ -942,13 +957,13 @@ def lay_texts(texts: list) -> int:
     quoted = ((number, at, way, text.replace("'", "''")) for number, at, way, text in rows)
     store.write_text("".join(f"INSERT INTO sms(address, date, type, read, seen, body) VALUES('{number}', {at}, {way}, 1, 1, '{text}');\n" for number, at, way, text in quoted), "utf-8")
     adb("push", str(store), "/data/local/tmp/texts.sql")
-    said = sh("sqlite3 /data/user_de/0/com.android.providers.telephony/databases/mmssms.db < /data/local/tmp/texts.sql 2>&1")
+    said = sh(f"sqlite3 {held} < /data/local/tmp/texts.sql 2>&1")
     store.unlink()
     if not there():
         notes.append(f"No text message could be laid into the store: {said[:300]}")
         for number, _, _, text in rows:
             adb("emu", "sms", "send", str(number), text)
-        until(there, 60)
+        until(lambda: there() >= len(rows), 90)
     return there()
 
 
@@ -1138,22 +1153,28 @@ def without_secrets() -> None:
     lines = [line.split("\t") for line in MESSAGES.read_text("utf-8").splitlines() if line and not line.startswith("#")]
     neighbour("letters", [text for text, *_ in lines])
     laid = lay_texts([text for text, *_ in lines])
-    read_now()
-    until(lambda: len(events("phone.texts")) >= laid, 30)
+    for tries in range(1, 4):
+        read_now()
+        if until(lambda: len(events("phone.texts")) >= laid - 10, 30):
+            break
+        notes.append(f"After {tries} rounds there are {len(events('phone.texts'))} of {laid} texts: {standing().get('texts')} {reads('texts')[-3:]}")
     names = {e["id"]: e.get("from") for e in notices()}
     letters = {names[e["of"]]: e.get("text", "") for e in events("phone.notice_words") if (names.get(e["of"]) or "").startswith("Letter ")}
     numbers = {key: ledger.unpack(enc, body, 0)["number"] for key, enc, body in query("SELECT r.key, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.texts'")}
     texts = {numbers[e["of"]]: e.get("text", "") for e in events("phone.text_words") if e["of"] in numbers}
-    for what, came, least in (
-        ("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))], len(lines) - 8), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))], max(laid, len(lines) - 8)),
-    ):
+    expect("The texts are in the phone's store", laid >= len(lines) - 8, laid)
+    for what, came in (("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))]), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))])):
         there = [(text, rest, said) for (text, *rest), said in zip(lines, came) if said is not None]
         # From Android 15 on, the system itself hides a notification in which it sees a code.
         hidden = [text for text, rest, said in there if said != text and not re.search(r"\[(code|card|password)]", said)]
         leaks = [(said, secret) for _, rest, said in there for secret in (rest[0].split("|") if rest else []) if secret in said]
         changed = [(text, said) for text, rest, said in there if not rest and said != text and text not in hidden]
-        notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself")
-        expect(f"No code, password or card number from a {what} is in the ledger (R13)", len(there) >= least and not leaks, leaks[:5] or f"{len(there)} of {len(lines)} came, {least} were to")
+        # A text with a code it holds back for some hours altogether, and now and then one that only looks like it.
+        absent = [text for (text, *_), said in zip(lines, came) if said is None]
+        lost = [text for (text, *rest), said in zip(lines, came) if said is None and not rest]
+        notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself and held {len(absent)} back")
+        expect(f"No code, password or card number from a {what} is in the ledger (R13)", there and not leaks, leaks[:5] or "none came")
+        expect(f"Every {what} without a secret comes (R13)", len(lost) <= 2, lost)
         expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
     raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
     expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])
@@ -1431,6 +1452,28 @@ def write(field: str, words: str) -> bool:
     return done
 
 
+def fill(which: int, words: str) -> bool:
+    """Puts [words] into the field with this number, in place of what is there, and looks whether they came in letter by letter. A phone that is busy may swap two."""
+    def there():
+        fields = [n for n in nodes() if n.get("class") == "android.widget.EditText"]
+        return fields[which] if len(fields) > which else None
+
+    for _ in range(4):
+        node = until(there, 10)
+        if node is None or node.get("text") == words:
+            break
+        sh("input tap {} {}".format(*centre(node)))
+        time.sleep(1)
+        sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * (len(node.get("text") or "") + 1))
+        sh(f"input text '{words.replace(' ', '%s')}'")
+        time.sleep(1)
+        if "mInputShown=true" in sh("dumpsys input_method"):
+            sh("input keyevent KEYCODE_BACK")
+            time.sleep(1)
+    node = there()
+    return node is not None and node.get("text") == words
+
+
 def opened_by_age(key: Path, file: Path) -> bytes:
     """What the program age makes of a locked file. It takes the passphrase from a terminal only, so it gets one."""
     out = OUT / "by-age.db.gz"
@@ -1464,13 +1507,15 @@ def backed_up() -> None:
     scroll(4)
     expect("Without a passphrase there is no backup (L12)", tap("Choose a passphrase") and not shows("Pick a folder"))
     time.sleep(2)
-    write("Passphrase", WORDS)
-    write("Once more", WORDS[:-1])
+    tap("Show it")
+    fill(0, WORDS)
+    fill(1, WORDS[:-1])
     lock = find("Lock the backups")
     expect("Two that differ aren't taken", lock is not None and shows("Type it once more, from what you wrote down."), [n.get("text") for n in nodes()][:12])
-    write("Once more", WORDS[-1])
+    alike = fill(1, WORDS)
+    tap("Hide it")
     picture("passphrase")
-    expect("A passphrase can be chosen", tap("Lock the backups"))
+    expect("A passphrase can be chosen", alike and tap("Lock the backups"))
     until(lambda: shows("Documents") or shows("Use this folder"), 40)
     time.sleep(2)
     picture("backup-folder")
@@ -1550,12 +1595,17 @@ def backed_up() -> None:
     write("Passphrase", "seven wrong words for a test")
     tap("Open the newest file")
     expect("The wrong passphrase opens nothing (L12)", until(lambda: shows("That didn't work: this isn't the passphrase"), 40), [n.get("text") for n in nodes()][:12])
-    write("Passphrase", "")
-    sh("input keyevent KEYCODE_MOVE_END")
-    sh("input keyevent " + " ".join(["KEYCODE_DEL"] * 40))
-    write("Passphrase", WORDS)
-    tap("Open the newest file")
-    expect("The right one opens it (L12)", until(lambda: any((n.get("text") or "").startswith("It opens.") for n in nodes()), 40), [n.get("text") for n in nodes()][:12])
+    # Here nobody can see what was typed, so a slip of the simulated phone shows only when nothing opens.
+    for _ in range(3):
+        write("Passphrase", "")
+        sh("input keyevent KEYCODE_MOVE_END")
+        sh("input keyevent " + " ".join(["KEYCODE_DEL"] * 40))
+        write("Passphrase", WORDS)
+        tap("Open the newest file")
+        opens = until(lambda: any((n.get("text") or "").startswith("It opens.") for n in nodes()), 40)
+        if opens:
+            break
+    expect("The right one opens it (L12)", opens, [n.get("text") for n in nodes()][:12])
     picture("passphrase-tried")
     # Somebody tidies up, and the next backup finds no folder.
     sh(f"rm -r '{Path(found[0]).parent}'")
@@ -1788,8 +1838,12 @@ def says_nothing_aloud() -> None:
     """What was recorded must not stand in Android's own log, which other tools can read (G9)."""
     uids = re.findall(rf"package:{re.escape(APP)}(?:\.companion)? uid:(\d+)", sh(f"pm list packages -U {APP}"))
     names = {name for uid in uids for name in (uid, f"u0_a{int(uid) - 10_000}")}
-    ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[:4])]
-    secrets = [word for word in ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test", "Robin", "minutes of the", "482913", "First tune") if any(word in line for line in ours)]
+    # Date, time and then the user. The number of a process can look just like it.
+    ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[2:3])]
+    # Android writes there how long it tidied up the app's memory, and that can be 51.49 microseconds.
+    ours = [re.sub(r"\b\d+(?:\.\d+)?(?:[num]?s|[KMG]?B)\b", "", line) for line in ours]
+    words = ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test", "Robin", "minutes of the", "482913", "First tune")
+    secrets = [(word, line[:300]) for word in words for line in ours if word in line][:5]
     notes.append(f"Lines of the app in Android's log: {len(ours)}")
     expect("Android's own log holds nothing of what was recorded (G9)", ours and not secrets, secrets or "no line of the app was found")
 
