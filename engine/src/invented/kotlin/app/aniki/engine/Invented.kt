@@ -43,6 +43,8 @@ class Invented(
     private val home: ZoneId = ZoneId.of("Etc/GMT-2"),
     /** Without a phone there is only the life and no ledger, which is much faster when many people are wanted. */
     phone: Boolean = true,
+    /** How many beats a minute the heart goes faster than usual, for whom that matters. Nobody is ever ill by themselves. */
+    private val strain: (Long) -> Double = { 0.0 },
 ) : Book {
     enum class Habit { OFFICE, SHIFTS, HOME, STUDENT, TRAVELLER }
 
@@ -660,7 +662,7 @@ class Invented(
                 val samples = ArrayList<List<Long>>()
                 var at = t
                 while (at < until) {
-                    samples += listOf(at - t, (if (asleep(at)) normal(54.0, 4.0) else normal(76.0, 12.0)).toLong())
+                    samples += listOf(at - t, ((if (asleep(at)) normal(54.0, 4.0) else normal(76.0, 12.0)) + strain(at)).toLong())
                     at += 10 * MIN
                 }
                 keep("health.heart_rate", t, until, "$t", "app" to "com.example.watch", "samples" to samples)
