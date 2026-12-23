@@ -19,11 +19,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14.3', cache-read-only: false }
       - run: |
+          export GITHUB_RUN_NUMBER=900
           gradle --no-daemon :phone:assembleRelease :companion:assembleRelease :invented:assembleRelease :guna:assembleRelease :neighbour:assembleRelease
           mkdir -p apk
           cp phone/build/outputs/apk/release/phone-release.apk apk/aniki-phone.apk
           cp companion/build/outputs/apk/release/companion-release.apk apk/aniki-companion.apk
           for a in invented guna neighbour; do cp tools/ci/$a/build/outputs/apk/release/$a-release.apk apk/$a.apk; done
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern aniki-phone.apk --output apk/aniki-released.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: apk, retention-days: 2 }
   phone:
