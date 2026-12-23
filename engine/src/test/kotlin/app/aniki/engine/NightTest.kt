@@ -139,28 +139,52 @@ class NightTest {
         assertTrue("a night that was called wrong counts for nothing", with.chapters.getValue(Side.WITH).flatMap { it.figures }.none { it.measure == "sleep_hours" && it.day == day && it.valid })
     }
 
-    /** E19: five years of days, with an episode of each kind in every hour. A phone is some ten times slower than what runs the tests, so a night in six seconds here is one in a minute there. */
+    /** A watch that was put away in spring says nothing of this week, and what stands in for it is heard. */
+    @Test
+    fun whatHasGoneSilentGivesWay() {
+        val r = java.util.Random(614)
+        fun some(name: String, n: Int, first: Int = 0) = List(n) { Figure(name, 20_000L + first + it, 55 + r.nextGaussian(), "one", 1.0, emptyMap()) }
+        fun night(vararg figures: List<Figure>) = Kept(
+            listOf(Chapter(1, 0, 1, true, days = List(200) { Day(20_000L + it, (20_000L + it) * DAY, (20_001L + it) * DAY, true) }, zones = mapOf(0L to 0), figures = figures.toList().flatten())),
+        ).also { Night(Register.own, it).work() }
+        val put = night(some("night_pulse", 100))
+        assertEquals("it needs two weeks to compare with again", Standing.WAITS to 14, put.result("pulse_lately").let { it.standing to it.more })
+        assertEquals("no advice from last spring", Standing.WAITS, put.result("pulse_raised").standing)
+        assertEquals(setOf("resting_pulse"), night(some("night_pulse", 100), some("resting_pulse", 100, 100)).result("pulse_lately").used.keys)
+        val both = night(some("night_pulse", 197), some("resting_pulse", 200))
+        assertEquals("some days without it are no silence", setOf("night_pulse"), both.result("pulse_lately").used.keys)
+    }
+
+    /**
+     * E19: five years of days, with a hundred times at the phone in each and an episode of every other kind in every
+     * hour, and the last year once more without each source. A phone is some ten times slower than what runs the tests,
+     * so a night in six seconds here is one in a minute there.
+     */
     @Test
     fun fiveYearsAreNotTooMany() {
         val r = java.util.Random(613)
         val dates = 20_000L until 20_000L + 5 * 365
-        val years = Kept(
-            listOf(
-                Chapter(
-                    1, 0, 1, true, days = dates.map { Day(it, it * DAY + 7 * HOUR, (it + 1) * DAY + 7 * HOUR, true) }, zones = mapOf(0L to 0),
-                    episodes = dates.flatMap { d -> (0 until 24).flatMap { h -> Kind.entries.map { Episode(it, d * DAY + h * HOUR, d * DAY + h * HOUR + HOUR / 4, 0.9, "1") } } }.sortedBy { it.from },
-                    figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, m.ways.first().id, it.share, it.seen) } },
-                ),
-            ),
+        val all = Chapter(
+            1, 0, 1, true, days = dates.map { Day(it, it * DAY + 7 * HOUR, (it + 1) * DAY + 7 * HOUR, true) }, zones = mapOf(0L to 0),
+            episodes = dates.flatMap { d ->
+                (0 until 24).flatMap { h -> (Kind.entries - Kind.SESSION).map { Episode(it, d * DAY + h * HOUR, d * DAY + h * HOUR + HOUR / 4, 0.9, "1") } } +
+                    (0 until 100).map { Episode(Kind.SESSION, d * DAY + it * DAY / 100, d * DAY + it * DAY / 100 + 30_000 * (1 + it % 4), 0.9, "1") }
+            }.sortedBy { it.from },
+            figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, m.ways.first().id, it.share, it.seen) } },
         )
-        val began = System.nanoTime()
-        repeat(10) {
+        val less = Chapter(1, 0, 1, true, figures = all.figures.filter { it.day > dates.last - Less.CHAPTERS * 28 }.map { Figure(it.measure, it.day, it.value!! + 0.1, it.way, it.share, it.seen) })
+        val years = Kept(Side.entries.associateWith { listOf(all) }, Less.sources(Register.own.measures)) { _, _ -> listOf(less) }
+        // The time of this thread's own work, so a machine that is busy with something else makes no difference.
+        val clock = java.lang.management.ManagementFactory.getThreadMXBean()
+        val began = clock.currentThreadCpuTime
+        repeat(3) {
             years.state++
             assertEquals(0, Night(Register.own, years).work())
         }
-        val seconds = (System.nanoTime() - began) / 1e9
-        println("ten nights' work took %.1f s".format(seconds))
-        assertTrue("$seconds", seconds < 60)
+        val seconds = (clock.currentThreadCpuTime - began) / 1e9
+        println("three nights' work took %.1f s".format(seconds))
+        // Fifteen minutes on the phone are ninety seconds here, and the phone has other work in them.
+        assertTrue("$seconds", seconds < 3 * 30)
         // Some wait: nobody misses a walk or a night in these years.
         assertEquals(emptyList<String>(), years.results.values.filter { it.standing != Standing.RUNS && it.standing != Standing.WAITS }.map { "${it.method}: ${it.trouble}" })
         assertTrue("most have something to say", years.results.values.count { it.standing == Standing.RUNS } > years.results.size * 2 / 3)

@@ -147,7 +147,7 @@
     },
     {
       "id": "contact_phases", "title": "Times of much and little contact", "question": "Are there phases in which you hear more from people, or less?",
-      "reads": [["messages", "calls"]], "compute": "phases", "days": 84,
+      "reads": [["messages", "calls"]], "compute": "phases", "days": 84, "version": 2,
       "expects": "The days that follow fall into the same phases, or stay as they are if there are none.",
       "origin": "Aniki's own: messages to you alone, or calls where no messages are known. Four explanations are laid beside each other, and phases are told only if they explain the days better than the other three"
     }

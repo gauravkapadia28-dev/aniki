@@ -45,6 +45,7 @@ object Signs {
         "raised" to Computation { work ->
             val nights = nights(work)
             val last = nights.last()
+            fresh(work, last.day)
             val spell = spells(nights).lastOrNull()?.takeIf { it.to == last.day }
             val long = spell?.let { (it.to - it.from + 1).toInt() } ?: 0
             val to = date(last.day)
@@ -122,6 +123,7 @@ object Signs {
             val nights = work.first.takeLast(NIGHTS).map { it.day }.associateWith { work.go(); told(it) }.filterValues { it.first.size >= 2 }
             if (nights.isEmpty()) throw NotYet(1)
             val (day, last) = nights.entries.last()
+            fresh(work, day)
             val (seen, out) = last
             fun names(some: List<String>) = some.map { TITLES[it] ?: it }.let { if (it.size < 2) it.joinToString() else "${it.dropLast(1).joinToString(", ")} and ${it.last()}" }
             linkedMapOf(
@@ -148,6 +150,11 @@ object Signs {
 
     /** A measure that helps if it is there. The method also works without it, so it isn't among those that it has to read. */
     private fun also(work: Work, name: String) = work.only(work.inputs.firstOrNull { it.firstOrNull()?.measure == name } ?: work.known.figures(name).filter { it.valid })
+
+    /** A night from long ago says nothing about how somebody is now. One night can be missing, as in the study, and the newest may still be on its way. */
+    private fun fresh(work: Work, last: Long) {
+        if (work.today - last > 2) throw NotYet(1)
+    }
 
     private fun nights(work: Work): List<Night> = work.only(Usual.like(work.first)).let { some ->
         if (some.size < work.method.days) throw NotYet(work.method.days - some.size)

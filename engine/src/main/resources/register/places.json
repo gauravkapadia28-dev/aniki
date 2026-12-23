@@ -46,7 +46,7 @@
     },
     {
       "id": "home_phases", "title": "Phases at home and phases outside", "question": "Are there stretches in which you stay at home more, and stretches in which you are out more?",
-      "reads": ["home_hours"], "compute": "phases", "days": 56,
+      "reads": ["home_hours"], "compute": "phases", "days": 56, "version": 2,
       "expects": "The next days belong to the phase that it names, for about as long as that one usually lasts.",
       "origin": "Aniki's own: a hidden Markov model of the hours at home, beside three simpler explanations"
     },

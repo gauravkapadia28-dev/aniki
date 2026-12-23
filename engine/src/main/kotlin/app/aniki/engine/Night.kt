@@ -35,6 +35,9 @@ interface Known {
 class Work(val method: Method, val inputs: List<List<Figure>>, val known: Known, private val may: () -> Boolean = { true }) {
     val first get() = inputs.first()
 
+    /** The date of the newest day there is, with figures or without. What speaks of the last days has to look from here, or it would tell of last spring once a watch is put away. */
+    val today: Long get() = maxOf(first.last().day, known.days.lastOrNull()?.number ?: Long.MIN_VALUE)
+
     /** The figures that the result rests on, by their measure. */
     val rests: MutableMap<String, List<Figure>> = inputs.filter { it.isNotEmpty() }.associateByTo(LinkedHashMap()) { it.first().measure }
 
@@ -148,9 +151,12 @@ class Night(private val register: Register, private val results: Results, privat
     private fun run(method: Method, side: Side, known: Known, may: () -> Boolean): Result {
         fun other(standing: Standing, more: Int = 0, lacks: List<String> = emptyList()) = Result(method.id, method.version, side, standing, more = more, lacks = lacks)
         // Of each measure and those that stand in for it, the first with days enough, or else the one that will have them first.
+        // One that has been silent for weeks gives way to one that still speaks.
+        val today = known.days.lastOrNull()?.number ?: Long.MIN_VALUE
         val inputs = method.reads.map { some ->
             val all = some.map { name -> name to known.figures(name).filter { it.valid } }
-            all.firstOrNull { it.second.size >= method.days } ?: all.maxBy { it.second.size }
+            val enough = all.filter { it.second.size >= method.days }
+            enough.firstOrNull { it.second.last().day >= today - SILENT } ?: enough.firstOrNull() ?: all.maxBy { it.second.size }
         }
         val lacks = inputs.filter { it.second.isEmpty() }.map { it.first }
         if (lacks.isNotEmpty()) return other(Standing.LACKS, lacks = lacks)
@@ -167,6 +173,11 @@ class Night(private val register: Register, private val results: Results, privat
             method.id, method.version, side, Standing.RUNS, says, figures.minOf { it.day }, figures.maxOf { it.day },
             work.rests.mapValues { (_, some) -> some.groupingBy { it.way!! }.eachCount().toSortedMap() },
         )
+    }
+
+    private companion object {
+        /** So many days without a figure, and a measure is taken to have stopped. */
+        const val SILENT = 28
     }
 
     /** Many methods read the same figures. They are fetched once a night. */

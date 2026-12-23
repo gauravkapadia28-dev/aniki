@@ -8,6 +8,7 @@ import java.util.Random
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.roundToInt
 
 class RhythmsTest {
@@ -202,11 +203,13 @@ class RhythmsTest {
         val said = ArrayList<Pair<Double, Boolean>>()
         val now = ArrayList<Pair<Double, Boolean>>()
         val tries = 100
-        for (kind in listOf("phases", "same", "drift", "kinds")) repeat(tries) {
+        for (kind in listOf("phases", "same", "drift", "kinds", "long tail")) repeat(tries) {
             val (values, states) = when (kind) {
                 "phases" -> life(r, 200, 8 + r.nextInt(25).toDouble(), 2.0 + r.nextDouble())
                 "same" -> life(r, 200, 1e9, 0.0)
                 "drift" -> life(r, 200, 1e9, 0.0, 0.5 + r.nextDouble() * 0.45)
+                // As with messages: many days with few and some with a great many, and one resembles the next.
+                "long tail" -> life(r, 200, 1e9, 0.0, r.nextDouble() * 0.6).let { (some, none) -> some.map { v -> v?.let { exp(0.75 * it) } } to none }
                 else -> life(r, 200, 2.0, 2.0 + r.nextDouble())
             }
             val says = says("phases", 100, "{}", values)
@@ -219,7 +222,7 @@ class RhythmsTest {
         println("$counts of $tries each; right ${said.count { it.second }} of ${said.size}, said ${said.map { it.first }.average()}")
         println("now: right ${now.count { it.second }} of ${now.size}, said ${now.map { it.first }.average()}")
         assertTrue("$counts", counts.getValue("phases") >= tries * 0.8)
-        for (other in listOf("same", "drift", "kinds")) assertTrue("$counts", (counts[other] ?: 0) <= tries * 0.05)
+        for (other in listOf("same", "drift", "kinds", "long tail")) assertTrue("$counts", (counts[other] ?: 0) <= tries * 0.05)
         assertEquals(now.map { it.first }.average(), now.count { it.second } / now.size.toDouble(), 0.05)
     }
 
