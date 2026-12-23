@@ -30,17 +30,24 @@ import app.aniki.ui.MainModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AnikiTest {
     private val app = ApplicationProvider.getApplicationContext<Context>() as Aniki
+
+    /** The simulated phone has only just been switched on, and then Aniki leaves it alone. */
+    @Before
+    fun hasBeenOnForAWhile() = ShadowSystemClock.advanceBy(Duration.ofMinutes(30))
 
     private fun settle() = shadowOf(app.recorder.handler.looper).idle()
 
