@@ -937,7 +937,7 @@ def lay_texts(texts: list) -> int:
         notes.append(f"No text message could be laid into the store: {said[:300]}")
         for number, _, _, text in rows:
             adb("emu", "sms", "send", str(number), text)
-        until(there, 60)
+        until(lambda: there() >= len(rows), 90)
     return there()
 
 
@@ -1481,7 +1481,10 @@ def says_nothing_aloud() -> None:
     uids = re.findall(rf"package:{re.escape(APP)}(?:\.companion)? uid:(\d+)", sh(f"pm list packages -U {APP}"))
     names = {name for uid in uids for name in (uid, f"u0_a{int(uid) - 10_000}")}
     ours = [line for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[:4])]
-    secrets = [word for word in ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test", "Robin", "minutes of the", "482913", "First tune") if any(word in line for line in ours)]
+    # Android writes there how long it tidied up the app's memory, and that can be 51.49 microseconds.
+    ours = [re.sub(r"\b\d+(?:\.\d+)?(?:[num]?s|[KMG]?B)\b", "", line) for line in ours]
+    words = ("Rehearsal", "Secret", "Recital", "5550100", "51.4779", "51.49", "AndroidWifi", "samsunghealth_test", "Robin", "minutes of the", "482913", "First tune")
+    secrets = [(word, line[:300]) for word in words for line in ours if word in line][:5]
     notes.append(f"Lines of the app in Android's log: {len(ours)}")
     expect("Android's own log holds nothing of what was recorded (G9)", ours and not secrets, secrets or "no line of the app was found")
 
