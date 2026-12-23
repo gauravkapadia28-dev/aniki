@@ -613,12 +613,19 @@ class Invented(
         fun session(from: Long, to: Long, awake: List<Span>) {
             val stages = ArrayList<List<Any>>()
             var t = from
+            // Deep sleep comes first in each stretch, and dreams last.
+            fun asleep(to: Long) {
+                val fifth = (to - t) / 5
+                stages += listOf(t - from, t + fifth - from, 5)
+                stages += listOf(t + fifth - from, to - fifth - from, 4)
+                stages += listOf(to - fifth - from, to - from, 6)
+            }
             for (a in awake.sortedBy { it.from }.filter { it.from > from + 5 * MIN && it.to < to - 5 * MIN }) {
-                stages += listOf(t - from, a.from - from, 4)
+                asleep(a.from)
                 stages += listOf(a.from - from, a.to - from, 1)
                 t = a.to
             }
-            stages += listOf(t - from, to - from, 4)
+            asleep(to)
             keep("health.sleep", from, to, "$from", "app" to "com.example.watch", "stages" to stages)
         }
         val worn = ArrayList<Span>()

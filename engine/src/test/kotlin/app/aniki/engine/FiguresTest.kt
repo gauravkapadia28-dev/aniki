@@ -36,6 +36,44 @@ class FiguresTest {
         for (measure in Register.own.measures) assertTrue(measure.id, figures(none, measure.id).all { it.value == null })
     }
 
+    /** The weather of a date and Samsung's sums of a day begin at midnight, hours before the day that they belong to. */
+    @Test
+    fun whatIsToldOfADateBelongsToThatDate() {
+        val one = Invented(605, 30)
+        val way = Way("file", "the weather", From.ENTRIES, Take.MEAN, listOf(Seen.Value), 0.0, stream = "world.weather", field = "high")
+        val dates = Math.floorDiv(one.start, DAY) + 2..Math.floorDiv(one.start, DAY) + 25
+        val book = one.with(*dates.map { d -> (d * DAY).let { t -> (t - one.zone(t) * MIN).let { Invented.Said("world.weather", it, it + DAY - 1, "city" to "Somewhere", "high" to d.toDouble()) } } }.toTypedArray())
+        val all = Chronicle(book, one.start, listOf(Measure("warm", "Warm", "degrees", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }
+        assertEquals(dates.associateWith { it.toDouble() }, all.filter { it.value != null }.associate { it.day to it.value })
+    }
+
+    /** The places have one number through all chapters, and it is known where they are. */
+    @Test
+    fun aPlaceHasOneNumberThroughAllChapters() {
+        val known = Kept.of(Invented(605, 90)).known(Side.WITH)
+        val home = known.stays(Role.HOME).map { it.what!!.toInt() }.toSet()
+        assertEquals(1, home.size)
+        assertTrue(home.single() in known.places)
+        assertTrue(known.episodes(Kind.STAY).mapNotNull { it.what?.toInt() }.all { it in known.places })
+        assertTrue(known.episodes(Kind.TRIP).mapNotNull { (it.detail["to"] as Number?)?.toInt() }.let { some -> some.size > 50 && some.all { it in known.places } })
+    }
+
+    /** A watch tells deep sleep and dreams apart, and the phone can't. */
+    @Test
+    fun aNightHasItsPartsAndItsMiddle() {
+        val one = Invented(602, 40)
+        fun night(id: String, take: Take, field: String?) = Measure(id, id, "min", listOf(Way("night", "the night", From.EPISODES, take, listOf(Seen.Value), 0.0, kind = Kind.SLEEP, during = During.NIGHT, field = field)))
+        fun all(book: Book) = Chronicle(book, one.start, listOf(night("deep", Take.SUM, "deep_min"), night("rem", Take.SUM, "rem_min"), night("asleep", Take.SUM, "asleep_min"), night("middle", Take.MIDDLE, null)))
+            .let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }.filter { it.value != null }.groupBy { it.measure }
+        val with = all(one)
+        val share = with.getValue("deep").map { d -> d.value!! / with.getValue("asleep").single { it.day == d.day }.value!! }.typical()
+        assertTrue("$share", with.getValue("deep").size > 20 && share in 0.17..0.23 && with.getValue("rem").size == with.getValue("deep").size)
+        val nights = nights(one)
+        val off = with.getValue("middle").mapNotNull { f -> nights[f.day]?.let { n -> abs(f.value!! - ((n.from + n.to) / 2 + one.zone(n.to) * MIN - f.day * DAY) / HOUR.toDouble()) } }
+        assertTrue("${off.typical()}", off.size > 30 && off.typical() < 0.35)
+        assertTrue("deep" !in all(one.without("health.*")))
+    }
+
     /** E24: a figure is as sure as what it comes from. */
     @Test
     fun aFigureTakesOverTheDoubtOfItsEpisodes() {
@@ -130,8 +168,10 @@ class FiguresTest {
         val before = chapters(one).flatMap { it.figures }.map(::said).toSet()
         val then = chapters(one, one.with(Invented.Said("health.heart_rate", t - 6 * HOUR, t + 6 * HOUR, "app" to "com.example.watch", "samples" to (0..72).map { listOf(it * 10 * MIN, 70) }, key = "late"), Invented.Said("health.steps", t, t + 5 * MIN, "app" to "com.example.watch", "count" to 12_345, key = "late"))).flatMap { it.figures }
         val changed = then.filter { said(it) !in before }
-        assertEquals(setOf("steps"), changed.map { it.measure }.toSet())
-        assertEquals("watch" to 12_345.0, changed.single().let { it.way to it.value })
+        // The pulse that came with them belongs to that day as well.
+        assertEquals(1, changed.map { it.day }.toSet().size)
+        assertEquals(emptySet<String>(), changed.map { it.measure }.toSet() - setOf("steps") - Register.own.measures.filter { m -> m.ways.any { "health.heart_rate" in it.reads } }.map { it.id }.toSet())
+        assertEquals("watch" to 12_345.0, changed.single { it.measure == "steps" }.let { it.way to it.value })
     }
 
     /** Whether nobody was at home or nobody knows where that is are two things. */

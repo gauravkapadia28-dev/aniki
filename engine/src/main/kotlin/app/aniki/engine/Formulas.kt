@@ -86,7 +86,7 @@ object Formulas {
     }
 
     /** The result, and the sentence that the entry has for this [side], with the numbers filled in. */
-    private fun told(work: Work, own: Double, days: Int, side: String, vararg more: Pair<String, Any?>): Map<String, Any?> {
+    internal fun told(work: Work, own: Double, days: Int, side: String, vararg more: Pair<String, Any?>): Map<String, Any?> {
         val with = work.method.with
         val out = linkedMapOf("yours" to own, "days" to days, "side" to side, *more)
         val words = requireNotNull(part(with, "words")[side]) { "it has no words for \"$side\"" }

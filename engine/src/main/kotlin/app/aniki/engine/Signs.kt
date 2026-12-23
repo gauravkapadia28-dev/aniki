@@ -119,7 +119,6 @@ object Signs {
                 }
                 return seen.map { it.first } to seen.filter { it.second }.map { it.first }
             }
-            if (all.count { it.value.isNotEmpty() } < 2) return@Computation mapOf("in_words" to "Only your pulse is known at night. One sign alone can't tell whether several go together")
             val nights = work.first.takeLast(NIGHTS).map { it.day }.associateWith { work.go(); told(it) }.filterValues { it.first.size >= 2 }
             if (nights.isEmpty()) throw NotYet(1)
             val (day, last) = nights.entries.last()

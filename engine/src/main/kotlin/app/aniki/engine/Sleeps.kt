@@ -350,9 +350,17 @@ class Sleeps private constructor(private val book: Book, private val from: Long,
         val plugged = chargers.subMap(a - HOUR, a + HOUR).values + chargers.subMap(b - HOUR, b + HOUR).values
         return Episode(
             Kind.SLEEP, a, b, sure.coerceAtMost(0.99),
-            detail = mapOf("asleep_min" to (b - a - up.sumOf { it[1] - it[0] }) / MIN, "up" to up, "watch" to seen.isNotEmpty()),
+            detail = up.sumOf { it[1] - it[0] }.let { awake -> mapOf("asleep_min" to (b - a - awake) / MIN, "awake_min" to awake / MIN, "up" to up, "watch" to seen.isNotEmpty()) } + stages(seen, Span(a, b)),
             entries = (seen.map { it.id } + before + plugged + after).distinct(),
         )
+    }
+
+    /** How long it was deep, and how long there were dreams, where a watch tells them apart. Of several that wrote about the same night the one with the most to say is heard. */
+    private fun stages(seen: List<Page>, night: Span): Map<String, Long> {
+        val told = seen.groupBy { it.text("app") }.values.map { some ->
+            some.flatMap { page -> page.rows("stages").map { (it[2] as Number).toInt() to Span(page.t0 + (it[0] as Number).toLong(), page.t0 + (it[1] as Number).toLong()).shared(night) } }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+        }.filter { DEEP in it || REM in it }.maxByOrNull { it.values.sum() } ?: return emptyMap()
+        return mapOf("deep_min" to (told[DEEP] ?: 0) / MIN, "rem_min" to (told[REM] ?: 0) / MIN)
     }
 
     /** The watch says when it began, if it was there. Otherwise it was some minutes after the last sign of somebody awake. */
@@ -382,6 +390,8 @@ class Sleeps private constructor(private val book: Book, private val from: Long,
 
         /** Health Connect's numbers for awake, out of bed, and awake in bed. */
         private val AWAKE = setOf(1, 3, 7)
+        private const val DEEP = 5
+        private const val REM = 6
         private const val SHORTEST = 15 * MIN
         private const val UP_AT_NIGHT = 80 * MIN
 

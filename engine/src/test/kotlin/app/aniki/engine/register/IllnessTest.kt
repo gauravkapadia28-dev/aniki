@@ -86,7 +86,19 @@ class IllnessTest {
         assertEquals("$both", listOf(2, 2), listOf(both["signs_seen"], both["signs_far_out"]))
         val single = Kept.of(one, one.with(*oxygen(one, IntRange.EMPTY))).result("signs_together").says
         assertEquals("$single", 1, single["signs_far_out"])
-        assertTrue("Only your pulse" in "${Kept.of(one).result("signs_together").says["in_words"]}")
+        assertEquals("one sign alone has no others to go with", Standing.LACKS, Kept.of(one).result("signs_together").standing)
+
+        // The warmth of the skin comes as differences from a level of the watch's own, and breathing once a night.
+        val warm = one.sleeps.filter { it.length > 3 * HOUR }.flatMapIndexed { i, s ->
+            val more = if ((s.to - one.start) / DAY in 48..60) 1 else 0
+            listOf(
+                Said("health.skin_temperature", s.from, s.to, "app" to "com.example.watch", "baseline_c" to 34.0, "samples" to (0..5).map { listOf(it * HOUR, i % 5 * 0.1 - 0.2 + more) }),
+                Said("health.respiratory_rate", s.from + 2 * HOUR, s.from + 2 * HOUR, "app" to "com.example.watch", "per_minute" to 15 + i % 4 * 0.2 + more * 3),
+            )
+        }.toTypedArray()
+        val three = Kept.of(one, one.with(*warm)).result("signs_together").says
+        assertEquals("$three", listOf(3, 3), listOf(three["signs_seen"], three["signs_far_out"]))
+        assertTrue("$three", "the warmth of your skin" in "${three["in_words"]}")
     }
 
     /** A week counts only when short nights don't explain it. */
@@ -153,7 +165,9 @@ class IllnessTest {
         val one = strained(889, 110, 60, 66)
         val kept = Kept.of(one, one.without("health.*"))
         for (m in methods) for (side in Side.entries) assertTrue(m.id, kept.result(m.id, side).let { it.standing == Standing.LACKS && it.says.isEmpty() })
-        val whole = Kept.of(one)
+        val whole = Kept.of(one, one.with(*oxygen(one, IntRange.EMPTY)))
+        // Every sign that an entry names is a measure, or it would be passed over without a word.
+        for (m in methods) for (sign in (m.with["signs"] as? Map<*, *>).orEmpty().keys) assertTrue("$sign", Register.own.measure("$sign") != null)
         for (m in methods) assertEquals("${m.id}: ${whole.result(m.id).trouble}", Standing.RUNS, whole.result(m.id).standing)
         assertEquals(Standing.WAITS, Kept.of(Invented(890, 8)).result("pulse_raised").standing)
     }
