@@ -90,14 +90,15 @@ class StatementsTest {
         assertEquals("Most of your nights are seven hours or longer", said.says)
     }
 
+    private fun entry(vararg with: Pair<String, Any?>): Method {
+        val hours = """{ "id": "hours", "title": "Hours", "unit": "hours", "ways": [ { "id": "watch", "title": "the watch", "from": "steps", "take": "sum", "seen": ["phone"] } ] }"""
+        val words = Json.write(mapOf("yes" to "yes", "no" to "no") + with)
+        val there = """{ "id": "there", "title": "There", "question": "?", "reads": ["hours"], "compute": "tendency", "with": $words, "days": 28, "expects": "the same", "origin": "a test" }"""
+        return Register.of(mapOf("mind" to """{ "measures": [ $hours ], "methods": [ $there ] }""")).also { assertEquals(emptyList<Refused>(), it.refused) }.methods.single()
+    }
+
     @Test
     fun itCanBeAboutSomeDaysOnly() {
-        fun entry(vararg with: Pair<String, Any?>): Method {
-            val hours = """{ "id": "hours", "title": "Hours", "unit": "hours", "ways": [ { "id": "watch", "title": "the watch", "from": "steps", "take": "sum", "seen": ["phone"] } ] }"""
-            val words = Json.write(mapOf("yes" to "yes", "no" to "no") + with)
-            val there = """{ "id": "there", "title": "There", "question": "?", "reads": ["hours"], "compute": "tendency", "with": $words, "days": 28, "expects": "the same", "origin": "a test" }"""
-            return Register.of(mapOf("mind" to """{ "measures": [ $hours ], "methods": [ $there ] }""")).also { assertEquals(emptyList<Refused>(), it.refused) }.methods.single()
-        }
         val week = figures(List(70) { if (Math.floorMod(20_000L + it + 3, 7L) >= 5) 0.0 else 8.0 })
         assertEquals("yes" to 50, says(work(week, method = entry("above" to 4, "on" to "weekdays"))).let { it.says to it.days })
         assertEquals("no", says(work(week + figures(List(70) { if (Math.floorMod(20_070L + it + 3, 7L) >= 5) 0.0 else 8.0 }, first = 20_070), method = entry("above" to 4, "on" to "weekends"))).says)
@@ -113,6 +114,38 @@ class StatementsTest {
         val doubted = says(work(days.map { Figure(it.measure, it.day, it.value, it.way, it.share, it.seen, sure = 0.7) }))
         assertEquals(0.7, doubted.rests, 1e-9)
         assertTrue("${doubted.sure}", doubted.sure < 0.86 && doubted.sure < says(work(days)).sure)
+    }
+
+    /**
+     * E23: the watch is put away after some months, and the phone goes on alone. It has its own errors and always tells too
+     * little or too much, which it has shown while both were there. The nights to come decide.
+     */
+    @Test
+    fun whatStandsInIsWeighedByWhatItHasShown() {
+        val both = (30_000L..31_999L).toList().parallelStream().map { seed ->
+            val r = Random(seed + 1)
+            val truth = nights(seed, 230)
+            val off = 0.6 * r.nextGaussian()
+            val phone = figures(truth.map { it + off + 0.4 * r.nextGaussian() }, way = "phone")
+            val until = 60 + r.nextInt(60)
+            val n = until + 10 + r.nextInt(50)
+            val all = figures(truth).take(until) + phone.subList(until, n)
+            // A limit that knew the nights to come would give some of them away.
+            val limit = truth.take(n).sorted()[(n * (0.25 + 0.5 * r.nextDouble())).toInt()] + 0.001
+            val method = entry("below" to limit)
+            val known = object : Known by Kept(emptyList()).known(Side.WITH) {
+                override val sources = listOf("health")
+                override fun without(source: String, measure: String) = phone.take(until)
+            }
+            val right = truth.subList(n, n + Statements.AHEAD).count { it < limit }
+            fun one(work: Work) = says(work).let { if (it.says == "yes") it.sure else 1 - it.sure }.let { Verdict(0, it, right) }
+            one(work(all, known, method)) to one(work(all, method = method))
+        }.toList()
+        assertKept("weighed", both.map { (it, _) -> it.claimed to it.right }, least = 250)
+        fun score(some: List<Verdict>) = some.map { (it.sure - Statements.outcome(it.held)).let { x -> x * x } }.average()
+        val (with, without) = score(both.map { it.first }) to score(both.map { it.second })
+        println("weighed %.3f, taken at its word %.3f".format(with, without))
+        assertTrue("$with $without", with < without - 0.02)
     }
 
     /** E9: the same statement with one source taken out at a time, judged by the days as all sources know them. */

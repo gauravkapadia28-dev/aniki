@@ -21,11 +21,14 @@ object Statements {
     /** What is older than this hardly counts any more, and is left out. */
     private const val WINDOW = 4 * HALF
 
+    /** So many shares between none and all are tried where a source errs. */
+    private const val SHARES = 100
+
     /** A rival that tells two kinds of days apart needs so many of each. */
     private const val FEW = 5
 
     /** A day that is a yes or a no, the way it is known, and how sure that is. */
-    private class One(val day: Long, val yes: Boolean, val way: String?, val sure: Double) {
+    private class One(val day: Long, val yes: Boolean, val way: String?, val sure: Double, /** How reliable the source is, if it stood in for a better one. */ val shown: Record? = null) {
         val free get() = free(day)
     }
 
@@ -42,21 +45,23 @@ object Statements {
         "tendency" to Computation { work ->
             val method = work.method
             val words = listOf("yes", "no").associateWith { requireNotNull(method.with[it] as? String) { "it has no words for \"$it\"" } }
-            val days = days(method, work.only(like(method, work.first)))
-            if (days.size < method.days) throw NotYet(method.days - days.size)
+            val told = days(method, work.only(like(method, work.first)))
+            if (told.size < method.days) throw NotYet(method.days - told.size)
+            val twice = twice(work)
+            val days = weighed(told, twice)
             val sure = sure(days)
             val holds = sure >= 0.5
             // What it would have said at the end of each four weeks, and what came of it.
             val kept = (method.days..days.size - AHEAD step AHEAD).map { n ->
                 work.go()
-                Kept(days[n - 1].day, sure(days.subList(0, n)), days.subList(n, n + AHEAD).count { it.yes })
+                Kept(days[n - 1].day, sure(weighed(told.subList(0, n), twice)), days.subList(n, n + AHEAD).count { it.yes })
             }
             val rival = rivals(days, holds).maxBy { it.second }
             mapOf(
                 "says" to words.getValue(if (holds) "yes" else "no"), "sure" to maxOf(sure, 1 - sure), "days" to days.size, "share" to days.count { it.yes } / days.size.toDouble(),
                 "rests" to days.map { it.sure }.average(), "rival" to rival.first, "rival_sure" to minOf(rival.second, Witnesses.MOST), "change" to turns(days, holds),
                 "kept" to kept.map { listOf(it.day, if (holds) it.said else 1 - it.said, if (holds) it.came else AHEAD - it.came) },
-                "score" to kept.takeIf { it.isNotEmpty() }?.map { (it.said - it.outcome).pow(2) }?.average(), "scored" to kept.size, "without" to without(work, kept, holds),
+                "score" to kept.takeIf { it.isNotEmpty() }?.map { (it.said - it.outcome).pow(2) }?.average(), "scored" to kept.size, "without" to without(work, twice, kept, holds),
             )
         },
     )
@@ -80,26 +85,59 @@ object Statements {
         return some.map { f -> One(f.day, checkNotNull(f.value).let { it < below && it > above }, f.way, f.sure) }
     }
 
+    /** A day that was told by a [way] standing in as well as by a better one: whether it [said] yes, and whether that was [so]. */
+    private class Twice(val day: Long, val way: String, val said: Boolean, val so: Boolean)
+
+    /** What one source tells while a better one is there is known from the days worked out without that. */
+    private fun twice(work: Work): List<Twice> {
+        val best = work.first.associateBy { it.day }
+        val all = work.known.sources.flatMap { source -> work.known.without(source, work.first.first().measure) }.filter { it.valid && best[it.day].let { b -> b != null && b.way != it.way } }.distinctBy { it.day to it.way }
+        return days(work.method, all.map { checkNotNull(best[it.day]) }).zip(days(work.method, all)) { b, one -> Twice(one.day, checkNotNull(one.way), one.yes, b.yes) }
+    }
+
+    /**
+     * The same days, with what each source that stands in has shown of itself up to the last of them (E23). Until it and a
+     * better one have told enough days together nobody knows, and its word is taken.
+     */
+    private fun weighed(days: List<One>, twice: List<Twice>): List<One> {
+        val last = days.lastOrNull()?.day ?: return days
+        val shown = twice.filter { it.day <= last }.groupBy { it.way }.filterValues { it.size >= Witnesses.LEAST }.mapValues { (_, some) ->
+            fun often(so: Boolean, said: Boolean) = some.count { it.so == so && it.said == said }
+            Record(often(true, true), often(true, false), often(false, true), often(false, false))
+        }
+        return days.map { one -> shown[one.way]?.let { One(one.day, one.yes, one.way, one.sure, it) } ?: one }
+    }
+
     /** How sure it is of a yes after [days]. It can't be surer than the days that it rests on (E24). */
     private fun sure(days: List<One>): Double =
-        Witnesses.handOn(most(days.map { it.yes }), 0.5, listOf(Ground("days", days.takeLast(WINDOW).map { it.sure }.average()))).coerceIn(1 - Witnesses.MOST, Witnesses.MOST)
+        Witnesses.handOn(most(days.map { it.yes }, days.map { it.shown }), 0.5, listOf(Ground("days", days.takeLast(WINDOW).map { it.sure }.average()))).coerceIn(1 - Witnesses.MOST, Witnesses.MOST)
 
     /**
      * How likely it is that more than half of the next days are a yes, after [days]. Neighbouring days resemble each
-     * other, so they count for fewer than they are, and old ones count for less than new ones.
+     * other, so they count for fewer than they are, and old ones count for less than new ones. [shown] has for each day how
+     * reliable the source is that told it, or null where it is taken at its word.
      */
-    fun most(days: List<Boolean>): Double {
+    fun most(days: List<Boolean>, shown: List<Record?> = days.map { null }): Double {
         val some = days.takeLast(WINDOW)
+        val by = shown.takeLast(WINDOW)
         val weight = weight(some)
-        val aged = some.mapIndexed { i, yes -> yes to weight * 0.5.pow((some.size - 1 - i) / HALF.toDouble()) }
-        val a = aged.sumOf { (yes, w) -> if (yes) w else 0.0 } + 0.5
-        val b = aged.sumOf { (yes, w) -> if (yes) 0.0 else w } + 0.5
+        val aged = some.indices.map { i -> weight * 0.5.pow((some.size - 1 - i) / HALF.toDouble()) }
+        fun sum(yes: Boolean, record: Record?) = some.indices.sumOf { if (some[it] == yes && by[it] === record) aged[it] else 0.0 }
+        val a = sum(true, null) + 0.5
+        val b = sum(false, null) + 0.5
         // The days ahead hang together as well.
         val ahead = (AHEAD * weight).roundToInt().coerceAtLeast(1)
-        return (0..ahead).sumOf { k ->
-            val p = exp(gamma(ahead + 1.0) - gamma(k + 1.0) - gamma(ahead - k + 1.0) + beta(a + k, b + ahead - k) - beta(a, b))
-            if (k * 2 > ahead) p else if (k * 2 == ahead) p / 2 else 0.0
-        }
+        fun over(k: Int) = if (k * 2 > ahead) 1.0 else if (k * 2 == ahead) 0.5 else 0.0
+        fun ways(k: Int) = gamma(ahead + 1.0) - gamma(k + 1.0) - gamma(ahead - k + 1.0)
+        val others = by.filterNotNull().distinct()
+        if (others.isEmpty()) return (0..ahead).sumOf { k -> over(k) * exp(ways(k) + beta(a + k, b + ahead - k) - beta(a, b)) }
+        // What a source that errs has told fits each share of days that are really so more or less well.
+        val told = others.map { Triple(it, sum(true, it), sum(false, it)) }
+        val shares = List(SHARES) { (it + 0.5) / SHARES }
+        val fits = shares.map { p -> (a - 1) * ln(p) + (b - 1) * ln(1 - p) + told.sumOf { (r, yes, no) -> (p * r.hit + (1 - p) * r.alarm).let { yes * ln(it) + no * ln(1 - it) } } }
+        val top = fits.max()
+        val likely = fits.map { exp(it - top) }
+        return shares.indices.sumOf { i -> likely[i] * (0..ahead).sumOf { k -> over(k) * exp(ways(k) + k * ln(shares[i]) + (ahead - k) * ln(1 - shares[i])) } } / likely.sum()
     }
 
     internal fun weight(days: List<Boolean>): Double {
@@ -138,7 +176,7 @@ object Statements {
     /** How many days in a row would have to be the other way before it says the opposite. */
     private fun turns(days: List<One>, holds: Boolean): Int? {
         val yes = days.map { it.yes }
-        return (1..WINDOW).firstOrNull { n -> most(yes + List(n) { !holds }) >= 0.5 != holds }
+        return (1..WINDOW).firstOrNull { n -> most(yes + List(n) { !holds }, days.map { it.shown } + List(n) { null }) >= 0.5 != holds }
     }
 
     /**
@@ -147,7 +185,7 @@ object Statements {
      * that followed, and how often it could be told. The days are judged by all there is. Without days enough it says
      * nothing, and a source for which this wasn't worked out yet isn't named.
      */
-    private fun without(work: Work, kept: List<Kept>, holds: Boolean): List<List<Any?>> = work.known.sources.mapNotNull { source ->
+    private fun without(work: Work, twice: List<Twice>, kept: List<Kept>, holds: Boolean): List<List<Any?>> = work.known.sources.mapNotNull { source ->
         work.go()
         val all = work.first.associateBy { it.day }
         val figures = work.known.without(source, work.first.first().measure).filter { Mark.OPEN !in it.marks }
@@ -155,7 +193,7 @@ object Statements {
         // Only finished chapters are worked out again, so the newest days are missing on both sides.
         val seen = figures.minOf { it.day }..figures.maxOf { it.day }
         val less = days(work.method, like(work.method, figures.filter { it.valid }))
-        val whole = days(work.method, like(work.method, work.first.filter { it.day in seen }))
+        val whole = weighed(days(work.method, like(work.method, work.first.filter { it.day in seen })), twice)
         fun after(some: List<One>) = if (some.size < work.method.days) null else sure(some)
         fun now(some: List<One>) = after(some)?.let { if (holds) it else 1 - it }
         val both = now(whole) ?: return@mapNotNull null

@@ -22,7 +22,7 @@
     },
     {
       "id": "walk_days", "title": "Whether you walk most days", "question": "Do you walk for ten minutes or more on most days?",
-      "reads": ["walk_hours"], "compute": "tendency", "days": 28,
+      "reads": ["walk_hours"], "compute": "tendency", "version": 2, "days": 28,
       "with": { "above": 0.1666, "yes": "On most days you walk for ten minutes or more", "no": "On most days you walk for less than ten minutes" },
       "expects": "Of the days that follow, as many are like that as the range says.",
       "origin": "Aniki's own: the share of days on which stretches of walking come to ten minutes, with the range it may have in the long run"
@@ -84,7 +84,7 @@
     },
     {
       "id": "phases_of_life", "title": "Whether your days come in phases", "question": "Are there stretches of days or weeks in which you sleep, move, stay at home and use the phone differently?",
-      "reads": ["sleep_hours", "steps", "screen_hours", "home_hours"], "compute": "phases", "days": 56, "version": 2,
+      "reads": ["sleep_hours", "steps", "screen_hours", "home_hours"], "compute": "phases", "days": 56, "version": 3,
       "expects": "The next eight weeks are explained best by the same of the four: days all alike, a drift, kinds of days in no order, or phases that last.",
       "origin": "Aniki's own: four explanations of the same days, of which each pays for its numbers after Schwarz, Estimating the dimension of a model, The Annals of Statistics 6(2), 461, 1978"
     }

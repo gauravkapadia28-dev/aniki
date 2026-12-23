@@ -118,11 +118,12 @@ class RhythmsTest {
         assertNull("nothing ever happened, so nothing is regular", of { _, _ -> false }["stability"])
     }
 
+    /** Half of them have no week at all, as many people haven't. */
     @Test
     fun theWeekIsAsSureAsItShouldBe() {
         val r = Random(4_711)
         val said = (0 until 2_500).map {
-            val apart = r.nextGaussian() * 0.8
+            val apart = if (r.nextBoolean()) r.nextGaussian() * 0.8 else 0.0
             val pace = r.nextDouble() * 0.5
             var hold = 0.0
             val weeks = 4 + r.nextInt(9)

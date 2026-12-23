@@ -45,7 +45,9 @@ Everything else stands on these, so nobody else starts before they are merged in
 | Where somebody was | `known.places` has the position of every place, by the number that the `what` of a stay and the `from` and `to` of a trip have in `known.episodes` | `FiguresTest.kt` |
 | Whom there was to do with | `known.ties(tie)`: people, groups, apps or devices, once for each chapter, with their days and ways. Somebody has one name in all of them | `BothTest.kt` |
 | Several witnesses, and doubt handed on | `Witnesses.weigh` and `Witnesses.handOn` | `WitnessesTest.kt` |
-| How sure a number is | `Figure.sure`: the certainty of the episodes it comes from, times how sure home or work is. It is 1 for what a device counted by itself | `FiguresTest.kt` |
+| Days from a source that stands in | `tendency` does it by itself: what the source told on the days that a better one saw as well says how much it counts, from 28 such days on | `StatementsTest.kt` |
+| The doubt of the days below a result | `work.handOn(sure, before)`, and `"rests" to work.sure` to show it | `Rhythms.kt` |
+| How sure a number is | `Figure.sure`: the certainty of the episodes it comes from, times how sure home or work is. It is 1 for what a device counted by itself, and what was read during a night is as sure as that night | `FiguresTest.kt` |
 | The same with a source taken out | `known.sources` and `known.without(source, measure)`, for the last thirteen finished chapters. Both are empty until a night has worked it out | `Less.kt`, `BothTest.kt` |
 | A question | A form in `Questions.kt` | "how much" |
 | A screen | `model.worked(LocalSide.current)` has figures, results, methods and `known`. `besides` asks both versions, and `beside` writes the other one's value below | `ui/WorkedPages.kt` |
@@ -66,7 +68,7 @@ What the computations take and say. `usual` and `against` are described in their
 
 `phases` lays four explanations beside each other: every day alike, a drift, kinds of days in no order, or phases that last. The week is taken out first. It says there are phases only if they explain the days better than the other three.
 
-`Formulas.kt` also has `among` (a place among 100 people), `curve` (between published points), `age` and `body_mass`. `Witnesses.learn` tells from their agreement alone how reliable several sources are, and `Witnesses.judge` works out a web of inferences in which doubt is handed on. A result may carry `in_words`, `mind_that` and `advice`, which the page of a method shows first. A measure stands in one file only: `night_oxygen`, `travel_hours`, `fitness`, `weight` and `height` are in `averages.json`, and any chapter may read them.
+`Formulas.kt` also has `among` (a place among 100 people), `curve` (between published points), `age` and `body_mass`. `Witnesses.learn` tells from their agreement alone how reliable several sources are, and `Witnesses.judge` works out a web of inferences in which doubt is handed on. Nothing uses these two so far: no number for a day has three sources that err apart, and no method reads the result of another. A result may carry `in_words`, `mind_that` and `advice`, which the page of a method shows first. A measure stands in one file only: `night_oxygen`, `travel_hours`, `fitness`, `weight` and `height` are in `averages.json`, and any chapter may read them.
 
 Give each measure the words that somebody would type for it, under `words`: the question bar finds it only by those and by its title. The page of a method shows whatever its result says, with `_` as a space, so choose names that can be read.
 
