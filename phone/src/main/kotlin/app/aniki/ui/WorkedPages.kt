@@ -1,5 +1,6 @@
 package app.aniki.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -29,7 +30,17 @@ internal fun MethodPage(id: String, model: MainModel, actions: Actions, inset: P
         item { Heading(story.title, story.question) }
         item { Text(story.state, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
         val says = story.says.beside(both.there?.says, side)
-        if (says.isNotEmpty()) item { Title("What came out") }
+        val others = both.there
+        val elsewhere = if (others == null || others.words == story.words) null else "${side.other.title}: ${others.words ?: others.state}"
+        if (story.words != null || says.isNotEmpty()) item { Title("What came out") }
+        item {
+            Column(Modifier.padding(horizontal = EDGE)) {
+                story.words?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                story.advice?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp)) }
+                elsewhere?.let { Quiet(it, Modifier.padding(top = 6.dp)) }
+            }
+        }
+        story.picture?.let { item { ColumnsOf(it) } }
         if (says.isNotEmpty()) item { Facts(says, null) {} }
         item { Title("What it rests on") }
         items(story.rests) { HitLine(it, actions) }

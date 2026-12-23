@@ -221,6 +221,13 @@ class BothTest {
         assertEquals("Runs", method.state)
         assertTrue("${method.about}", method.about.any { it.first == "Days" } && method.rests.single().about.contains("from the watch"))
         assertTrue(with.method("sleep_against_others")!!.about.single { it.first == "Read in" }.second.startsWith("Cappuccio"))
+        // What came out is a sentence, whatever the computation, and nothing in it is a name that only the engine knows.
+        val told = Register.own.methods.filter { app.made.with.results()[it.id]?.standing == Standing.RUNS }.associate { it.id to with.method(it.id)!! }
+        for ((id, story) in told) assertTrue("$id: ${story.words} ${story.says}", story.words!!.endsWith(".") && "null" !in story.words!! && story.says.none { (name, value) -> name == "Apart" || name == "Fullest from" || value.endsWith(".") && value.dropLast(1).toDoubleOrNull() != null })
+        assertTrue("${told.getValue("sleep_usual").words}", Regex("Usually \\d+ h( \\d+ min)?\\. Half of the days lie within \\d+ min of that\\.").matches(told.getValue("sleep_usual").words!!))
+        assertTrue(told.getValue("home_week").run { "Most on S" in words!! && picture!!.all.size == 7 } && told.getValue("phone_day").picture!!.all.size == 24)
+        assertTrue(with.methods().flatMap { it.some }.single { it.page == Page.method("sleep_usual") }.about.startsWith("Runs. Usually "))
+        assertEquals(listOf("1 call", "2 calls", "0 min", "23 min", "31 min", "75.1 beats a minute", "5 apps"), listOf(with.value(1.0, "calls"), with.value(2.0, "calls"), with.value(0.0, "hours"), with.value(23.33, "minutes"), with.value(30.999, "minutes"), with.value(75.11, "beats a minute"), with.value(4.999, "apps")))
         val beside = with.figure("sleep_hours", day)!!.facts.beside(alone.figure("sleep_hours", day)!!.facts, Side.WITH).toMap()
         assertTrue("$beside", beside.getValue("How much").startsWith("Blank\nDevices alone: "))
         // T8: from a source to what rests on it, and from a number down to its entries.

@@ -120,6 +120,12 @@ class Figures(
     }
 
     /**
+     * When somebody listened for where the phone was. A stay reaches across a night without the recorder. But where nobody
+     * listened for days it only says that people mostly are somewhere, and no trip in such a time isn't "no trip".
+     */
+    private val heard by lazy { listOf("places", "network").flatMap { book.listening(it, span.from, span.to) }.merged(SILENT) }
+
+    /**
      * All of [measures] on all of [days]. The last day is still open when it ends [now]. A day that nobody saw is blank,
      * but where a measure was never seen at all there is nothing to say about it.
      */
@@ -277,7 +283,9 @@ class Figures(
     private fun view(seen: Seen): List<Span> = when (seen) {
         is Seen.Source -> book.listening(seen.source, span.from, span.to)
         is Seen.Phone -> looks.known
-        is Seen.Episodes -> (sleeps + episodes).filter { it.kind in seen.kinds }.map { Span(it.from, it.to) }.merged()
+        is Seen.Episodes -> (sleeps + episodes).filter { it.kind in seen.kinds }.map { Span(it.from, it.to) }.merged().let { all ->
+            if (Kind.STAY in seen.kinds) all.flatMap { one -> heard.filter(one::touches).map { Span(max(it.from, one.from), min(it.to, one.to)) } } else all
+        }
         is Seen.Entries -> pages(seen.stream).flatMap { page ->
             val around = seen.minutes * MIN / 2
             val rows = if (Streams.find(seen.stream)?.kind == Form.SERIES) page.series.times.toList() else page.rows("samples").map { page.t0 + (it[0] as Number).toLong() }
@@ -313,6 +321,9 @@ class Figures(
     companion object {
         /** A day of which more than this was seen is a full one. */
         const val FULL = 0.8
+
+        /** Where nobody listened for longer than this, nobody knows where the phone was. */
+        private const val SILENT = 12 * HOUR
 
         /** The field of a way through ties that has the minutes until each reply, on the day of the reply. */
         private const val REPLY = "reply_minutes"

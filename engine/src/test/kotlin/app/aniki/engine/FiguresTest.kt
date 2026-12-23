@@ -174,6 +174,18 @@ class FiguresTest {
         assertTrue(before.single { it.day == day }.marks.isEmpty())
     }
 
+    /** A recorder that is silent for weeks doesn't say that nobody went anywhere. */
+    @Test
+    fun silentWeeksAreNotDaysWithoutTrips() {
+        val one = Invented(609, 56)
+        val end = Math.floorDiv(one.end, DAY)
+        val all = chapters(one, now = one.end + 40 * DAY)
+        for (measure in listOf("trips", "trip_km", "travel_hours", "home_hours")) figures(all, measure).let { some ->
+            assertTrue(measure, some.count { it.day < end && it.valid } > 45)
+            assertTrue("$measure ${some.filter { it.day > end + 1 && it.value != null }}", some.none { it.day > end + 1 && it.value != null })
+        }
+    }
+
     @Test
     fun savingTheBatteryIsMarked() {
         val one = Invented(604, 30, gaps = 0.0)

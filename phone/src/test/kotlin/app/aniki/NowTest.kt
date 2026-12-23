@@ -16,6 +16,7 @@ import app.aniki.ui.Story
 import app.aniki.ui.Worked
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,14 +75,14 @@ class NowTest {
     fun anOddNightIsNamedAndADoctorOnlyWhenItLasts() {
         val once = now(Invented(ORDINARY, 40, gaps = 0.0), 35, mapOf(34 to 110))
         assertTrue(once.says, once.says.startsWith("Unusual today: Pulse at night, 110 beats a minute, far above usual"))
-        assertTrue(once.about, "doctor" !in once.about)
+        assertNull(once.lasted)
         assertTrue(once.days.first().second.first().far)
     }
 
     @Test
     fun whatLastsComesWithAdvice() {
         val story = now(Invented(ORDINARY, 40, gaps = 0.0), 35, mapOf(31 to 111, 32 to 108, 33 to 112, 34 to 110))
-        assertTrue(story.about, "Pulse at night: far from usual several times in a row. If it stays like that, show it to a doctor." in story.about)
+        assertEquals("Pulse at night: far from usual several times in a row. If it stays like that, show it to a doctor.", story.lasted)
     }
 
     private companion object {
