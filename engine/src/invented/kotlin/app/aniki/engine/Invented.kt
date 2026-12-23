@@ -104,19 +104,9 @@ class Invented(
     override fun lives(): List<Life> = lives
 
     /** Takes something away, as if its owner had switched it off. */
-    fun without(vararg streams: String): Book = object : Book {
-        private fun gone(stream: String) = streams.any { stream == it || (it.endsWith("*") && stream.startsWith(it.dropLast(1))) }
-        private val off = SOURCES.filter { (_, fills) -> gone(fills) }.keys
-
-        override fun read(stream: String, from: Long, to: Long): List<Page> = when {
-            stream == "recorder.source" -> this@Invented.read(stream, from, to).map {
-                if (it.text("source") in off) Page(it.id, Entry.packed(stream, it.t0, it.t1, it.entry.zone, 1, Json.obj("source" to it.text("source"), "state" to "off"))) else it
-            }
-            gone(stream) -> emptyList()
-            else -> this@Invented.read(stream, from, to)
-        }
-
-        override fun lives() = lives
+    fun without(vararg streams: String): Book {
+        fun gone(stream: String) = streams.any { stream == it || (it.endsWith("*") && stream.startsWith(it.dropLast(1))) }
+        return Less(this, SOURCES.filter { (_, fills) -> gone(fills) }.keys, ::gone)
     }
 
     /** Adds what somebody entered or what another source brought. Each has its stream, its beginning and its end, and its fields. */

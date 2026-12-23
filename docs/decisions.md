@@ -77,3 +77,5 @@ What was decided, why, and what would change it. The requirements themselves are
 37. **Results wait for the charger.** The chapters are brought up to date whenever somebody looks. The methods run after them, on the charger only, the one that waited longest first. Each is noted before it begins, so one that never ends goes to the back of the queue. One runs again when its entry or the chapters have changed.
 
 38. **A statement is about days to come.** "Most of your nights are short" means that most of the next 28 will be. So the days that follow can show it wrong, and how often such statements were right can be counted. Nights that hang together count for fewer than they are; without that, the certainties came out too high.
+
+39. **What a source is worth is seen by leaving it out.** On the charger, each finished chapter of the last year is worked out again without each source that a measure reads. Only the figures that come out differently are kept, beside the others, and they go when their chapter is written anew. That takes several nights the first time and one chapter a month from then on.

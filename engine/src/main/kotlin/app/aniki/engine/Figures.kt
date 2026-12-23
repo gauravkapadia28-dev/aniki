@@ -82,15 +82,18 @@ enum class Mark {
 /**
  * A measure on the day of the date [day]. [way] is the one it comes from, and [share] how much of the day that one saw.
  * [value] is null when no way saw enough; [seen] has the share of each, so that it can be told why.
+ * [sure] is how likely it is that what it comes from happened at all, so that whatever rests on it can take over the doubt (E24).
  */
-class Figure(val measure: String, val day: Long, val value: Double?, val way: String?, val share: Double, val seen: Map<String, Double>, val marks: Set<Mark> = emptySet()) {
+class Figure(
+    val measure: String, val day: Long, val value: Double?, val way: String?, val share: Double, val seen: Map<String, Double>, val marks: Set<Mark> = emptySet(), val sure: Double = 1.0,
+) {
     /** Whether it counts among the days that a method needs. */
     val valid get() = value != null && Mark.OPEN !in marks
 
     /** Whether both were recorded alike. Only such days may be compared (E20). */
     fun alike(other: Figure) = way == other.way && Mark.THIN in marks == Mark.THIN in other.marks && Mark.SPARING in marks == Mark.SPARING in other.marks
 
-    override fun toString() = "$measure $day $value $way $share $seen ${marks.sorted()}"
+    override fun toString() = "$measure $day $value $way $share $seen ${marks.sorted()} $sure"
 }
 
 /** Works out the figures of some days. They follow from the same entries as the chapter around them, and are written with it (E1). */
@@ -98,7 +101,7 @@ class Figures(
     private val book: Book, private val zones: Zones, private val looks: Looks, sleeps: List<Episode>, others: List<Episode>, private val roles: Map<Int, Pair<Role, Double>>, private val bonds: List<Bond>,
     private val span: Span, wrong: Wrong,
 ) {
-    private class Drop(val from: Long, val to: Long, val value: Double)
+    private class Drop(val from: Long, val to: Long, val value: Double, val sure: Double = 1.0)
 
     private val sleeps = sleeps.filterNot(wrong::holds)
     private val episodes = others.filterNot(wrong::holds)
@@ -125,6 +128,7 @@ class Figures(
         val seen = LinkedHashMap<String, Double>()
         var used: Way? = null
         var value: Double? = null
+        var sure = 1.0
         for (way in measure.ways) {
             // As long as nobody knows where home is, nobody knows either that somebody wasn't there.
             if (way.role != null && roles.values.none { it.first.name.lowercase() == way.role }) continue
@@ -137,6 +141,7 @@ class Figures(
             if (used != null || share < way.least) continue
             value = (take(way, day, some) ?: way.none)?.times(way.times) ?: continue
             used = way
+            if (some.isNotEmpty()) sure = some.map { it.sure }.average()
         }
         val share = used?.let { seen[it.id] } ?: 0.0
         val marks = HashSet<Mark>()
@@ -147,7 +152,7 @@ class Figures(
             val window = checkNotNull(window(used, day, night))
             if (used.seen.any { it is Seen.Source } && sparing.sumOf { it.shared(window) } > window.length / 4) marks += Mark.SPARING
         }
-        return Figure(measure.id, day.number, value, used?.id, share, seen, marks)
+        return Figure(measure.id, day.number, value, used?.id, share, seen, marks, sure)
     }
 
     private fun window(way: Way, day: Day, night: Episode?): Span? = when (way.during) {
@@ -178,11 +183,14 @@ class Figures(
         // A sleep belongs to the day on which it ends, and anything else to the one in which it begins, unless its length can be shared out.
         val own = when {
             way.kind == Kind.SLEEP -> meant.filter { if (way.during == During.NIGHT) it == night else it == night || it.to >= day.from && it.to < day.to }
-            way.field == null && way.take in SHARED -> return meant.map { Span(it.from, it.to) }.filter { it.touches(window) }.map { Drop(max(it.from, window.from), min(it.to, window.to), it.shared(window) / HOUR.toDouble()) }
+            way.field == null && way.take in SHARED -> return meant.map { it to Span(it.from, it.to) }.filter { (_, s) -> s.touches(window) }.map { (e, s) -> Drop(max(s.from, window.from), min(s.to, window.to), s.shared(window) / HOUR.toDouble(), sure(way, e)) }
             else -> meant.filter { it.from >= window.from && it.from < window.to }
         }
-        return own.mapNotNull { e -> (if (way.field == null) e.length / HOUR.toDouble() else number(e.detail[way.field]))?.let { Drop(e.from, e.to, it) } }
+        return own.mapNotNull { e -> (if (way.field == null) e.length / HOUR.toDouble() else number(e.detail[way.field]))?.let { Drop(e.from, e.to, it, sure(way, e)) } }
     }
+
+    /** Where a way asks for home or work, it also has to be right about what the place is. */
+    private fun sure(way: Way, e: Episode) = e.certainty * if (way.role == null) 1.0 else e.what?.toIntOrNull()?.let { roles[it]?.second } ?: 1.0
 
     private fun role(e: Episode): String = e.what?.toIntOrNull()?.let { roles[it]?.first?.name?.lowercase() }.orEmpty()
 

@@ -87,12 +87,8 @@ class MadeTest {
         val old = one.start + 50 * DAY + 20 * HOUR
         ledger.append(listOf(Entry.packed("health.sleep", old, old + HOUR, 120, 1, Json.obj("app" to "com.example.other", "stages" to emptyList<Any>()), "late")))
         scribe.write()
-        val chronicle = Chronicle(object : app.aniki.engine.Book {
-            override fun read(stream: String, from: Long, to: Long) = one.read(stream, from, to)
-            override fun lives() = one.lives()
-        }, one.start)
         val anew = made.with.chapters().filter { before[it.number] != it.through }.map { it.number }
-        assertEquals(before.keys.filter { chronicle.reach(it).touches(Span(old, old + HOUR)) }, anew)
+        assertEquals(before.keys.filter { Chronicle.reach(it).touches(Span(old, old + HOUR)) }, anew)
         assertTrue("$anew of ${before.keys}", anew.size < before.size)
     }
 

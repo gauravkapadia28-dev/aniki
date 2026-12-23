@@ -43,6 +43,8 @@ Everything else stands on these, so nobody else starts before they are merged in
 | A comparison with others | A `yardstick` with source, people, year, where the number stands, and the numbers | `averages.json`, `Formulas.kt` |
 | A computation | A line in `computes` of your file. It gets a `Work` with the valid figures and with everything else that is known, and returns names with values. It throws `NotYet` when days are missing, calls `go()` now and then if it is slow, and names the days it used with `only()` | `Usual.kt`, `Rhythms.kt`, `Statements.kt` |
 | Several witnesses, and doubt handed on | `Witnesses.weigh` and `Witnesses.handOn` | `WitnessesTest.kt` |
+| How sure a number is | `Figure.sure`: the certainty of the episodes it comes from, times how sure home or work is. It is 1 for what a device counted by itself | `FiguresTest.kt` |
+| The same with a source taken out | `known.sources` and `known.without(source, measure)`, for the last thirteen finished chapters. It is empty until a night has worked it out | `Less.kt`, `BothTest.kt` |
 | A question | A form in `Questions.kt` | "how much" |
 | A screen | `model.worked(LocalSide.current)` has figures, results, methods and `known`. `besides` asks both versions, and `beside` writes the other one's value below | `ui/WorkedPages.kt` |
 | Tests | `Kept.of(one)` works out both versions of an invented person in memory. `one.without(…)` takes sources away, `one.with(…)` adds entries. With `phone = false` there is only the life, which is fast enough for hundreds of people | `NightTest.kt`, `StatementsTest.kt` |

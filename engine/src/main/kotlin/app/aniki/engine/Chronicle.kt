@@ -40,9 +40,6 @@ class Chapter(
  * days, and agree. Nothing is written about the time before the ledger [began].
  */
 class Chronicle(private val book: Book, private val began: Long, private val measures: List<Measure> = Register.own.measures) {
-    /** The time whose entries chapter [number] rests on. */
-    fun reach(number: Long) = Span(nominal(number) - BEFORE, nominal(number + 1) + AFTER)
-
     /** Writes chapter [number], as far as [now] allows. */
     fun write(number: Long, now: Long): Chapter {
         val from = max(border(number, now), began)
@@ -128,6 +125,9 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         /** So long before its beginning a chapter reads, to know the habits, and so long after its end. */
         private const val BEFORE = 14 * DAY
         private const val AFTER = 2 * DAY
+
+        /** The time whose entries chapter [number] rests on. */
+        fun reach(number: Long) = Span(nominal(number) - BEFORE, nominal(number + 1) + AFTER)
 
         private fun nominal(number: Long) = number * LENGTH
         fun number(t: Long) = Math.floorDiv(t, LENGTH)

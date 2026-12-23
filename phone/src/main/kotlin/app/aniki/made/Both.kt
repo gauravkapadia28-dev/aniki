@@ -3,6 +3,8 @@ package app.aniki.made
 import android.content.Context
 import app.aniki.engine.Episode
 import app.aniki.engine.Kind
+import app.aniki.engine.Less
+import app.aniki.engine.Register
 import app.aniki.engine.Result
 import app.aniki.engine.Results
 import app.aniki.engine.Role
@@ -32,6 +34,8 @@ class Both(private val context: Context, name: String? = NAME) : Results {
         override val days get() = made.days(Long.MIN_VALUE / 2, Long.MAX_VALUE / 2)
         override val zones get() = made.zones()
         override fun figures(measure: String) = made.figures(measure)
+        override val sources get() = SOURCES
+        override fun without(source: String, measure: String) = made.without(source, measure)
         override fun episodes(kind: Kind) = made.right(kind).map { it.episode }
         override fun stays(role: Role): List<Episode> = made.roles().filterValues { it.first == role }.keys.let { places -> made.right(Kind.STAY).filter { k -> k.episode.what?.let { k.chapter to it.toInt() } in places }.map { it.episode } }
     }
@@ -46,6 +50,7 @@ class Both(private val context: Context, name: String? = NAME) : Results {
     private fun <T> each(some: (Made) -> Map<String, T>): Map<Pair<String, Side>, T> = Side.entries.flatMap { side -> some(of(side)).map { (method, it) -> (method to side) to it } }.toMap()
 
     companion object {
+        private val SOURCES by lazy { Less.sources(Register.own.measures) }
         private const val NAME = "made.db"
         private fun beside(name: String) = "alone-$name"
         val FILES = listOf(NAME, beside(NAME))

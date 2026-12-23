@@ -1,7 +1,9 @@
 package app.aniki.engine
 
 /** What the app keeps in its database, kept in memory: the chapters of both versions, and the results of the nights. */
-class Kept(val chapters: Map<Side, List<Chapter>>) : Results {
+class Kept(
+    val chapters: Map<Side, List<Chapter>>, private val sources: List<String> = emptyList(), /** The same finished chapters with a source taken out. */ private val less: (Side, String) -> List<Chapter> = { _, _ -> emptyList() },
+) : Results {
     /** One version for both, for a test that doesn't care. */
     constructor(chapters: List<Chapter>) : this(Side.entries.associateWith { chapters })
 
@@ -12,7 +14,13 @@ class Kept(val chapters: Map<Side, List<Chapter>>) : Results {
     /** Goes up when a test changes the chapters. */
     var state = 0
 
+    private val without = HashMap<Pair<Side, String>, List<Figure>>()
+
     override fun known(side: Side) = object : Known {
+        override val sources = this@Kept.sources
+
+        /** Slow, so nothing of it is worked out before somebody asks. */
+        override fun without(source: String, measure: String) = this@Kept.without.getOrPut(side to source) { less(side, source).flatMap { it.figures } }.filter { it.measure == measure }
         private val all = chapters.getValue(side)
         override val days = all.flatMap { it.days }
         override val zones = Zones(java.util.TreeMap(all.flatMap { it.zones.entries }.associate { it.key to it.value }))
@@ -43,7 +51,11 @@ class Kept(val chapters: Map<Side, List<Chapter>>) : Results {
         /** All chapters of somebody, and a night's work on them. [book] is what is left of their ledger. */
         fun of(one: Invented, book: Book = one, register: Register = Register.own, now: Long = one.end): Kept {
             fun all(side: Side) = Chronicle(side.of(book), one.start, register.measures).let { c -> (Chronicle.number(one.start)..Chronicle.number(now - 1)).map { c.write(it, now) } }
-            return Kept(Side.entries.associateWith(::all)).also { Night(register, it).work() }
+            val chapters = Side.entries.associateWith(::all)
+            fun less(side: Side, source: String) = Chronicle(side.of(Less(book, source)), one.start, register.measures).let { c ->
+                chapters.getValue(side).filter { it.settled }.takeLast(Less.CHAPTERS).map { c.write(it.number, now) }
+            }
+            return Kept(chapters, Less.sources(register.measures), ::less).also { Night(register, it).work() }
         }
     }
 }

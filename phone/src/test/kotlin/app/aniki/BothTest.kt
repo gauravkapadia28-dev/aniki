@@ -8,6 +8,7 @@ import app.aniki.core.Json
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
+import app.aniki.engine.Less
 import app.aniki.engine.Night
 import app.aniki.engine.Register
 import app.aniki.engine.Role
@@ -80,6 +81,7 @@ class BothTest {
             val both = Both(app, null)
             val scribe = Scribe(app, ledger, both) { one.end }
             assertTrue("${scribe.trouble}", scribe.write())
+            scribe.lessen()
             assertEquals(0, scribe.work())
             assertNull(scribe.trouble)
             return both
@@ -118,6 +120,42 @@ class BothTest {
         }
         assertEquals(memory.known(Side.WITH).stays(Role.HOME).map { "$it" }, both.known(Side.WITH).stays(Role.HOME).map { "$it" })
         assertEquals(memory.known(Side.WITH).days.map { it.number to it.from }, both.known(Side.WITH).days.map { it.number to it.from })
+    }
+
+    /** E9: with each source taken out, the same comes back as the engine makes in memory, and only what changed is done again. */
+    @Test
+    fun withoutASourceItIsKeptAsWell() {
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        ledger.fill()
+        val both = Both(app, null)
+        val scribe = Scribe(app, ledger, both) { one.end }
+        scribe.write()
+        assertTrue(both.known(Side.WITH).without("health", "sleep_hours").isEmpty())
+        scribe.lessen { false }
+        assertTrue("out of time, so nothing half done", both.known(Side.WITH).without("health", "sleep_hours").isEmpty())
+        scribe.lessen()
+        assertNull(scribe.trouble)
+        val began = ledger.earliest(Chronicle.TELLS - "recorder.source", 0)!!
+        val settled = both.with.chapters().filter { it.settled }.map { it.number }
+        fun memory(source: String) = Chronicle(Less(one, source), began).let { c -> settled.flatMap { c.write(it, one.end).figures } }
+        val known = both.known(Side.WITH)
+        fun told(some: List<app.aniki.engine.Figure>) = some.filter { it.value != null }.map { "$it" }
+        for (source in listOf("health", "screen", "places")) memory(source).let { all ->
+            for (measure in Register.own.measures) assertEquals("$source ${measure.id}", told(all.filter { it.measure == measure.id }), told(known.without(source, measure.id)))
+        }
+        assertTrue(told(known.without("health", "sleep_hours")).size > 30)
+
+        val changes = Side.entries.map { both.of(it).changes() }
+        scribe.lessen()
+        assertEquals("nothing to do", changes, Side.entries.map { both.of(it).changes() })
+        val chapter = both.with.chapters().last { it.settled }
+        val night = both.with.right(Kind.SLEEP).first { it.episode.from > chapter.from + 9 * DAY && it.episode.length > 5 * HOUR }.episode
+        ledger.append(listOf(entry("said.wrong", one.end - 1, null, "kind" to "SLEEP", "from" to night.from, "wrong" to true)))
+        scribe.write(maxAge = HOUR)
+        assertTrue(chapter.number in both.with.whole() && both.alone.whole().isEmpty())
+        scribe.lessen()
+        assertTrue(both.with.whole().isEmpty())
+        assertTrue(both.with.without("steps", "sleep_hours").count { it.valid } < both.alone.without("steps", "sleep_hours").count { it.valid })
     }
 
     /** A word of the owner's changes the chapter it is about, in one version only. A new register changes all of them. */

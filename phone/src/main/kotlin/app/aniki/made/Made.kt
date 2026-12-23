@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.database.sqlite.SQLiteStatement
 import app.aniki.core.Json
 import app.aniki.engine.Atlas
 import app.aniki.engine.Bond
@@ -13,6 +14,7 @@ import app.aniki.engine.Day
 import app.aniki.engine.Episode
 import app.aniki.engine.Figure
 import app.aniki.engine.Kind
+import app.aniki.engine.Less
 import app.aniki.engine.Mark
 import app.aniki.engine.Place
 import app.aniki.engine.Result
@@ -95,20 +97,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             )
         }
         for ((t, minutes) in chapter.zones) execSQL("INSERT INTO zone(chapter, t0, minutes) VALUES(?,?,?)", arrayOf(number, t, minutes))
-        compileStatement("INSERT OR REPLACE INTO figure(measure, day, chapter, value, way, share, seen, marks) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
-            for (f in chapter.figures) {
-                insert.clearBindings()
-                insert.bindString(1, f.measure)
-                insert.bindLong(2, f.day)
-                insert.bindLong(3, number)
-                f.value?.let { insert.bindDouble(4, it) }
-                f.way?.let { insert.bindString(5, it) }
-                insert.bindDouble(6, f.share)
-                insert.bindString(7, Json.write(f.seen))
-                insert.bindLong(8, f.marks.sumOf { 1L shl it.ordinal })
-                insert.executeInsert()
-            }
-        }
+        compileStatement("INSERT OR REPLACE INTO figure(measure, day, chapter, value, way, share, seen, marks, sure) VALUES(?,?,?,?,?,?,?,?,?)").use { insert -> for (f in chapter.figures) insert.figure(f, number) }
         for ((n, name) in chapter.names) execSQL("INSERT OR REPLACE INTO alias(chapter, number, name) VALUES(?,?,?)", arrayOf(number, n, name))
         compileStatement("INSERT INTO touch(chapter, tie, name, day, t0, t1, often, long) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
             for (b in chapter.bonds) {
@@ -131,6 +120,21 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         }
     }
 
+    private fun SQLiteStatement.figure(f: Figure, chapter: Long, source: String? = null) {
+        clearBindings()
+        bindString(1, f.measure)
+        bindLong(2, f.day)
+        bindLong(3, chapter)
+        f.value?.let { bindDouble(4, it) }
+        f.way?.let { bindString(5, it) }
+        bindDouble(6, f.share)
+        bindString(7, Json.write(f.seen))
+        bindLong(8, f.marks.sumOf { 1L shl it.ordinal })
+        bindDouble(9, f.sure)
+        source?.let { bindString(10, it) }
+        executeInsert()
+    }
+
     fun remove(chapter: Long) = writableDatabase.atomically {
         for (table in BY_CHAPTER) execSQL("DELETE FROM $table WHERE chapter = ?", arrayOf(chapter))
         changed()
@@ -150,9 +154,35 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     /** All figures of one date. */
     fun figures(date: Long): List<Figure> = readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE day = ? ORDER BY measure", arrayOf("$date")).map { figure() }
 
+    // The same with one source taken out (E9). Only what differs is kept, and it goes when its chapter is written anew.
+
+    /** The last finished chapters for which that wasn't worked out yet, the newest first. */
+    fun whole(): List<Long> = chapters().filter { it.settled }.takeLast(Less.CHAPTERS).map { it.number }.minus(readableDatabase.rawQuery("SELECT chapter FROM lesser", null).map { getLong(0) }.toSet()).reversed()
+
+    /** The figures of one chapter. */
+    fun within(chapter: Long): List<Figure> = readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE chapter = ? ORDER BY measure, day", arrayOf("$chapter")).map { figure() }
+
+    /** Keeps what is different in [chapter] without each of some sources, and lets go of chapters that are too long ago. */
+    fun lessen(chapter: Long, differing: Map<String, List<Figure>>) = writableDatabase.atomically {
+        compileStatement("INSERT OR REPLACE INTO removed(measure, day, chapter, value, way, share, seen, marks, sure, source) VALUES(?,?,?,?,?,?,?,?,?,?)").use { insert ->
+            for ((source, some) in differing) for (f in some) insert.figure(f, chapter, source)
+        }
+        execSQL("INSERT OR REPLACE INTO lesser(chapter) VALUES(?)", arrayOf(chapter))
+        val first = chapters().filter { it.settled }.takeLast(Less.CHAPTERS).firstOrNull()?.number ?: chapter
+        for (table in listOf("removed", "lesser")) execSQL("DELETE FROM $table WHERE chapter < ?", arrayOf(first))
+        changed()
+    }
+
+    /** The figures of a [measure] as they would be without [source], in the chapters for which that was worked out. */
+    fun without(source: String, measure: String): List<Figure> {
+        val less = readableDatabase.rawQuery("SELECT $FIGURE FROM removed WHERE source = ? AND measure = ?", arrayOf(source, measure)).map { figure() }.associateBy { it.day }
+        val all = readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE measure = ? AND chapter IN (SELECT chapter FROM lesser)", arrayOf(measure)).map { figure() }.associateBy { it.day }
+        return (all + less).values.sortedBy { it.day }
+    }
+
     private fun Cursor.figure() = Figure(
         getString(0), getLong(1), if (isNull(2)) null else getDouble(2), if (isNull(3)) null else getString(3), getDouble(4), Json.fields(getString(5)).mapValues { (it.value as Number).toDouble() },
-        Mark.entries.filter { getInt(6) and (1 shl it.ordinal) != 0 }.toSet(),
+        Mark.entries.filter { getInt(6) and (1 shl it.ordinal) != 0 }.toSet(), getDouble(7),
     )
 
     /** What came of the methods, by their names. Those that were never begun are missing. */
@@ -299,10 +329,10 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY ifnull(what, '') = ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what.orEmpty())).map { kept() }.firstOrNull()
 
     private companion object {
-        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure")
+        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "removed", "lesser")
         val ALL = BY_CHAPTER + listOf("result", "begun", "note")
-        const val SHAPE = 3
-        const val FIGURE = "measure, day, value, way, share, seen, marks"
+        const val SHAPE = 4
+        const val FIGURE = "measure, day, value, way, share, seen, marks, sure"
         const val EPISODE = "id, chapter, kind, t0, t1, certainty, what, detail, entries"
 
         /** Nothing here is longer: a stay is cut where a chapter ends. */
@@ -326,7 +356,11 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE INDEX touch_by_day ON touch(day)",
             "CREATE INDEX touch_by_chapter ON touch(chapter)",
             """CREATE TABLE figure(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL, marks INTEGER NOT NULL,
-                PRIMARY KEY(measure, day)) WITHOUT ROWID""",
+                sure REAL NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID""",
+            """CREATE TABLE removed(source TEXT NOT NULL, measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL,
+                marks INTEGER NOT NULL, sure REAL NOT NULL, PRIMARY KEY(source, measure, day)) WITHOUT ROWID""",
+            "CREATE INDEX removed_by_chapter ON removed(chapter)",
+            "CREATE TABLE lesser(chapter INTEGER PRIMARY KEY)",
             "CREATE INDEX figure_by_day ON figure(day)",
             "CREATE INDEX figure_by_chapter ON figure(chapter)",
             """CREATE TABLE result(method TEXT PRIMARY KEY, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL, more INTEGER NOT NULL,

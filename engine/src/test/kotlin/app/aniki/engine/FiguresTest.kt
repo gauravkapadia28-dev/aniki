@@ -36,6 +36,50 @@ class FiguresTest {
         for (measure in Register.own.measures) assertTrue(measure.id, figures(none, measure.id).all { it.value == null })
     }
 
+    /** E24: a figure is as sure as what it comes from. */
+    @Test
+    fun aFigureTakesOverTheDoubtOfItsEpisodes() {
+        val one = Invented(605, 60)
+        val all = chapters(one)
+        val sleeps = all.flatMap { it.episodes }.filter { it.kind == Kind.SLEEP }
+        val woke = figures(all, "woke").filter { it.valid }
+        assertTrue(woke.size > 40 && woke.all { f -> sleeps.any { abs(it.certainty - f.sure) < 1e-9 } } && woke.any { it.sure < 1 })
+        val home = all.last { c -> c.roles.values.any { it.first == Role.HOME } }
+        val known = home.roles.values.first { it.first == Role.HOME }.second
+        assertTrue(home.figures.filter { it.measure == "home_hours" && it.value != null && it.value!! > 0 }.let { some -> some.isNotEmpty() && some.all { it.sure <= known + 1e-9 } })
+        assertTrue(figures(all, "steps").filter { it.way == "phone" }.all { it.sure == 1.0 })
+    }
+
+    /** A sleep that is called wrong stays wrong when it begins some minutes later without one of the sources, until that is taken back. */
+    @Test
+    fun aWrongSleepIsKnownAgain() {
+        val one = Invented(605, 5)
+        val t = one.start + 2 * DAY
+        fun said(vararg some: Pair<Long, Boolean>) = Wrong.of(one.with(*some.mapIndexed { i, (from, wrong) -> Invented.Said("said.wrong", t + DAY + i, t + DAY + i, "kind" to "SLEEP", "from" to from, "wrong" to wrong) }.toTypedArray()))
+        fun sleep(from: Long) = Episode(Kind.SLEEP, from, from + 7 * HOUR, 0.9)
+        assertTrue(said(t to true).let { it.holds(sleep(t)) && it.holds(sleep(t + 20 * MIN)) && !it.holds(sleep(t + 3 * HOUR)) && !it.holds(Episode(Kind.WALK, t, t + HOUR, 0.9)) })
+        assertTrue(!said(t to true, t + 20 * MIN to false).holds(sleep(t + 20 * MIN)))
+    }
+
+    /** E9: the figures as they would be without one of the sources. */
+    @Test
+    fun aSourceCanBeTakenOutAfterwards() {
+        val one = Invented(606, 90)
+        val kept = Kept.of(one)
+        val known = kept.known(Side.WITH)
+        assertTrue("${known.sources}", known.sources.containsAll(listOf("health", "steps", "screen", "apps", "places")) && "photos" !in known.sources)
+        val settled = kept.chapters.getValue(Side.WITH).filter { it.settled }
+        val other = settled.flatMap { c -> Chronicle(one.without("health.*"), one.start).write(c.number, one.end).figures }
+        val without = known.without("health", "sleep_hours")
+        assertEquals(other.filter { it.measure == "sleep_hours" }.map { "$it" }, without.map { "$it" })
+        assertTrue(without.any { it.valid } && without.none { it.way == "watch" })
+        val all = settled.flatMap { it.figures }
+        val differing = Less.differing(all, other)
+        assertTrue(differing.size < all.size)
+        val merged = (all.associateBy { it.measure to it.day } + differing.associateBy { it.measure to it.day }).values.filter { it.value != null }
+        assertEquals(other.filter { it.value != null }.map { "$it" }.sorted(), merged.map { "$it" }.sorted())
+    }
+
     @Test
     fun hoursOfTheClockAreThoseOfTheNight() {
         val one = Invented(602, 40, Invented.Habit.STUDENT)
@@ -77,14 +121,15 @@ class FiguresTest {
         assertNull("sparing days aren't compared with the others", Usual.of(some.take(16), marked.first()))
     }
 
-    /** E21, and nothing else moves. */
+    /** E21, and nothing else moves. How sure a sleep is may shift a little, because it is seen beside the pulse of the days around it. */
     @Test
     fun whatArrivesLateLandsOnItsOwnDay() {
         val one = Invented(605, 60)
         val t = one.start + 30 * DAY + 15 * HOUR
-        val before = chapters(one).flatMap { it.figures }.map { "$it" }
+        fun said(f: Figure) = "$f".substringBeforeLast(' ')
+        val before = chapters(one).flatMap { it.figures }.map(::said).toSet()
         val then = chapters(one, one.with(Invented.Said("health.heart_rate", t - 6 * HOUR, t + 6 * HOUR, "app" to "com.example.watch", "samples" to (0..72).map { listOf(it * 10 * MIN, 70) }, key = "late"), Invented.Said("health.steps", t, t + 5 * MIN, "app" to "com.example.watch", "count" to 12_345, key = "late"))).flatMap { it.figures }
-        val changed = then.filter { "$it" !in before }
+        val changed = then.filter { said(it) !in before }
         assertEquals(setOf("steps"), changed.map { it.measure }.toSet())
         assertEquals("watch" to 12_345.0, changed.single().let { it.way to it.value })
     }

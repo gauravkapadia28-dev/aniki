@@ -13,6 +13,12 @@ interface Known {
 
     /** The stays at home or at work. */
     fun stays(role: Role): List<Episode>
+
+    /** The sources that can be taken out one at a time, by their names in Doors.kt. */
+    val sources: List<String> get() = emptyList()
+
+    /** The figures of a [measure] as they would be if [source] were off, for the last finished chapters that were worked out in that way (E9). */
+    fun without(source: String, measure: String): List<Figure> = emptyList()
 }
 
 /**
@@ -162,10 +168,13 @@ class Night(private val register: Register, private val results: Results, privat
         private val figures = HashMap<String, List<Figure>>()
         private val episodes = HashMap<Kind, List<Episode>>()
         private val stays = HashMap<Role, List<Episode>>()
+        private val without = HashMap<Pair<String, String>, List<Figure>>()
         override val days by lazy { known.days }
         override val zones by lazy { known.zones }
         override fun figures(measure: String) = figures.getOrPut(measure) { known.figures(measure) }
         override fun episodes(kind: Kind) = episodes.getOrPut(kind) { known.episodes(kind) }
         override fun stays(role: Role) = stays.getOrPut(role) { known.stays(role) }
+        override val sources by lazy { known.sources }
+        override fun without(source: String, measure: String) = without.getOrPut(source to measure) { known.without(source, measure) }
     }
 }
