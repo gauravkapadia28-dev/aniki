@@ -8,9 +8,20 @@ private const val DAY = 24 * HOUR
 
 /**
  * What the engine makes of four weeks. [places] are the ones it found by itself in this time; [Atlas] tells which of them
- * are the same as in other chapters. [settled] is false as long as the days around its end aren't over.
+ * are the same as in other chapters, and [roles] what some of them are to their owner. [settled] is false as long as the
+ * days around its end aren't over. [zones] are the time offsets that held, each from its moment on.
  */
-class Chapter(val number: Long, val from: Long, val to: Long, val settled: Boolean, val days: List<Day>, val episodes: List<Episode>, val places: List<Place>)
+class Chapter(
+    val number: Long,
+    val from: Long,
+    val to: Long,
+    val settled: Boolean,
+    val days: List<Day> = emptyList(),
+    val episodes: List<Episode> = emptyList(),
+    val places: List<Place> = emptyList(),
+    val roles: Map<Int, Pair<Role, Double>> = emptyMap(),
+    val zones: Map<Long, Int> = emptyMap(),
+)
 
 /**
  * The life in the ledger, written in chapters of four weeks.
@@ -31,7 +42,7 @@ class Chronicle(private val book: Book, private val began: Long) {
         val from = max(border(number, now), began)
         val whole = now >= nominal(number + 1) + AFTER
         val to = if (whole) border(number + 1, now) else min(now, nominal(number + 1) + AFTER)
-        if (to <= from) return Chapter(number, from, from, false, emptyList(), emptyList(), emptyList())
+        if (to <= from) return Chapter(number, from, from, false)
         val a = max(nominal(number) - BEFORE, began)
         val b = min(nominal(number + 1) + AFTER, now)
         val zones = Zones.of(book, a, b)
@@ -44,7 +55,8 @@ class Chronicle(private val book: Book, private val began: Long) {
         fun belongs(e: Episode) = (e.from + e.to) / 2 in from until to
         val episodes = sleeps.filter(::belongs) + (where.stays + where.trips).mapNotNull { it.within(own) } +
             (Doings.walks(book, a, b) + Doings.workouts(book, a, b) + Doings.calls(book, a, b, looks) + Doings.meetings(book, a, b, looks, sleeps, where.trips) + Doings.sessions(looks)).filter(::belongs)
-        return Chapter(number, from, to, whole, Days.of(sleeps, zones, from, to), episodes.sortedWith(compareBy({ it.from }, { it.kind }, { it.to })), where.places)
+        val inOrder = episodes.sortedWith(compareBy({ it.from }, { it.kind }, { it.to }))
+        return Chapter(number, from, to, whole, Days.of(sleeps, zones, from, to), inOrder, where.places, Roles.of(inOrder, Span(from, to), zones), zones.within(from, to))
     }
 
     private fun Episode.within(span: Span): Episode? = when {
@@ -64,6 +76,15 @@ class Chronicle(private val book: Book, private val began: Long) {
     }
 
     companion object {
+        /** Goes up whenever the engine would make something else of the same ledger. Then everything is written anew. */
+        const val VERSION = 1
+
+        /** The streams it reads. What comes in through any other changes nothing here. */
+        val READS = listOf(
+            "recorder.source", "phone.screen", "phone.apps", "phone.power", "phone.steps", "phone.moves", "phone.location", "phone.network", "phone.light", "phone.near",
+            "phone.audio", "phone.calls", "phone.calendar", "health.sleep", "health.heart_rate", "health.steps", "health.exercise",
+        )
+
         const val LENGTH = 28 * DAY
 
         /** So long before its beginning a chapter reads, to know the habits, and so long after its end. */
@@ -80,19 +101,23 @@ class Site(val id: Int, var latitude: Double, var longitude: Double, val routers
     val place get() = Place(id, latitude, longitude, routers, 0)
 }
 
+/** The places of one chapter, and how often somebody stayed at each. */
+class Sighted(val chapter: Long, val places: List<Place>, val stays: Map<Int, Int>) {
+    constructor(c: Chapter) : this(c.number, c.places, c.episodes.filter { it.kind == Kind.STAY && it.what != null }.groupingBy { it.what!!.toInt() }.eachCount())
+}
+
 /**
  * Tells which places of different chapters are the same, and numbers them in the order in which they first appeared. It
  * is made anew from the first chapter on whenever one of them changes, which takes no time.
  */
-class Atlas(chapters: List<Chapter>) {
+class Atlas(chapters: List<Sighted>) {
     val sites = ArrayList<Site>()
     private val numbers = HashMap<Pair<Long, Int>, Int>()
 
     init {
-        for (chapter in chapters.sortedBy { it.number }) {
-            val stays = chapter.episodes.filter { it.kind == Kind.STAY && it.what != null }.groupingBy { it.what!!.toInt() }.eachCount()
+        for (chapter in chapters.sortedBy { it.chapter }) {
             for (place in chapter.places) {
-                val times = stays[place.id] ?: continue
+                val times = chapter.stays[place.id] ?: continue
                 val near = sites.map { it to place.metresTo(it.place) }
                 val site = near.filter { (s, d) -> d < 500 && s.routers.any { it in place.routers } }.minByOrNull { it.second }?.first
                     ?: near.filter { it.second < 110 }.minByOrNull { it.second }?.first
@@ -101,7 +126,7 @@ class Atlas(chapters: List<Chapter>) {
                 site.latitude += (place.latitude - site.latitude) * times / site.weight
                 site.longitude += (place.longitude - site.longitude) * times / site.weight
                 site.routers += place.routers
-                numbers[chapter.number to place.id] = site.id
+                numbers[chapter.chapter to place.id] = site.id
             }
         }
     }
@@ -118,15 +143,15 @@ object Roles {
      * Home is where somebody spends most of their nights, whatever their hours are. Work is where they spend the most time
      * otherwise, if they go there on at least two days a week and stay for hours. The number says how sure it is.
      */
-    fun of(chapter: Chapter, zones: Zones): Map<Int, Pair<Role, Double>> {
-        val stays = chapter.episodes.filter { it.kind == Kind.STAY && it.what != null }
-        val nights = chapter.episodes.filter { it.kind == Kind.SLEEP && it.length > 3 * HOUR }.mapNotNull { night ->
+    fun of(episodes: List<Episode>, time: Span, zones: Zones): Map<Int, Pair<Role, Double>> {
+        val stays = episodes.filter { it.kind == Kind.STAY && it.what != null }
+        val nights = episodes.filter { it.kind == Kind.SLEEP && it.length > 3 * HOUR }.mapNotNull { night ->
             stays.maxByOrNull { Span(it.from, it.to).shared(Span(night.from, night.to)) }?.takeIf { Span(it.from, it.to).shared(Span(night.from, night.to)) > night.length / 2 }?.what?.toInt()
         }
         val out = LinkedHashMap<Int, Pair<Role, Double>>()
         val home = nights.groupingBy { it }.eachCount().maxByOrNull { it.value }?.takeIf { it.value >= 3 && it.value * 2 > nights.size }
         if (home != null) out[home.key] = Role.HOME to (home.value + 1.0) / (nights.size + 2.0)
-        val weeks = max((chapter.to - chapter.from) / (7.0 * DAY), 1.0)
+        val weeks = max(time.length / (7.0 * DAY), 1.0)
         val others = stays.filter { it.what!!.toInt() != home?.key }.groupBy { it.what!!.toInt() }
         val hours = others.mapValues { (_, s) -> s.sumOf { it.length } / HOUR.toDouble() }
         val work = hours.maxByOrNull { it.value }

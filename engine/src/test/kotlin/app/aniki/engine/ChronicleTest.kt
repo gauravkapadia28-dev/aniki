@@ -12,13 +12,26 @@ private const val DAY = 24 * HOUR
 
 /** E1, and what holds the chapters together. */
 class ChronicleTest {
-    private fun told(c: Chapter) = "${c.number} ${c.from} ${c.to} ${c.settled} ${c.days.map { it.number to it.from }} ${c.episodes} ${c.places.map { listOf(it.id, it.latitude, it.longitude, it.routers.sorted()) }}"
+    private fun told(c: Chapter) = "${c.number} ${c.from} ${c.to} ${c.settled} ${c.days.map { it.number to it.from }} ${c.episodes} ${c.roles} ${c.zones} ${c.places.map { listOf(it.id, it.latitude, it.longitude, it.routers.sorted()) }}"
     private fun all(book: Book, one: Invented): List<Chapter> = (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).map { Chronicle(book, one.start).write(it, one.end) }
 
     @Test
     fun writtenAgainItComesOutTheSame() {
         val one = Invented(401, 60, Invented.Habit.SHIFTS)
         assertEquals(all(one, one).map(::told), all(one, one).map(::told))
+    }
+
+    /** Whoever keeps the results asks only after these streams, so none may be missing. */
+    @Test
+    fun itReadsNoStreamThatItDoesNotName() {
+        val one = Invented(400, 20)
+        val asked = HashSet<String>()
+        val book = object : Book {
+            override fun read(stream: String, from: Long, to: Long) = one.read(stream, from, to).also { asked += stream }
+            override fun lives() = one.lives()
+        }
+        all(book, one)
+        assertEquals(Chronicle.READS.toSet(), asked)
     }
 
     /** What an import brings later leads to the same as if it had been there from the beginning. */
@@ -63,15 +76,14 @@ class ChronicleTest {
         for (habit in Invented.Habit.entries) {
             val one = Invented(404, 100, habit)
             val chapters = all(one, one)
-            val atlas = Atlas(chapters)
+            val atlas = Atlas(chapters.map(::Sighted))
             fun spot(site: Site) = one.stays.map { it.spot }.distinct().minBy { site.place.metresTo(Fix(0, it.latitude, it.longitude, 0.0)) }
             val names = atlas.sites.map { spot(it).name }
             println("$habit: ${atlas.sites.size} places for ${one.stays.map { it.spot }.distinct().size}: ${names.take(8)}")
             val often = one.stays.groupBy { it.spot.name }.filter { it.value.size > 4 }.keys
             for (name in often) assertEquals("$habit: $name has one number", 1, names.count { it == name })
-            val zones = Zones.of(one, one.start, one.end)
             for (chapter in chapters.filter { it.to - it.from > 14 * DAY }) {
-                val roles = Roles.of(chapter, zones).entries.associate { (place, role) -> role.first to atlas.site(chapter.number, place)?.let { id -> spot(atlas.sites[id - 1]).name } }
+                val roles = chapter.roles.entries.associate { (place, role) -> role.first to atlas.site(chapter.number, place)?.let { id -> spot(atlas.sites[id - 1]).name } }
                 println("   chapter ${chapter.number}: $roles")
                 assertEquals("$habit", "home", roles[Role.HOME])
                 if (habit == Invented.Habit.OFFICE || habit == Invented.Habit.SHIFTS) assertEquals("$habit", "work", roles[Role.WORK])

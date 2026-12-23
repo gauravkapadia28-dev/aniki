@@ -42,8 +42,10 @@ interface Book {
  * off, waiting or missing. Only then does silence mean that nothing happened.
  */
 fun Book.listening(source: String, from: Long, to: Long): List<Span> {
-    val states = read("recorder.source", from - 400 * 24 * 3_600_000L, to).filter { it.text("source") == source }
-    return lives().filter { it.alive >= from && it.started <= to }.flatMap { life ->
+    val lives = lives().filter { it.alive >= from && it.started <= to }
+    // Each time it starts, the recorder says anew how every source stands.
+    val states = read("recorder.source", (lives.minOfOrNull { it.started } ?: return emptyList()) - 1_000, to).filter { it.text("source") == source }
+    return lives.flatMap { life ->
         val said = states.filter { it.t0 >= life.started - 1_000 && it.t0 <= life.alive }
         said.mapIndexedNotNull { i, page -> if (page.text("state") == "working") Span(page.t0, said.getOrNull(i + 1)?.t0 ?: life.alive) else null }
     }.map { Span(maxOf(it.from, from), minOf(it.to, to)) }.filter { it.length > 0 }.merged(60_000)

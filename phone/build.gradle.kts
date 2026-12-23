@@ -15,6 +15,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // The invented people live with the engine's tests, and are guests here.
+    sourceSets.getByName("test").kotlin.srcDir("../engine/src/invented/kotlin")
     // A tool for finding faults that comes with a library. The app has no use for it.
     packaging.resources.excludes += "DebugProbesKt.bin"
     lint {
@@ -25,6 +27,7 @@ android {
 
 dependencies {
     implementation(project(":record"))
+    implementation(project(":engine"))
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.material3:material3")

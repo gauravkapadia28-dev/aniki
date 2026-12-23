@@ -80,6 +80,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     /** What was read, and what came of it. */
     val log = Log(app)
 
+    /** What the engine makes of it. */
+    val story = Story(app, log)
+
     /** The cost of the last days, and the entry it was worked out from. A new one comes once an hour. */
     @Volatile private var cost: Pair<Long?, Double?>? = null
 

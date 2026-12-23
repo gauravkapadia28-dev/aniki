@@ -54,6 +54,7 @@ jobs:
           cp tools/ci/invented/build/outputs/apk/release/invented-release.apk apk/invented.apk
           cp tools/ci/guna/build/outputs/apk/release/guna-release.apk apk/guna.apk
           cp tools/ci/neighbour/build/outputs/apk/release/neighbour-release.apk apk/neighbour.apk
+          cp phone/build/invented-ledger.db apk/
           python3 tools/ci/apk.py apk/aniki-phone.apk apk/aniki-companion.apk 2>&1 | tee out/apk.log
 
       - uses: actions/upload-artifact@v4

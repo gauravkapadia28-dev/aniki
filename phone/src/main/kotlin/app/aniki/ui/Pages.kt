@@ -45,6 +45,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.aniki.core.Door
 import app.aniki.core.Words
+import app.aniki.engine.Episode
+import app.aniki.engine.Kind
 import app.aniki.record.Board
 import app.aniki.record.Need
 import app.aniki.record.Part
@@ -61,6 +63,8 @@ object Page {
     fun look(id: Long) = "look:$id"
     fun entry(id: Long) = "entry:$id"
     fun leave(part: Part) = "leave:${part.name}"
+    fun episode(e: Episode) = "episode:${e.kind.name}:${e.from}:${e.what.orEmpty()}"
+    fun place(site: Int) = "place:$site"
     const val REPORT = "report:"
     const val PASSPHRASE = "passphrase:"
     const val TRY = "try:"
@@ -90,6 +94,8 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "look" -> LookPage(id.toLong(), model, actions, inset)
         "entry" -> EntryPage(id.toLong(), model, actions, inset)
         "leave" -> LeavePage(Part.valueOf(id), model, actions, inset)
+        "episode" -> id.split(':', limit = 3).let { (kind, from, what) -> EpisodePage(Kind.valueOf(kind), from.toLong(), what.ifEmpty { null }, model, actions, inset) }
+        "place" -> PlacePage(id.toInt(), model, actions, inset)
         "passphrase" -> PassphrasePage(model, actions, inset)
         "try" -> TryPage(model, inset)
         else -> ReportPage(model, actions, inset)
@@ -264,6 +270,34 @@ private fun EntryPage(id: Long, model: MainModel, actions: Actions, inset: Paddi
                 read?.let { "Read" to "${day(it.from)}, ${Log.clock(it.from)}" },
             ) { read?.let { actions.open(Page.look(it.id)) } }
         }
+    }
+}
+
+/** A stretch of time with a name, how sure it is, and the entries it rests on. */
+@Composable
+private fun EpisodePage(kind: Kind, from: Long, what: String?, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val story = fresh(listOf(kind, from, what), 60_000) { model.story.episode(kind, from, what) }
+    ListPage(inset) {
+        if (story == null) return@ListPage
+        item { Heading(story.title, "Aniki worked this out. It isn't a reading.") }
+        item { Facts(story.facts, story.place?.let { "Place" to "${story.title}, all stays" }) { story.place?.let { actions.open(Page.place(it)) } } }
+        item { Title("What it rests on") }
+        if (story.entries.isEmpty()) item { Quiet("Only on what didn't happen: no sign of anything else in this time.", Modifier.padding(horizontal = EDGE)) }
+        items(story.entries) { ToldLine(it, actions) }
+        if (story.more > 0) item { Quiet("And ${count(story.more.toLong())} more entries.", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+    }
+}
+
+/** Everything about a place. */
+@Composable
+private fun PlacePage(site: Int, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val story = fresh(site, 60_000) { model.story.place(site) }
+    ListPage(inset) {
+        if (story == null) return@ListPage
+        item { Heading(story.title, "A place where the phone came to rest.") }
+        item { Facts(story.facts, null) {} }
+        item { Title("The last stays") }
+        items(story.stays) { MomentLine(it, actions) }
     }
 }
 

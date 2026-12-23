@@ -52,6 +52,7 @@ import app.aniki.ui.PageOf
 import app.aniki.ui.ReadsScreen
 import app.aniki.ui.RecorderScreen
 import app.aniki.ui.SourcesScreen
+import app.aniki.ui.TimelineScreen
 import kotlinx.coroutines.delay
 
 /** A folder on the phone itself. Folders of online services aren't offered, and [BackupFolder] refuses them as well. */
@@ -81,7 +82,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Screens() {
-        var tab by rememberSaveable { mutableIntStateOf(0) }
+        var tab by rememberSaveable { mutableIntStateOf(RECORDER) }
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val board by model.board.collectAsState()
         val numbers by model.numbers.collectAsState()
@@ -167,7 +168,7 @@ class MainActivity : ComponentActivity() {
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {
-                    listOf("Recorder" to R.drawable.ic_eye, "Reads" to R.drawable.ic_reads, "Sources" to R.drawable.ic_sources, "Checks" to R.drawable.ic_checks).forEachIndexed { i, (name, icon) ->
+                    listOf("Timeline" to R.drawable.ic_timeline, "Recorder" to R.drawable.ic_eye, "Reads" to R.drawable.ic_reads, "Sources" to R.drawable.ic_sources, "Checks" to R.drawable.ic_checks).forEachIndexed { i, (name, icon) ->
                         val go = {
                             tab = i
                             pages = emptyList()
@@ -180,9 +181,10 @@ class MainActivity : ComponentActivity() {
             val page = pages.lastOrNull()
             when {
                 page != null -> PageOf(page, board, model, actions, inset)
-                tab == 0 -> RecorderScreen(board, numbers, actions, inset)
-                tab == 1 -> ReadsScreen(model, actions, inset)
-                tab == 2 -> SourcesScreen(board, actions, inset)
+                tab == TIMELINE -> TimelineScreen(model, actions, inset)
+                tab == RECORDER -> RecorderScreen(board, numbers, actions, inset)
+                tab == READS -> ReadsScreen(model, actions, inset)
+                tab == SOURCES -> SourcesScreen(board, actions, inset)
                 else -> ChecksScreen(checks, numbers, actions, inset)
             }
         }
@@ -213,6 +215,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val CHECKS = 3
+        const val TIMELINE = 0
+        const val RECORDER = 1
+        const val READS = 2
+        const val SOURCES = 3
+        const val CHECKS = 4
     }
 }

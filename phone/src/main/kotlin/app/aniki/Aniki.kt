@@ -5,6 +5,8 @@ import android.os.Build
 import app.aniki.core.Doors
 import app.aniki.core.Strides
 import app.aniki.core.Thinner
+import app.aniki.made.Made
+import app.aniki.made.Scribe
 import app.aniki.record.Backup
 import app.aniki.record.Host
 import app.aniki.record.Notices
@@ -48,6 +50,8 @@ class Aniki : Application(), Host {
     val prefs by lazy { Prefs(this) }
     val ledger by lazy { Ledger(this, "phone", "${Build.MANUFACTURER} ${Build.MODEL}", BuildConfig.VERSION_NAME) }
     val backup by lazy { Backup(this, ledger, prefs) }
+    val made by lazy { Made(this) }
+    val scribe by lazy { Scribe(this, ledger, made) }
     override val recorder by lazy {
         Recorder(
             this, ledger, sources(), BuildConfig.VERSION_NAME, prefs::isOn,
@@ -55,6 +59,7 @@ class Aniki : Application(), Host {
                 Rounds.next(this)
                 prefs.note(this)
                 backup.ifDue(battery)
+                scribe.onTheCharger(battery)
             },
             leftOut = prefs::without,
         )

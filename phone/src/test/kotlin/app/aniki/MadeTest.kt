@@ -1,0 +1,164 @@
+package app.aniki
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import app.aniki.core.Entry
+import app.aniki.core.Json
+import app.aniki.engine.Chronicle
+import app.aniki.engine.Episode
+import app.aniki.engine.Invented
+import app.aniki.engine.Kind
+import app.aniki.engine.Span
+import app.aniki.made.Made
+import app.aniki.made.Scribe
+import app.aniki.store.Ledger
+import app.aniki.ui.Log
+import app.aniki.ui.Story
+import app.aniki.ui.Tone
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+private const val HOUR = 3_600_000L
+private const val DAY = 24 * HOUR
+
+/** What the engine makes of a real ledger, and how the app keeps and tells it. The people in it don't exist. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class MadeTest {
+    private val app = ApplicationProvider.getApplicationContext<Context>() as Aniki
+
+    private fun Entry.later(ms: Long, copy: String = "") = Entry(stream, t0 + ms, t1 + ms, zone, n, enc, body, key?.let { it + copy })
+
+    /** Puts a life into a ledger, [ms] later than it was lived. */
+    private fun Ledger.fill(one: Invented, ms: Long = 0, copy: String = "", streams: List<String> = Chronicle.READS) {
+        for (life in one.lives()) alive(begin(life.started + ms, "test"), life.alive + ms)
+        append(streams.flatMap { one.read(it, one.start, one.end) }.sortedBy { it.id }.map { it.entry.later(ms, copy) })
+    }
+
+    private fun told(e: Episode) = "${e.kind} ${e.from} ${e.to} %.6f ${e.what} ${Json.fields(Json.obj(*e.detail.map { (k, v) -> k to v }.toTypedArray()))}".format(e.certainty)
+    private fun all(made: Made) = made.chapters().map { c -> c.number to made.episodes(c.from, c.to).filter { it.chapter == c.number }.map { told(it.episode) }.sorted() }
+
+    /** E1: out of the ledger comes what the engine makes of the same life directly, and it can be thrown away. */
+    @Test
+    fun whatIsMadeCanBeThrownAwayAndMadeAgain() {
+        val one = Invented(501, 40)
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        ledger.fill(one)
+        val made = Made(app, null)
+        val scribe = Scribe(app, ledger, made) { one.end }
+        assertTrue("${scribe.trouble}", scribe.write())
+        val chronicle = Chronicle(one, ledger.earliest(Chronicle.READS - "recorder.source", 0)!!)
+        for ((number, episodes) in all(made)) {
+            val direct = chronicle.write(number, one.end)
+            assertEquals(direct.episodes.map(::told).sorted(), episodes)
+            assertEquals(direct.days.map { it.number to it.from }, made.days(direct.from, direct.to).map { it.number to it.from })
+        }
+        assertTrue("nothing new, nothing written", !scribe.write(maxAge = HOUR))
+        val before = all(made)
+        val entries = made.episodes(one.start, one.end).first { it.episode.kind == Kind.SLEEP }.episode.entries
+        assertTrue("an episode opens down to its entries (T8)", entries.isNotEmpty() && entries.all { ledger.record(it)?.entry?.stream == "health.sleep" })
+        made.clear()
+        assertTrue(scribe.write())
+        assertEquals(before, all(made))
+    }
+
+    @Test
+    fun anImportFromLongAgoChangesOnlyItsOwnChapters() {
+        val one = Invented(502, 130)
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        ledger.fill(one)
+        val made = Made(app, null)
+        val scribe = Scribe(app, ledger, made) { one.end }
+        scribe.write()
+        val before = made.chapters().associate { it.number to it.through }
+        val old = one.start + 50 * DAY + 20 * HOUR
+        ledger.append(listOf(Entry.packed("health.sleep", old, old + HOUR, 120, 1, Json.obj("app" to "com.example.other", "stages" to emptyList<Any>()), "late")))
+        scribe.write()
+        val chronicle = Chronicle(object : app.aniki.engine.Book {
+            override fun read(stream: String, from: Long, to: Long) = one.read(stream, from, to)
+            override fun lives() = one.lives()
+        }, one.start)
+        val anew = made.chapters().filter { before[it.number] != it.through }.map { it.number }
+        assertEquals(before.keys.filter { chronicle.reach(it).touches(Span(old, old + HOUR)) }, anew)
+        assertTrue("$anew of ${before.keys}", anew.size < before.size)
+    }
+
+    /** S3 and S12 with five years of life. */
+    @Test
+    fun fiveYearsOpenWithinASecond() = runBlocking {
+        val one = Invented(503, 98)
+        val now = System.currentTimeMillis()
+        val copies = 19
+        // Whole weeks, so that Mondays stay Mondays.
+        val last = Math.floorDiv(now - one.end, 7 * DAY) * 7 * DAY
+        val some = Chronicle.READS - listOf("phone.screen", "phone.light", "phone.near")
+        for (k in 0 until copies) app.ledger.fill(one, last - (copies - 1 - k) * 98 * DAY, "/$k", some)
+        val began = System.nanoTime()
+        assertTrue("${app.scribe.trouble}", app.scribe.write())
+        println("five years were worked out in ${(System.nanoTime() - began) / 1_000_000_000} s, ${app.made.chapters().size} chapters")
+        val story = Story(app, Log(app))
+        val dates = story.dates()!!
+        assertTrue("$dates", dates.last - dates.first > 1_800)
+        fun <T> timed(what: String, limit: Long, work: suspend () -> T): T = runBlocking {
+            val a = System.nanoTime()
+            val out = work()
+            val took = (System.nanoTime() - a) / 1_000_000
+            println("$what took $took ms")
+            assertTrue("$what took $took ms", took < limit)
+            out
+        }
+        timed("the first day", 3_000) { story.day(dates.last - 3) }
+        val day = timed("a day", 1_000) { story.day(dates.first + 700) }!!
+        assertEquals(listOf("Sleep", "Places", "Moving", "People", "Phone"), day.lanes.map { it.title })
+        assertTrue(day.summary, "asleep" in day.summary.lowercase() && "steps" in day.summary && "on the phone" in day.summary)
+        assertTrue(day.moments.any { it.title == "Asleep" } && day.moments.any { it.title == "Home" })
+        assertEquals(dates.first + 699, day.earlier)
+        for ((days, name) in listOf(7 to "a week", 30 to "a month", 365 to "a year")) {
+            val spread = timed(name, 1_000) { story.spread(dates.last - 3, days) }!!
+            assertEquals(days, spread.strips.size)
+            assertTrue(spread.strips.all { it.parts.all { (a, b, _) -> a in 0.0..1.0 && b in 0.0..1.0 && a <= b } })
+            val tones = spread.strips.flatMap { s -> s.parts.map { it.third } }.toSet()
+            assertTrue("$tones", tones.containsAll(listOf(Tone.ASLEEP, Tone.HOME, Tone.WORK, Tone.WAY)))
+        }
+        val home = app.made.atlas().sites.first().id
+        val place = timed("a place", 2_000) { story.place(home) }!!
+        assertEquals("Home", place.title)
+        val asleep = day.moments.first { it.title == "Asleep" }.page.split(':', limit = 4)
+        val night = timed("an episode", 1_000) { story.episode(Kind.valueOf(asleep[1]), asleep[2].toLong(), null) }!!
+        assertTrue("${night.facts}", night.facts.map { it.first }.containsAll(listOf("When", "How long", "Asleep", "How sure")))
+        assertEquals("nothing there", null, story.day(dates.first - 5))
+    }
+
+    @Test
+    fun withAnEmptyLedgerThereIsNothingToTell() = runBlocking {
+        val story = Story(app, Log(app))
+        assertEquals(false, story.refresh())
+        assertEquals(null, story.trouble)
+        assertEquals(null, story.dates())
+        assertEquals(null, story.day(20_000))
+        assertEquals(null, story.spread(20_000, 7))
+    }
+
+    /** Leaves a ledger behind for the simulated phone, whose own is only minutes old. */
+    @Test
+    fun aLifeForTheSimulatedPhone() {
+        val now = System.currentTimeMillis()
+        val zone = 2 * HOUR
+        val today = Math.floorDiv(now + zone, DAY)
+        // The life begins on a Monday and ends last midnight.
+        val one = Invented(504, 98 + Math.floorMod(today + 3, 7L).toInt())
+        val ms = today * DAY - zone - one.end
+        assertEquals(0L, Math.floorMod(ms, 7 * DAY))
+        val name = "invented.db"
+        Ledger(app, "phone", "an invented phone", "test", name).use { it.fill(one, ms) }
+        val made = File("build/invented-ledger.db")
+        app.getDatabasePath(name).copyTo(made, overwrite = true)
+        assertTrue("${made.length()} bytes", made.length() > 1_000_000 && !File(app.getDatabasePath(name).path + "-wal").exists())
+    }
+}

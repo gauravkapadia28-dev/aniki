@@ -1,0 +1,331 @@
+package app.aniki.ui
+
+import android.text.format.DateUtils
+import app.aniki.Aniki
+import app.aniki.core.Checks
+import app.aniki.engine.Day
+import app.aniki.engine.Episode
+import app.aniki.engine.Kind
+import app.aniki.engine.Role
+import app.aniki.engine.Span
+import app.aniki.engine.Steps
+import app.aniki.engine.Zones
+import app.aniki.engine.merged
+import app.aniki.made.Kept
+import app.aniki.made.LedgerBook
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.Date
+import java.util.SimpleTimeZone
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** What somebody's time went into. The colours of the timeline tell these apart, and nothing else. */
+enum class Tone(val title: String) { ASLEEP("Asleep"), HOME("At home"), WORK("At work"), ELSEWHERE("Elsewhere"), WAY("On the way"), INK("") }
+
+/** Something with a beginning and an end on a lane. [page] opens it. */
+class Bar(val page: String?, val from: Long, val to: Long, val label: String, val tone: Tone, val sure: Double)
+
+/** [says] is the lane in words, for whoever can't see it. */
+class Lane(val title: String, val bars: List<Bar>, val says: String)
+
+/** One line of the day, hour by hour. */
+class Moment(val page: String, val time: String, val title: String, val about: String, val tone: Tone)
+
+class DayStory(
+    val number: Long,
+    val span: Span,
+    val title: String,
+    val summary: String,
+    val lanes: List<Lane>,
+    /** The heartbeat, one value for five minutes. */
+    val heart: List<Pair<Long, Int>>,
+    /** Where the hours stand that are written below the lanes. */
+    val hours: List<Pair<Long, String>>,
+    val moments: List<Moment>,
+    val earlier: Long?,
+    val later: Long?,
+)
+
+/** A date as a strip, from midnight to midnight. Parts of it are shares of that day. */
+class Strip(val number: Long, val label: String?, val parts: List<Triple<Double, Double, Tone>>)
+
+/** Some weeks at a glance. */
+class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?)
+
+/** An episode by itself, with the entries it rests on. */
+class EpisodeStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Told>, val more: Int, val place: Int?)
+
+/** A place, with how often, how long and when somebody was there. */
+class PlaceStory(val title: String, val facts: List<Pair<String, String>>, val stays: List<Moment>)
+
+/** Tells what the engine has made of the ledger, in words and in shapes that can be drawn. */
+class Story(private val app: Aniki, private val log: Log) {
+    private val made get() = app.made
+
+    /** What the places are called. It is good for as long as the chapters are the same. */
+    private class Names(val of: List<Long>, val sites: Map<Pair<Long, Int>, Int>, val roles: Map<Pair<Long, Int>, Role>, val known: Map<Int, Role>, val zones: Zones)
+
+    @Volatile private var names: Names? = null
+
+    private fun names(): Names {
+        val now = made.chapters().map { it.through }
+        names?.takeIf { it.of == now }?.let { return it }
+        val atlas = made.atlas()
+        val roles = made.roles()
+        val sites = made.places().mapNotNull { key -> atlas.site(key.first, key.second)?.let { key to it } }.toMap()
+        val known = roles.entries.groupBy { sites[it.key] }.mapNotNull { (site, some) -> site?.let { it to some.maxBy { s -> s.value.second }.value.first } }.toMap()
+        return Names(now, sites, roles.mapValues { it.value.first }, known, made.zones()).also { names = it }
+    }
+
+    /** Brings the results up to date. Returns whether something changed. */
+    suspend fun refresh(): Boolean = withContext(Dispatchers.Default) { app.scribe.write(maxAge = 10 * MIN) }
+
+    val trouble: String? get() = app.scribe.trouble
+
+    /** The dates there are, or null when nothing has been worked out yet. */
+    suspend fun dates(): LongRange? = withContext(Dispatchers.IO) { made.dates() }
+
+    suspend fun day(number: Long): DayStory? = withContext(Dispatchers.IO) {
+        val day = made.day(number) ?: return@withContext null
+        val names = names()
+        val span = Span(day.from, day.to)
+        val all = made.episodes(day.from, day.to)
+        val sleeps = all.of(Kind.SLEEP)
+        val stays = all.of(Kind.STAY)
+        val ways = all.of(Kind.TRIP)
+        val walks = all.of(Kind.WALK, Kind.WORKOUT)
+        val people = all.of(Kind.CALL, Kind.MEETING)
+        val phone = all.of(Kind.SESSION)
+        val lanes = listOf(
+            lane("Sleep", sleeps, names, span), lane("Places", stays, names, span), lane("Moving", (ways + walks).sortedBy { it.episode.from }, names, span), lane("People", people, names, span),
+            Lane("Phone", phone.map { bar(it, names) }, "${phone.size} times, ${Checks.span(phone.sumOf { it.episode.span().shared(span) })} in all"),
+        )
+        // A walk that is part of a way on foot is told once.
+        val told = all.filter { k ->
+            when (k.episode.kind) {
+                Kind.SESSION -> false
+                Kind.WALK -> ways.none { it.episode.span().shared(k.episode.span()) > k.episode.length / 2 && it.episode.what == "foot" }
+                else -> true
+            }
+        }
+        val dates = made.dates()
+        DayStory(
+            day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), summary(day, sleeps, stays, phone, names), lanes, heart(span), hours(span, names.zones),
+            told.map { k -> Moment(Page.episode(k.episode), time(k.episode.from, names.zones), title(k, names), about(k.episode), tone(k, names)) },
+            (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last },
+        )
+    }
+
+    /** [count] dates, of which [last] is the last one. */
+    suspend fun spread(last: Long, count: Int): Spread? = withContext(Dispatchers.IO) {
+        val dates = made.dates() ?: return@withContext null
+        val names = names()
+        val numbers = last - count + 1..last
+        val from = names.zones.time(numbers.first, 0.0)
+        val to = names.zones.time(numbers.last + 1, 0.0)
+        val all = made.episodes(from, to, listOf(Kind.SLEEP, Kind.STAY, Kind.TRIP))
+        // Sleep lies on top of the place it happened at.
+        val drawn = all.sortedBy { it.episode.kind == Kind.SLEEP }.map { Triple(it.episode.from, it.episode.to, tone(it, names)) }
+        val strips = numbers.map { number ->
+            val a = names.zones.time(number, 0.0)
+            val b = names.zones.time(number + 1, 0.0)
+            val long = (b - a).toDouble()
+            Strip(number, label(number, count), drawn.filter { it.first < b && it.second > a }.map { (x, y, tone) -> Triple((max(x, a) - a) / long, (min(y, b) - a) / long, tone) })
+        }
+        val nights = made.days(from, to).mapNotNull { day -> all.of(Kind.SLEEP).filter { it.episode.from < day.to && it.episode.from >= day.from }.sumOf { slept(it.episode) }.takeIf { it > 0 } }
+        val out = all.of(Kind.STAY).filter { tone(it, names) != Tone.HOME && it.episode.what != null }.sumOf { it.episode.span().shared(Span(from, to)) }
+        val some = strips.count { it.parts.isNotEmpty() }.coerceAtLeast(1)
+        val said = listOfNotNull(nights.takeIf { it.isNotEmpty() }?.let { "asleep ${Checks.span(it.sum() / it.size)} a day" }, "away from home ${Checks.span(out / some)} a day")
+        Spread(
+            "${date(numbers.first, DateUtils.FORMAT_SHOW_DATE)} to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE)}", strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}",
+            (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last },
+        )
+    }
+
+    suspend fun episode(kind: Kind, from: Long, what: String?): EpisodeStory? = withContext(Dispatchers.IO) {
+        val kept = made.at(kind, from, what) ?: return@withContext null
+        val names = names()
+        val e = kept.episode
+        val shown = e.entries.take(ENTRIES).mapNotNull { log.entry(it) }
+        val facts = listOf("When" to "${date(names.zones.day(e.from), DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)}, ${time(e.from, names.zones)} to ${time(e.to, names.zones)}", "How long" to Checks.span(e.length)) +
+            details(e) + ("How sure" to "${percent(e.certainty)}, ${sure(e.certainty)}")
+        EpisodeStory(title(kept, names), facts, shown, (e.entries.size - shown.size).coerceAtLeast(0), if (kind == Kind.STAY) e.what?.let { names.sites[kept.chapter to it.toInt()] } else null)
+    }
+
+    suspend fun place(site: Int): PlaceStory? = withContext(Dispatchers.IO) {
+        val names = names()
+        val here = names.sites.filterValues { it == site }.keys
+        val stays = here.flatMap { (chapter, place) -> made.stays(chapter, place) }.sortedByDescending { it.episode.from }
+        if (stays.isEmpty()) return@withContext null
+        val long = stays.map { it.episode.length }.sorted()
+        val days = stays.map { names.zones.day(it.episode.from) }.distinct().size
+        val spot = made.atlas().sites[site - 1]
+        val week = stays.groupingBy { DAYS[Math.floorMod(names.zones.day(it.episode.from) + 3, 7L).toInt()] }.eachCount().entries.sortedByDescending { it.value }
+        PlaceStory(
+            name(site, names.known[site]),
+            listOf(
+                "Stays" to "${stays.size}, on $days days", "In all" to Checks.span(long.sum()), "Usually" to Checks.span(long[long.size / 2]),
+                "Most often on" to week.take(2).joinToString(" and ") { "${it.key} (${it.value})" },
+                "First" to date(names.zones.day(stays.last().episode.from), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR),
+                "Last" to date(names.zones.day(stays.first().episode.from), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR),
+                "Where" to "%.4f, %.4f".format(spot.latitude, spot.longitude),
+            ),
+            stays.take(60).map { k -> Moment(Page.episode(k.episode), date(names.zones.day(k.episode.from), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL), "${time(k.episode.from, names.zones)} to ${time(k.episode.to, names.zones)}", about(k.episode), tone(k, names)) },
+        )
+    }
+
+    // In words
+
+    private fun lane(title: String, some: List<Kept>, names: Names, within: Span): Lane {
+        val says = some.joinToString(", ") { "${title(it, names)} from ${time(max(it.episode.from, within.from), names.zones)} to ${time(min(it.episode.to, within.to), names.zones)}" }
+        return Lane(title, some.map { bar(it, names) }, says.ifEmpty { "nothing" })
+    }
+
+    private fun bar(k: Kept, names: Names) = Bar(Page.episode(k.episode), k.episode.from, k.episode.to, if (k.episode.kind == Kind.SESSION) "" else title(k, names), tone(k, names), k.episode.certainty)
+
+    private fun tone(k: Kept, names: Names): Tone = when (k.episode.kind) {
+        Kind.SLEEP -> Tone.ASLEEP
+        Kind.TRIP -> Tone.WAY
+        Kind.STAY -> when (role(k, names)) {
+            Role.HOME -> Tone.HOME
+            Role.WORK -> Tone.WORK
+            null -> Tone.ELSEWHERE
+        }
+        else -> Tone.INK
+    }
+
+    private fun role(k: Kept, names: Names): Role? = k.episode.what?.toInt()?.let { place -> names.roles[k.chapter to place] ?: names.sites[k.chapter to place]?.let { names.known[it] } }
+
+    private fun name(site: Int?, role: Role?) = when {
+        role == Role.HOME -> "Home"
+        role == Role.WORK -> "Work"
+        site == null -> "Somewhere"
+        else -> "Place $site"
+    }
+
+    private fun title(k: Kept, names: Names): String {
+        val e = k.episode
+        return when (e.kind) {
+            Kind.SLEEP -> if (e.length >= 3 * HOUR) "Asleep" else "Nap"
+            Kind.STAY -> name(e.what?.toInt()?.let { names.sites[k.chapter to it] }, role(k, names))
+            Kind.TRIP -> {
+                val to = (e.detail["to"] as? Number)?.toInt()
+                val there = to?.let { name(names.sites[k.chapter to it], names.roles[k.chapter to it] ?: names.known[names.sites[k.chapter to it]]) }
+                val how = when (e.what) {
+                    "foot" -> "Walk"
+                    "wheels" -> "Ride"
+                    "air" -> "Flight"
+                    else -> "Way"
+                }
+                if (there == null) how else if (there == "Home") "$how home" else "$how to ${if (there == "Work") "work" else there}"
+            }
+            Kind.WALK -> "Walk"
+            Kind.WORKOUT -> e.detail["title"] as? String ?: WORKOUTS[e.what?.toIntOrNull()] ?: "Workout"
+            Kind.CALL -> e.what?.let { "Call with $it" } ?: "Call through an app"
+            Kind.MEETING -> e.what ?: "A plan"
+            Kind.SESSION -> "On the phone"
+        }
+    }
+
+    private fun slept(e: Episode): Long = ((e.detail["asleep_min"] as? Number)?.toLong() ?: 0) * MIN
+
+    private fun about(e: Episode): String {
+        val says = when (e.kind) {
+            Kind.SLEEP -> "${Checks.span(slept(e))} asleep"
+            Kind.TRIP -> listOfNotNull(metres(e), Checks.span(e.length)).joinToString(", ")
+            Kind.WALK -> listOfNotNull((e.detail["steps"] as? Number)?.let { "${count(it.toLong())} steps" }, Checks.span(e.length)).joinToString(", ")
+            Kind.MEETING -> "In the calendar, ${Checks.span(e.length)}"
+            else -> Checks.span(e.length)
+        }
+        return if (e.certainty < 0.9) "$says, ${percent(e.certainty)} sure" else says
+    }
+
+    private fun details(e: Episode): List<Pair<String, String>> = when (e.kind) {
+        Kind.SLEEP -> {
+            val up = (e.detail["up"] as? List<*>)?.size ?: 0
+            listOf("Asleep" to Checks.span(slept(e)), "Up in between" to if (up == 0) "not noticed" else if (up == 1) "once" else "$up times", "Seen by" to if (e.detail["watch"] == true) "the watch and the phone" else "the phone alone")
+        }
+        Kind.TRIP -> listOfNotNull(metres(e)?.let { "How far" to it }, (e.detail["steps"] as? Number)?.let { "Steps" to count(it.toLong()) })
+        Kind.WALK -> listOfNotNull((e.detail["steps"] as? Number)?.let { "Steps" to count(it.toLong()) })
+        Kind.CALL -> listOfNotNull((e.detail["way"] as? String)?.let { "Who called" to if (it == "out") "you" else "they" }, (e.detail["number"] as? String)?.let { "Number" to it }, (e.detail["app"] as? String)?.let { "App in front" to it })
+        Kind.MEETING -> listOfNotNull((e.detail["place"] as? String)?.let { "Where" to it }, (e.detail["calendar"] as? String)?.let { "Calendar" to it })
+        Kind.SESSION -> (e.detail["seconds"] as? List<*>).orEmpty().mapNotNull { row -> (row as? List<*>)?.let { "${it[0]}" to Checks.span((it[1] as Number).toLong() * 1000) } }
+        else -> emptyList()
+    } + listOfNotNull((e.detail["unheard_min"] as? Number)?.toLong()?.takeIf { it > 10 }?.let { "Not recorded" to "${Checks.span(it * MIN)} of it" })
+
+    private fun metres(e: Episode): String? = (e.detail["metres"] as? Number)?.toLong()?.let { if (it < 950) "${(it / 50.0).roundToInt() * 50} m" else if (it < 99_500) "%.1f km".format(it / 1000.0) else "${count(it / 1000)} km" }
+
+    private fun summary(day: Day, sleeps: List<Kept>, stays: List<Kept>, phone: List<Kept>, names: Names): String {
+        val span = Span(day.from, day.to)
+        val out = stays.filter { tone(it, names) != Tone.HOME && it.episode.what != null }.sumOf { it.episode.span().shared(span) }
+        val steps = Steps.of(LedgerBook(app.ledger, System.currentTimeMillis()), day.from, day.to).count(day.from, day.to)
+        val nights = sleeps.filter { it.episode.from >= day.from }.sumOf { slept(it.episode) }
+        return listOfNotNull(
+            if (day.woke) "Up at ${time(day.from, names.zones)}" else null, nights.takeIf { it > 0 }?.let { "asleep ${Checks.span(it)}" }, if (out > 0) "away from home ${Checks.span(out)}" else null,
+            steps?.let { "${count(Math.round(it))} steps" }, "${Checks.span(phone.map { it.episode.span() }.merged().sumOf { it.shared(span) })} on the phone",
+        ).joinToString(", ").replaceFirstChar { it.uppercase() }
+    }
+
+    private fun heart(span: Span): List<Pair<Long, Int>> {
+        val beats = java.util.TreeMap<Long, ArrayList<Int>>()
+        for (page in LedgerBook(app.ledger, System.currentTimeMillis()).read("health.heart_rate", span.from, span.to)) for (row in page.rows("samples")) {
+            val t = page.t0 + (row[0] as Number).toLong()
+            if (t in span.from until span.to) beats.getOrPut(t - Math.floorMod(t, 5 * MIN)) { ArrayList() } += (row[1] as Number).toInt()
+        }
+        return beats.map { (t, some) -> t to some.sorted()[some.size / 2] }
+    }
+
+    private fun hours(span: Span, zones: Zones): List<Pair<Long, String>> {
+        val out = ArrayList<Pair<Long, String>>()
+        var t = span.from - Math.floorMod(span.from + zones.at(span.from) * MIN, HOUR) + HOUR
+        while (t < span.to) {
+            val hour = zones.hour(t).roundToInt() % 24
+            if (hour % 6 == 0) out += t to hour(hour)
+            t += HOUR
+        }
+        return out
+    }
+
+    /** What the owner's phone would call an hour. */
+    private fun hour(hour: Int): String = if (android.text.format.DateFormat.is24HourFormat(app)) "%02d".format(hour) else "${(hour + 11) % 12 + 1} ${if (hour < 12) "AM" else "PM"}"
+
+    /** What stands below a strip: each day of a week, each seventh of a month, each month of a year. */
+    private fun label(number: Long, count: Int): String? {
+        val date = java.time.LocalDate.ofEpochDay(number)
+        val here = app.resources.configuration.locales[0]
+        return when {
+            count <= 7 -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, here)
+            count <= 60 -> if (date.dayOfWeek == java.time.DayOfWeek.MONDAY) date(number, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) else null
+            else -> if (date.dayOfMonth == 1) date.month.getDisplayName(java.time.format.TextStyle.NARROW, here) else null
+        }
+    }
+
+    /** In the time of the place where it happened. */
+    private fun time(t: Long, zones: Zones): String =
+        android.text.format.DateFormat.getTimeFormat(app).apply { timeZone = SimpleTimeZone((zones.at(t) * MIN).toInt(), "there") }.format(Date(t))
+
+    private fun date(number: Long, how: Int): String = DateUtils.formatDateTime(app, number * 24 * HOUR, how or DateUtils.FORMAT_UTC or if (how and DateUtils.FORMAT_SHOW_YEAR == 0) DateUtils.FORMAT_NO_YEAR else 0)
+
+    private fun List<Kept>.of(vararg kinds: Kind) = filter { it.episode.kind in kinds }
+    private fun Episode.span() = Span(from, to)
+    private fun count(n: Long) = String.format("%,d", n)
+    private fun percent(x: Double) = "${(x * 100).roundToInt()}%"
+    private fun sure(x: Double) = when {
+        x >= 0.95 -> "as good as certain"
+        x >= 0.85 -> "quite sure"
+        x >= 0.7 -> "probably"
+        else -> "a guess"
+    }
+
+    private companion object {
+        const val MIN = 60_000L
+        const val HOUR = 60 * MIN
+        const val ENTRIES = 40
+        val DAYS = listOf("Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays")
+
+        /** Health Connect's numbers for the commonest kinds. */
+        val WORKOUTS = mapOf(8 to "Cycling", 9 to "Indoor cycling", 37 to "Hike", 56 to "Run", 57 to "Run on a treadmill", 70 to "Strength training", 73 to "Swim", 74 to "Swim", 79 to "Walk", 83 to "Yoga")
+    }
+}

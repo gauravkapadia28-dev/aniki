@@ -1,0 +1,317 @@
+package app.aniki.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import app.aniki.engine.Span
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlin.math.max
+
+private enum class Reach(val title: String, val days: Int) { DAY("Day", 1), WEEK("Week", 7), MONTH("Month", 30), YEAR("Year", 365) }
+
+private val LABEL = 58.dp
+
+/** A colour for everything a time can go into, and one for the words on it. Only the first three are colours; they stay apart for every kind of eye. */
+private class Tint(val fill: Color, val words: Color)
+
+@Composable
+private fun tints(): Map<Tone, Tint> {
+    val dark = isSystemInDarkTheme()
+    val scheme = MaterialTheme.colorScheme
+    val ink = Color(0xFF111111)
+    return mapOf(
+        Tone.ASLEEP to Tint(if (dark) Color(0xFF338CED) else Color(0xFF257DE0), ink),
+        Tone.WORK to Tint(if (dark) Color(0xFFE76624) else Color(0xFFF47230), ink),
+        Tone.ELSEWHERE to Tint(if (dark) Color(0xFF00A888) else Color(0xFF00B894), ink),
+        Tone.HOME to Tint(scheme.surfaceContainerHighest, scheme.onSurface),
+        Tone.WAY to Tint(scheme.outline, scheme.surface),
+        Tone.INK to Tint(scheme.onSurfaceVariant, scheme.surface),
+    )
+}
+
+/** Any day in lanes, or some weeks as strips beside each other. */
+@Composable
+fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
+    var reach by rememberSaveable { mutableStateOf(Reach.DAY) }
+    var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
+    var stamp by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        coroutineScope {
+            val work = async { model.story.refresh() }
+            // The newest weeks come first, and can be looked at while the others are being worked out.
+            while (work.isActive) {
+                delay(700)
+                stamp++
+            }
+            work.await()
+        }
+        stamp++
+        busy = false
+    }
+    val dates by produceState<LongRange?>(null, stamp) { value = model.story.dates() }
+    val number = (chosen ?: dates?.last)?.let { n -> dates?.let { n.coerceIn(it) } }
+    val day by produceState<DayStory?>(null, number, stamp, reach) { if (reach == Reach.DAY && number != null) value = model.story.day(number) }
+    val spread by produceState<Spread?>(null, number, stamp, reach) { value = if (reach != Reach.DAY && number != null) model.story.spread(number, reach.days) else null }
+    val go = { to: Long -> chosen = to }
+    ListPage(inset) {
+        item {
+            Row(Modifier.padding(horizontal = EDGE, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (one in Reach.entries) FilterChip(selected = one == reach, onClick = { reach = one }, label = { Text(one.title) })
+            }
+        }
+        val shown = day
+        val wide = spread
+        when {
+            number == null -> item {
+                Quiet(
+                    model.story.trouble?.let { "It didn't work: $it" } ?: if (busy) "Working it out. The first time takes a minute." else "Nothing to show yet. A day appears here once it has been recorded for some hours.",
+                    Modifier.padding(horizontal = EDGE, vertical = 12.dp),
+                )
+            }
+            reach == Reach.DAY -> if (shown != null) dayOf(shown, go, actions)
+            wide != null -> spreadOf(wide, go) { picked ->
+                chosen = picked
+                reach = Reach.DAY
+            }
+        }
+    }
+}
+
+private fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: Actions) {
+    item { Stepper(story.title, "The day before", story.earlier, "The day after", story.later, go) }
+    item { Quiet(story.summary, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
+    items(story.lanes) { LaneRow(it, story, actions) }
+    if (story.heart.size > 6) item { HeartRow(story) }
+    item { Hours(story) }
+    item { Title("Hour by hour") }
+    if (story.moments.isEmpty()) item { Quiet("Nothing was recorded on this day.", Modifier.padding(horizontal = EDGE)) }
+    items(story.moments) { MomentLine(it, actions) }
+}
+
+@Composable
+private fun Stepper(title: String, before: String, earlier: Long?, after: String, later: Long?, go: (Long) -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(start = EDGE, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
+    TextButton(onClick = { earlier?.let(go) }, enabled = earlier != null, modifier = Modifier.semantics { contentDescription = before }) { Text("‹", style = MaterialTheme.typography.headlineSmall) }
+    TextButton(onClick = { later?.let(go) }, enabled = later != null, modifier = Modifier.semantics { contentDescription = after }) { Text("›", style = MaterialTheme.typography.headlineSmall) }
+}
+
+@Composable
+private fun LaneRow(lane: Lane, story: DayStory, actions: Actions) = Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    LaneName(lane.title)
+    val tints = tints()
+    val measurer = rememberTextMeasurer()
+    val words = MaterialTheme.typography.labelSmall
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val span = story.span
+    Canvas(
+        Modifier.weight(1f).height(34.dp).semantics { contentDescription = "${lane.title}: ${lane.says}" }.pointerInput(lane) {
+            detectTapGestures { at ->
+                val scale = size.width / span.length.toFloat()
+                fun off(bar: Bar): Float = max(0f, max((bar.from - span.from) * scale - at.x, at.x - (bar.to - span.from) * scale))
+                lane.bars.minByOrNull(::off)?.takeIf { off(it) < 16.dp.toPx() }?.page?.let(actions.open)
+            }
+        },
+    ) {
+        lines(story, grid)
+        val scale = size.width / span.length.toFloat()
+        for (bar in lane.bars) {
+            val a = ((bar.from - span.from) * scale).coerceIn(0f, size.width)
+            val b = ((bar.to - span.from) * scale).coerceIn(0f, size.width)
+            // A little of the ground shows between neighbours.
+            val long = max(b - a - 1.dp.toPx(), 1.5.dp.toPx())
+            val tint = tints.getValue(bar.tone)
+            drawRoundRect(tint.fill, Offset(a, 4.dp.toPx()), Size(long, size.height - 8.dp.toPx()), CornerRadius(3.dp.toPx()), alpha = if (bar.sure < 0.75) 0.5f else 1f)
+            if (bar.label.isNotEmpty() && long > 30.dp.toPx()) onBar(measurer, bar.label, words.copy(color = tint.words), a, long)
+        }
+    }
+}
+
+private fun DrawScope.onBar(measurer: TextMeasurer, label: String, style: TextStyle, a: Float, long: Float) {
+    val room = (long - 8.dp.toPx()).toInt()
+    val text = measurer.measure(label, style, overflow = TextOverflow.Clip, softWrap = false, maxLines = 1)
+    // Half a word says less than none.
+    if (text.size.width <= room) drawText(text, topLeft = Offset(a + 4.dp.toPx(), (size.height - text.size.height) / 2))
+}
+
+/** A faint line at each of the hours that are written below. */
+private fun DrawScope.lines(story: DayStory, colour: Color) {
+    for ((t, _) in story.hours) {
+        val x = (t - story.span.from) * size.width / story.span.length
+        drawLine(colour, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+    }
+}
+
+@Composable
+private fun LaneName(text: String) = Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(LABEL))
+
+@Composable
+private fun HeartRow(story: DayStory) = Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    val low = story.heart.minOf { it.second }
+    val high = story.heart.maxOf { it.second }
+    Column(Modifier.width(LABEL)) {
+        Text("Heart", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("$low to $high", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    Canvas(Modifier.weight(1f).height(48.dp).semantics { contentDescription = "Heart: between $low and $high beats a minute" }) {
+        lines(story, grid)
+        val scale = size.width / story.span.length.toFloat()
+        val room = size.height - 8.dp.toPx()
+        val path = Path()
+        var last = Long.MIN_VALUE / 2
+        for ((t, beats) in story.heart) {
+            val x = (t - story.span.from) * scale
+            val y = 4.dp.toPx() + room * (high - beats) / max(high - low, 1)
+            // Where nothing was measured, there is no line.
+            if (t - last > 25 * 60_000L) path.moveTo(x, y) else path.lineTo(x, y)
+            last = t
+        }
+        drawPath(path, ink, style = Stroke(1.5.dp.toPx()))
+    }
+}
+
+@Composable
+private fun Hours(story: DayStory) = Row(Modifier.fillMaxWidth().padding(horizontal = EDGE)) {
+    Spacer(Modifier.width(LABEL))
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Canvas(Modifier.weight(1f).height(18.dp)) {
+        for ((t, name) in story.hours) {
+            val text = measurer.measure(name, style)
+            val x = (t - story.span.from) * size.width / story.span.length - text.size.width / 2f
+            if (x >= -4.dp.toPx() && x + text.size.width <= size.width + 4.dp.toPx()) drawText(text, topLeft = Offset(x, 2.dp.toPx()))
+        }
+    }
+}
+
+@Composable
+internal fun MomentLine(moment: Moment, actions: Actions) = Row(
+    Modifier.fillMaxWidth().clickable { actions.open(moment.page) }.padding(horizontal = EDGE, vertical = 7.dp),
+) {
+    Text(moment.time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(76.dp).padding(top = 2.dp), textAlign = TextAlign.Start)
+    Mark(moment.tone, Modifier.padding(top = 7.dp, end = 12.dp))
+    Column(Modifier.weight(1f)) {
+        Text(moment.title, style = MaterialTheme.typography.bodyLarge)
+        Quiet(moment.about)
+    }
+}
+
+@Composable
+private fun Mark(tone: Tone, modifier: Modifier = Modifier) = Box(modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(tints().getValue(tone).fill))
+
+@OptIn(ExperimentalLayoutApi::class)
+private fun LazyListScope.spreadOf(spread: Spread, go: (Long) -> Unit, pick: (Long) -> Unit) {
+    item { Stepper(spread.title, "Earlier", spread.earlier, "Later", spread.later, go) }
+    item { Quiet(spread.summary, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
+    item { Strips(spread, pick) }
+    item {
+        FlowRow(Modifier.padding(start = EDGE + 34.dp, end = EDGE, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (tone in Tone.entries) if (tone != Tone.INK) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Mark(tone)
+                    Text(tone.title, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 6.dp))
+                }
+            }
+        }
+    }
+    item { Quiet("Each strip is a day, from midnight at the top to midnight at the bottom. Where it is empty, nothing was recorded. Tap one to open it.", Modifier.padding(horizontal = EDGE, vertical = 12.dp)) }
+}
+
+@Composable
+private fun Strips(spread: Spread, pick: (Long) -> Unit) = Column(Modifier.padding(horizontal = EDGE)) {
+    val tints = tints()
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val days = spread.strips.size
+    Row {
+        Canvas(Modifier.width(34.dp).height(360.dp)) {
+            for ((i, name) in spread.hours.withIndex()) {
+                val text = measurer.measure(name, style, constraints = Constraints(maxWidth = size.width.toInt()))
+                drawText(text, topLeft = Offset(0f, (size.height * i / 4 - text.size.height / 2).coerceIn(0f, size.height - text.size.height)))
+            }
+        }
+        Canvas(
+            Modifier.weight(1f).height(360.dp).semantics { contentDescription = spread.summary }.pointerInput(spread) {
+                detectTapGestures { at -> spread.strips.getOrNull((at.x * days / size.width).toInt())?.let { pick(it.number) } }
+            },
+        ) {
+            val wide = size.width / days
+            val gap = if (days > 60) 0f else 2.dp.toPx().coerceAtMost(wide / 5)
+            for (i in 0..4) drawLine(grid, Offset(0f, size.height * i / 4), Offset(size.width, size.height * i / 4), 1.dp.toPx())
+            for ((i, strip) in spread.strips.withIndex()) for ((a, b, tone) in strip.parts) {
+                drawRect(tints.getValue(tone).fill, Offset(i * wide, (a * size.height).toFloat()), Size(wide - gap, ((b - a) * size.height).toFloat()))
+            }
+        }
+    }
+    Row {
+        Spacer(Modifier.width(34.dp))
+        Canvas(Modifier.weight(1f).height(18.dp)) {
+            val wide = size.width / days
+            for ((i, strip) in spread.strips.withIndex()) strip.label?.let { name ->
+                val text = measurer.measure(name, style, softWrap = false, maxLines = 1)
+                val x = if (days <= 7) i * wide + (wide - text.size.width) / 2 else i * wide
+                if (x + text.size.width <= size.width) drawText(text, topLeft = Offset(x, 3.dp.toPx()))
+            }
+        }
+    }
+}

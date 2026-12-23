@@ -176,6 +176,18 @@ class Ledger(
             .map { if (isNull(0)) null else getLong(0) }.firstOrNull()
     }
 
+    /** Whether any of [streams] got a record later than number [after] that touches the time from [from] to [to]. */
+    fun touched(streams: Collection<String>, from: Long, to: Long, after: Long = 0): Boolean = streams.any { name ->
+        val id = streams()[name] ?: return@any false
+        db.rawQuery("SELECT 1 FROM record WHERE stream = ? AND t0 BETWEEN ? AND ? AND t1 >= ? AND id > ? LIMIT 1", arrayOf("$id", "${from - DAY}", "$to", "$from", "$after")).map { true }.isNotEmpty()
+    }
+
+    /** When the first record of [streams] begins, apart from those that are from before [since]. */
+    fun earliest(streams: Collection<String>, since: Long): Long? = streams.mapNotNull { name ->
+        val id = streams()[name] ?: return@mapNotNull null
+        db.rawQuery("SELECT min(t0) FROM record WHERE stream = ? AND t0 >= ?", arrayOf("$id", "$since")).map { if (isNull(0)) null else getLong(0) }.firstOrNull()
+    }.minOrNull()
+
     /** Which of [keys] the ledger already holds for [stream]. */
     fun known(stream: String, keys: Collection<String>): Set<String> {
         val id = streams()[stream] ?: return emptySet()

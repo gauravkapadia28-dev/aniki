@@ -7,6 +7,9 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
+// The invented people stand apart from the tests, because the app's tests want them too.
+sourceSets.test { kotlin.srcDir("src/invented/kotlin") }
+
 dependencies {
     implementation(project(":core"))
 
