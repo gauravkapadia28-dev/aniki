@@ -46,6 +46,8 @@ class Scribe(
     private val reads = Chronicle.reads(register.measures)
 
     private val busy = AtomicBoolean()
+
+    /** When it was last at work on the charger, or failed. Looking at a screen doesn't count, or somebody who looks often would never get to see a result. */
     @Volatile private var last = 0L
 
     /** What went wrong the last time, or null. */
@@ -63,8 +65,10 @@ class Scribe(
                 write(maxAge = 0) { now() < until }
                 // This takes several nights the first time. The methods get their half of each.
                 lessen { now() < until - PATIENCE / 2 }
-                work { now() < until }
+                // A screen that somebody has just opened may be bringing the days up to date.
+                while (work { now() < until } == null && now() < until) Thread.sleep(1_000)
             } finally {
+                last = now()
                 if (awake.isHeld) awake.release()
             }
         }, "scribe").apply { priority = Thread.MIN_PRIORITY }.start()
@@ -84,9 +88,9 @@ class Scribe(
         }
     }
 
-    /** Runs the methods that are due, for as long as it [may] go on. Returns how many are left for another night. */
-    fun work(may: () -> Boolean = { true }): Int {
-        if (!busy.compareAndSet(false, true)) return 0
+    /** Runs the methods that are due, for as long as it [may] go on. Returns how many are left for another night, or null when something else is being written. */
+    fun work(may: () -> Boolean = { true }): Int? {
+        if (!busy.compareAndSet(false, true)) return null
         try {
             return Night(register, made).work(may)
         } catch (e: Exception) {
@@ -190,7 +194,6 @@ class Scribe(
                 for (view in due) made.of(view.side).put(shared ?: view.chronicle.write(number, t), through, register.print)
                 changed = true
             }
-            last = t
             trouble = null
             return changed
         } catch (e: Exception) {

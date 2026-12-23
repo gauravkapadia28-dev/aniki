@@ -23,6 +23,7 @@ import sys
 import time
 import traceback
 import zlib
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from xml.etree import ElementTree
@@ -1054,7 +1055,58 @@ def timeline() -> None:
     sh(f"am force-stop {APP}")
     launch(8)
     expect("Once there are days, it opens with Now (S5)", until(lambda: shows("Your latest figures"), 20), [n.get("text") for n in nodes()][:12])
+    portrait()
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
+
+
+def made() -> dict:
+    """What came of each method, in the version with the entries: how it stands, and what went wrong."""
+    copy = OUT / "made"
+    copy.mkdir(exist_ok=True)
+    for old in copy.glob("made.db*"):
+        old.unlink()
+    for name in ("made.db", "made.db-wal", "made.db-shm"):
+        adb("pull", f"/data/data/{APP}/databases/{name}", str(copy / name))
+    try:
+        with sqlite3.connect(copy / "made.db") as db:
+            return {m: (standing, trouble) for m, standing, trouble in db.execute("SELECT method, standing, trouble FROM result")}
+    except sqlite3.Error:
+        return {}
+    finally:
+        shutil.rmtree(copy, ignore_errors=True)
+
+
+def portrait() -> None:
+    """On the charger every method gets its turn (E7, E19), and Portrait says what came of them (S6)."""
+    sh("dumpsys battery set ac 1")
+    sh("dumpsys battery set status 2")
+    sh(f"am force-stop {APP}")
+    began = time.time()
+    launch(5)
+    # The register is what the tests of the engine check. Here it is enough that no more results come.
+    seen, still = {}, 0
+    while time.time() - began < 900 and still < 3:
+        time.sleep(20)
+        now = made()
+        still = still + 1 if now and len(now) == len(seen) else 0
+        seen = now
+    count = Counter(standing for standing, _ in seen.values())
+    notes.append(f"The methods took {time.time() - began:.0f} s with the waiting: {dict(count)}")
+    expect("On the charger the methods are worked out (E7)", len(seen) > 80 and count["RUNS"] > 30, dict(count))
+    expect("None of them breaks (E18)", seen and not count["BROKE"], [f"{m}: {trouble}" for m, (standing, trouble) in seen.items() if standing == "BROKE"])
+    show("Now")
+    told = show("Portrait") and until(lambda: shows("% sure"), 30)
+    expect("Portrait says something, and how sure it is (S6)", told, [n.get("text") for n in nodes()][:30])
+    picture("portrait-filled")
+    for i in range(1, 4):
+        scroll(2)
+        picture(f"portrait-filled-{i}")
+    top()
+    opened = tap("How it is worked out", 2) or seek(lambda n: is_it(n, "How it is worked out")) and tap("How it is worked out", 5)
+    opened = opened and seek(lambda n: is_it(n, "Your sleep through the week")) and tap("Your sleep through the week", 5)
+    expect("A method shows what came of it (E7)", opened and until(lambda: not shows("Not worked out yet") and shows("What it rests on"), 10), [n.get("text") for n in nodes()][:20])
+    picture("a-method-filled")
+    sh("dumpsys battery reset")
 
 
 def lay_down(name: str, text: str):
