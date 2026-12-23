@@ -115,13 +115,14 @@ fun PortraitScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     val side = LocalSide.current
     val story = model.story(side)
     val portrait = Portrait.of(both.here.orEmpty(), both.there, side, Register.own, { story.date(it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) }, actions.nameOf)
-    PortraitPage(portrait, actions, inset)
+    PortraitPage(portrait, actions, inset) { AskBar(model, actions) }
 }
 
 @Composable
-internal fun PortraitPage(portrait: Portrait, actions: Actions, inset: PaddingValues) {
+internal fun PortraitPage(portrait: Portrait, actions: Actions, inset: PaddingValues, ask: @Composable () -> Unit = {}) {
     ListPage(inset) {
         item { Heading("Portrait", "What your days say about you. The days that follow show whether it is true, and you never have to answer anything.") }
+        item { ask() }
         if (portrait.chapters.isEmpty()) {
             item { Quiet("Nothing yet. A statement needs some weeks of days.", Modifier.padding(horizontal = EDGE)) }
         } else {

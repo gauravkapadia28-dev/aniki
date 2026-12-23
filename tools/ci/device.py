@@ -1136,6 +1136,12 @@ def two_versions() -> None:
         to_timeline()
         expect(f"{name} is there in either version (S5, S6)", show(name) and until(lambda: shows("With your entries") and shows(words), 60), [n.get("text") for n in nodes()][:20])
         picture(name.lower())
+        if name == "Now":
+            asked = fill(0, "How long did I sleep last week?") and tap("Ask", 5) and until(lambda: shows("Asleep at night: the middle of"), 20)
+            expect("A question is answered from the ledger (S7)", asked, [n.get("text") for n in nodes()][:20])
+            picture("an-answer")
+            asked = fill(0, "How much cheese do I eat?") and tap("Ask", 5) and until(lambda: shows("Aniki doesn't understand that"), 20)
+            expect("What isn't understood is said (S7)", asked, [n.get("text") for n in nodes()][:20])
     listed = seek(lambda n: is_it(n, "How it is worked out")) and tap("How it is worked out", 5) and until(lambda: shows("Your usual night"), 10)
     expect("Every method is listed with how it stands (E6)", listed and any(says(words)(n) for n in nodes() for words in ("Runs", "Waits for", "Not worked out yet")), [n.get("text") for n in nodes()][:30])
     picture("methods")

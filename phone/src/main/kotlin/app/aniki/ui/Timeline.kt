@@ -152,10 +152,13 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
                     Modifier.padding(horizontal = EDGE, vertical = 12.dp),
                 )
             }
-            reach == Reach.DAY -> if (shown != null) dayOf(shown, go, actions) { picking = true }
-            wide != null -> spreadOf(wide, go, { picking = true }) { picked ->
-                chosen = picked
-                reach = Reach.DAY
+            reach == Reach.DAY -> if (shown != null) dayOf(shown, go, actions, { item { AskBar(model, actions) } }) { picking = true }
+            wide != null -> {
+                spreadOf(wide, go, { picking = true }) { picked ->
+                    chosen = picked
+                    reach = Reach.DAY
+                }
+                item { AskBar(model, actions) }
             }
         }
     }
@@ -181,8 +184,8 @@ private fun DayPicker(all: LongRange, shown: Long, done: (Long?) -> Unit) {
 
 private const val DAY = 24 * 60 * 60_000L
 
-/** A day in full. [pick] asks for another one by its date, where that is offered. */
-internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: Actions, pick: (() -> Unit)? = null) {
+/** A day in full. [pick] asks for another one by its date, where that is offered, and [below] stands under the lanes. */
+internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: Actions, below: LazyListScope.() -> Unit = {}, pick: (() -> Unit)? = null) {
     item { Stepper(story.title, "The day before", story.earlier, "The day after", story.later, go, pick) }
     if (story.summary.isNotEmpty()) item { Quiet(story.summary, Modifier.padding(horizontal = EDGE).padding(bottom = if (story.weather == null) 10.dp else 2.dp)) }
     story.weather?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) } }
@@ -191,6 +194,7 @@ internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: A
     if (story.heart.size > 6) item { HeartRow(story) }
     // Lanes without a bar in them would say that nobody slept or went anywhere.
     if (story.lanes.isNotEmpty()) item { Hours(story) }
+    below()
     item { Title("Hour by hour") }
     if (story.moments.isEmpty()) item { Quiet("Nothing was recorded on this day.", Modifier.padding(horizontal = EDGE)) }
     items(story.moments) { MomentLine(it, actions) }

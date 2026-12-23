@@ -59,6 +59,7 @@ import app.aniki.record.PhoneNeed
 import app.aniki.record.ownPage
 import app.aniki.record.sources.Health
 import app.aniki.ui.Actions
+import app.aniki.ui.AskBar
 import app.aniki.ui.AnikiTheme
 import app.aniki.ui.ChecksScreen
 import app.aniki.ui.LocalSide
@@ -275,7 +276,7 @@ class MainActivity : ComponentActivity() {
                         part == READS -> ReadsScreen(model, actions, inset)
                         part == SOURCES -> SourcesScreen(board, actions, inset)
                         part == CHECKS -> ChecksScreen(checks, numbers, guarded, actions, inset)
-                        else -> RecorderScreen(board, numbers, actions, inset)
+                        else -> RecorderScreen(board, numbers, actions, inset) { AskBar(model, actions) }
                     }
                 }
             }

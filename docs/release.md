@@ -9,7 +9,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 - *Portrait, How it is worked out* lists every method, what it rests on, whom it compares you with, and what it still waits for.
 - Some methods lay your numbers beside published ones: sleep, steps, pulse and oxygen at night, fitness, weight, hours at home and on the way. Each names the study, whom it looked at and when. They are yardsticks and no verdicts.
 - Everything there is in two versions: one from the devices alone, and one with your entries. As soon as you have entered something, a switch at the top goes from one to the other, and the pages say where they differ.
-- *Now* has a line for questions. It knows when something last happened, how much or how often it does, and how some days differ from others: *When did I last work out? How often did I sleep less than 6 hours last month? How do weekends differ from weekdays?* Each answer opens down to the days it rests on. Aniki says how many days are missing, and names the words it doesn't understand. Nothing you ask is stored.
+- Every screen has a line for questions. It knows when something last happened, how much or how often it does, and how some days differ from others: *When did I last work out? How often did I sleep less than 6 hours last month? How do weekends differ from weekdays?* Each answer opens down to the days it rests on. Aniki says how many days are missing, and names the words it doesn't understand. Nothing you ask is stored.
 
 ## New in 0.3
 

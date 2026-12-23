@@ -65,6 +65,8 @@ What the computations take and say. `usual` and `against` are described in their
 
 `Formulas.kt` also has `among` (a place among 100 people), `curve` (between published points), `age` and `body_mass`. `Witnesses.learn` tells from their agreement alone how reliable several sources are, and `Witnesses.judge` works out a web of inferences in which doubt is handed on. A result may carry `in_words`, `mind_that` and `advice`, which the page of a method shows first. A measure stands in one file only: `night_oxygen`, `travel_hours`, `fitness`, `weight` and `height` are in `averages.json`, and any chapter may read them.
 
+Give each measure the words that somebody would type for it, under `words`: the question bar finds it only by those and by its title. The page of a method shows whatever its result says, with `_` as a space, so choose names that can be read.
+
 How an entry is written:
 
 - A way has `id`, `title`, `from` (`episodes` with a `kind`, `entries` or `series` with a `stream`, `steps`, or `ties` with a `tie`), `take` (`sum`, `mean`, `median`, `low`, `high`, `spread`, `count`, `first`, `last`, `longest`, `begins`, `ends`) and `seen`. `during` is `day`, `night` or `awake`, and `where` narrows it down.

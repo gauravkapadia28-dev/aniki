@@ -16,5 +16,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-// The lives of the invented people are long.
-tasks.test { maxHeapSize = "2g" }
+// The lives of the invented people are long, so two of them are lived at a time.
+tasks.test {
+    maxHeapSize = "2g"
+    maxParallelForks = 2
+}

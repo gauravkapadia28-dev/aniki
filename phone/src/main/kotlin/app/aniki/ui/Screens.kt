@@ -101,8 +101,9 @@ class Actions(
 internal val EDGE = 20.dp
 
 @Composable
-fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: PaddingValues) = ListPage(inset) {
+fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: PaddingValues, ask: @Composable () -> Unit = {}) = ListPage(inset) {
     item { Status(board, numbers, actions) }
+    item { ask() }
     items(board.troubles, key = { it }) { Notice(it) }
     numbers.backupTrouble?.let { item { Notice("The backup didn't work: $it") } }
     if (numbers.backupFolder && !numbers.backupLocked) {
