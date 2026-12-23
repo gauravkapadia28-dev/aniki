@@ -213,7 +213,8 @@ class EraseTest {
         back.close()
 
         erasure.renew(note.files, one.end + 3 * DAY)
-        assertTrue("the file that held it is gone", note.files.single() !in folder.root.list()!!)
+        assertEquals("the files that held it are gone, and those that the new one takes the place of", 1, folder.root.list()!!.count { "-key" !in it })
+        assertTrue(note.files.single() !in folder.root.list()!!)
         assertEquals("the new one has the whole ledger, as it is now", all().size.toLong(), backup.tryOut(words).entries)
     }
 }

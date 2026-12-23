@@ -440,7 +440,7 @@ private fun ErasePage(what: String, model: MainModel, actions: Actions, inset: P
                             }
                         },
                         enabled = !busy, modifier = Modifier.padding(vertical = 10.dp),
-                    ) { Text("Write a new backup, and delete these") }
+                    ) { Text("Write a new backup, and delete the older ones") }
                     TextButton(onClick = actions.home) { Text("Done") }
                 }
             }

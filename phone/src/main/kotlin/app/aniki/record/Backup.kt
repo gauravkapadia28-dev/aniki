@@ -195,7 +195,10 @@ class Backup(
         }.sorted()
     }
 
-    /** Begins anew with the whole ledger, and then removes the [old] files, because they hold what was erased since. */
+    /**
+     * Begins anew with the whole ledger. Then it removes the [old] files, because they hold what was erased since, and
+     * those that the new one takes the place of.
+     */
     fun renew(old: List<String>, now: Long = System.currentTimeMillis()): Long? {
         ledger.mark(THROUGH, "")
         val before = checkNotNull(prefs.backupFolder) { "there is no backup folder yet" }.let { shelf(it) }
@@ -203,7 +206,8 @@ class Backup(
         val bytes = piece(now)
         // The new one can have the name of one of them. Then it is in its place already.
         val new = "${ours(checkNotNull(prefs.lock) { NO_LOCK })}${day(now)}-1$ENDS"
-        old.filter { it in there && it != new }.forEach(before::remove)
+        val lock = ours(prefs.lock!!)
+        there.filter { it != new && (it in old || it.startsWith(lock) && it.endsWith(ENDS)) }.forEach(before::remove)
         return bytes
     }
 

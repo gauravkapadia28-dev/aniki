@@ -228,8 +228,9 @@ class AnikiTest {
         app.recorder.stop("test")
         settle()
         val kept = app.ledger.read("phone.location", 0, Long.MAX_VALUE / 2).flatMap { SeriesCodec.decode(it.entry.body, it.entry.t0).channels[0].toList() }
-        assertEquals(listOf(10.05, 10.02), kept)
         val log = app.ledger.reads("places").filter { it.door == Doors.LOCATION.id }
+        val moves = app.ledger.read("phone.moves", 0, Long.MAX_VALUE / 2).map { it.entry.t0 to Entry.text(it.entry.enc, it.entry.body) }
+        assertEquals("${log.map { listOf(it.from, it.to, it.seen, it.kept) }} $moves ${app.recorder.state.value.sources.first { it.source.id == "places" }.run { "$state $detail" }}", listOf(10.05, 10.02), kept)
         assertTrue("${log.map { it.seen to it.kept }}", log.sumOf { it.seen } >= 4 && log.sumOf { it.kept } == 2L)
     }
 
