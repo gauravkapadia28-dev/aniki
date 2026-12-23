@@ -75,7 +75,7 @@ class ChronicleTest {
         val first = all(before, one)
         val then = all(one, one)
         val chronicle = Chronicle(one, one.start)
-        val touched = first.map { it.number }.filter { chronicle.reach(it).touches(late) }
+        val touched = first.map { it.number }.filter { Chronicle.reach(it).touches(late) }
         assertTrue("$touched of ${first.size}", touched.isNotEmpty() && touched.size < first.size)
         for ((a, b) in first.zip(then)) if (a.number !in touched) assertEquals(told(a), told(b))
         assertTrue("and there it does change", first.zip(then).any { (a, b) -> told(a) != told(b) })
@@ -130,7 +130,7 @@ class ChronicleTest {
             override fun read(stream: String, from: Long, to: Long) = one.read(stream, from, minOf(to, now)).filter { it.t0 <= now }
             override fun lives() = one.lives().filter { it.started < now }
         }
-        val reach = Chronicle(one, one.start).reach(number)
+        val reach = Chronicle.reach(number)
         val half = reach.from + 25 * DAY
         val early = Chronicle(until(half), one.start).write(number, half)
         assertTrue("not settled, and it says so", !early.settled && early.to == half)
@@ -148,7 +148,7 @@ class ChronicleTest {
         for (habit in listOf(Invented.Habit.OFFICE, Invented.Habit.SHIFTS)) {
             val one = Invented(407, 70, habit)
             val next = Chronicle.number(one.start) + 1
-            val border = Chronicle(one, one.start).reach(next).from + 14 * DAY
+            val border = Chronicle.reach(next).from + 14 * DAY
             for (hour in 0..60 step 5) {
                 val now = border + hour * HOUR
                 val book = object : Book {

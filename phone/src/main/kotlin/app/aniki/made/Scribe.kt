@@ -6,6 +6,8 @@ import app.aniki.core.Life
 import app.aniki.core.Streams
 import app.aniki.engine.Book
 import app.aniki.engine.Chronicle
+import app.aniki.engine.Figure
+import app.aniki.engine.Less
 import app.aniki.engine.Night
 import app.aniki.engine.Page
 import app.aniki.engine.Register
@@ -59,6 +61,8 @@ class Scribe(
             try {
                 val until = now() + PATIENCE
                 write(maxAge = 0) { now() < until }
+                // This takes several nights the first time. The methods get their half of each.
+                lessen { now() < until - PATIENCE / 2 }
                 work { now() < until }
             } finally {
                 if (awake.isHeld) awake.release()
@@ -93,6 +97,37 @@ class Scribe(
         }
     }
 
+    /**
+     * Works out the last year again with each source taken out (E9), chapter by chapter, for as long as it [may] go on.
+     * After the first time that is one chapter a month, or one that something late has changed.
+     */
+    fun lessen(may: () -> Boolean = { true }) {
+        if (!busy.compareAndSet(false, true)) return
+        try {
+            val t = now()
+            val book = LedgerBook(ledger, t)
+            val sources = Less.sources(register.measures)
+            val began = Side.entries.associateWith(::began)
+            val said = said()
+            val open = Side.entries.associateWith { made.of(it).whole().toSet() }
+            for (number in open.values.flatten().distinct().sortedDescending()) {
+                val sides = Side.entries.filter { number in open.getValue(it) && began[it] != null }
+                fun differing(side: Side): Map<String, List<Figure>>? = made.of(side).within(number).let { all ->
+                    sources.associateWith { source ->
+                        if (!may()) return null
+                        Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.measures).write(number, t).figures)
+                    }
+                }
+                val shared = if (sides.size > 1 && alike(Chronicle.reach(number), said, began.values.filterNotNull())) differing(sides[0]) ?: return else null
+                for (side in sides) made.of(side).lessen(number, shared ?: differing(side) ?: return)
+            }
+        } catch (e: Exception) {
+            trouble = e.message ?: e.javaClass.simpleName
+        } finally {
+            busy.set(false)
+        }
+    }
+
     /** What a version sees of the ledger, and since when. */
     private inner class View(val side: Side, val book: Book, val began: Long) {
         val chronicle = Chronicle(side.of(book), began, register.measures)
@@ -102,6 +137,19 @@ class Scribe(
         val reads = this@Scribe.reads.filter { it != Wrong.STREAM && mayRead(side, it) }
         val tells = Chronicle.TELLS.filter { it != "recorder.source" && mayRead(side, it) }
     }
+
+    private val entered = reads.filter { it != Wrong.STREAM && Streams.entered(it) }
+
+    /** Since when there is something to tell for a [side]. */
+    private fun began(side: Side): Long? = ledger.earliest(Chronicle.TELLS.filter { it != "recorder.source" && mayRead(side, it) }, OLDEST)
+
+    /** What was called wrong, or right again. */
+    private fun said(): List<Page> = ledger.read(Wrong.STREAM, 0, Long.MAX_VALUE / 2, Int.MAX_VALUE).map { Page(it.id, it.entry) }
+    private fun List<Page>.about(reach: Span) = filter { it.long("from") in reach.from..reach.to }
+
+    /** Where nothing was entered both versions are the same, and what is worked out for one is good for both. */
+    private fun alike(reach: Span, said: List<Page>, began: List<Long>) =
+        said.about(reach).isEmpty() && !ledger.touched(entered, reach.from, reach.to) && began.map { max(it, reach.from) }.distinct().size == 1
 
     private fun mayRead(side: Side, stream: String) = side == Side.WITH || !Streams.entered(stream)
 
@@ -115,7 +163,7 @@ class Scribe(
             val t = now()
             val book = LedgerBook(ledger, t)
             val views = Side.entries.mapNotNull { side ->
-                ledger.earliest(Chronicle.TELLS.filter { it != "recorder.source" && mayRead(side, it) }, OLDEST)?.let { View(side, book, it) }
+                began(side)?.let { View(side, book, it) }
             }
             var changed = false
             for (side in Side.entries) {
@@ -126,18 +174,14 @@ class Scribe(
                 }
             }
             if (views.isEmpty()) return changed
-            val said = ledger.read(Wrong.STREAM, 0, Long.MAX_VALUE / 2, Int.MAX_VALUE).map { Page(it.id, it.entry) }
-            val entered = reads.filter { it != Wrong.STREAM && Streams.entered(it) }
+            val said = said()
             for (number in (Chronicle.number(views.minOf { it.began })..Chronicle.number(t)).reversed()) {
                 if (!may()) return changed
-                val reach = views[0].chronicle.reach(number)
-                val told = said.filter { it.long("from") in reach.from..reach.to }
-                val due = views.filter { it.isDue(number, reach, told, t, maxAge) }
+                val reach = Chronicle.reach(number)
+                val due = views.filter { it.isDue(number, reach, said.about(reach), t, maxAge) }
                 if (due.isEmpty()) continue
                 val through = ledger.newestId
-                // Where nothing was entered both versions are the same, and one is written for both.
-                val alike = told.isEmpty() && !ledger.touched(entered, reach.from, reach.to) && views.map { max(it.began, reach.from) }.distinct().size == 1
-                val shared = if (alike) due[0].chronicle.write(number, t) else null
+                val shared = if (alike(reach, said, views.map { it.began })) due[0].chronicle.write(number, t) else null
                 for (view in due) made.of(view.side).put(shared ?: view.chronicle.write(number, t), through, register.print)
                 changed = true
             }

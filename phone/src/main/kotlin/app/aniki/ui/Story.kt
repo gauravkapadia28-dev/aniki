@@ -19,6 +19,7 @@ import app.aniki.engine.Steps
 import app.aniki.engine.Tie
 import app.aniki.engine.Zones
 import app.aniki.engine.merged
+import app.aniki.engine.Wrong
 import app.aniki.made.Kept
 import app.aniki.made.LedgerBook
 import app.aniki.made.Made
@@ -103,8 +104,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val of: List<Long>, val sites: Map<Pair<Long, Int>, Int>, val roles: Map<Pair<Long, Int>, Role>, val known: Map<Int, Role>, val zones: Zones,
         /** What the owner calls some of the places, by their number. */
         val given: Map<Int, String>,
-        /** What the owner has called wrong, by kind and beginning. */
-        val wrong: Set<Pair<String, Long>>,
+        val wrong: Wrong,
         val marks: List<Marked>,
         /** Tells which numbers belong to whom, and [people] by all the names that the chapters have for each. */
         val directory: Directory,
@@ -129,13 +129,12 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
             val site = atlas.sites.minByOrNull { it.place.metresTo(here) }?.takeIf { it.place.metresTo(here) < SAME } ?: continue
             given[site.id] = o["name"] as? String ?: ""
         }
-        val wrong = HashMap<Pair<String, Long>, Boolean>()
-        if (side == Side.WITH) for (o in said("said.wrong")) wrong["${o["kind"]}" to (o["from"] as Number).toLong()] = o["wrong"] == true
+        val wrong = Wrong.of(side.of(LedgerBook(app.ledger, Long.MAX_VALUE / 2)))
         val people = made.known().filter { it.tie == Tie.PERSON }.map { it.name }
         val aliases = made.aliases()
         val directory = Directory(aliases, people)
         return Names(
-            now, sites, roles.mapValues { it.value.first }, known, made.zones(), given.filterValues { it.isNotBlank() }, wrong.filterValues { it }.keys, if (side == Side.WITH) app.marks.all() else emptyList(), directory, people.groupBy(directory::name), aliases,
+            now, sites, roles.mapValues { it.value.first }, known, made.zones(), given.filterValues { it.isNotBlank() }, wrong, if (side == Side.WITH) app.marks.all() else emptyList(), directory, people.groupBy(directory::name), aliases,
         ).also { names = it }
     }
 
@@ -476,7 +475,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
 
     private fun role(k: Kept, names: Names): Role? = k.episode.what?.toInt()?.let { place -> names.roles[k.chapter to place] ?: names.sites[k.chapter to place]?.let { names.known[it] } }
 
-    private fun wrong(e: Episode, names: Names) = (e.kind.name to e.from) in names.wrong
+    private fun wrong(e: Episode, names: Names) = names.wrong.holds(e)
 
     private fun name(site: Int?, role: Role?, names: Names) = names.given[site] ?: when {
         role == Role.HOME -> "Home"
