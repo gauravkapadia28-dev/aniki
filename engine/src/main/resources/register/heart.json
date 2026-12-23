@@ -15,7 +15,8 @@
     {
       "id": "night_variability", "title": "Variation from beat to beat at night", "unit": "ms", "words": ["heart rate variability", "hrv", "rmssd"],
       "ways": [
-        { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.heart_rate_variability", "field": "rmssd_ms", "during": "night", "take": "median", "seen": ["value"] }
+        { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.heart_rate_variability", "field": "rmssd_ms", "during": "night", "take": "median", "seen": ["value"] },
+        { "id": "export", "title": "Samsung Health's export", "from": "entries", "stream": "samsung.health.hrv", "field": "binning_data.rmssd", "during": "night", "take": "median", "seen": ["value"] }
       ]
     },
     {
@@ -100,7 +101,7 @@
           "within": "Over the last seven nights it was {yours} ms. The {usual} of the weeks before is no clear difference",
           "above": "Over the last seven nights it was {yours} ms, more than the {usual} of the weeks before"
         },
-        "caution": { "watch": "A watch feels the pulse at the wrist and is less exact than a strap around the chest. Compare it with yourself only" }
+        "caution": { "watch": "A watch feels the pulse at the wrist and is less exact than a strap around the chest. Compare it with yourself only", "export": "A watch feels the pulse at the wrist and is less exact than a strap around the chest. Compare it with yourself only" }
       },
       "yardstick": {
         "source": "Buchheit, Monitoring training status with HR measures: do all roads lead to Rome?, Frontiers in Physiology 5, 73",
