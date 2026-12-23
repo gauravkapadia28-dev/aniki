@@ -29,10 +29,12 @@ import app.aniki.core.SeriesBuffer
 import app.aniki.core.Streams
 import app.aniki.core.Strides
 import app.aniki.record.Group
+import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.Recording
 import app.aniki.record.Source
 import app.aniki.record.Way
+import app.aniki.record.Whereabout
 
 /**
  * Where the phone is, from the phone's own location service. It needs no Google library, so it works on any
@@ -44,9 +46,10 @@ import app.aniki.record.Way
  * Positions that other apps ask for, a map for instance, are always taken along.
  */
 @SuppressLint("MissingPermission") // the recorder only starts it once location is allowed
-class Places(private val strides: Strides) : Source("places", "Places", "Where the phone is, asked for only once it has moved.", Group.PLACES, Way.ASKED) {
+class Places(private val strides: Strides, private val whereabout: Whereabout) : Source("places", "Places", "Where the phone is, asked for only once it has moved.", Group.PLACES, Way.ASKED) {
     override val needs get() = listOf(PhoneNeed.LOCATION)
     override val helps get() = listOf(PhoneNeed.LOCATION_ALWAYS)
+    override val parts get() = listOf(Part.PLACE)
     override val dear get() = true
 
     private var recording: Recording? = null
@@ -225,7 +228,8 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
         if (t < newest + 1_000 && newest < r.now() + 60_000) return
         newest = t
         val accuracy = if (location.hasAccuracy()) location.accuracy.toDouble() else Double.NaN
-        r.write(
+        val fix = Fix(t, location.latitude, location.longitude, if (accuracy.isNaN()) VAGUE else accuracy)
+        if (whereabout.seen(r, fix)) r.write(
             Doors.LOCATION,
             buffer.add(
                 t, location.latitude, location.longitude, accuracy,
@@ -241,7 +245,7 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
         )
         if (bidden) r.taken(this).run { if (location.provider == LocationManager.GPS_PROVIDER) satelliteFixes++ else fixes++ }
         val before = moves.asking
-        if (moves.fix(Fix(t, location.latitude, location.longitude, if (accuracy.isNaN()) VAGUE else accuracy))) {
+        if (moves.fix(fix)) {
             turned(r, Doors.LOCATION, if (before) "it stayed" else "seen elsewhere")
         }
         r.stir()
@@ -260,7 +264,7 @@ class Places(private val strides: Strides) : Source("places", "Places", "Where t
 
 /** Mobile cells in reach: a rough place that costs nothing, and works where satellites don't. */
 @SuppressLint("MissingPermission")
-class Cells : Source("cells", "Mobile cells", "Which mobile cells are in reach: a rough place that costs no battery.", Group.PLACES, Way.ARRIVES) {
+class Cells(private val whereabout: Whereabout) : Source("cells", "Mobile cells", "Which mobile cells are in reach: a rough place that costs no battery.", Group.PLACES, Way.ARRIVES) {
     override val needs get() = listOf(PhoneNeed.LOCATION)
     private var before = ""
 
@@ -271,7 +275,7 @@ class Cells : Source("cells", "Mobile cells", "Which mobile cells are in reach: 
         val cells = r.context.getSystemService(TelephonyManager::class.java).allCellInfo.orEmpty().mapNotNull(::describe)
         r.saw(Doors.CELLS, cells.size)
         val registered = cells.filter { it["registered"] == true }.map { it["cell"] }.toString()
-        if (cells.isEmpty() || registered == before) return
+        if (cells.isEmpty() || registered == before || whereabout.hidden) return
         before = registered
         r.event(Doors.CELLS, "phone.cells", "cells" to cells)
     }

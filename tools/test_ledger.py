@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import hmac
 import io
+import json
 import os
 import sqlite3
 import struct
@@ -159,6 +160,22 @@ class Pieces(unittest.TestCase):
         db = sqlite3.connect(joined)
         self.assertEqual(db.execute("SELECT alive FROM life").fetchall(), [(NOON + 4,)])
         self.assertEqual(db.execute("SELECT seen FROM read").fetchall(), [(7,)], "what counts up is taken where it stood last")
+
+    def test_what_was_erased_does_not_come_back(self):
+        # Erased after the first two files were written. The third begins anew, and comes before the second when they are joined.
+        note = json.dumps({"entries": 2, "numbers": [[2, 2], [5, 5]], "not_again": "", "files": []}).encode()
+        for name, rows in (("2026-12-22-1", (1, 2, 3, 4)), ("2026-12-23-5", (5, 6)), ("2026-12-24-1", (1, 3, 4, 6, 7))):
+            piece = self.ledger("piece.db", [(i, 1 + (i == 7)) for i in rows], ("phone.screen", "recorder.erased"))
+            db = sqlite3.connect(piece)
+            db.execute("UPDATE record SET body = ? WHERE stream = 2", (note,))
+            db.commit()
+            db.close()
+            with gzip.open(self.folder / f"aniki-3f2a-{name}.db.gz", "wb") as f:
+                f.write(piece.read_bytes())
+            piece.unlink()
+        joined = self.folder / "joined.db"
+        self.assertEqual(ledger.join(self.folder, joined), 5)
+        self.assertEqual([i for i, in sqlite3.connect(joined).execute("SELECT id FROM record ORDER BY id")], [1, 3, 4, 6, 7])
 
     def test_says_when_a_file_is_missing(self):
         self.pieces(("2026-12-22-1.db.gz", 1, 4, 1), ("2026-12-24-8.db.gz", 8, 9, 3))

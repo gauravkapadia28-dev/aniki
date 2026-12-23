@@ -24,6 +24,9 @@ object Page {
     /** A moment that the owner marked, and all with the same word. */
     fun mark(at: Long) = "mark:$at"
     fun marked(word: String) = "marked:$word"
+
+    /** Erases what [what] stands for: the text of another page, such as `place:3` or `day:20000`. */
+    fun erase(what: String) = "erase:$what"
     const val FIND = "find:"
     const val REPORT = "report:"
     const val PASSPHRASE = "passphrase:"

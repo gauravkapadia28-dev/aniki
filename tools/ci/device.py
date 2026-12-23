@@ -982,12 +982,9 @@ def timeline() -> None:
     picture("timeline-place")
     seek(says("Apps you used there"))
     picture("timeline-place-with-whom")
-    launch(3)
-    tap("Timeline")
+    to_timeline()
     find_somebody()
-    launch(3)
-    tap("Timeline")
-    top()
+    to_timeline()
     for name in ("Week", "Month", "Year"):
         wide = tap(name, 5) and until(lambda: shows("On average"), 20)
         time.sleep(1)
@@ -998,20 +995,11 @@ def timeline() -> None:
     w, h = size()
     sh(f"input tap {w // 2} {h // 2}")
     expect("A strip opens its day (S3)", until(lambda: shows("Hour by hour") or shows("Places"), 15), [n.get("text") for n in nodes()][:20])
-    launch(2)
-    tap("Timeline")
-    marked = tap("Mark this moment", 5) and until(lambda: shows("Marked"), 10)
-    field = next((n for n in nodes() if n.get("class") == "android.widget.EditText"), None)
-    if marked and field is not None:
-        x, y = centre(field)
-        sh(f"input tap {x} {y}")
-        sh("input text coffee")
-        time.sleep(1)
-        tap("Keep", 5)
+    to_timeline()
+    marked = tap("Mark this moment", 5) and until(lambda: shows("Marked"), 10) and write("coffee") and tap("Keep", 5)
     expect("A moment is marked, and gets a word (Y1)", marked and until(lambda: (last("said.mark") or {}).get("word") == "coffee", 10), last("said.mark"))
     picture("a-mark")
-    launch(2)
-    tap("Timeline")
+    to_timeline()
     sh("cmd uimode night yes")
     time.sleep(3)
     picture("timeline-dark")
@@ -1022,35 +1010,81 @@ def timeline() -> None:
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
 
 
+def to_timeline() -> None:
+    """Closes the keyboard and every page, and shows the timeline."""
+    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"):
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+    launch(2)
+    tap("Timeline")
+    top()
+
+
+def field():
+    return next((n for n in nodes() if n.get("class") == "android.widget.EditText"), None)
+
+
+def write(words: str) -> bool:
+    """Puts [words] into the one field that the page has, in place of what is there."""
+    node = field()
+    if node is None:
+        return False
+    x, y = centre(node)
+    sh(f"input tap {x} {y}")
+    time.sleep(1)
+    sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * (len(node.get("text") or "") + 1))
+    sh(f"input text {words.replace(' ', '%s')}")
+    time.sleep(1)
+    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"):
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+    return True
+
+
+def tap_line(words: str) -> bool:
+    """A tap on a line of the page, and not on the field in which the same words stand."""
+    node = until(lambda: next((n for n in nodes() if n.get("text") == words and n.get("class") != "android.widget.EditText"), None), 10)
+    if node is None:
+        return False
+    x, y = centre(node)
+    sh(f"input tap {x} {y}")
+    time.sleep(2)
+    return True
+
+
 def find_somebody() -> None:
     """Any moment is found by who, where, what or when (S4), and each of them has a page (S12)."""
     opened = tap("Find", 10) and until(lambda: shows("came up most"), 15)
     expect("The search offers what came up most (S4)", opened and shows("People"), [n.get("text") for n in nodes()][:30])
     picture("find")
-    for words, wanted in (("friend%s1", "Friend 1"), ("sleep", "Sleep"), ("home", "Home"), ("hikers", "The hikers")):
-        field = next((n for n in nodes() if n.get("class") == "android.widget.EditText"), None)
-        if field is None:
-            expect("There is a field to type in", False)
-            break
-        x, y = centre(field)
-        sh(f"input tap {x} {y}")
-        sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * 12)
-        sh(f"input text {words}")
-        expect(f"\"{words.replace('%s', ' ')}\" finds {wanted} (S4)", until(lambda: any(n.get("text") == wanted for n in nodes()), 10), [n.get("text") for n in nodes()][:30])
-        if words == "friend%s1":
-            picture("find-a-person")
-            tap("Friend 1", 5)
-            expect("A person has a page (S12)", until(lambda: shows("From whom") and shows("Mostly between"), 10), [n.get("text") for n in nodes()][:30])
-            sh("input keyevent KEYCODE_BACK")  # the keyboard, if it is still there
-            time.sleep(1)
-            if not shows("From whom"):
-                tap("Friend 1", 5)
-            picture("a-person")
-            seek(says("Day by day"))
-            picture("a-person-day-by-day")
-            launch(2)
-            tap("Find", 10)
-            time.sleep(1)
+    for words, wanted in (("sleep", "Sleep"), ("home", "Home"), ("hikers", "The hikers"), ("friend 1", "Friend 1")):
+        found = write(words) and until(lambda: any(n.get("text") == wanted and n.get("class") != "android.widget.EditText" for n in nodes()), 10)
+        expect(f'"{words}" finds {wanted} (S4)', found, [n.get("text") for n in nodes()][:30])
+    picture("find-a-person")
+    opened = tap_line("Friend 1") and until(lambda: shows("From whom") and shows("Mostly between"), 15)
+    expect("A person has a page (S12)", opened, [n.get("text") for n in nodes()][:30])
+    picture("a-person")
+    expect("It goes day by day (S12)", seek(says("Day by day")))
+    picture("a-person-day-by-day")
+    # L6, from the page of the one who is meant.
+    known = len(query("SELECT 1 FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.notices'"))
+    opened = seek(lambda n: is_it(n, "Erase…")) and tap("Erase…", 5) and until(lambda: any(re.fullmatch(r"[\d,]+ entries", n.get("text") or "") for n in nodes()), 30)
+    expect("Erasing says first how much it is (L6)", opened, [n.get("text") for n in nodes()][:30])
+    picture("erase")
+    asked = tap("Erase it", 5) and until(lambda: shows("Nobody can bring them back"), 10)
+    picture("erase-for-good")
+    done = asked and tap("Erase for good", 5) and until(lambda: shows("entries are gone"), 60)
+    expect("It asks once more, and then it is gone (L6)", done, [n.get("text") for n in nodes()][:30])
+    picture("erased")
+    left = len(query("SELECT 1 FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.notices'"))
+    expect("The ledger has fewer entries, and a note (L6)", left < known and len(events("recorder.erased")) == 1, f"{known}, {left}, {events('recorder.erased')[:1]}"[:300])
+    expect("The recorder goes on afterwards (L6)", until(recording, 30))
+    tap("Done", 5)
+    until(lambda: shows("Hour by hour"), 90)
+    time.sleep(20)
+    opened = tap("Find", 10) and write("friend 1") and until(lambda: shows("People"), 15)
+    texts = [n.get("text") for n in nodes() if n.get("class") != "android.widget.EditText"]
+    expect("Nobody finds them any more (L6)", opened and "Friend 1" not in texts and "Friend 10" in texts, texts[:30])
 
 
 def without_secrets() -> None:

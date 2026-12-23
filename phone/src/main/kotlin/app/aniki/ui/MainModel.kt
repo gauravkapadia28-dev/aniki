@@ -61,6 +61,8 @@ class Numbers(
     val backupFolder: Boolean = false,
     val backupTrouble: String? = null,
     val backupLocked: Boolean = false,
+    /** Of when the backup is that was last copied to a computer. */
+    val copiedAt: Long? = null,
     /** How many backup files lie there from before there was a passphrase. */
     val openFiles: Int = 0,
     val bytes: Long = 0,
@@ -86,6 +88,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     /** What the engine makes of it. */
     val story = Story(app, log)
     val finder = Finder(app, story, log)
+    val erasing = Erasing(app, story, finder)
 
     /** The cost of the last days, and the entry it was worked out from. A new one comes once an hour. */
     @Volatile private var cost: Pair<Long?, Double?>? = null
@@ -171,7 +174,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
             .filterNot { it.stream.startsWith("recorder.") || it.stream.startsWith(SamsungExport.PREFIX) || it.stream in QUIET }
         return Numbers(
             coverage(now), today.map { it.tally() }.sortedByDescending { it.last }, PhoneNeed.entries.filter { !it.met(app) && !hidden(it) && app.prefs.asks(it) },
-            cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, app.backup.trouble, app.prefs.lock != null, openFiles(), ledger.sizeOnDisk(),
+            cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, app.backup.trouble, app.prefs.lock != null, app.prefs.copied.takeIf { it > 0 }, openFiles(), ledger.sizeOnDisk(),
         )
     }
 
@@ -396,6 +399,15 @@ class MainModel(application: Application) : AndroidViewModel(application) {
             then()
         }
     }
+
+    /** The owner has just copied the backup folder to a computer (L13). */
+    fun copied() {
+        app.prefs.copied = app.backup.last?.at ?: return say("There is no backup to copy yet")
+        refresh()
+    }
+
+    /** What can be left out one by one. */
+    suspend fun choices(part: Part): List<Choice> = if (part == Part.PLACE) story.places() else log.choices(part)
 
     fun removeOpen() {
         viewModelScope.launch(Dispatchers.IO) {

@@ -5,6 +5,7 @@ import android.os.Build
 import app.aniki.core.Doors
 import app.aniki.core.Strides
 import app.aniki.core.Thinner
+import app.aniki.made.Erasure
 import app.aniki.made.Labels
 import app.aniki.made.Made
 import app.aniki.made.Scribe
@@ -20,6 +21,7 @@ import app.aniki.record.Recorder
 import app.aniki.record.RecorderService
 import app.aniki.record.Rounds
 import app.aniki.record.Source
+import app.aniki.record.Whereabout
 import app.aniki.record.sources.AndroidsDiary
 import app.aniki.record.sources.Apps
 import app.aniki.record.sources.Audio
@@ -60,6 +62,7 @@ class Aniki : Application(), Host {
     val made by lazy { Made(this) }
     val scribe by lazy { Scribe(this, ledger, made) }
     val labels by lazy { Labels(ledger) }
+    val erasure by lazy { Erasure(this, ledger, made, scribe, backup) { recorder.zone(it) } }
     val marks by lazy { Marks(ledger, { recorder.zone(it) }) }
     val gate by lazy { Gate(this, prefs::guarded) }
     override val recorder by lazy {
@@ -98,6 +101,7 @@ class Aniki : Application(), Host {
      */
     private fun sources(): List<Source> {
         val strides = Strides()
+        val whereabout = Whereabout()
         val walk = Walk("phone.walk", listOf(PhoneNeed.ACTIVITY))
         val steps = Steps("phone.steps", listOf(PhoneNeed.ACTIVITY), strides).apply { walking = walk::seen }
         return listOf(
@@ -111,9 +115,9 @@ class Aniki : Application(), Host {
             Audio(),
             Hold("phone.hold"),
             PhoneSettings(),
-            Places(strides),
-            NetworkState(),
-            Cells(),
+            Places(strides, whereabout),
+            NetworkState(whereabout),
+            Cells(whereabout),
             Glance(Doors.LIGHT, "Light", "How bright it is around the phone.", "phone.light") {
                 Thinner(step = 50.0, share = 0.25, minGapMs = 10_000, maxGapMs = 10 * 60_000L)
             },

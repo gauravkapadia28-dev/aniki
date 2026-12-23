@@ -125,6 +125,7 @@ class Log(private val app: Aniki) {
             Part.DEVICE -> seen("phone.bluetooth").mapNotNull { o -> o.text("address")?.let { Triple("$it|${o.text("name").orEmpty()}", o.text("name") ?: it, it) } }
             Part.WIFI -> seen("phone.network").mapNotNull { it.text("wifi") }.map { Triple(it, it, null) }
             Part.PERSON -> people()
+            Part.PLACE -> error("the places come from the story")
         }
         // What was left out before stays on the list, also when it is no longer there to be seen.
         val gone = (out - there.map { it.first }.toSet()).map { Triple(it, it.substringAfter('|').ifEmpty { it }, null) }

@@ -128,7 +128,7 @@ MERGE = (
     """INSERT INTO main.life SELECT * FROM piece.life WHERE true ON CONFLICT(id) DO UPDATE
        SET alive = excluded.alive, ended = coalesce(excluded.ended, ended) WHERE excluded.alive >= alive""",
     """INSERT INTO main.tally SELECT * FROM piece.tally WHERE true ON CONFLICT DO UPDATE
-       SET records = excluded.records, samples = excluded.samples, bytes = excluded.bytes, last = excluded.last WHERE excluded.records > records""",
+       SET records = excluded.records, samples = excluded.samples, bytes = excluded.bytes, last = excluded.last""",
     """INSERT INTO main.read SELECT * FROM piece.read WHERE true ON CONFLICT(id) DO UPDATE
        SET t1 = excluded.t1, seen = excluded.seen, kept = excluded.kept, first = excluded.first, last = excluded.last, trouble = excluded.trouble
        WHERE excluded.t1 >= t1 AND excluded.seen >= seen AND excluded.kept >= kept""",
@@ -404,6 +404,10 @@ def join(folder: Path, target: Path) -> int:
             if first > reached + 1:
                 print(f"Missing: the file with the entries from {reached + 1} to {first - 1}", file=sys.stderr)
             reached = out.execute("SELECT max(id) FROM record").fetchone()[0]
+    with out:
+        # What was erased after some of the files were written came back with them.
+        for enc, body in out.execute("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'recorder.erased'").fetchall():
+            out.executemany("DELETE FROM record WHERE id BETWEEN ? AND ?", unpack(enc, body, 0)["numbers"])
     count = out.execute("SELECT count(*) FROM record").fetchone()[0]
     out.close()
     return count

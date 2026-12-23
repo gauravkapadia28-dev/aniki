@@ -169,6 +169,8 @@ class MainActivity : ComponentActivity() {
                 change = { need -> if (need == PhoneNeed.EXPORT) exports.launch(onPhone("Download/Samsung Health")) else open(need.page(this)) },
                 open = { pages = pages + it },
                 back = { pages = pages.dropLast(1) },
+                home = { pages = emptyList() },
+                copied = model::copied,
                 share = ::share,
                 pickFolder = { folder.launch(onPhone("Documents")) },
                 wholeCopy = { copy.launch("aniki-full.db.gz.age") },

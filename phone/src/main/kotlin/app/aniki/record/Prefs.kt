@@ -52,6 +52,11 @@ class Prefs(context: Context) {
                 .commit()
         }
 
+    /** Of when the backup is that the owner last copied to a computer. */
+    var copied: Long
+        get() = store.getLong("copied", 0)
+        set(value) = store.edit().putLong("copied", value).apply()
+
     /** The folder in which Samsung Health leaves its exports, if the owner has shown it. */
     var exportFolder: Uri?
         get() = store.getString("export", null)?.let(Uri::parse)

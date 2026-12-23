@@ -15,11 +15,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,8 +62,10 @@ import app.aniki.record.Standing
 import app.aniki.record.State
 import app.aniki.store.Read
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.roundToLong
 
 /** What [load] says, asked again every few seconds for as long as someone is looking. Null until it has answered. */
 @Composable
@@ -93,6 +99,7 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "find" -> FindPage(model, actions, inset)
         "mark" -> MarkPage(id.toLong(), model, actions, inset)
         "marked" -> MarkedPage(id, model, actions, inset)
+        "erase" -> ErasePage(id, model, actions, inset)
         "passphrase" -> PassphrasePage(model, actions, inset)
         "try" -> TryPage(model, inset)
         "back" -> BackPage(model, actions, inset)
@@ -187,7 +194,15 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
         item { Title("What that brought, word for word") }
         if (newest != null && newest.isEmpty()) item { Quiet("Nothing yet.", Modifier.padding(horizontal = EDGE)) }
         items(newest.orEmpty(), key = { "entry ${it.stored.id}" }) { ToldLine(it, actions) }
+        if (!newest.isNullOrEmpty()) item { EraseLine("Everything that this source has brought", Page.source(source.id), actions) }
     }
+}
+
+/** Leads on to erasing, which asks once more. */
+@Composable
+private fun EraseLine(what: String, page: String, actions: Actions) = Column {
+    Title("Erase")
+    Line(what, "For good. You see how much it is before anything happens.") { TextButton(onClick = { actions.open(Page.erase(page)) }) { Text("Erase…") } }
 }
 
 @Composable
@@ -318,6 +333,20 @@ private fun PlacePage(site: Int, model: MainModel, actions: Actions, inset: Padd
         hitsOf(story.others, actions)
         if (story.stays.size > 12) item { Title("Earlier stays") }
         items(story.stays.drop(12)) { MomentLine(it, actions) }
+        item { Title("From now on") }
+        item {
+            Line("Record where this is", if (story.choice.out) "Left out: no position, Wi-Fi name or mobile cell is kept there. What is here stays." else "Switched off, no position, Wi-Fi name or mobile cell is kept there any more. What is here stays.") {
+                Switch(
+                    checked = !story.choice.out,
+                    onCheckedChange = {
+                        model.leave(Part.PLACE, story.choice.key, !it)
+                        turn++
+                    },
+                    modifier = Modifier.semantics { contentDescription = "Record where ${story.title} is" },
+                )
+            }
+        }
+        item { EraseLine("Where this place is", Page.place(site), actions) }
     }
 }
 
@@ -345,8 +374,104 @@ private fun TiePage(tie: Tie, name: String, model: MainModel, actions: Actions, 
         }
         item { Title("Day by day") }
         items(story.days) { HitLine(it, actions) }
+        if (tie == Tie.PERSON || tie == Tie.GROUP) item { EraseLine("Everything with ${story.title}", Page.tie(tie, name), actions) }
     }
 }
+
+/** Erases something for good: first how much it is, then the question, then what still holds it (L6). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ErasePage(what: String, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val day = what.takeIf { it.startsWith("day:") }?.substringAfter(':')?.toLong()
+    var hours by remember { mutableStateOf<Hours?>(null) }
+    var span by remember { mutableStateOf(0f..1f) }
+    var doomed by remember { mutableStateOf<Doomed?>(null) }
+    var counted by remember { mutableStateOf(false) }
+    var gone by remember { mutableStateOf<Gone?>(null) }
+    var said by remember { mutableStateOf<String?>(null) }
+    var asking by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // Quarters of an hour are fine enough, and easier to hit.
+    fun at(share: Float, all: Hours): Long = if (share >= 1f) all.to else all.from + ((all.to - all.from) * share.toDouble() / QUARTER).roundToLong() * QUARTER
+    LaunchedEffect(what, span) {
+        if (gone != null) return@LaunchedEffect
+        counted = false
+        if (day != null && hours == null) hours = model.erasing.hours(day)
+        delay(300)
+        doomed = hours.let { if (it == null) model.erasing.doomed(what) else model.erasing.doomed(what, at(span.start, it), at(span.endInclusive, it)) }
+        counted = true
+    }
+    ListPage(inset) {
+        item { Heading("Erase for good", "It goes from the ledger and from everything that was worked out. Only a note stays that something was erased, and not what.") }
+        val now = doomed
+        val all = hours
+        if (gone == null && all != null) item {
+            RangeSlider(value = span, onValueChange = { span = it }, enabled = !busy, modifier = Modifier.padding(horizontal = EDGE).semantics { contentDescription = "From when to when" })
+        }
+        if (gone == null) item {
+            Column(Modifier.padding(horizontal = EDGE)) {
+                Text(now?.title ?: if (counted) "There is nothing by that name." else "Counting…", style = MaterialTheme.typography.titleLarge)
+                if (now != null) {
+                    Quiet(now.about, Modifier.padding(vertical = 6.dp))
+                    Text(if (!counted) "Counting…" else if (now.entries == 0) "Nothing of it is in the ledger." else "${count(now.entries.toLong())} entries", style = MaterialTheme.typography.bodyLarge)
+                    Button(onClick = { asking = true }, enabled = counted && now.entries > 0 && !busy, modifier = Modifier.padding(vertical = 10.dp)) { Text(if (busy) "Erasing…" else "Erase it") }
+                }
+            }
+        }
+        gone?.let { g ->
+            item {
+                Column(Modifier.padding(horizontal = EDGE)) {
+                    Text("${count(g.entries.toLong())} entries are gone.", style = MaterialTheme.typography.titleLarge)
+                    Quiet("The timeline is worked out anew from what is left, which takes a minute or two.", Modifier.padding(vertical = 6.dp))
+                    if (g.files.isEmpty() && g.aside == 0) Text("No backup on this phone holds them.", style = MaterialTheme.typography.bodyLarge)
+                    if (g.files.isNotEmpty()) Text("${g.files.size} backup files still hold them, and so does any copy you made of those, on a computer or elsewhere:", style = MaterialTheme.typography.bodyLarge)
+                    for (file in g.files) Quiet(file)
+                    if (g.aside > 0) Quiet("An older copy of the ledger that Aniki had set aside may hold them as well.", Modifier.padding(top = 6.dp))
+                    if (g.files.isNotEmpty() || g.aside > 0) Button(
+                        onClick = {
+                            busy = true
+                            said = "Writing the new one…"
+                            scope.launch {
+                                val well = runCatching { model.erasing.renew(g) }
+                                busy = false
+                                if (well.isSuccess) gone = Gone(g.entries, emptyList(), 0)
+                                said = well.exceptionOrNull()?.let { "It didn't work: ${it.message ?: it.javaClass.simpleName}" } ?: "They are gone too, and there is one new backup with all that is left."
+                            }
+                        },
+                        enabled = !busy, modifier = Modifier.padding(vertical = 10.dp),
+                    ) { Text("Write a new backup, and delete these") }
+                    TextButton(onClick = actions.home) { Text("Done") }
+                }
+            }
+        }
+        said?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
+    }
+    val chosen = doomed
+    if (asking && chosen != null) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text("Erase ${count(chosen.entries.toLong())} entries?") },
+            text = { Text("${chosen.title}. Nobody can bring them back, and neither can Aniki.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    busy = true
+                    said = null
+                    scope.launch {
+                        val well = runCatching { model.erasing.erase(chosen) }
+                        busy = false
+                        gone = well.getOrNull()
+                        said = well.exceptionOrNull()?.let { "It didn't work, and nothing was erased: ${it.message ?: it.javaClass.simpleName}" }
+                    }
+                }) { Text("Erase for good") }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("Keep them") } },
+        )
+    }
+}
+
+private const val QUARTER = 15 * 60_000L
 
 /** All sleeps, all flights, all calls. */
 @Composable
@@ -456,7 +581,7 @@ private fun Facts(facts: List<Pair<String, String>>, more: Pair<String, String>?
 private fun LeavePage(part: Part, model: MainModel, actions: Actions, inset: PaddingValues) {
     var choices by remember { mutableStateOf<List<Choice>?>(null) }
     var trouble by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(part) { runCatching { model.log.choices(part) }.onSuccess { choices = it }.onFailure { trouble = it.message ?: it.javaClass.simpleName } }
+    LaunchedEffect(part) { runCatching { model.choices(part) }.onSuccess { choices = it }.onFailure { trouble = it.message ?: it.javaClass.simpleName } }
     ListPage(inset) {
         item { Heading(part.title, part.about) }
         trouble?.let { item { Notice("The list can't be read: $it") } }

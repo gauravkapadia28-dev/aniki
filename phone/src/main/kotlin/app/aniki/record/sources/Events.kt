@@ -26,6 +26,7 @@ import app.aniki.record.PhoneNeed
 import app.aniki.record.Recording
 import app.aniki.record.Source
 import app.aniki.record.Way
+import app.aniki.record.Whereabout
 import java.util.TimeZone
 
 class Screen : Announced(Doors.SCREEN, "Screen", "When the screen goes on and off and when you unlock it.", Group.PHONE) {
@@ -107,7 +108,7 @@ class Audio : Announced(
 }
 
 /** Which kind of connection the phone is on. Reading this doesn't connect to anything; the app can't. */
-class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the phone uses. With location allowed, the Wi-Fi's name too, which tells places apart indoors.", Group.PLACES, Way.ARRIVES) {
+class NetworkState(private val whereabout: Whereabout) : Source("network", "Wi-Fi or mobile", "Which connection the phone uses. With location allowed, the Wi-Fi's name too, which tells places apart indoors.", Group.PLACES, Way.ARRIVES) {
     override val helps get() = listOf(PhoneNeed.LOCATION)
     override val parts get() = listOf(Part.WIFI)
     private var callback: ConnectivityManager.NetworkCallback? = null
@@ -139,7 +140,8 @@ class NetworkState : Source("network", "Wi-Fi or mobile", "Which connection the 
         }
         val wifi = now?.transportInfo as? WifiInfo
         val seen = wifi?.ssid?.trim('"')?.takeIf { it != "<unknown ssid>" }
-        val name = seen?.takeIf { it !in r.without(Part.WIFI) }
+        val free = whereabout.joined(r, wifi?.bssid?.takeIf { it != "02:00:00:00:00:00" })
+        val name = seen?.takeIf { it !in r.without(Part.WIFI) && free }
         val fields = arrayOf(
             "over" to over,
             "wifi" to name,

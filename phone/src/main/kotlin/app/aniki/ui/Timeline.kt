@@ -190,6 +190,7 @@ internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: A
     if (story.moments.isEmpty()) item { Quiet("Nothing was recorded on this day.", Modifier.padding(horizontal = EDGE)) }
     items(story.moments) { MomentLine(it, actions) }
     hitsOf(story.others, actions)
+    item { TextButton(onClick = { actions.open(Page.erase(Page.day(story.number))) }, Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) { Text("Erase some of this day…") } }
 }
 
 /** What was found or what belongs together, under its titles. */

@@ -181,6 +181,32 @@ class Backup(
         open().forEach(shelf::remove)
     }
 
+    /** The files in the folder that hold one of the entries with these [numbers]. Each goes as far as the next one begins. */
+    fun holding(numbers: Set<Long>): List<String> {
+        val folder = prefs.backupFolder ?: return emptyList()
+        val through = last?.through?.records ?: Long.MAX_VALUE
+        val now = prefs.lock?.locks?.takeLast(4)
+        return shelf(folder).names().filter { it.startsWith(ours) }.mapNotNull { NAME.matchEntire(it) }.groupBy { it.groupValues[1] }.flatMap { (lock, some) ->
+            val inOrder = some.sortedBy { it.groupValues[2].toLong() }
+            inOrder.filterIndexed { i, file ->
+                val held = file.groupValues[2].toLong()..(inOrder.getOrNull(i + 1)?.let { it.groupValues[2].toLong() - 1 } ?: if (lock == now) through else Long.MAX_VALUE)
+                numbers.any { it in held }
+            }.map { it.value }
+        }.sorted()
+    }
+
+    /** Begins anew with the whole ledger, and then removes the [old] files, because they hold what was erased since. */
+    fun renew(old: List<String>, now: Long = System.currentTimeMillis()): Long? {
+        ledger.mark(THROUGH, "")
+        val before = checkNotNull(prefs.backupFolder) { "there is no backup folder yet" }.let { shelf(it) }
+        val there = before.names().toSet()
+        val bytes = piece(now)
+        // The new one can have the name of one of them. Then it is in its place already.
+        val new = "${ours(checkNotNull(prefs.lock) { NO_LOCK })}${day(now)}-1$ENDS"
+        old.filter { it in there && it != new }.forEach(before::remove)
+        return bytes
+    }
+
     private fun copy(after: Reach, use: (File, Reach) -> Long): Long? {
         val file = File(context.cacheDir, "piece.db")
         return try {
@@ -208,5 +234,8 @@ class Backup(
         private const val ONLINE = "that folder isn't on the phone itself. Choose one that no online service keeps"
         private const val NO_LOCK = "the backups need a passphrase first"
         private val NOTHING = Reach(0, 0)
+
+        /** The signs of the lock, if there is one, and the number of the first entry. */
+        private val NAME = Regex("""aniki-\w{4}-(?:(\w{4})-)?\d{4}-\d\d-\d\d-(\d+)\.db\.gz(?:\.age)?""")
     }
 }

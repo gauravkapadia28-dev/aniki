@@ -53,6 +53,20 @@ class Scribe(private val context: Context, private val ledger: Ledger, val made:
         }, "scribe").apply { priority = Thread.MIN_PRIORITY }.start()
     }
 
+    /** Does some [work] while nothing is being written, and nothing can begin to be. */
+    fun <T> alone(work: () -> T): T {
+        val until = System.nanoTime() + PATIENCE * 1_000_000
+        while (!busy.compareAndSet(false, true)) {
+            check(System.nanoTime() < until) { "Aniki is still working out the last days. Try again in some minutes" }
+            Thread.sleep(200)
+        }
+        try {
+            return work()
+        } finally {
+            busy.set(false)
+        }
+    }
+
     /**
      * Writes what is missing or out of date, the newest chapter first, for as long as it [may] go on. The one that is
      * still growing is left alone when it is younger than [maxAge]. Returns whether anything changed.

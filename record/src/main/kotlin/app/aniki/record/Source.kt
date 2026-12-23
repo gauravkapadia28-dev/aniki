@@ -40,6 +40,7 @@ enum class Part(val title: String, val about: String) {
     CALENDAR("Calendars", "A calendar that is off here is not asked for."),
     DEVICE("Devices", "A device that is off here is dropped as soon as Android names it. If sound goes to it, that is noted without its name."),
     WIFI("Wi-Fi names", "A Wi-Fi that is off here is recorded as Wi-Fi, without its name."),
+    PLACE("Places", "At a place that is off here, no position is kept, and neither is the name of its Wi-Fi or its mobile cells. Aniki still has to notice that you are there, or it couldn't leave it out."),
     PERSON("People", "Someone who is off here leaves no trace: no message, notification, text or call of theirs is kept. A person can be here more than once, by name and by number."),
 }
 

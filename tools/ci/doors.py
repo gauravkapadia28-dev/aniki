@@ -41,7 +41,7 @@ android.content.res.Resources
 android.database.Cursor android.database.DatabaseErrorHandler android.database.DatabaseUtils android.database.sqlite
 android.graphics android.hardware.Sensor
 android.app.KeyguardManager.isDeviceSecure android.hardware.biometrics android.os.CancellationSignal
-android.app.AlertDialog android.content.Intent.makeRestartActivityTask java.lang.Runtime.getRuntime java.lang.Runtime.exit
+android.app.AlertDialog android.content.Context.databaseList android.content.Context.deleteDatabase android.content.Intent.makeRestartActivityTask java.lang.Runtime.getRuntime java.lang.Runtime.exit
 android.net.Uri
 android.os.Build.VERSION.SDK_INT android.os.Bundle android.os.Debug android.os.Handler android.os.HandlerThread android.os.IBinder
 android.os.LocaleList android.os.Looper android.os.Process android.os.SystemClock android.os.PowerManager.newWakeLock android.os.PowerManager.WakeLock

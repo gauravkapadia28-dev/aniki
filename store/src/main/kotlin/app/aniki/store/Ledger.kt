@@ -83,7 +83,19 @@ class Ledger(
      * Stores [entries] together, as brought by the look numbered [read]. Returns how many were new; an import seen
      * before is skipped.
      */
-    fun append(entries: List<Entry>, read: Long? = null): Int = if (entries.isEmpty()) 0 else db.atomically {
+    fun append(entries: List<Entry>, read: Long? = null): Int = entries.filterNot(::gone).let { some -> if (some.isEmpty()) 0 else store(some, read) }
+
+    /** Whether the owner has erased this import. It was read then, and isn't to come back. */
+    private fun gone(e: Entry): Boolean {
+        val key = e.key ?: return false
+        val some = anyGone ?: (DatabaseUtils.longForQuery(db, "SELECT count(*) FROM (SELECT 1 FROM mark WHERE name >= ? AND name < ? LIMIT 1)", arrayOf(Erased.MARK, Erased.MARK + "g")) > 0).also { anyGone = it }
+        return some && mark(Erased.MARK + Erased.print(e.stream, key)) != null
+    }
+
+    @Volatile private var anyGone: Boolean? = null
+
+    /** [anew] is false for what only goes back in, and was counted when it came. */
+    private fun store(entries: List<Entry>, read: Long?, anew: Boolean = true): Int = db.atomically {
         val device = deviceId(device)
         var stored = 0
         var samples = 0L
@@ -103,7 +115,7 @@ class Ledger(
                 tally(this, device, stream, e)
             }
         }
-        if (read != null && stored > 0) execSQL("UPDATE read SET kept = kept + ?, first = coalesce(first, ?), last = ? WHERE id = ?", arrayOf(samples, first, last, read))
+        if (read != null && stored > 0) execSQL("UPDATE read SET kept = kept + ?, first = coalesce(first, ?), last = ? WHERE id = ?", arrayOf(if (anew) samples else 0, first, last, read))
         stored
     }
 
@@ -166,6 +178,12 @@ class Ledger(
         return db.rawQuery("$RECORDS WHERE r.stream = ? ORDER BY r.t0 DESC LIMIT 1", arrayOf("$id")).map { stored() }.firstOrNull()
     }
 
+    /** The names of all streams that have ever got something. */
+    fun names(): Set<String> = streams().keys
+
+    /** The numbers of all records of [stream]. */
+    fun numbers(stream: String): List<Long> = streams()[stream]?.let { id -> db.rawQuery("SELECT id FROM record WHERE stream = ?", arrayOf("$id")).map { getLong(0) } }.orEmpty()
+
     /** The number of the record of [stream] that was stored last, or 0. */
     fun lastOf(stream: String): Long = streams()[stream]?.let { DatabaseUtils.longForQuery(db, "SELECT coalesce(max(id), 0) FROM record WHERE stream = ?", arrayOf("$it")) } ?: 0
 
@@ -217,6 +235,50 @@ class Ledger(
 
     /** Bytes on disk, including the write-ahead file. */
     fun sizeOnDisk(): Long = databaseName?.let { File(db.path).length() + File(db.path + "-wal").length() } ?: 0
+
+    /**
+     * Takes the entries with the numbers [picked] out for good, which nothing else can do (L6). Of an entry that is only
+     * meant in part, the rest goes back in: [instead] has it, each with the look that brought the entry. [files] are the
+     * backups that still hold what was erased. All that stays is a note, see [Erased].
+     */
+    fun erase(picked: Set<Long>, instead: List<Pair<Entry, Long?>>, files: List<String>, at: Long, zone: Int): Erased {
+        val never = Schema.tables.first { "record_never_deleted" in it }
+        val note = db.atomically {
+            // What is deleted is written over, and not only forgotten.
+            rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() }
+            val prints = HashSet<String>()
+            val less = HashMap<List<Long>, LongArray>()
+            val stays = instead.mapNotNull { (e, _) -> e.key?.let { e.stream to it } }.toSet()
+            var count = 0
+            execSQL("DROP TRIGGER record_never_deleted")
+            for (some in picked.chunked(500)) {
+                val which = some.joinToString(",")
+                rawQuery("SELECT r.device, r.stream, r.t0, r.zone, r.n, length(r.body), r.key, s.name FROM record r JOIN stream s ON s.id = r.stream WHERE r.id IN ($which)", null).use {
+                    while (it.moveToNext()) {
+                        count++
+                        if (!it.isNull(6) && (it.getString(7) to it.getString(6)) !in stays) prints += Erased.print(it.getString(7), it.getString(6))
+                        val sums = less.getOrPut(listOf(it.getLong(0), it.getLong(1), Math.floorDiv(it.getLong(2) + it.getLong(3) * 60_000L, DAY))) { LongArray(3) }
+                        sums[0] += 1L
+                        sums[1] += it.getLong(4)
+                        sums[2] += it.getLong(5)
+                    }
+                }
+                execSQL("DELETE FROM record WHERE id IN ($which)")
+            }
+            execSQL(never)
+            for ((day, sums) in less) {
+                execSQL("UPDATE tally SET records = records - ?, samples = samples - ?, bytes = bytes - ? WHERE device = ? AND stream = ? AND day = ?", arrayOf<Any>(sums[0], sums[1], sums[2], day[0], day[1], day[2]))
+                execSQL("DELETE FROM tally WHERE device = ? AND stream = ? AND day = ? AND records <= 0", arrayOf<Any>(day[0], day[1], day[2]))
+            }
+            for ((entry, read) in instead) store(listOf(entry), read, anew = false)
+            for (print in prints) mark(Erased.MARK + print, "")
+            Erased(count, Erased.ranges(picked), prints, files).also { store(listOf(it.entry(at, zone)), null) }
+        }
+        anyGone = null
+        // The file beside the ledger still has the old pages in it, until it is emptied.
+        db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
+        return note
+    }
 
     // Lives of the recorder
 

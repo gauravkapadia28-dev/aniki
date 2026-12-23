@@ -3,6 +3,7 @@ package app.aniki.store
 import android.content.Context
 import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
+import app.aniki.core.Entry
 import java.io.Closeable
 import java.io.File
 
@@ -39,6 +40,11 @@ class Joined(private val context: Context) : Closeable {
         val records = newestId
         val reads = DatabaseUtils.longForQuery(db, "SELECT coalesce(max(id), 0) FROM read", null)
         with(other, OTHERS.map { it.replace("{records}", "$records").replace("{reads}", "$reads") })
+        // Its notes of what was erased speak of the numbers that its entries had before.
+        for ((id, note, stored) in notes().filter { it.first > records }) {
+            val moved = Erased(note.count, note.numbers.map { it.first + records..it.last + records }, note.prints, note.files).entry(stored.t0, stored.zone)
+            db.execSQL("UPDATE record SET enc = ?, body = ? WHERE id = ?", arrayOf<Any>(moved.enc, moved.body, id))
+        }
     }
 
     /** How far the imports of the install that goes on have read. */
@@ -59,10 +65,26 @@ class Joined(private val context: Context) : Closeable {
         }
     }
 
+    /** The notes of what was erased, each with its number. */
+    private fun notes(): List<Triple<Long, Erased, Entry>> =
+        db.rawQuery("SELECT r.id, r.t0, r.zone, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = ? ORDER BY r.id", arrayOf(Erased.STREAM)).use {
+            val out = ArrayList<Triple<Long, Erased, Entry>>()
+            while (it.moveToNext()) Entry(Erased.STREAM, it.getLong(1), it.getLong(1), it.getInt(2), 1, it.getInt(3), it.getBlob(4)).let { e -> out += Triple(it.getLong(0), Erased.of(e), e) }
+            out
+        }
+
     /** Looks it over, and lays it ready. Returns how many entries it holds. */
     fun finish(): Long {
         val found = DatabaseUtils.stringForQuery(db, "PRAGMA quick_check(1)", null)
         check(found == "ok") { "the files don't fit together: $found" }
+        for ((_, note, _) in notes()) {
+            // What was erased after some of the pieces were written came back with them.
+            for (gone in note.numbers) db.execSQL("DELETE FROM record WHERE id BETWEEN ? AND ?", arrayOf(gone.first, gone.last))
+            // And an import that was erased isn't to be read again on this phone either.
+            for (print in note.prints) mark(Erased.MARK + print, "")
+        }
+        // From here on it is a ledger of its own. Its backups must not get in among those of the ones it came from.
+        db.execSQL("DELETE FROM meta WHERE name = 'uid'")
         Schema.tables.filter { it.startsWith("CREATE TRIGGER") }.forEach(db::execSQL)
         val count = records
         close()
@@ -101,7 +123,7 @@ class Joined(private val context: Context) : Closeable {
             """INSERT INTO main.life SELECT * FROM piece.life WHERE true ON CONFLICT(id) DO UPDATE
                 SET alive = excluded.alive, ended = coalesce(excluded.ended, ended) WHERE excluded.alive >= alive""",
             """INSERT INTO main.tally SELECT * FROM piece.tally WHERE true ON CONFLICT(device, stream, day) DO UPDATE
-                SET records = excluded.records, samples = excluded.samples, bytes = excluded.bytes, last = excluded.last WHERE excluded.records > records""",
+                SET records = excluded.records, samples = excluded.samples, bytes = excluded.bytes, last = excluded.last""",
             """INSERT INTO main.read SELECT * FROM piece.read WHERE true ON CONFLICT(id) DO UPDATE
                 SET t1 = excluded.t1, seen = excluded.seen, kept = excluded.kept, first = excluded.first, last = excluded.last, trouble = excluded.trouble
                 WHERE excluded.t1 >= t1 AND excluded.seen >= seen AND excluded.kept >= kept""",
@@ -121,7 +143,6 @@ class Joined(private val context: Context) : Closeable {
             """INSERT OR IGNORE INTO main.record(id, device, origin, stream, t0, t1, zone, n, enc, body, key, seen, read)
                 SELECT o.id + {records}, $DEVICE, o.origin, $STREAM, o.t0, o.t1, o.zone, o.n, o.enc, o.body, o.key, o.seen, o.read + {reads} FROM piece.record o ORDER BY o.id""",
             "INSERT OR REPLACE INTO main.tally(device, stream, day, records, samples, bytes, last) SELECT $DEVICE, $STREAM, o.day, o.records, o.samples, o.bytes, o.last FROM piece.tally o",
-            "INSERT OR REPLACE INTO main.meta SELECT * FROM piece.meta",
         )
     }
 }

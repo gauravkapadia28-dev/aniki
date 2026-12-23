@@ -74,6 +74,10 @@ class Actions(
     val open: (String) -> Unit,
     /** Closes the page on top. */
     val back: () -> Unit,
+    /** Closes all pages. */
+    val home: () -> Unit,
+    /** The backup folder has just been copied to a computer. */
+    val copied: () -> Unit,
     /** Passes on the report that was shown. */
     val share: (String) -> Unit,
     val pickFolder: () -> Unit,
@@ -114,6 +118,15 @@ fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: Padd
     }
     item { Title("Samsung Health's export") }
     item { Export(numbers) }
+    if (numbers.backupAt != null) {
+        item { Title("A copy on your computer") }
+        item {
+            Line(
+                if (numbers.copiedAt == null) "None yet" else "From ${moment(numbers.copiedAt)}, ${ago(numbers.copiedAt)}",
+                "The backups are on this phone only, until you copy their folder to a computer: with a cable, by ordinary file transfer.",
+            ) { if (numbers.copiedAt != numbers.backupAt) FilledTonalButton(onClick = actions.copied) { Text("Copied now") } }
+        }
+    }
     item { Title("Today") }
     item {
         Quiet(

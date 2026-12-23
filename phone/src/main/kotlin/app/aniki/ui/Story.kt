@@ -18,7 +18,9 @@ import app.aniki.engine.Zones
 import app.aniki.engine.merged
 import app.aniki.made.Kept
 import app.aniki.made.LedgerBook
+import app.aniki.record.Hidden
 import app.aniki.record.Marked
+import app.aniki.record.Part
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Date
@@ -65,8 +67,8 @@ class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon
 /** An episode by itself, with the entries it rests on. [subject] leads on to all about the place or the person in it. [wrong] when its owner says so. */
 class EpisodeStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Told>, val more: Int, val subject: Hit?, val wrong: Boolean)
 
-/** A place, with how often, how long and when somebody was there, and whom and what they had to do with meanwhile. */
-class PlaceStory(val title: String, val given: String, val facts: List<Pair<String, String>>, val stays: List<Moment>, val others: List<Hits>)
+/** A place, with how often, how long and when somebody was there, and whom and what they had to do with meanwhile. [choice] leaves it out from now on. */
+class PlaceStory(val title: String, val given: String, val facts: List<Pair<String, String>>, val stays: List<Moment>, val others: List<Hits>, val choice: Choice)
 
 /** A mark by itself. [words] are those that were used before, the most frequent first. */
 class MarkStory(val time: String, val word: String, val words: List<String>, val alike: Int)
@@ -129,6 +131,26 @@ class Story(private val app: Aniki, private val log: Log) {
     /** All places, by what they are called now. */
     internal fun places(names: Names): List<Spotted> = made.visits().groupBy { names.sites[it.chapter to it.place] }.mapNotNull { (site, some) ->
         site?.let { Spotted(it, name(it, names.known[it], names), some.sumOf { v -> v.times }, some.maxOf { v -> v.last }) }
+    }
+
+    /** From when to when a day went. */
+    suspend fun hours(number: Long): Hours? = withContext(Dispatchers.IO) {
+        val names = names()
+        made.day(number)?.takeIf { it.number == number }?.let { Hours(date(number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), it.from, it.to) { t -> time(t, names.zones) } }
+    }
+
+    /** The places, to leave them out or take them in again. */
+    suspend fun places(): List<Choice> = withContext(Dispatchers.IO) {
+        val names = names()
+        val sites = made.atlas().sites
+        val out = app.prefs.without(Part.PLACE).map(Hidden::of)
+        val there = places(names).sortedByDescending { it.stays }.map { p ->
+            val site = sites[p.site - 1].place
+            val left = out.firstOrNull { it.holds(Fix(0, site.latitude, site.longitude, 0.0)) }
+            Choice((left ?: Hidden(site.latitude, site.longitude, site.routers, p.title)).key, p.title, "${count(p.stays.toLong())} stays", left != null)
+        }
+        // One that was left out long ago may not be among them any more.
+        (there + out.filter { h -> there.none { it.key == h.key } }.map { Choice(it.key, it.name, null, true) }).distinctBy { it.key }
     }
 
     /** What a [place] of a [chapter] is called. */
@@ -275,6 +297,7 @@ class Story(private val app: Aniki, private val log: Log) {
 
     suspend fun place(site: Int): PlaceStory? = withContext(Dispatchers.IO) {
         val names = names()
+        val out = app.prefs.without(Part.PLACE).map(Hidden::of)
         val here = names.sites.filterValues { it == site }.keys
         val stays = here.flatMap { (chapter, place) -> made.stays(chapter, place) }.sortedByDescending { it.episode.from }
         if (stays.isEmpty()) return@withContext null
@@ -292,6 +315,10 @@ class Story(private val app: Aniki, private val log: Log) {
                 "Where" to "%.4f, %.4f".format(spot.latitude, spot.longitude),
             ),
             stays.take(60).map { moment(it, names, dated = true) }, there(here, names),
+            out.firstOrNull { it.holds(Fix(0, spot.latitude, spot.longitude, 0.0)) }.let { left ->
+                val title = name(site, names.known[site], names)
+                Choice((left ?: Hidden(spot.latitude, spot.longitude, spot.routers, title)).key, title, null, left != null)
+            },
         )
     }
 

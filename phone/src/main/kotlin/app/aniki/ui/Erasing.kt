@@ -1,0 +1,67 @@
+package app.aniki.ui
+
+import app.aniki.Aniki
+import app.aniki.engine.Tie
+import app.aniki.made.Meant
+import app.aniki.record.RecorderService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+/** Something that can be erased: what it is called, what goes with it, and how many entries that are. */
+class Doomed(val title: String, val about: String, val entries: Int, val meant: Meant)
+
+/** What came of it: how many entries are gone, which backup files still hold them, and how many copies lie beside the ledger. */
+class Gone(val entries: Int, val files: List<String>, val aside: Int)
+
+/** The hours of a day to choose from. [says] writes a time out. */
+class Hours(val title: String, val from: Long, val to: Long, val says: (Long) -> String)
+
+/** Erases what the owner names, by the same names as the pages (L6). */
+class Erasing(private val app: Aniki, private val story: Story, private val finder: Finder) {
+    suspend fun hours(day: Long): Hours? = story.hours(day)
+
+    /** Counts what [what] stands for: `source:calls`, `place:3`, `tie:PERSON:Robin`, or a day with the time [from] and [to]. */
+    suspend fun doomed(what: String, from: Long = 0, to: Long = 0): Doomed? = withContext(Dispatchers.IO) {
+        val name = what.substringAfter(':')
+        val (title, about, meant) = when (what.substringBefore(':')) {
+            "source" -> Triple(
+                "Everything from \"${app.recorder.state.value.sources.firstOrNull { it.source.id == name }?.source?.title ?: name}\"",
+                "All that this source has brought since the beginning. It stays switched on. If nothing new is to come either, switch it off as well.", Meant.Source(name),
+            )
+            "place" -> Triple(
+                "Where \"${story.place(name.toInt())?.title ?: return@withContext null}\" is",
+                "Positions near it, its Wi-Fi, the mobile cells while you were there, and the name you gave it. That you were somewhere for those hours can still be told, and what you did on the phone meanwhile, but not where.",
+                Meant.Place(name.toInt()),
+            )
+            "tie" -> finder.tie(Tie.valueOf(name.substringBefore(':')), name.substringAfter(':'))?.let { tie ->
+                Triple("\"${tie.title}\"", "Every call, text message, message and notification with them, and what it said. What others wrote about them stays.", Meant.Person(tie.keys))
+            } ?: return@withContext null
+            else -> {
+                val hours = story.hours(name.toLong()) ?: return@withContext null
+                Triple("${hours.title}, ${hours.says(from)} to ${hours.says(to)}", "Everything that every source recorded in this time. What the recorder says about itself stays.", Meant.Stretch(from, to))
+            }
+        }
+        val picked = app.erasure.picked(meant)
+        Doomed(title, about, picked.numbers.size, meant)
+    }
+
+    /** Erases it. The recorder stands still meanwhile and then goes on. */
+    suspend fun erase(doomed: Doomed): Gone = withContext(Dispatchers.IO + NonCancellable) {
+        val was = app.prefs.recording
+        app.prefs.recording = false
+        RecorderService.end(app)
+        try {
+            // What it was just holding is written on the way out, and erased with the rest.
+            delay(1_500)
+            val note = app.erasure.erase(doomed.meant)
+            Gone(note.count, note.files, app.erasure.aside().size)
+        } finally {
+            app.prefs.recording = was
+            if (was) RecorderService.ensure(app, "went on after something was erased")
+        }
+    }
+
+    suspend fun renew(gone: Gone) = withContext(Dispatchers.IO + NonCancellable) { app.erasure.renew(gone.files) }
+}

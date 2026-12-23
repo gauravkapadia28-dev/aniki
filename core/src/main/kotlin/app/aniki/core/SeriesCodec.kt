@@ -54,6 +54,13 @@ object SeriesCodec {
         return byteArrayOf(VERSION.toByte(), if (compressed) COMPRESSED.toByte() else 0) + (if (compressed) small else plain)
     }
 
+    /** With how many decimals each column of a stored series is written. */
+    fun decimals(bytes: ByteArray): IntArray {
+        val rest = bytes.copyOfRange(2, bytes.size)
+        val input = Reader(if (bytes[1].toInt() and COMPRESSED != 0) Zlib.inflate(rest) else rest)
+        return IntArray(input.unsigned().toInt()) { input.unsigned().toInt() }
+    }
+
     /** [t0] is the time of the first sample, which the record keeps beside the body. */
     fun decode(bytes: ByteArray, t0: Long): Series {
         require(bytes.size > 2 && bytes[0].toInt() == VERSION) { "not a version $VERSION series" }

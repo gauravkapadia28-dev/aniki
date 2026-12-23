@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.Sensor
+import android.location.Location
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Process
 import android.os.SystemClock
@@ -16,7 +18,9 @@ import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Doors
 import app.aniki.core.Entry
 import app.aniki.core.Json
+import app.aniki.core.SeriesCodec
 import app.aniki.record.BackupFolder
+import app.aniki.record.Hidden
 import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.PhoneService
@@ -198,6 +202,34 @@ class AnikiTest {
         assertEquals("the log says that there was more", listOf(2L, 1L), listOf(log.sumOf { it.seen }, log.sumOf { it.kept }))
         app.prefs.leave(Part.APP, "com.example.private", false)
         assertEquals(emptySet<String>(), app.recorder.without(Part.APP))
+    }
+
+    /** T5: at a place that is left out nothing is kept that says where it is. That it was looked at, the log says. */
+    @Test
+    fun aPlaceThatIsLeftOutIsNotKept() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        val locations = shadowOf(app.getSystemService(LocationManager::class.java))
+        locations.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
+        app.prefs.leave(Part.PLACE, Hidden(10.0, 20.0, setOf("02:00:00:00:00:77"), "Nowhere").key, true)
+        app.recorder.start("test")
+        settle()
+        for (latitude in listOf(10.05, 10.0005, 10.0, 10.02)) {
+            ShadowSystemClock.advanceBy(Duration.ofMinutes(5))
+            locations.simulateLocation(Location(LocationManager.NETWORK_PROVIDER).apply {
+                this.latitude = latitude
+                longitude = 20.0
+                accuracy = 20f
+                time = System.currentTimeMillis()
+                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+            })
+            settle()
+        }
+        app.recorder.stop("test")
+        settle()
+        val kept = app.ledger.read("phone.location", 0, Long.MAX_VALUE / 2).flatMap { SeriesCodec.decode(it.entry.body, it.entry.t0).channels[0].toList() }
+        assertEquals(listOf(10.05, 10.02), kept)
+        val log = app.ledger.reads("places").filter { it.door == Doors.LOCATION.id }
+        assertTrue("${log.map { it.seen to it.kept }}", log.sumOf { it.seen } >= 4 && log.sumOf { it.kept } == 2L)
     }
 
     /** The date was days ahead for a while. Android has moved its log back with the clock, and Aniki goes on with it. */
