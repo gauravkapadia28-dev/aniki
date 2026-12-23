@@ -376,14 +376,13 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     fun bringBack(set: Restore.Set, passphrase: String, told: (String) -> Unit, done: (String, Boolean) -> Unit) {
         val folder = app.prefs.backupFolder ?: return
         viewModelScope.launch {
-            val was = app.prefs.recording
-            app.prefs.recording = false
+            app.still = true
             RecorderService.end(app)
             val back = withContext(Dispatchers.IO) {
                 delay(1_500)
                 runCatching { Restore(app, ledger).bring(folder, set, passphrase) { n -> told("File $n of ${set.files.size}") } }
             }
-            app.prefs.recording = was
+            app.still = false
             back.fold(
                 { b ->
                     val holes = if (b.missing.isEmpty()) "" else " ${b.missing.sumOf { it.last - it.first + 1 }} entries are missing, because their file is."

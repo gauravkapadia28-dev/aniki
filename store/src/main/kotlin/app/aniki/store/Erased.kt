@@ -20,7 +20,17 @@ class Erased(val count: Int, val numbers: List<LongRange>, val prints: Set<Strin
         )
     }
 
+    /** The same in as many entries as it takes, because Android reads none that is larger than 2 MB. The first one has the count and the files. */
+    fun entries(at: Long, zone: Int): List<Entry> {
+        val prints = prints.sorted().chunked(MOST)
+        val numbers = numbers.chunked(MOST)
+        return List(maxOf(1, prints.size, numbers.size)) { i ->
+            Erased(if (i == 0) count else 0, numbers.getOrElse(i) { emptyList() }, prints.getOrElse(i) { emptyList() }.toSet(), if (i == 0) files else emptyList()).entry(at, zone)
+        }
+    }
+
     companion object {
+        private const val MOST = 50_000
         const val STREAM = "recorder.erased"
 
         /** How the ledger remembers a print, among its marks. */

@@ -43,9 +43,9 @@ class WeatherTest(unittest.TestCase):
         self.assertEqual(255, weather.to_byte(1e9, weather.COLUMNS[0]))
 
     def test_a_day_is_the_day_of_the_city(self):
-        # Warmest at three in the afternoon where the clock is five and a half hours ahead.
-        zone = ZoneInfo("Asia/Kolkata")
-        some, first = hours(lambda h: 25 + 5 * math.cos((h + 5.5 - 15) / 24 * 2 * math.pi))
+        # Warmest at three in the afternoon where the clock is nine and a half hours ahead.
+        zone = ZoneInfo("Australia/Darwin")
+        some, first = hours(lambda h: 25 + 5 * math.cos((h + 9.5 - 15) / 24 * 2 * math.pi))
         low, high, night = weather.temperature(some, first, DAY, zone)
         self.assertAlmostEqual(20, low, delta=0.1)
         self.assertAlmostEqual(30, high, delta=0.1)

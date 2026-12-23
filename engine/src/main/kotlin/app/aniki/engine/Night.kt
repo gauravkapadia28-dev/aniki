@@ -146,6 +146,8 @@ class Night(private val register: Register, private val results: Results, privat
         Result(method.id, method.version, side, Standing.BROKE, trouble = e.message ?: e.javaClass.simpleName)
     } catch (e: StackOverflowError) {
         Result(method.id, method.version, side, Standing.BROKE, trouble = "it went round in circles")
+    } catch (e: OutOfMemoryError) {
+        Result(method.id, method.version, side, Standing.BROKE, trouble = "it needs more memory than the phone has free")
     }
 
     private fun run(method: Method, side: Side, known: Known, may: () -> Boolean): Result {

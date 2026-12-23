@@ -156,6 +156,26 @@ class LedgerTest {
         assertEquals(1, count(second, "SELECT count(*) FROM life"))
     }
 
+    /** Android reads no row of more than 2 MB, so a note about years of imports has to be split, or no backup could be written any more. */
+    @Test
+    fun yearsOfImportsCanBeErasedAndTheRestBackedUp() {
+        phone.append(listOf(call(0, noon)))
+        phone.writableDatabase.execSQL(
+            """WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300000)
+                INSERT INTO record(device, stream, t0, t1, zone, n, enc, body, key, seen) SELECT r.device, r.stream, r.t0 + i, r.t0 + i, r.zone, 1, r.enc, r.body, 'key' || i, r.seen FROM n, record r WHERE r.id = 1""",
+        )
+        // Every other one, so that no numbers follow on each other.
+        val picked = phone.numbers("phone.calls").filter { it % 2 == 0L || it > 40_000 }.toSet()
+        val erased = phone.erase(picked, emptyList(), emptyList(), noon, 0)
+        val notes = phone.read(Erased.STREAM, 0, noon + hour).map { Erased.of(it.entry) }
+        assertEquals(picked.size, notes.sumOf { it.count })
+        assertEquals(erased.numbers, notes.flatMap { it.numbers })
+        assertEquals(erased.prints, notes.flatMap { it.prints }.toSet())
+        val piece = File(context.cacheDir, "after.db")
+        assertEquals(phone.newestId, phone.copyTo(piece, Reach(0, 0))!!.records)
+        assertEquals("none of them comes back", 0, phone.append(listOf(call(0, noon).let { Entry(it.stream, it.t0, it.t1, it.zone, it.n, it.enc, it.body, "key299999") })))
+    }
+
     @Test
     fun theLogOfReadsOnlyCountsUp() {
         val line = phone.opened("light", "light", null, null, noon)

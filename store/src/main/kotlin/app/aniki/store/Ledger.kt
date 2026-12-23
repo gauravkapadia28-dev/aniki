@@ -273,7 +273,7 @@ class Ledger(
             }
             for ((entry, read) in instead) store(listOf(entry), read, anew = false)
             for (print in prints) mark(Erased.MARK + print, "")
-            Erased(count, Erased.ranges(picked), prints, files).also { store(listOf(it.entry(at, zone)), null) }
+            Erased(count, Erased.ranges(picked), prints, files).also { store(it.entries(at, zone), null) }
         }
         anyGone = null
         // The file beside the ledger still has the old pages in it, until it is emptied.

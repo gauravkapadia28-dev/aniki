@@ -53,8 +53,7 @@ class Erasing(private val app: Aniki, private val story: Story, private val find
 
     /** Erases it. The recorder stands still meanwhile and then goes on. */
     suspend fun erase(doomed: Doomed): Gone = withContext(Dispatchers.IO + NonCancellable) {
-        val was = app.prefs.recording
-        app.prefs.recording = false
+        app.still = true
         RecorderService.end(app)
         try {
             // What it was just holding is written on the way out, and erased with the rest.
@@ -62,8 +61,8 @@ class Erasing(private val app: Aniki, private val story: Story, private val find
             val note = app.erasure.erase(doomed.meant)
             Gone(note.count, note.files, app.erasure.aside().size)
         } finally {
-            app.prefs.recording = was
-            if (was) RecorderService.ensure(app, "went on after something was erased")
+            app.still = false
+            RecorderService.ensure(app, "went on after something was erased")
         }
     }
 

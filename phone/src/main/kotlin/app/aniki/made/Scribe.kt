@@ -90,7 +90,10 @@ class Scribe(
         try {
             return Night(register, made).work(may)
         } catch (e: Exception) {
-            trouble = e.message ?: e.javaClass.simpleName
+            failed(e)
+            return 0
+        } catch (e: OutOfMemoryError) {
+            failed(e)
             return 0
         } finally {
             busy.set(false)
@@ -122,7 +125,9 @@ class Scribe(
                 for (side in sides) made.of(side).lessen(number, shared ?: differing(side) ?: return)
             }
         } catch (e: Exception) {
-            trouble = e.message ?: e.javaClass.simpleName
+            failed(e)
+        } catch (e: OutOfMemoryError) {
+            failed(e)
         } finally {
             busy.set(false)
         }
@@ -189,11 +194,20 @@ class Scribe(
             trouble = null
             return changed
         } catch (e: Exception) {
-            trouble = e.message ?: e.javaClass.simpleName
+            failed(e)
+            return false
+        } catch (e: OutOfMemoryError) {
+            failed(e)
             return false
         } finally {
             busy.set(false)
         }
+    }
+
+    /** The recorder lives in the same process, so nothing that goes wrong here may end it. What failed isn't tried again on every round. */
+    private fun failed(e: Throwable) {
+        trouble = if (e is OutOfMemoryError) "The phone has too little memory free just now" else e.message ?: e.javaClass.simpleName
+        last = now()
     }
 
     private fun View.isDue(number: Long, reach: Span, told: List<Page>, t: Long, maxAge: Long): Boolean {

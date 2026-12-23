@@ -25,11 +25,12 @@ class NightTest {
 
     @Test
     fun oneThatBreaksDoesNotStopTheOthers() {
-        val computes = mapOf("mean" to mean, "breaks" to Computation { error("no idea") }, "circles" to Computation { round(1); emptyMap() })
+        val computes = mapOf("mean" to mean, "breaks" to Computation { error("no idea") }, "circles" to Computation { round(1); emptyMap() }, "greedy" to Computation { throw OutOfMemoryError("no room") })
         val kept = kept("numbers" to 10)
-        assertEquals(0, Night(register(entry("a", "breaks"), entry("b", "circles"), entry("c", "mean"), computes = computes.keys), kept, computes).work())
+        assertEquals(0, Night(register(entry("a", "breaks"), entry("b", "circles"), entry("d", "greedy"), entry("c", "mean"), computes = computes.keys), kept, computes).work())
         assertEquals(Standing.BROKE to "no idea", kept.result("a").let { it.standing to it.trouble })
         assertEquals(Standing.BROKE, kept.result("b").standing)
+        assertEquals(Standing.BROKE, kept.result("d").standing)
         assertEquals(4.5, kept.result("c").says["mean"])
     }
 
