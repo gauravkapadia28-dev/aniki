@@ -18,7 +18,10 @@ class Touch(val day: Long, val from: Long, val to: Long, val often: Int, val lon
  * where, by the number of the place, or `way`. In both, apps and devices weigh by their time and people by how often.
  * [ways] counts how: calls, texts, messages and through which app.
  */
-class Bond(val tie: Tie, val name: String, val days: List<Touch>, val hours: List<Long>, val places: Map<String, Long>, val ways: Map<String, Long>)
+class Bond(val tie: Tie, val name: String, val days: List<Touch>, val hours: List<Long>, val places: Map<String, Long>, val ways: Map<String, Long>) {
+    /** The same under the name that [directory] has for them through all chapters. */
+    fun by(directory: Directory) = if (tie == Tie.PERSON) Bond(tie, directory.name(name), days, hours, places, ways) else this
+}
 
 /**
  * Whose number is whose. The phone's list of calls carries the names that its owner gave, and a number is written with

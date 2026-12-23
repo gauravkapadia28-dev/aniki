@@ -169,6 +169,16 @@ class Atlas(chapters: List<Sighted>) {
         }
     }
 
+    /** The places by their numbers across all chapters. */
+    val places: Map<Int, Place> get() = sites.associate { it.id to it.place }
+
+    /** The same episode of [chapter], with the numbers that its places have across all chapters. */
+    fun across(chapter: Long, e: Episode): Episode = when (e.kind) {
+        Kind.STAY -> Episode(e.kind, e.from, e.to, e.certainty, e.what?.toIntOrNull()?.let { site(chapter, it) }?.toString(), e.detail, e.entries)
+        Kind.TRIP -> Episode(e.kind, e.from, e.to, e.certainty, e.what, e.detail.mapValues { (name, value) -> if (name == "from" || name == "to") (value as? Number)?.let { site(chapter, it.toInt()) } else value }, e.entries)
+        else -> e
+    }
+
     /** The number across all chapters of what [chapter] calls [place]. */
     fun site(chapter: Long, place: Int): Int? = numbers[chapter to place]
 }
