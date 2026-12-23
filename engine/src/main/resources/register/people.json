@@ -1,13 +1,13 @@
 {
   "measures": [
     {
-      "id": "calls", "title": "Calls", "unit": "calls", "words": ["calls", "phone calls"],
+      "id": "calls", "title": "Calls in a day", "unit": "calls", "words": ["calls a day"],
       "ways": [
         { "id": "list", "title": "the phone's list of calls, and calls that apps made", "from": "episodes", "kind": "call", "take": "count", "seen": [{"source": "calls"}], "least": 0.6, "none": 0 }
       ]
     },
     {
-      "id": "calls_made", "title": "Calls you made", "unit": "calls", "words": ["calls i made", "call somebody"],
+      "id": "calls_made", "title": "Calls you made", "unit": "calls", "words": ["calls i made"],
       "ways": [
         { "id": "list", "title": "the phone's list of calls", "from": "episodes", "kind": "call", "where": {"way": "out"}, "take": "count", "seen": [{"source": "calls"}], "least": 0.6, "none": 0 }
       ]
@@ -23,9 +23,39 @@
       "ways": [
         { "id": "notices", "title": "the notifications", "from": "entries", "stream": "phone.notices", "where": {"kind": "msg", "own": null, "chat": null}, "take": "count", "seen": [{"source": "notices"}], "least": 0.6, "none": 0 }
       ]
+    },
+    {
+      "id": "reply_minutes", "title": "Until you reply", "unit": "minutes", "words": ["reply", "answer", "write back", "call back"],
+      "ways": [
+        { "id": "asked", "title": "texts, missed calls and the conversations you added", "from": "ties", "tie": "person", "field": "reply_minutes", "take": "median", "seen": ["value"] }
+      ]
     }
   ],
   "methods": [
+    {
+      "id": "week_people", "title": "Who fills your week", "question": "With how many people do you have to do in a week, and with whom most?",
+      "reads": [["messages", "calls"]], "compute": "week_people", "days": 28,
+      "with": {
+        "over": 84,
+        "words": {
+          "one": "In a usual week you have to do with {people_a_week} people. {first} comes first, with {first_in_100} of 100 calls and messages, and the first three have {three_in_100}"
+        }
+      },
+      "expects": "Of the next four weeks, at least three have as many people as the weeks here had, between the fewest and the most.",
+      "origin": "The number of people a day is among the features of contact in table 2 of Barnett and others, Neuropsychopharmacology 43, 1660 (2018), and here it is counted for a week, over the last 12. Calls, texts and messages weigh the same, and groups and mail aren't counted. \"Evenness\" is 1 if everybody has as many and near 0 if one has nearly all: the normalized entropy that Saeb and others (Journal of Medical Internet Research 17(7), e175, 2015) use for places"
+    },
+    {
+      "id": "reply_usual", "title": "How fast you reply", "question": "How long do people wait until you write or call back?",
+      "reads": ["reply_minutes"], "compute": "usual", "days": 14,
+      "expects": "Half of the days that follow lie within two thirds of the spread around the middle.",
+      "origin": "Aniki's own: from the first text, message or missed call without an answer to your next text, message or call to the same person, if it comes within a day. Of each day the middle one counts, and then the middle of up to 60 days with a reply. What you never answer isn't in it. Notifications don't say when you write, so of chat apps only the conversations that you added count"
+    },
+    {
+      "id": "reply_within_the_hour", "title": "Whether you reply within the hour", "question": "On most days, do people wait less than an hour for you?",
+      "reads": ["reply_minutes"], "compute": "tendency", "with": { "below": 60, "yes": "On most days on which you reply to somebody, you do it within the hour", "no": "On most days on which you reply to somebody, it takes you an hour or longer" }, "days": 28,
+      "expects": "Of the days with a reply that follow, as many are below an hour as the range says.",
+      "origin": "Aniki's own: the share of days with a reply on which the middle one took less than an hour, counted as under \"How fast you reply\""
+    },
     {
       "id": "calls_usual", "title": "Your usual day of calls", "question": "How often are you on the phone with somebody, and how much does it vary?",
       "reads": ["calls"], "compute": "usual", "days": 14,

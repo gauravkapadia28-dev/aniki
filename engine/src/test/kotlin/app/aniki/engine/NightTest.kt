@@ -143,7 +143,13 @@ class NightTest {
     @Test
     fun fiveYearsAreNotTooMany() {
         val r = java.util.Random(613)
-        val years = Kept(listOf(Chapter(1, 0, 1, true, figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, it.way, it.share, it.seen) } })))
+        val dates = 20_000L until 20_000 + 5 * 365
+        val calls = dates.flatMap { day -> List(4) { i -> (day * 24 + 9 + 3 * i) * 3_600_000 }.map { t -> Episode(Kind.CALL, t, t + 600_000, 0.99, "Friend ${r.nextInt(30)}", mapOf("way" to if (r.nextBoolean()) "out" else "in")) } }
+        val friends = List(30) { i -> Bond(Tie.PERSON, "Friend $i", dates.filter { r.nextInt(4) == 0 }.map { Touch(it, 0, 0, 3, 0) }, emptyList(), emptyMap(), emptyMap()) }
+        val years = Kept(listOf(Chapter(
+            1, 0, 1, true, days = dates.map { Day(it, (it * 24 + 7) * 3_600_000, (it * 24 + 31) * 3_600_000, true) }, episodes = calls, zones = mapOf(0L to 0), bonds = friends,
+            figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, it.way, it.share, it.seen) } },
+        )))
         val began = System.nanoTime()
         repeat(100) {
             years.state++
@@ -152,6 +158,6 @@ class NightTest {
         val seconds = (System.nanoTime() - began) / 1e9
         println("a hundred nights' work took %.1f s".format(seconds))
         assertTrue("$seconds", seconds < 60)
-        assertTrue(years.results.values.all { it.standing == Standing.RUNS })
+        assertEquals(emptyList<String>(), years.results.values.filter { it.standing != Standing.RUNS }.map { "${it.method}: ${it.standing} ${it.trouble}" })
     }
 }

@@ -134,4 +134,31 @@ class TiesTest {
         // While the recorder is down, one call can seem to go on into the next.
         assertTrue("$named of $all, $wrong wrong", named > all * 0.65 && wrong <= all * 0.02)
     }
+
+    /** Friend 1 waits from the first word without an answer, and only for a day. What the owner says unasked is no reply. */
+    @Test
+    fun aReplyIsCountedFromTheFirstWord() {
+        val one = Invented(505, 20)
+        val t = one.start + 5 * 24 * HOUR
+        val number = "0555010199"
+        fun page(id: Int, stream: String, minute: Int, vararg said: Pair<String, Any?>) = Page(20_000_000L + id, Entry.packed(stream, t + minute * MIN, t + minute * MIN, 0, 1, Json.obj(*said), "r$id"))
+        fun text(id: Int, minute: Int, way: String) = page(id, "phone.texts", minute, "way" to way, "number" to number)
+        fun call(id: Int, minute: Int, type: Int, seconds: Int) = page(id, "phone.calls", minute, "type" to type, "seconds" to seconds, "number" to number)
+        val day = 24 * 60
+        val some = listOf(
+            text(1, 0, "out"), text(2, 10, "in"), text(3, 15, "in"), text(4, 40, "out"), text(5, 41, "out"),
+            call(6, 100, 3, 0), call(7, 190, 2, 0),
+            call(8, 300, 3, 0), call(9, 310, 1, 60), text(10, 320, "out"),
+            text(11, 400, "in"), text(12, 400 + day + 1, "out"),
+            page(13, "file.chat", 2000, "with" to number), page(14, "file.chat", 2005, "with" to number, "own" to true),
+        )
+        val book = object : Book by one {
+            override fun read(stream: String, from: Long, to: Long) = when (stream) {
+                "phone.texts", "phone.calls", "file.chat" -> some.filter { it.entry.stream == stream && it.t0 in from..to }
+                else -> one.read(stream, from, to)
+            }
+        }
+        val replies = (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { Chronicle(book, one.start).write(it, one.end).bonds }.flatMap { it.replies }.sortedBy { it.from }
+        assertEquals(listOf(10L to 30L, 100L to 90L, 2000L to 5L), replies.map { (it.from - t) / MIN to it.length / MIN })
+    }
 }

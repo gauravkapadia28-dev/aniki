@@ -51,6 +51,10 @@ class PeopleTest {
         assertEquals(all.count { it.way == "out_calls" } * 100.0 / all.size, says("who_calls", "yours_in_100"), 5.0)
         assertEquals("a stranger's number is a person as well", 12.0, says("first_callees", "people"), 1.0)
         assertEquals((one.calls.size + one.spoken.size) / 400.0, says("calls_usual", "middle"), 1.0)
+        val weeks = (0 until 12).map { w -> one.met.filter { it.who != "The hikers" && it.at in end - (w + 1) * 7 * DAY until end - w * 7 * DAY } }
+        assertEquals(weeks.map { w -> w.map { it.who }.distinct().size }.sorted()[6].toDouble(), says("week_people", "people_a_week"), 1.0)
+        assertEquals(three(weeks.flatten()), says("week_people", "three_in_100"), 3.0)
+        assertFalse("everything was known", "mind_that" in kept.result("week_people").says)
         // The hours of the calls are the same in every quarter from eight in the morning on.
         val hours = (one.calls + one.spoken).filter { it.from > end - 84 * DAY }.map { (it.from + one.zone(it.from) * 60_000L).mod(DAY) / HOUR }
         assertEquals(hours.count { it in 12..17 } * 100.0 / hours.size, says("call_times", "afternoon_in_100"), 6.0)
@@ -77,10 +81,15 @@ class PeopleTest {
     fun aSourceIsTakenOut() {
         val one = Invented(784, 100)
         val calls = Kept.of(one, one.without("phone.calls"), alone)
-        for (m in methods) assertEquals(m.id, if (m.id in onCalls) Standing.LACKS else Standing.RUNS, calls.result(m.id).standing)
+        for (m in methods) {
+            // Few texts are left to reply to, so these two may still be waiting for days.
+            val right = if (m.id in onCalls) setOf(Standing.LACKS) else if (m.reads.any { "reply_minutes" in it }) setOf(Standing.RUNS, Standing.WAITS) else setOf(Standing.RUNS)
+            assertTrue("${m.id}: ${calls.result(m.id).standing}", calls.result(m.id).standing in right)
+        }
         val notices = Kept.of(one, one.without("phone.notices"), alone)
         assertEquals(Standing.LACKS, notices.result("messages_usual").standing)
-        for (id in listOf("contact_week", "contact_phases")) assertEquals("calls stand in", setOf("calls"), notices.result(id).also { assertEquals(id, Standing.RUNS, it.standing) }.used.keys)
+        for (id in listOf("contact_week", "contact_phases", "week_people")) assertEquals("calls stand in", setOf("calls"), notices.result(id).also { assertEquals(id, Standing.RUNS, it.standing) }.used.keys)
+        for (left in listOf(calls, notices)) assertTrue("${left.result("week_people").says}", "mind_that" in left.result("week_people").says)
         val none = Kept.of(one, one.without("health.*", "phone.*"), alone)
         for (m in methods) for (side in Side.entries) assertTrue(m.id, none.result(m.id, side).let { it.standing == Standing.LACKS && it.says.isEmpty() })
     }

@@ -5,7 +5,7 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /**
- * With whom the owner speaks on the phone. An entry says in `with`: `over` how many of the last days, the `least` number of
+ * With whom the owner speaks and writes. An entry says in `with`: `over` how many of the last days, the `least` number of
  * calls it takes, and the `words` for what came out. The days are those of the first measure that the entry reads.
  */
 object People {
@@ -19,10 +19,9 @@ object People {
             val counts = ranked(enough(work, days.size, calls(work, days).filter { it.out == true && it.who != null }))
             val all = counts.sumOf { it.second }.toDouble()
             val three = counts.take(3).sumOf { it.second } / all
-            val even = if (counts.size < 2) 0.0 else -counts.sumOf { (_, n) -> n / all * ln(n / all) } / ln(counts.size.toDouble())
             told(
                 work, side(work, three), "first" to counts.first().first, "first_in_100" to hundred(counts.first().second / all), "three_in_100" to hundred(three),
-                "people" to counts.size, "evenness" to even, "calls" to all.toInt(), "days" to days.size,
+                "people" to counts.size, "evenness" to evenness(counts), "calls" to all.toInt(), "days" to days.size,
             )
         },
 
@@ -48,6 +47,30 @@ object People {
             told(work, "one", "yours" to yours, "calls" to some.size, "yours_in_100" to hundred(yours / some.size.toDouble()), "first" to first, "with_first" to often, "yours_with_first" to some.count { it.out == true && it.who == first }, "days" to days.size)
         },
 
+        /**
+         * Whom the owner has to do with in a week, by calls, texts and messages together. A week counts if nearly all of its
+         * days are known. The entry reads what tells of messages, or else of calls.
+         */
+        "week_people" to Computation { work ->
+            val days = recent(work, 0)
+            val last = days.last().day
+            val weeks = days.groupBy { (last - it.day) / 7 }.values.filter { it.size >= 6 }
+            if (weeks.size < 4) throw NotYet((4 - weeks.size) * 7)
+            val known = work.only(weeks.flatten().sortedBy { it.day }).map { it.day }.toSet()
+            val touches = work.known.ties(Tie.PERSON).flatMap { b -> b.days.filter { it.often > 0 && it.day in known }.map { Triple(it.day, b.name, it.often) } }
+            if (touches.isEmpty()) throw NotYet(7)
+            work.go()
+            val counts = touches.groupBy({ it.second }, { it.third }).mapValues { it.value.sum() }.toList().sortedWith(compareBy({ -it.second }, { it.first }))
+            val each = weeks.map { week -> week.map { it.day }.toSet().let { some -> touches.filter { it.first in some }.map { it.second }.distinct().size.toDouble() } }
+            val all = counts.sumOf { it.second }.toDouble()
+            val other = if (work.first.first().measure == CALLS) MESSAGES else CALLS
+            val also = work.known.figures(other).count { it.valid && it.day in known }
+            told(
+                work, "one", "people_a_week" to each.median().roundToInt(), "fewest_in_a_week" to each.min().roundToInt(), "most_in_a_week" to each.max().roundToInt(), "people" to counts.size,
+                "first" to counts.first().first, "first_in_100" to hundred(counts.first().second / all), "three_in_100" to hundred(counts.take(3).sumOf { it.second } / all), "evenness" to evenness(counts), "weeks" to weeks.size,
+            ) + if (also * 2 >= known.size) emptyMap() else mapOf("mind_that" to if (other == CALLS) "Your calls aren't known for these days, so there may be more people" else "Your messages aren't known for these days, so there may be more people")
+        },
+
         /** In which quarter of the day the calls begin, as Aledavood and others, 2015, divide it. */
         "call_times" to Computation { work ->
             val days = work.only(recent(work, 0))
@@ -61,6 +84,8 @@ object People {
         },
     )
 
+    private const val CALLS = "calls"
+    private const val MESSAGES = "messages"
     private val QUARTERS = listOf("between midnight and six", "between six and noon", "between noon and six", "between six and midnight")
 
     /** The valid days of the last stretch, or of the one so many stretches [back]. */
@@ -77,7 +102,7 @@ object People {
         val all = work.known.episodes(Kind.CALL)
         val names = all.mapNotNull { c -> (c.detail["number"] as? String)?.let { n -> c.what?.takeIf { it != n }?.let { n to it } } }
         // Of a number that has had two names, the last one counts.
-        val directory = Directory(listOf(names.reversed().distinctBy { it.first }.toMap()), all.mapNotNull { it.what })
+        val directory = Directory(listOf(names.reversed().distinctBy { it.first }.toMap()), all.mapNotNull { it.what }.distinct())
         work.go()
         return all.filter { c -> spans.binarySearch { if (it.to <= c.from) -1 else if (it.from > c.from) 1 else 0 } >= 0 }
             .map { c -> Call(c.from, c.what?.let(directory::name), when (c.detail["way"]) { "out" -> true; "in" -> false; else -> null }) }
@@ -92,6 +117,12 @@ object People {
 
     /** Everybody with how often, the most frequent first. */
     private fun ranked(some: List<Call>): List<Pair<String, Int>> = some.groupingBy { it.who!! }.eachCount().toList().sortedWith(compareBy({ -it.second }, { it.first }))
+
+    /** 1 if everybody has as many, and near 0 if one has nearly all. */
+    private fun evenness(counts: List<Pair<String, Int>>): Double {
+        val all = counts.sumOf { it.second }.toDouble()
+        return if (counts.size < 2) 0.0 else -counts.sumOf { (_, n) -> n / all * ln(n / all) } / ln(counts.size.toDouble())
+    }
 
     private fun side(work: Work, share: Double): String {
         val numbers = requireNotNull(work.method.yardstick) { "it has nothing to compare with" }.numbers

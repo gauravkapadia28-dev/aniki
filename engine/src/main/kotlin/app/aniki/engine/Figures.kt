@@ -168,7 +168,8 @@ class Figures(
 
     private fun drops(way: Way, day: Day, night: Episode?, window: Span): List<Drop> = when (way.from) {
         // One value a day has no hour that would say more than its date.
-        From.TIES -> bonds.filter { it.tie == way.tie }.mapNotNull { b -> b.days.firstOrNull { it.day == day.number }?.takeIf { it.often > 0 || it.long > 0 } }
+        From.TIES -> if (way.field == REPLY) bonds.filter { it.tie == way.tie }.flatMap { it.replies }.filter { it.to >= day.from && it.to < day.to }.map { Drop(it.from, it.to, it.length / MIN.toDouble()) }
+        else bonds.filter { it.tie == way.tie }.mapNotNull { b -> b.days.firstOrNull { it.day == day.number }?.takeIf { it.often > 0 || it.long > 0 } }
             .map { Drop(it.from, it.to, if (way.field == "hours") it.long / HOUR.toDouble() else it.often.toDouble()) }
         From.STEPS -> steps.count(window.from, window.to)?.let { listOf(Drop(window.from, window.to, it)) }.orEmpty()
         From.EPISODES -> episodes(way, day, night, window)
@@ -300,6 +301,9 @@ class Figures(
     companion object {
         /** A day of which more than this was seen is a full one. */
         const val FULL = 0.8
+
+        /** The field of a way through ties that has the minutes until each reply, on the day of the reply. */
+        private const val REPLY = "reply_minutes"
 
         private val SHARED = setOf(Take.SUM, Take.LONGEST)
         private val VERSIONED = listOf(Streams.HEALTH, "samsung.", Streams.GUNA)
