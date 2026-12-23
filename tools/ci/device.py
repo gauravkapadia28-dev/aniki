@@ -1431,15 +1431,18 @@ def write(field: str, words: str) -> bool:
     return done
 
 
-def fill(which: int, words: str) -> bool:
-    """Puts [words] into the field with this number, in place of what is there, and looks whether they came in letter by letter. A phone that is busy may swap two."""
+def fill(which: int, words: str, right=None) -> bool:
+    """
+    Puts [words] into the field with this number, in place of what is there, and looks whether they came in letter by
+    letter, because a phone that is busy may swap two. Where a field shows only dots, [right] is how else to tell.
+    """
     def there():
         fields = [n for n in nodes() if n.get("class") == "android.widget.EditText"]
         return fields[which] if len(fields) > which else None
 
     for _ in range(4):
         node = until(there, 10)
-        if node is None or node.get("text") == words:
+        if node is None or (right() if right else node.get("text") == words):
             break
         sh("input tap {} {}".format(*centre(node)))
         time.sleep(1)
@@ -1450,7 +1453,7 @@ def fill(which: int, words: str) -> bool:
             sh("input keyevent KEYCODE_BACK")
             time.sleep(1)
     node = there()
-    return node is not None and node.get("text") == words
+    return node is not None and bool(right() if right else node.get("text") == words)
 
 
 def opened_by_age(key: Path, file: Path) -> bytes:
@@ -1488,10 +1491,10 @@ def backed_up() -> None:
     time.sleep(2)
     tap("Show it")
     fill(0, WORDS)
-    fill(1, WORDS[:-1])
+    write("Once more", WORDS[:-1])
     lock = find("Lock the backups")
     expect("Two that differ aren't taken", lock is not None and shows("Type it once more, from what you wrote down."), [n.get("text") for n in nodes()][:12])
-    alike = fill(1, WORDS)
+    alike = fill(1, WORDS, lambda: shows("The two are the same."))
     tap("Hide it")
     picture("passphrase")
     expect("A passphrase can be chosen", alike and tap("Lock the backups"))
@@ -1776,8 +1779,9 @@ def brought_back() -> None:
     tap("Choose a passphrase")
     time.sleep(2)
     words = "other quiet words for a new phone"
-    write("Passphrase", words)
-    write("Once more", words)
+    tap("Show it")
+    fill(0, words)
+    fill(1, words, lambda: shows("The two are the same."))
     tap("Lock the backups")
     until(lambda: shows("Documents") or shows("Use this folder"), 40)
     time.sleep(2)
@@ -1795,9 +1799,15 @@ def brought_back() -> None:
     sh("input keyevent KEYCODE_BACK")
     seek(lambda n: is_it(n, "Bring back a ledger")) and tap("Bring back a ledger")
     until(lambda: shows(" files, "), 20)
-    write("Its passphrase", WORDS)
-    tap("Put it together")
-    together = until(lambda: shows("entries are together"), 120)
+    for _ in range(3):
+        write("Its passphrase", "")
+        sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * 40)
+        write("Its passphrase", WORDS)
+        tap("Put it together")
+        until(lambda: shows("entries are together") or shows("this isn't the passphrase"), 120)
+        together = shows("entries are together")
+        if together:
+            break
     expect("The right one puts them together (L7)", together, [n.get("text") for n in nodes()][:14])
     picture("brought-back")
     runs = len(lives())
