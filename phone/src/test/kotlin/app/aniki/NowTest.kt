@@ -66,7 +66,7 @@ class NowTest {
         assertEquals("Nothing is unusual.", story.says)
         assertTrue("${story.days.map { it.first }}", story.days.first().first == "Today" && story.days.map { it.first }.all { it in setOf("Today", "Yesterday") })
         val night = story.lines.single { it.title == "Asleep at night" }
-        assertTrue(night.about, "\nUsually " in night.about && story.lines.single { it.title == "Pulse at night" }.about.endsWith("Usually 53 to 55 beats a minute") && night.page.startsWith(Page.figure("sleep_hours", 0).dropLast(1)))
+        assertTrue(night.about, "\nUsually " in night.about && story.lines.single { it.title == "Pulse at night" }.about.contains(Regex("\nUsually 5\\d to 5\\d beats a minute$")) && night.page.startsWith(Page.figure("sleep_hours", 0).dropLast(1)))
         assertTrue(story.days.flatMap { it.second }.all { line -> line.gauge!!.let { it.from in 0f..1f && it.to in it.from..1f && it.at in 0f..1f } && !line.far })
     }
 

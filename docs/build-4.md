@@ -41,7 +41,7 @@ Everything else stands on these, so nobody else starts before they are merged in
 | A number for each day | An entry under `measures` in your chapter's file. Its ways stand in the order in which they are trusted. `common.json` has those that several chapters read | `sleep_hours` in `common.json` |
 | A method | An entry under `methods`. `compute` names a computation, and `with` has its numbers and words | `sleep.json`, tested by `register/SleepTest.kt` |
 | A comparison with others | A `yardstick` with source, people, year, where the number stands, and the numbers | `averages.json`, `Formulas.kt` |
-| A computation | A line in `computes` of your file. It gets a `Work` with the valid figures and with everything else that is known, and returns names with values. It throws `NotYet` when days are missing, calls `go()` now and then if it is slow, and names the days it used with `only()` | `Usual.kt`, `Rhythms.kt`, `Statements.kt` |
+| A computation | A line in `computes` of your file. It gets a `Work` with the valid figures and with everything else that is known, and returns names with values. It throws `NotYet` when days are missing, calls `go()` now and then if it is slow, and names the days it used with `only()` | `Usual.kt`, `Rhythms.kt`, `Statements.kt`, `Trends.kt` |
 | Where somebody was | `known.places` has the position of every place, by the number that the `what` of a stay and the `from` and `to` of a trip have in `known.episodes` | `FiguresTest.kt` |
 | Whom there was to do with | `known.ties(tie)`: people, groups, apps or devices, once for each chapter, with their days and ways. Somebody has one name in all of them | `BothTest.kt` |
 | Several witnesses, and doubt handed on | `Witnesses.weigh` and `Witnesses.handOn` | `WitnessesTest.kt` |
@@ -60,6 +60,7 @@ What the computations take and say. `usual` and `against` are described in their
 | `week` | one measure | `over` (84), `clock` | `weekdays` (7 middles from Monday), `highest`, `lowest`, `apart` (weekend less Monday to Friday), `sure`, `weeks`, `days` |
 | `year` | one measure, two years of it | `clock` | `highest`, `lowest`, `swing`, `drift` a year, `sure`, `years`, `days` |
 | `phases` | one or more measures | `over` (365), `clock` | `says`, `sure`, `rival`, `rival_sure`, `days`, and if there are phases: `phases`, `now`, `now_sure`, `now_for_days`, `now_usually_lasts`, `share`, `lasts`, `middles`, `began` |
+| `trend` | one measure, 56 valid days or more. Not for one that is the same on most days | the words for `up` and `down` | a statement: `says`, `sure`, `before`, `late`, and the rest that `tendency` has |
 
 `"clock": true` is for measures in hours of the clock, and holds for all that the method reads.
 

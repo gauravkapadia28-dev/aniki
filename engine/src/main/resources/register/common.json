@@ -45,6 +45,18 @@
       "ways": [
         { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "stay", "role": "home", "take": "sum", "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
       ]
+    },
+    {
+      "id": "walk_hours", "title": "On foot", "unit": "hours", "words": ["on foot"],
+      "ways": [
+        { "id": "steps", "title": "walks of four minutes or more, by the phone while it was carried and by the watch", "from": "episodes", "kind": "walk", "take": "sum", "seen": [{ "source": "steps" }], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "workout_hours", "title": "In workouts", "unit": "hours", "words": ["hours of workouts"],
+      "ways": [
+        { "id": "health", "title": "workouts in your health apps, on days with the watch on", "from": "episodes", "kind": "workout", "take": "sum", "seen": [{ "entries": "health.heart_rate", "minutes": 20 }], "least": 0.6, "none": 0 }
+      ]
     }
   ]
 }

@@ -1,0 +1,137 @@
+{
+  "measures": [
+    {
+      "id": "brisk_minutes", "title": "Walking briskly", "unit": "minutes", "words": ["brisk", "briskly"],
+      "ways": [
+        { "id": "phone", "title": "walks of four minutes or more with at least 100 steps a minute, by the phone while it was carried", "from": "episodes", "kind": "walk", "where": { "brisk": "true" }, "take": "sum", "times": 60, "seen": [{ "source": "steps" }], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "walk_pace", "title": "Your pace on foot", "unit": "steps a minute", "words": ["pace", "cadence"],
+      "ways": [
+        { "id": "phone", "title": "the phone's steps on walks of four minutes or more", "from": "episodes", "kind": "walk", "field": "pace", "take": "median", "seen": ["value"] }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "steps_usual", "title": "Your usual steps", "question": "How many steps do you usually take, and how much does it vary?",
+      "reads": ["steps"], "compute": "usual", "days": 14,
+      "expects": "Half of the days that follow lie within two thirds of the spread around the middle.",
+      "origin": "Aniki's own: the middle and the spread of the last 60 valid days"
+    },
+    {
+      "id": "walking_hours", "title": "When in the day you walk", "question": "At which hours are you on foot, and is one day like the next?",
+      "reads": ["walk_hours"], "compute": "day", "with": { "kind": "walk" }, "days": 14,
+      "expects": "In the next four weeks the ten fullest hours begin within three hours of these.",
+      "origin": "The share of each hour that was spent on walks, over the last four weeks. Stability, variability and amplitude are those of Witting and others, Biological Psychiatry 27, 563, 1990"
+    },
+    {
+      "id": "steps_week", "title": "Your steps through the week", "question": "On which days do you walk the most?",
+      "reads": ["steps"], "compute": "week", "days": 28,
+      "expects": "In the next four weeks, Saturdays and Sundays differ from the other days in the same direction.",
+      "origin": "Aniki's own: the middle of each day of the week over the last twelve weeks"
+    },
+    {
+      "id": "steps_year", "title": "Your steps through the year", "question": "When in the year do you walk the most, and does it change over the years?",
+      "reads": ["steps"], "compute": "year", "days": 365,
+      "expects": "The next year goes up and down with this one.",
+      "origin": "Aniki's own: a wave of one year and a steady drift through the means of four weeks each"
+    },
+    {
+      "id": "steps_trend", "title": "Whether you walk more than before", "question": "Do you take more steps of late, or fewer?",
+      "reads": ["steps"], "compute": "trend", "days": 84,
+      "with": { "up": "You walk more than you did in the months before", "down": "You walk less than you did in the months before" },
+      "expects": "Most of the next 28 days lie on the same side of the middle of the months before.",
+      "origin": "Aniki's own: the last 28 days beside the middle of up to 84 days before them, all recorded alike"
+    },
+    {
+      "id": "brisk_against_others", "title": "Your brisk walking beside the WHO's advice", "question": "Do you walk briskly for as long as the WHO advises?",
+      "reads": ["brisk_minutes"], "compute": "against", "days": 14,
+      "with": {
+        "over": 60, "take": "mean",
+        "words": {
+          "below": "You walk briskly for {yours} minutes a day, less than the 21 that make up the 150 a week that the WHO advises",
+          "within": "You walk briskly for {yours} minutes a day, within the 150 to 300 a week that the WHO advises",
+          "above": "You walk briskly for {yours} minutes a day, more than the 150 to 300 a week that the WHO advises"
+        },
+        "caution": { "phone": "The phone counts only while you carry it, and other sport isn't in it, so you moved at least this much" }
+      },
+      "yardstick": {
+        "source": "Bull and others, World Health Organization 2020 guidelines on physical activity and sedentary behaviour, British Journal of Sports Medicine 54(24), 1451",
+        "people": "adults of all countries, as advice drawn from many studies", "year": 2020,
+        "stands": "the recommendations for adults: at least 150 to 300 minutes a week of moderate effort, here divided by seven. Half as many of strenuous effort do as well. That it has to come in stretches of ten minutes was taken out",
+        "numbers": { "low": 21.43, "high": 42.86 }
+      },
+      "expects": "The mean of the next 60 days lies on the same side of the span.",
+      "origin": "The mean of the last 60 days that were recorded alike. From 100 steps a minute on, walking counts as moderate effort: Tudor-Locke and others, How fast is fast enough?, British Journal of Sports Medicine 52(12), 776, 2018"
+    },
+    {
+      "id": "brisk_days", "title": "Whether you walk briskly on most days", "question": "Do most of your days have their share of brisk walking?",
+      "reads": ["brisk_minutes"], "compute": "tendency", "days": 28,
+      "with": { "above": 21.43, "yes": "On most days, with the phone on you, you walk briskly for more than 21 minutes. That makes the 150 a week that the WHO advises", "no": "On most days, with the phone on you, you walk briskly for less than 21 minutes. It would take that much for the 150 a week that the WHO advises" },
+      "yardstick": {
+        "source": "Bull and others, World Health Organization 2020 guidelines on physical activity and sedentary behaviour, British Journal of Sports Medicine 54(24), 1451",
+        "people": "adults of all countries, as advice drawn from many studies", "year": 2020,
+        "stands": "the recommendations for adults: at least 150 minutes a week of moderate effort, here divided by seven. The advice is for the week, and doesn't ask for the same every day",
+        "numbers": { "low": 21.43 }
+      },
+      "expects": "Of the days that follow, as many reach 21 minutes as the range says.",
+      "origin": "Aniki's own: the share of such days. The phone counts only while it is carried"
+    },
+    {
+      "id": "pace_against_others", "title": "Your pace on foot among others", "question": "Do you take quicker steps than other people?",
+      "reads": ["walk_pace"], "compute": "among", "days": 14,
+      "with": {
+        "over": 60, "take": "mean",
+        "words": {
+          "below": "On foot you take {yours} steps a minute, fewer than most. Of 100 people in the study, about {lower_in_100} took fewer",
+          "within": "On foot you take {yours} steps a minute, like most people. Of 100 in the study, about {lower_in_100} took fewer",
+          "above": "On foot you take {yours} steps a minute, more than most. Of 100 people in the study, about {lower_in_100} took fewer"
+        },
+        "caution": { "phone": "Your walks are counted with their short stops, and the study took only steady stretches in the open, so yours comes out somewhat low. Tall people take fewer steps for the same way" }
+      },
+      "yardstick": {
+        "source": "Obuchi, Kawai and Murakawa, Reference value on daily living walking parameters among Japanese adults, Geriatrics & Gerontology International 20(7), 664",
+        "people": "8,429 adults in Japan, 51 years old on average, whose phones measured at least 50 of their walks", "year": 2020,
+        "stands": "table 1, daily living cadence: 118.86 steps a minute with a standard deviation of 6.76",
+        "numbers": { "mean": 118.86, "sd": 6.76 }
+      },
+      "expects": "The mean of the next 60 days lies within five steps a minute of this one.",
+      "origin": "The mean of the last 60 days with a walk, each with the middle of its walks"
+    },
+    {
+      "id": "pace_trend", "title": "Whether your steps get quicker", "question": "Do you walk at a quicker pace of late, or a slower one?",
+      "reads": ["walk_pace"], "compute": "trend", "days": 84,
+      "with": { "up": "On foot, your steps are quicker than in the months before", "down": "On foot, your steps are slower than in the months before" },
+      "expects": "On most of the next 28 days with a walk, the pace lies on the same side of the middle of the months before.",
+      "origin": "Aniki's own: the last 28 days with a walk beside the middle of up to 84 before them, all recorded alike"
+    },
+    {
+      "id": "fitness_trend", "title": "Whether you are getting fitter", "question": "Does your watch find you fitter than before?",
+      "reads": ["fitness"], "compute": "trend", "days": 56,
+      "with": { "up": "Your watch finds you fitter than it did before", "down": "Your watch finds you less fit than it did before" },
+      "expects": "Most of the next 28 estimates lie on the same side of the middle of those before.",
+      "origin": "Aniki's own: the last 28 days with an estimate of the watch beside the middle of up to 84 before them. An update of the watch can move its estimates as well"
+    },
+    {
+      "id": "weight_trend", "title": "Which way your weight is going", "question": "Do you weigh more of late, or less?",
+      "reads": ["weight"], "compute": "trend", "days": 56,
+      "with": { "up": "You weigh more than you did before", "down": "You weigh less than you did before" },
+      "expects": "Most of the next 28 weighings lie on the same side of the middle of those before.",
+      "origin": "Aniki's own: the last 28 days with a weighing beside the middle of up to 84 before them. A single weighing says little, because water comes and goes"
+    },
+    {
+      "id": "weight_week", "title": "Your weight through the week", "question": "Do you weigh more after the weekend?",
+      "reads": ["weight"], "compute": "week", "days": 28,
+      "yardstick": {
+        "source": "Orsama and others, Weight rhythms: weight increases during weekends and decreases during weekdays, Obesity Facts 7(1), 36",
+        "people": "80 adults between 25 and 62 who weighed themselves on 15 to 330 days, 4,657 times in all", "year": 2014,
+        "stands": "the results and the conclusion: weight was highest on Sundays and Mondays, began to fall on Tuesdays and to rise on Saturdays. The paper calls that normal and no sign of gaining weight",
+        "numbers": {}
+      },
+      "expects": "In the next four weeks, Saturdays and Sundays differ from the other days in the same direction.",
+      "origin": "The middle of each day of the week over the last twelve weeks. It needs weighings on weekends and on other days"
+    }
+  ]
+}
