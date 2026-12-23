@@ -1,0 +1,182 @@
+{
+  "measures": [
+    {
+      "id": "pickups", "title": "Times you used the phone", "unit": "times", "words": ["pickups", "pick up", "unlock"],
+      "ways": [
+        { "id": "phone", "title": "the phone's log of its screen", "from": "episodes", "kind": "session", "take": "count", "seen": ["phone"], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "longest_look", "title": "Longest time at the phone", "unit": "minutes", "words": ["longest time at the phone", "binge"],
+      "ways": [
+        { "id": "phone", "title": "the phone's log of its screen", "from": "episodes", "kind": "session", "take": "longest", "times": 60, "seen": ["phone"], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "apps_used", "title": "Different apps", "unit": "apps", "words": ["apps", "different apps"],
+      "ways": [
+        { "id": "phone", "title": "the phone's log of its apps", "from": "ties", "tie": "app", "take": "count", "seen": ["phone"], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "app_openings", "title": "Apps opened", "unit": "times", "words": ["opened apps", "app switches", "switching"],
+      "ways": [
+        { "id": "phone", "title": "the phone's log of its apps", "from": "ties", "tie": "app", "take": "sum", "seen": ["phone"], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "top_app_hours", "title": "In the app you used most", "unit": "hours", "words": ["most used app", "favourite app"],
+      "ways": [
+        { "id": "phone", "title": "the phone's log of its apps", "from": "ties", "tie": "app", "field": "hours", "take": "longest", "seen": ["phone"], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "notifications", "title": "Notifications", "unit": "notifications", "words": ["notifications", "notification"],
+      "ways": [
+        { "id": "companion", "title": "what the companion heard", "from": "entries", "stream": "phone.notices", "where": { "own": "null", "lasting": "null" }, "take": "count", "seen": [{ "source": "notices" }], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "opened_after", "title": "Until you opened a notification", "unit": "minutes", "words": ["answer notifications", "open notifications"],
+      "ways": [
+        { "id": "companion", "title": "what the companion heard", "from": "entries", "stream": "phone.notices_gone", "where": { "how": "opened" }, "field": "after_s", "times": 0.016666666666666666, "take": "median", "seen": [{ "source": "notices" }], "least": 0.6 }
+      ]
+    },
+    {
+      "id": "meeting_hours", "title": "Meetings by your calendar", "unit": "hours", "words": ["in meetings", "meeting hours", "calendar"],
+      "ways": [
+        { "id": "calendar", "title": "the phone's calendar", "from": "episodes", "kind": "meeting", "take": "sum", "seen": [{ "source": "calendar" }], "least": 0.6, "none": 0 }
+      ]
+    },
+    {
+      "id": "work_hours", "title": "At work", "unit": "hours", "words": ["work", "at work", "office"],
+      "ways": [
+        { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "stay", "role": "work", "take": "sum", "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "pickups_against_others", "title": "How often you use the phone, beside others", "question": "Do you take up your phone more often than other people?",
+      "reads": ["pickups"], "compute": "against", "days": 14,
+      "with": {
+        "over": 60, "take": "mean",
+        "words": {
+          "below": "You use your phone {yours} times a day, less often than the phone in the middle of the study, with {low}",
+          "within": "You use your phone {yours} times a day, about as often as people in the study, with {low} in the middle and {high} on average",
+          "above": "You use your phone {yours} times a day, more often than people in the study, with {high} on average"
+        },
+        "caution": { "phone": "The study is from 2017 and older phones. Here, looks with less than half a minute between them count as one, and a look at the locked screen doesn't count" }
+      },
+      "yardstick": {
+        "source": "Hintze and others, A large-scale, long-term analysis of mobile device usage characteristics, Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 1(2), 13",
+        "people": "the owners of 9,861 Android phones, followed for 144 days on average", "year": 2017,
+        "stands": "table 3, unlocked daily interactions on smartphones: a median of 21 and a mean of 27. With looks at the locked screen it was 48 and 60",
+        "numbers": { "low": 21, "high": 27 }
+      },
+      "expects": "The mean of the next 60 days lies on the same side of the span.",
+      "origin": "The mean of the last 60 days that were recorded alike. The span goes from the phone in the middle to the mean of all, which a few heavy users pull up"
+    },
+    {
+      "id": "screen_against_others", "title": "Your hours at the screen beside others'", "question": "Are you at the screen of your phone longer than other people?",
+      "reads": ["screen_hours"], "compute": "against", "days": 14,
+      "with": {
+        "over": 60, "take": "mean",
+        "words": {
+          "below": "You are at the phone {yours} hours a day, less than three in four people of the study",
+          "within": "You are at the phone {yours} hours a day, like the middle half of the people in the study",
+          "above": "You are at the phone {yours} hours a day, more than three in four people of the study"
+        },
+        "caution": { "phone": "The study is from 2016 and counted all the time that the screen was on. Here only the time in which you used it counts" }
+      },
+      "yardstick": {
+        "source": "Christensen and others, Direct measurements of smartphone screen-time: relationships with demographics and sleep, PLoS ONE 11(11), e0165331",
+        "people": "653 adults who had joined a study of the heart over the internet, each measured for 30 days", "year": 2016,
+        "stands": "the results: 3.7 minutes in each hour in the middle, or 1 hour and 29 minutes a day, and half of the people between 53 minutes and 2 hours and 12 minutes",
+        "numbers": { "low": 0.88, "high": 2.2 }
+      },
+      "expects": "The mean of the next 60 days lies on the same side of the span.",
+      "origin": "The mean of the last 60 days that were recorded alike, beside the middle half of the people"
+    },
+    {
+      "id": "notifications_against_others", "title": "Your notifications beside others'", "question": "Do you get more notifications than other people?",
+      "reads": ["notifications"], "compute": "against", "days": 14,
+      "with": {
+        "over": 60, "take": "mean",
+        "words": {
+          "below": "You get {yours} notifications a day, fewer than the people of the study had even at weekends",
+          "within": "You get {yours} notifications a day, about as many as the people of the study",
+          "above": "You get {yours} notifications a day, more than the people of the study had even on weekdays"
+        },
+        "caution": { "companion": "The study is small and from 2014. It counted only apps that call for attention, while here all count but your own messages and what stays on the screen, such as a timer" }
+      },
+      "yardstick": {
+        "source": "Pielot, Church and de Oliveira, An in-situ study of mobile phone notifications, Proceedings of MobileHCI 2014, 233",
+        "people": "15 people with Android phones, for a week each", "year": 2014,
+        "stands": "the results, under basic descriptive statistics: 5,374 notifications on 75 weekdays and 1,480 on 30 days of weekends, which makes 72 and 49 a day, and 65.3 on average. The abstract has 63.5 instead",
+        "numbers": { "low": 49, "high": 72 }
+      },
+      "expects": "The mean of the next 60 days lies on the same side of the span.",
+      "origin": "The mean of the last 60 days on which the companion was listening. The span goes from the study's weekends to its weekdays"
+    },
+    {
+      "id": "work_against_others", "title": "Your hours at work beside a standard week", "question": "Do you work longer than a standard week?",
+      "reads": ["work_hours"], "compute": "against", "days": 28,
+      "with": {
+        "over": 56, "take": "mean",
+        "words": {
+          "below": "You are at work {yours} hours a day with free days counted in, less than a standard week of 35 to 40 hours, which makes {low} to {high} a day",
+          "within": "You are at work {yours} hours a day with free days counted in, as in a standard week of 35 to 40 hours",
+          "above": "You are at work {yours} hours a day with free days counted in, more than a standard week of 35 to 40 hours, which makes {low} to {high} a day. The study found sufficient evidence of harm to health from 55 hours a week on, which makes 7.9 a day"
+        },
+        "caution": { "places": "This is how long you were at the place that Aniki takes for your work. Breaks there count, and work anywhere else doesn't" }
+      },
+      "yardstick": {
+        "source": "Pega and others, Global, regional, and national burdens of ischemic heart disease and stroke attributable to exposure to long working hours for 194 countries, 2000-2016, Environment International 154, 106595",
+        "people": "studies with up to 339,680 people for one comparison, on working hours that they mostly said themselves", "year": 2021,
+        "stands": "the abstract and table 1: 35 to 40 hours a week as standard hours, and sufficient evidence of harm from 55 hours on. Between 41 and 54 hours it was inadequate or limited",
+        "numbers": { "low": 5, "high": 5.7 }
+      },
+      "expects": "The mean of the next eight weeks lies on the same side of the standard week.",
+      "origin": "The mean of the last 56 days that were recorded alike. The study's hours a week are divided by seven"
+    },
+    {
+      "id": "phone_day", "title": "The shape of your day at the phone", "question": "At what hours are you at the phone, and is one day like the next?",
+      "reads": ["screen_hours"], "compute": "day", "with": { "kind": "session", "over": 28 }, "days": 14,
+      "expects": "The ten fullest hours of the next four weeks begin within two hours of these.",
+      "origin": "The share of each hour over four weeks. Stability, variability and amplitude after Witting and others, 1990, who used them for rest and movement"
+    },
+    {
+      "id": "phone_week", "title": "Your week at the phone", "question": "Are you at the phone longer at weekends than on other days?",
+      "reads": ["screen_hours"], "compute": "week", "with": { "over": 84 }, "days": 28,
+      "expects": "Over the next four weeks, weekends differ from the other days to the same side as often as it says.",
+      "origin": "Aniki's own: Saturdays and Sundays less the days before them, week by week, over twelve weeks"
+    },
+    {
+      "id": "meeting_week", "title": "Your week of meetings", "question": "On which days do you have the most meetings?",
+      "reads": ["meeting_hours"], "compute": "week", "with": { "over": 84 }, "days": 28,
+      "expects": "Over the next four weeks, weekends differ from the other days to the same side as often as it says.",
+      "origin": "Aniki's own: hours over twelve weeks, from plans in the calendar that have a time. Those that you declined, that were called off, or that you probably slept or travelled through are left out. One that quietly came to nothing mostly still counts"
+    },
+    {
+      "id": "long_looks", "title": "Whether you stay at the phone for long", "question": "Do you stay at the phone for more than twenty minutes at a time?",
+      "reads": ["longest_look"], "compute": "tendency",
+      "with": {
+        "above": 20, "yes": "On most days you stay at the phone for more than twenty minutes at a time", "no": "On most days you never stay at the phone for more than twenty minutes at a time"
+      },
+      "days": 28,
+      "expects": "Of the days that follow, more than half have such a time, or fewer than half if it says so.",
+      "origin": "Aniki's own: the longest time of each day. Two looks with less than half a minute between them are one"
+    },
+    {
+      "id": "long_workdays", "title": "Whether your working days are long", "question": "Are you at work for more than eight hours from Monday to Friday?",
+      "reads": ["work_hours"], "compute": "tendency",
+      "with": {
+        "above": 8, "on": "weekdays", "yes": "On most days from Monday to Friday you are at work for more than eight hours", "no": "On most days from Monday to Friday you are at work for eight hours or less"
+      },
+      "days": 28,
+      "expects": "Of the days from Monday to Friday that follow, more than half are that long, or fewer than half if it says so.",
+      "origin": "Aniki's own: hours at the place that it takes for work, with breaks. Days off count as well. The limit is the eight hours a day of the first international convention on working hours"
+    }
+  ]
+}

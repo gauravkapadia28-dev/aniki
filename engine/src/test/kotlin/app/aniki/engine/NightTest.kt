@@ -143,7 +143,9 @@ class NightTest {
     @Test
     fun fiveYearsAreNotTooMany() {
         val r = java.util.Random(613)
-        val years = Kept(listOf(Chapter(1, 0, 1, true, figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, it.way, it.share, it.seen) } })))
+        // Some methods also want to know when a day began.
+        val days = (20_000L until 20_000L + 5 * 365).map { Day(it, it * DAY, (it + 1) * DAY, true) }
+        val years = Kept(listOf(Chapter(1, 0, 1, true, days, figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, it.way, it.share, it.seen) } })))
         val began = System.nanoTime()
         repeat(100) {
             years.state++
