@@ -34,7 +34,7 @@ class Both(private val context: Context, name: String? = NAME) : Results {
         override val days get() = made.days(Long.MIN_VALUE / 2, Long.MAX_VALUE / 2)
         override val zones get() = made.zones()
         override fun figures(measure: String) = made.figures(measure)
-        override val sources get() = SOURCES
+        override val sources get() = if (made.lessened()) SOURCES else emptyList()
         override fun without(source: String, measure: String) = made.without(source, measure)
         override fun episodes(kind: Kind) = made.right(kind).map { it.episode }
         override fun stays(role: Role): List<Episode> = made.roles().filterValues { it.first == role }.keys.let { places -> made.right(Kind.STAY).filter { k -> k.episode.what?.let { k.chapter to it.toInt() } in places }.map { it.episode } }

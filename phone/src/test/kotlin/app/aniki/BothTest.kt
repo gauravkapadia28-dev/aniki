@@ -130,7 +130,7 @@ class BothTest {
         val both = Both(app, null)
         val scribe = Scribe(app, ledger, both) { one.end }
         scribe.write()
-        assertTrue(both.known(Side.WITH).without("health", "sleep_hours").isEmpty())
+        assertTrue(both.known(Side.WITH).sources.isEmpty() && both.known(Side.WITH).without("health", "sleep_hours").isEmpty())
         scribe.lessen { false }
         assertTrue("out of time, so nothing half done", both.known(Side.WITH).without("health", "sleep_hours").isEmpty())
         scribe.lessen()
@@ -144,6 +144,7 @@ class BothTest {
             for (measure in Register.own.measures) assertEquals("$source ${measure.id}", told(all.filter { it.measure == measure.id }), told(known.without(source, measure.id)))
         }
         assertTrue(told(known.without("health", "sleep_hours")).size > 30)
+        assertEquals(Less.sources(Register.own.measures), known.sources)
 
         val changes = Side.entries.map { both.of(it).changes() }
         scribe.lessen()
