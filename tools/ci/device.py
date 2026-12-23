@@ -952,16 +952,19 @@ def without_secrets() -> None:
     letters = {names[e["of"]]: e.get("text", "") for e in events("phone.notice_words") if (names.get(e["of"]) or "").startswith("Letter ")}
     numbers = {key: ledger.unpack(enc, body, 0)["number"] for key, enc, body in query("SELECT r.key, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.texts'")}
     texts = {numbers[e["of"]]: e.get("text", "") for e in events("phone.text_words") if e["of"] in numbers}
-    for what, came, least in (
-        ("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))], len(lines) - 8), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))], max(laid, len(lines) - 8)),
-    ):
+    expect("The texts are in the phone's store", laid >= len(lines) - 8, laid)
+    for what, came in (("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))]), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))])):
         there = [(text, rest, said) for (text, *rest), said in zip(lines, came) if said is not None]
         # From Android 15 on, the system itself hides a notification in which it sees a code.
         hidden = [text for text, rest, said in there if said != text and not re.search(r"\[(code|card|password)]", said)]
         leaks = [(said, secret) for _, rest, said in there for secret in (rest[0].split("|") if rest else []) if secret in said]
         changed = [(text, said) for text, rest, said in there if not rest and said != text and text not in hidden]
-        notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself")
-        expect(f"No code, password or card number from a {what} is in the ledger (R13)", len(there) >= least and not leaks, leaks[:5] or f"{len(there)} of {len(lines)} came, {least} were to")
+        # A text with a code it holds back for some hours altogether, and now and then one that only looks like it.
+        absent = [text for (text, *_), said in zip(lines, came) if said is None]
+        lost = [text for (text, *rest), said in zip(lines, came) if said is None and not rest]
+        notes.append(f"Of {len(lines)} messages {len(there)} came as a {what}; Android hid {len(hidden)} of them itself and held {len(absent)} back")
+        expect(f"No code, password or card number from a {what} is in the ledger (R13)", there and not leaks, leaks[:5] or "none came")
+        expect(f"Every {what} without a secret comes (R13)", len(lost) <= 2, lost)
         expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
     raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
     expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])
