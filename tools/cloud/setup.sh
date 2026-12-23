@@ -25,13 +25,14 @@ if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
 fi
 say "The platform"
 yes 2>/dev/null | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1
-"$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null || trouble=1
+"$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0" "platform-tools" > /dev/null || trouble=1
 
 # The libraries are kept with the environment, so that the first compile of each session doesn't wait for them. This
 # clone is only for that. While the repository is private it may not work here, and then the first session fetches them.
 say "The libraries"
 warm=$(mktemp -d)
-if git clone -q --depth 1 https://github.com/gauravkapadia28-dev/aniki "$warm/aniki"; then
+home=https://github.com/gauravkapadia28-dev/aniki
+if git clone -q --depth 1 --branch build-4 "$home" "$warm/aniki" || git clone -q --depth 1 "$home" "$warm/aniki"; then
   cd "$warm/aniki" && timeout 200 gradle --no-daemon -q :phone:compileReleaseUnitTestKotlin || say "not all of them, the first compile fetches the rest"
 fi
 cd / && rm -rf "$warm"

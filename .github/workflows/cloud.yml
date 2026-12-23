@@ -1,0 +1,36 @@
+# Whether the setup script of a cloud environment does its work on a bare machine. This branch is thrown away afterwards.
+name: cloud
+on:
+  push:
+    paths: ['tools/cloud/**', '.github/workflows/cloud.yml']
+permissions:
+  contents: write
+env:
+  TOKEN: ${{ github.token }}
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    timeout-minutes: 40
+    steps:
+      - name: A machine like those of Claude Code
+        run: |
+          apt-get update -q > /dev/null && apt-get install -y -q openjdk-21-jdk-headless curl git python3 unzip ca-certificates > /dev/null
+          curl -fsSL -o /tmp/g.zip https://services.gradle.org/distributions/gradle-8.14.3-bin.zip && unzip -q /tmp/g.zip -d /opt && ln -s /opt/gradle-8.14.3/bin/gradle /usr/local/bin/gradle
+      - name: The script, and then a session
+        shell: bash
+        run: |
+          git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" probe
+          mkdir -p out
+          { time bash probe/tools/cloud/setup.sh; } 2>&1 | tee out/setup.txt
+          du -sh /opt/android-sdk ~/.gradle 2>&1 | tee -a out/setup.txt || true
+          git clone -q --depth 1 --branch build-4 https://github.com/$GITHUB_REPOSITORY aniki && cd aniki
+          export ANDROID_HOME=/opt/android-sdk
+          { time gradle --no-daemon --continue :core:test :engine:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest ; } 2>&1 | tail -60 | tee ../out/session.txt
+      - if: always()
+        shell: bash
+        run: |
+          format=$(cd probe && git rev-parse --show-object-format)
+          cd out && rm -rf .git && git init -q -b out --object-format="$format" && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "What the setup script did"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "out:ci-out-probe"
