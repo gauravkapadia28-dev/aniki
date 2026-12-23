@@ -81,6 +81,21 @@ class ThriftTest {
     }
 
     @Test
+    fun aVaguePositionIsNoProofOfAStay() {
+        val walk = Moves(0)
+        // The first is only good to a kilometre, and the whole walk lies within that.
+        assertFalse(walk.fix(at(0, 0.0, accuracy = 1_000.0)))
+        assertFalse(walk.fix(at(4 * minute, 330.0)))
+        assertFalse(walk.fix(at(8 * minute, 660.0)))
+        assertFalse(walk.fix(at(12 * minute, 900.0)))
+        assertFalse("nor does a vague one end it", walk.fix(at(20 * minute, 700.0, accuracy = 1_000.0)))
+        assertTrue(walk.fix(at(24 * minute, 905.0)))
+        val indoors = Moves(0)
+        for (i in 0..4) assertFalse(indoors.fix(at(i * Moves.EVERY, 100.0 * i, accuracy = 900.0)))
+        assertTrue("where nothing better comes, it has to do", indoors.fix(at(20 * minute, 50.0, accuracy = 900.0)))
+    }
+
+    @Test
     fun withoutAnyPositionItGivesUp() {
         val moves = Moves(0)
         assertFalse(moves.wait(10 * minute))

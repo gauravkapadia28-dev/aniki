@@ -18,9 +18,13 @@ class Fix(val t: Long, val latitude: Double, val longitude: Double, val accuracy
     /** Whether both could be the same spot. A vague position is no proof of a move. */
     fun near(other: Fix): Boolean = metresTo(other) <= REACH + accuracy + other.accuracy
 
+    /** Too vague to tell a stay from a walk. */
+    val vague get() = accuracy > VAGUE
+
     private companion object {
         const val EARTH = 6_371_000.0
         const val REACH = 100.0
+        const val VAGUE = 250.0
     }
 }
 
@@ -67,8 +71,10 @@ class Moves(began: Long) {
             return true
         }
         since = maxOf(since, f.t)
-        if (before == null || !f.near(before)) spot = f
-        val stayed = f.t - (spot ?: f).t >= STAY || held?.let { f.t >= it } == true
+        // Everything lies within the reach of a vague position, so the waiting begins with the first good one.
+        val here = if (before == null || !f.near(before) || before.vague && !f.vague) f else before
+        spot = here
+        val stayed = f.t - here.t >= (if (here.vague || f.vague) PATIENCE else STAY) || held?.let { f.t >= it } == true
         if (stayed) rest()
         return stayed
     }
