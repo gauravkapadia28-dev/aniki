@@ -420,7 +420,7 @@ class Invented(
         /** The recorder's sources, and a stream that each fills. */
         val SOURCES = mapOf(
             "screen" to "phone.screen", "apps" to "phone.apps", "steps" to "phone.steps", "light" to "phone.light", "near" to "phone.near", "places" to "phone.location",
-            "network" to "phone.network", "battery" to "phone.power", "calls" to "phone.calls", "health" to "health.sleep",
+            "network" to "phone.network", "battery" to "phone.power", "calls" to "phone.calls", "notices" to "phone.notices", "health" to "health.sleep",
         )
     }
 
