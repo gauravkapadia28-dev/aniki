@@ -25,7 +25,9 @@ object Doings {
         }
         return minutes.merged(2 * MIN + 1_000).filter { it.length >= 4 * MIN }.map { w ->
             val counted = steps.count(w.from, w.to)
-            Episode(Kind.WALK, w.from, w.to, 0.95, detail = mapOf("steps" to counted?.let { Math.round(it) }), entries = book.read("phone.steps", w.from, w.to).map { it.id })
+            // Where the phone counted hardly any, it wasn't there for all of the walk, and can't say how brisk it was.
+            val pace = counted?.let { Math.round(it * MIN / w.length) }?.takeIf { it >= BRISK }
+            Episode(Kind.WALK, w.from, w.to, 0.95, detail = mapOf("steps" to counted?.let { Math.round(it) }, "pace" to pace, "brisk" to pace?.let { it >= MODERATE }), entries = book.read("phone.steps", w.from, w.to).map { it.id })
         }
     }
 
@@ -124,6 +126,9 @@ object Doings {
     }
 
     private const val BRISK = 60.0
+
+    /** From so many steps a minute on, walking is of moderate effort (Tudor-Locke and others, British Journal of Sports Medicine 52, 776, 2018). */
+    private const val MODERATE = 100
     private const val OUTGOING = 2L
     private const val IN_CONVERSATION = 3L
     private const val CANCELLED = 2L

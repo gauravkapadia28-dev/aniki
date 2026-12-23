@@ -55,7 +55,7 @@ fun interface Computation {
 
 /** Every computation that an entry in the register can name. Each file brings its own. */
 object Computations {
-    val all: Map<String, Computation> = Usual.computes + Rhythms.computes + Formulas.computes + Statements.computes
+    val all: Map<String, Computation> = Usual.computes + Rhythms.computes + Formulas.computes + Statements.computes + Trends.computes
 }
 
 /** How it stands with a method. */

@@ -102,7 +102,7 @@ object Statements {
         }
     }
 
-    private fun weight(days: List<Boolean>): Double {
+    internal fun weight(days: List<Boolean>): Double {
         val mean = days.count { it } / days.size.toDouble()
         if (mean == 0.0 || mean == 1.0) return 1.0
         val r = days.zipWithNext().sumOf { (x, y) -> ((if (x) 1 else 0) - mean) * ((if (y) 1 else 0) - mean) } / (days.size * mean * (1 - mean))
@@ -110,7 +110,7 @@ object Statements {
     }
 
     /** Whether most of the days ahead were a yes. Half of them is neither. */
-    private fun outcome(came: Int) = if (came * 2 > AHEAD) 1.0 else if (came * 2 == AHEAD) 0.5 else 0.0
+    internal fun outcome(came: Int) = if (came * 2 > AHEAD) 1.0 else if (came * 2 == AHEAD) 0.5 else 0.0
 
     /** What else could be behind it, each with how likely it is if it was as likely as not before. The days are counted the way the statement has it. */
     private fun rivals(days: List<One>, holds: Boolean): List<Pair<String, Double>> {
@@ -163,11 +163,11 @@ object Statements {
         listOf(source, now(less), both, said.sumOf { (p, came) -> right(p, came) }, said.size)
     }
 
-    private fun right(said: Double, came: Double) = if (said >= 0.5) came else 1 - came
+    internal fun right(said: Double, came: Double) = if (said >= 0.5) came else 1 - came
 
     private fun free(day: Long) = Math.floorMod(day + 3, 7L) >= 5
 
-    private fun beta(a: Double, b: Double) = gamma(a) + gamma(b) - gamma(a + b)
+    internal fun beta(a: Double, b: Double) = gamma(a) + gamma(b) - gamma(a + b)
 
     /** The logarithm of the gamma function, after Lanczos. */
     private fun gamma(x: Double): Double {
