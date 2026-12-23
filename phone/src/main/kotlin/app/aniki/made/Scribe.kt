@@ -47,7 +47,7 @@ class Scribe(
 
     private val busy = AtomicBoolean()
 
-    /** When it was last at work on the charger, or failed. Looking at a screen doesn't count, or somebody who looks often would never get to see a result. */
+    /** When the methods last had their turn, or something failed. */
     @Volatile private var last = 0L
 
     /** What went wrong the last time, or null. */
@@ -68,7 +68,6 @@ class Scribe(
                 // A screen that somebody has just opened may be bringing the days up to date.
                 while (work { now() < until } == null && now() < until) Thread.sleep(1_000)
             } finally {
-                last = now()
                 if (awake.isHeld) awake.release()
             }
         }, "scribe").apply { priority = Thread.MIN_PRIORITY }.start()

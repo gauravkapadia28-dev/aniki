@@ -1059,16 +1059,14 @@ def timeline() -> None:
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
 
 
-def made() -> dict:
-    """What came of each method, in the version with the entries: how it stands, and what went wrong."""
+def made(file="made.db") -> dict:
+    """What came of each method, in the version that this [file] holds: how it stands, and what went wrong."""
     copy = OUT / "made"
     copy.mkdir(exist_ok=True)
-    for old in copy.glob("made.db*"):
-        old.unlink()
-    for name in ("made.db", "made.db-wal", "made.db-shm"):
+    for name in (file, f"{file}-wal", f"{file}-shm"):
         adb("pull", f"/data/data/{APP}/databases/{name}", str(copy / name))
     try:
-        with sqlite3.connect(copy / "made.db") as db:
+        with sqlite3.connect(copy / file) as db:
             return {m: (standing, trouble) for m, standing, trouble in db.execute("SELECT method, standing, trouble FROM result")}
     except sqlite3.Error:
         return {}
@@ -1087,12 +1085,12 @@ def portrait() -> None:
     seen, still = {}, 0
     while time.time() - began < 900 and still < 3:
         time.sleep(20)
-        now = made()
+        now = {(side, m): result for side in ("made.db", "alone-made.db") for m, result in made(side).items()}
         still = still + 1 if now and len(now) == len(seen) else 0
         seen = now
     count = Counter(standing for standing, _ in seen.values())
-    notes.append(f"The methods took {time.time() - began:.0f} s with the waiting: {dict(count)}")
-    expect("On the charger the methods are worked out (E7)", len(seen) > 80 and count["RUNS"] > 30, dict(count))
+    notes.append(f"The methods of both versions took {time.time() - began:.0f} s with the waiting: {dict(count)}")
+    expect("On the charger the methods are worked out (E7)", len(seen) > 160 and count["RUNS"] > 60, dict(count))
     expect("None of them breaks (E18)", seen and not count["BROKE"], [f"{m}: {trouble}" for m, (standing, trouble) in seen.items() if standing == "BROKE"])
     show("Now")
     told = show("Portrait") and until(lambda: shows("% sure"), 30)
