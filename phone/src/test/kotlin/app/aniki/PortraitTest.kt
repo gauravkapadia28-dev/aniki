@@ -5,6 +5,7 @@ import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.ui.Portrait
+import app.aniki.ui.Results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -21,14 +22,14 @@ class PortraitTest {
     fun aStatementSaysHowSureItIsHowThatMovedAndHowItKept() {
         val kept = listOf(listOf(100L, 0.4, 20L), listOf(128L, 0.8, 21L), listOf(156L, 0.9, 14L))
         val portrait = portrait(result("Short nights", 0.88, "kept" to kept, "without" to listOf(listOf("health", null, 0.86, 0.0, 0L), listOf("apps", 0.3, 0.86, 1.0, 3L), listOf("steps", 0.7, 0.86, 2.5, 3L), listOf("light", 0.861, 0.86, 3.0, 3L))))
-        val (chapter, said) = portrait.chapters.single()
-        assertEquals("Sleep and rhythm", chapter)
-        val one = said.single()
+        val chapter = portrait.chapters.single()
+        assertEquals("Sleep and rhythm", chapter.title)
+        val one = chapter.said.single()
         assertEquals("88% sure, from 90 days, right 1.5 of 3 times", one.about)
         val facts = one.facts.toMap()
         assertEquals("90% on day 156, 88% now", facts["How that moved"])
-        assertEquals("90 days, which are 97% sure themselves", facts["What it rests on"])
-        assertEquals("12 days in a row that are the other way", facts["What would change it"])
+        assertEquals("90 days. Aniki is 97% sure of what happened on them", facts["What it rests on"])
+        assertEquals("12 days in a row that go the other way", facts["What would change it"])
         assertEquals("Aniki couldn't tell", facts["Without \"health\""])
         assertEquals("It would say the opposite, 70% sure, and right 1 of 3 times", facts["Without \"apps\""])
         assertEquals("It would be 70% sure after the same days, not 86%, and right 2.5 of 3 times", facts["Without \"steps\""])
@@ -40,19 +41,37 @@ class PortraitTest {
 
     @Test
     fun aCloseRivalAndACloseCallAreSaidAtOnce() {
-        val one = portrait(result("Short nights", 0.55, "rival_sure" to 0.8)).chapters.single().second.single()
+        val one = portrait(result("Short nights", 0.55, "rival_sure" to 0.8)).chapters.single().said.single()
         assertEquals("But maybe: It is changing", one.doubt)
         assertTrue(one.about, "may well be the other way" in one.about)
     }
 
     @Test
     fun theVersionsSayWhereTheyDiffer() {
-        fun about(there: Map<String, Result>) = portrait(result("Short nights", 0.88), there).chapters.single().second.single().about.substringAfter('\n', "")
+        fun about(there: Map<String, Result>) = portrait(result("Short nights", 0.88), there).chapters.single().said.single().about.substringAfter('\n', "")
         assertEquals("", about(result("Short nights", 0.86)))
         assertEquals("Devices alone: 70% sure", about(result("Short nights", 0.70)))
         assertEquals("Devices alone: Long nights, 70% sure", about(result("Long nights", 0.70)))
         assertEquals("Devices alone: nothing yet", about(emptyMap()))
-        assertEquals("Nothing yet" to "Devices alone: Long nights, 70% sure", portrait(emptyMap(), result("Long nights", 0.70)).chapters.single().second.single().let { it.says to it.about })
+        assertEquals("Nothing yet" to "Devices alone: Long nights, 70% sure", portrait(emptyMap(), result("Long nights", 0.70)).chapters.single().said.single().let { it.says to it.about })
+    }
+
+    /** What makes no statement stands in its chapter as well, and phases say in words whether there are any. */
+    @Test
+    fun whatElseWasWorkedOutStandsInItsChapter() {
+        val results = Results(Register.own) { x, unit -> "$x $unit" }
+        fun ran(id: String, vararg says: Pair<String, Any?>) = id to Result(id, 1, Side.WITH, Standing.RUNS, mapOf(*says))
+        val here = mapOf(
+            ran("sleep_usual", "middle" to 7.5, "spread" to 0.75, "days" to 60),
+            ran("sleep_phases", "says" to "There are phases that last", "sure" to 0.9, "days" to 200, "phases" to 2, "now" to 1, "now_for_days" to 12, "now_usually_lasts" to 30.2, "middles" to listOf(listOf(6.0), listOf(8.0))),
+            ran("pulse_against_others", "in_words" to "It is high", "advice" to "Show it to a doctor."),
+        )
+        fun told(there: Map<String, Result>?) = Portrait.of(here, there, Side.WITH, Register.own, { "day $it" }, { it }) { m, r -> results.sentence(m, r)?.let { listOfNotNull(it, results.advice(r)).joinToString(" ") } }
+        val (sleep, averages) = told(null).chapters
+        assertEquals("Usually 7.5 hours. Half of the days lie within 0.5 hours of that.", sleep.also.single().about)
+        assertEquals("Phases of long and short nights: there are 2 phases that last. You are in the lowest, for 12 days now. In this one, \"Asleep at night\" is usually 6.0 hours. It usually lasts about 30 days", sleep.said.single().says)
+        assertEquals("P3", "It is high. Show it to a doctor.", averages.also.single().about)
+        assertTrue(told(emptyMap()).chapters[0].also.single().about.endsWith("\nDevices alone: nothing yet"))
     }
 
     @Test

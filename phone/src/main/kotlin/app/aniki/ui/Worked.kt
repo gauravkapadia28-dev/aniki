@@ -24,8 +24,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/** A method with how it stands, what came of it and what it rests on. */
-class MethodStory(val title: String, val question: String, val state: String, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>)
+/** A method with how it stands, what came of it in words, as a picture and in numbers, and what it rests on. */
+class MethodStory(val title: String, val question: String, val state: String, val words: String?, val advice: String?, val picture: Columns?, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>)
 
 /** What is known of a measure: its sources in the order in which they are trusted, and the last days. */
 class MeasureStory(val title: String, val ways: List<Pair<String, String>>, val days: List<Hit>)
@@ -37,6 +37,7 @@ class FigureStory(val title: String, val facts: List<Pair<String, String>>, val 
 class Worked(private val app: Aniki, private val story: Story, private val register: Register = Register.own) {
     val side: Side get() = story.side
     private val made get() = app.made.of(side)
+    private val told = Results(register) { x, unit -> value(x, unit) }
 
     /** What a method can look at, for whoever wants to work something out on the spot. */
     val known: Known get() = app.made.known(side)
@@ -49,31 +50,16 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     /** Every method, chapter by chapter, with how it stands (E6). */
     suspend fun methods(): List<Hits> = withContext(Dispatchers.IO) {
         val results = made.results()
-        Register.CHAPTERS.map { (chapter, title) -> Hits(title, register.methods.filter { it.chapter == chapter }.map { Hit(Page.method(it.id), it.title, state(results[it.id])) }) }.filter { it.some.isNotEmpty() }
+        Register.CHAPTERS.map { (chapter, title) -> Hits(title, register.methods.filter { it.chapter == chapter }.map { Hit(Page.method(it.id), it.title, listOfNotNull(state(results[it.id]), told.sentence(it, results[it.id])).joinToString(". ")) }) }.filter { it.some.isNotEmpty() }
     }
 
     suspend fun method(id: String): MethodStory? = withContext(Dispatchers.IO) {
         val method = register.method(id) ?: return@withContext null
         val result = made.results()[id]
         MethodStory(
-            method.title, method.question, state(result), says(method, result),
+            method.title, method.question, state(result), told.sentence(method, result), told.advice(result), told.picture(method, result), told.numbers(method, result, ::plain),
             method.reads.flatten().mapNotNull { register.measure(it) }.map { m -> Hit(Page.measure(m.id), m.title, used(m, result)) }, about(method, result),
         )
-    }
-
-    /** What came of it, the words before the numbers. */
-    private fun says(method: Method, result: Result?): List<Pair<String, String>> {
-        val unit = method.reads.first().firstNotNullOfOrNull { register.measure(it) }?.unit.orEmpty()
-        return result?.says.orEmpty().entries.sortedBy { (name, _) -> WORDS.indexOf(name).let { if (it < 0) WORDS.size else it } }.mapNotNull { (name, value) ->
-            val said = when {
-                value !is Number -> plain(value)
-                name == "middle" -> value(value.toDouble(), unit)
-                name == "spread" -> value(value.toDouble(), if (unit == "clock") "hours" else unit)
-                name == "sure" || name.endsWith("_sure") -> percent(value.toDouble())
-                else -> plain(value)
-            }
-            said?.let { name.replace('_', ' ').replaceFirstChar { c -> c.uppercase() } to it }
-        }
     }
 
     /** T8 and E7: which method, in which version, over which days, by which yardstick. */
@@ -81,7 +67,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         result?.from?.let { from -> "Days" to story.dates(from, checkNotNull(result.to)) },
         "Needs" to "${method.days} days", "Comes from" to method.origin,
         method.yardstick?.let { "Compared with" to "${it.people} (${it.year})" }, method.yardstick?.let { "Read in" to "${it.source}. There: ${it.stands}" },
-        "It would be wrong if this failed" to method.expects, "Version" to "${result?.version ?: method.version}",
+        "What it expects" to method.expects, "Version" to "${result?.version ?: method.version}",
     )
 
     private fun used(measure: Measure, result: Result?): String {
@@ -92,7 +78,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     fun state(result: Result?): String = when (result?.standing) {
         null -> "Not worked out yet. That happens while the phone is on the charger."
         Standing.RUNS -> "Runs"
-        Standing.WAITS -> if (result.more == 1) "Waits for one more day" else "Waits for ${result.more} more days"
+        Standing.WAITS -> if (result.more == 1) "Waits for one more day" else if (result.more < LONG) "Waits for ${result.more} more days" else "Waits for about ${(result.more / 365.25).roundToInt()} more years"
         Standing.LACKS -> "Waits for a source. Nothing tells ${result.lacks.joinToString(" or ") { "\"${register.measure(it)?.title ?: it}\"" }} yet"
         Standing.BROKE -> "It didn't work: ${result.trouble}"
     }
@@ -137,10 +123,13 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
 
     /** A number the way somebody would say it. */
     fun value(x: Double, unit: String): String = when (unit) {
-        "hours" -> Checks.span((x * HOUR).roundToLong())
+        "hours" -> span(x * HOUR)
+        "minutes" -> span(x * HOUR / 60)
         "clock" -> DateFormat.getTimeFormat(app).apply { timeZone = SimpleTimeZone(0, "there") }.format(Date(Math.floorMod((x * HOUR).roundToLong(), 24 * HOUR)))
-        else -> "${number(x)} $unit"
+        else -> number(x).let { n -> "$n ${if (n == "1" && unit in COUNTED) unit.removeSuffix("s") else unit}" }
     }
+
+    private fun span(ms: Double) = if (ms.roundToLong() == 0L) "0 min" else Checks.span(ms.roundToLong())
 
     /** What has to be known of a figure before anybody makes something of it. */
     private fun notes(f: Figure): List<String> = listOfNotNull(
@@ -161,14 +150,21 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         else -> null
     }
 
-    private fun number(x: Double) = if (abs(x) >= 100 || x == Math.rint(x)) String.format("%,d", x.roundToLong()) else "%.2f".format(x).trimEnd('0')
+    private fun number(x: Double) = if (abs(x) >= 100 || x == Math.rint(x)) String.format("%,d", x.roundToLong()) else "%.${if (abs(x) < 10) 2 else 1}f".format(x).trimEnd('0').trimEnd { !it.isDigit() }
     private fun percent(x: Double) = "${(x * 100).roundToInt()}%"
     private fun date(number: Long) = story.date(number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)
 
-    private companion object {
-        const val HOUR = 3_600_000L
-        const val NIGHT = 14 * HOUR
-        const val DAYS = 60L
-        val WORDS = listOf("in_words", "says", "advice", "mind_that")
+    /** What came of the methods that make no statement, for *Portrait*: by the method, in a sentence and with the advice that goes with it. */
+    fun sentence(method: Method, result: Result?): String? = told.sentence(method, result)?.let { listOfNotNull(it, told.advice(result)).joinToString(" ") }
+
+    companion object {
+        /** What comes in whole numbers. */
+        val COUNTED = setOf("steps", "trips", "times", "apps", "notifications", "calls", "messages")
+
+        /** Two years and more are told in years. */
+        private const val LONG = 730
+        private const val HOUR = 3_600_000L
+        private const val NIGHT = 14 * HOUR
+        private const val DAYS = 60L
     }
 }

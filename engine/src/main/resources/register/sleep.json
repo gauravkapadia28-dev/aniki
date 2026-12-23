@@ -82,12 +82,6 @@
       "origin": "The sleep regularity index of that study, from minute to minute over 28 days, naps included. Stability, variability and amplitude follow Witting and others, 1990, by the formulas in Blume and others, MethodsX 3, 430, 2016, and are laid on sleep here instead of movement"
     },
     {
-      "id": "screen_rhythm", "title": "The shape of your day at the screen", "question": "At which hours are you at the phone, and is that the same every day?",
-      "reads": ["screen_hours"], "compute": "day", "with": { "kind": "session", "over": 28 }, "days": 14,
-      "expects": "In the next four weeks the five emptiest hours begin within two hours of where they begin now.",
-      "origin": "Stability, variability, and the fullest ten and emptiest five hours, by the formulas in Blume and others, MethodsX 3, 430, 2016. They were made for movement, and to use them on a screen is Aniki's own"
-    },
-    {
       "id": "social_jet_lag", "title": "Your social jet lag", "question": "How much later do your nights lie before Saturdays and Sundays?",
       "reads": ["mid_sleep"], "compute": "week", "with": { "clock": true, "over": 84 }, "days": 28,
       "expects": "In the next four weeks the nights before Saturdays and Sundays lie on the same side of the others.",

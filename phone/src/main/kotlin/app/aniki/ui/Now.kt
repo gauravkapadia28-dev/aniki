@@ -33,6 +33,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -42,8 +44,8 @@ class Gauge(val from: Float, val to: Float, val at: Float)
 /** A figure with its range, and the page that it opens. */
 class NowLine(val hit: Hit, val gauge: Gauge?, val far: Boolean)
 
-/** What *Now* shows: whether anything is unusual in one sentence, what goes with that, and the figures under the dates they belong to. */
-class NowStory(val says: String, val about: String, val days: List<Pair<String, List<NowLine>>>, val waiting: List<Hit>) {
+/** What *Now* shows: whether anything is unusual in one sentence, what has [lasted] and whether that is one for a doctor, what the figures are held against, and the figures under the dates they belong to. */
+class NowStory(val says: String, val lasted: String?, val about: String, val days: List<Pair<String, List<NowLine>>>, val waiting: List<Hit>) {
     val lines get() = days.flatMap { it.second }.map { it.hit } + waiting
 }
 
@@ -62,15 +64,14 @@ class Nows(private val app: Aniki, private val story: Story, private val worked:
                 ready.isNotEmpty() -> "Nothing is unusual."
                 else -> "Nothing yet to compare."
             },
-            listOfNotNull(
-                when {
-                    ready.isNotEmpty() -> "Your latest figures, each held against up to ${Usual.WINDOW} of your own days before it. The bar is where about 8 of 10 days lie."
-                    all.isNotEmpty() -> "What is usual for you can be told after ${Usual.LEAST} days with a figure."
-                    else -> "The numbers of each day are being gathered."
-                },
-                lasting.takeIf { it.isNotEmpty() }?.let { some -> "${list(some.map { it.measure.title })}: far from usual several times in a row." },
-                if (lasting.any { body(it.measure) }) "If it stays like that and you don't know why, show it to a doctor." else null,
-            ).joinToString(" "),
+            lasting.takeIf { it.isNotEmpty() }?.let { some ->
+                "${list(some.map { it.measure.title })}: far from usual several times in a row." + if (some.any { body(it.measure) }) " If it stays like that and you don't know why, show it to a doctor." else ""
+            },
+            when {
+                ready.isNotEmpty() -> "Your latest figures, each held against up to ${Usual.WINDOW} of your own days before it. The bar is where about 8 of 10 days lie."
+                all.isNotEmpty() -> "What is usual for you can be told after ${Usual.LEAST} days with a figure."
+                else -> "The numbers of each day are being gathered."
+            },
             ready.groupBy { it.figure.day }.toSortedMap(reverseOrder()).map { (day, some) -> date(day, calendar).replaceFirstChar { it.uppercase() } to some.sortedByDescending { it.lies.far }.map(::line) },
             waiting.map { Hit(Page.measure(it.measure.id), it.measure.title, "${worked.value(it.figure, it.measure)}. ${if (it.missing == 1) "One more day" else "${it.missing} more days"} until it can be compared") },
         )
@@ -85,12 +86,26 @@ class Nows(private val app: Aniki, private val story: Story, private val worked:
     private fun line(it: Against): NowLine {
         val usual = checkNotNull(it.usual)
         val unit = it.measure.unit
-        val range = if (usual.low == usual.high) "always ${edge(usual.low, unit)}" else "usually ${edge(usual.low, unit).removeSuffix(" $unit")} to ${edge(usual.high, unit)}"
-        return NowLine(Hit(Page.figure(it.measure.id, it.figure.day), it.measure.title, "${value(it)}, ${lies(it)}\n${range.replaceFirstChar { c -> c.uppercase() }}"), gauge(it.figure.value!!, usual), it.lies.far)
+        val (low, high) = edges(it, usual)
+        // Nobody would see why a number is called below or above that is written like the end of the range.
+        val near = worked.value(it.figure.value!!, unit).let { x -> it.lies == Lies.BELOW && x == low || it.lies == Lies.ABOVE && x == high }
+        val range = if (low == high) "always $low" else "usually ${low.removeSuffix(" $unit")} to $high"
+        return NowLine(Hit(Page.figure(it.measure.id, it.figure.day), it.measure.title, "${value(it)}, ${if (near) "as usual" else lies(it)}\n${range.replaceFirstChar { c -> c.uppercase() }}"), gauge(it.figure.value!!, usual), it.lies.far)
     }
 
-    /** An end of a range. It is not known to the second digit after the point. */
-    private fun edge(x: Double, unit: String) = worked.value(if (unit in setOf("hours", "clock") || abs(x) < 10) x else Math.rint(x), unit)
+    /**
+     * The ends of a range as they are written. Of what is counted they are whole numbers. The others are rounded as well,
+     * unless a figure would then seem to lie within that is called below or above.
+     */
+    private fun edges(it: Against, usual: Usual): Pair<String, String> {
+        val unit = it.measure.unit
+        val x = it.figure.value!!
+        fun both(low: Double, high: Double) = worked.value(low, unit) to worked.value(high, unit)
+        if (unit in Worked.COUNTED && x == Math.rint(x) && ceil(usual.low) <= floor(usual.high)) return both(ceil(usual.low), floor(usual.high))
+        if (unit == "hours" || unit == "clock" || unit == "minutes" || abs(usual.high) < 10) return both(usual.low, usual.high)
+        val (low, high) = Math.rint(usual.low) to Math.rint(usual.high)
+        return if ((x < usual.low) == (x < low) && (x > usual.high) == (x > high)) both(low, high) else both(usual.low, usual.high)
+    }
 
     private fun value(it: Against) = worked.value(it.figure, it.measure) + if (it.soFar) " so far" else ""
 
@@ -147,10 +162,12 @@ fun NowScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     val others = there?.lines?.associateBy { it.page }.orEmpty()
     fun beside(hit: Hit) = others[hit.page]?.takeIf { it.about != hit.about }?.let { Hit(hit.page, hit.title, "${hit.about}\n${side.other.title}: ${it.about}") } ?: hit
     ListPage(inset) {
-        item { Heading("Now", now?.about ?: "Whether anything is unusual for you.") }
+        item { Heading("Now", "Whether anything is unusual for you.") }
         if (now != null) item { Text(now.says, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
         if (now != null && there != null && there.says != now.says) item { Quiet("${side.other.title}: ${there.says}", Modifier.padding(horizontal = EDGE)) }
+        if (now?.lasted != null) item { Text(now.lasted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
         item { AskBar(model, actions) }
+        if (now != null) item { Quiet(now.about, Modifier.padding(horizontal = EDGE)) }
         for ((title, some) in now?.days.orEmpty()) {
             item { Title(title) }
             items(some) { GaugeLine(NowLine(beside(it.hit), it.gauge, it.far), actions) }

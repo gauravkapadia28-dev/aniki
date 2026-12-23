@@ -31,46 +31,56 @@ import kotlin.math.roundToInt
 /** A statement in words. [about] is all that there is room for while it is closed, [facts] and [moved] are the rest, and [doubt] is the rival when it comes close. */
 class Said(val method: String, val says: String, val about: String, val doubt: String?, val facts: List<Pair<String, String>>, val moved: Columns?)
 
-/** What stands on the screen: how the statements have kept so far, the statements by their chapters, and how many more could be made one day. */
-class Portrait(val score: String, val scores: List<Pair<String, String>>, val chapters: List<Pair<String, List<Said>>>, val waiting: Int) {
+/** A chapter with its statements, and with what else was worked out in it. */
+class Chaptered(val title: String, val said: List<Said>, val also: List<Hit>)
+
+/** What stands on the screen: how the statements have kept so far, all that is known by its chapters, and how many more statements could be made one day. */
+class Portrait(val score: String, val scores: List<Pair<String, String>>, val chapters: List<Chaptered>, val waiting: Int) {
     companion object {
         /**
          * Puts the statements among the results [here] into words. [there] are those of the other version, if there is one.
-         * [date] writes a date, and [nameOf] says what a source is called.
+         * [date] writes a date, [nameOf] says what a source is called, and [sentence] what came of a method that makes no statement.
          */
-        fun of(here: Map<String, Result>, there: Map<String, Result>?, side: Side, register: Register, date: (Long) -> String, nameOf: (String) -> String): Portrait {
+        fun of(here: Map<String, Result>, there: Map<String, Result>?, side: Side, register: Register, date: (Long) -> String, nameOf: (String) -> String, sentence: (Method, Result?) -> String? = { _, _ -> null }): Portrait {
             fun all(some: Map<String, Result>) = register.methods.mapNotNull { m -> some[m.id]?.let(Statement::of)?.let { m to it } }
             val own = all(here)
             val others = there?.let(::all)?.associate { (m, s) -> m.id to s }
             val missing = others.orEmpty().filterKeys { id -> own.none { it.first.id == id } }
-            val said = own.map { (m, s) -> m to told(m, s, others?.let { beside(s, it[m.id], side) }, date, nameOf) } +
+            val said = own.map { (m, s) -> m to told(m, s, others?.let { beside(s, it[m.id], side) }, date, nameOf, here[m.id]?.let { if (m.compute in Results.PHASES) sentence(m, it) else null }) } +
                 missing.map { (id, s) -> register.method(id)!! to Said(id, "Nothing yet", "${side.other.title}: ${s.says}, ${percent(s.sure)} sure", null, emptyList(), null) }
+            val statements = said.map { it.first.id }.toSet()
+            val also = register.methods.filter { it.id !in statements }.mapNotNull { m ->
+                val mine = sentence(m, here[m.id])
+                val other = there?.let { sentence(m, it[m.id]) }
+                val apart = if (there == null || mine == other) null else "${side.other.title}: ${other ?: "nothing yet"}"
+                if (mine == null && other == null) null else m to Hit(Page.method(m.id), m.title, listOfNotNull(mine ?: "Nothing yet", apart).joinToString("\n"))
+            }
             val kept = Statement.score(own.map { it.second })
             val times = kept.sumOf { it.times }
             return Portrait(
                 if (times == 0) "No score yet. Each statement is about the next ${Statements.AHEAD} days, and is judged when they are over."
                 else "So far ${number(kept.sumOf { it.right })} of $times were right. As sure as they were, it should have been about ${kept.sumOf { it.expected }.roundToInt()}." +
                     if (kept.any { it.right != Math.rint(it.right) }) " Where the days were split evenly it counts as half." else "",
-                kept.map { (if (it.from >= 0.9) "90% sure or more" else if (it.from >= 0.7) "70 to 90% sure" else "Less sure") to "${number(it.right)} of ${it.times} right" },
-                Register.CHAPTERS.mapNotNull { (chapter, title) -> said.filter { it.first.chapter == chapter }.map { it.second }.takeIf { it.isNotEmpty() }?.let { title to it } },
+                kept.map { (if (it.from >= 0.9) "90% sure or more" else if (it.from >= 0.7) "70 to 90% sure" else "Less than 70% sure") to "${number(it.right)} of ${it.times} right" },
+                Register.CHAPTERS.mapNotNull { (chapter, title) -> Chaptered(title, said.filter { it.first.chapter == chapter }.map { it.second }, also.filter { it.first.chapter == chapter }.map { it.second }).takeIf { it.said.isNotEmpty() || it.also.isNotEmpty() } },
                 register.methods.count { it.compute == "tendency" && here[it.id]?.standing != Standing.RUNS && it.id !in missing },
             )
         }
 
-        private fun told(method: Method, s: Statement, beside: String?, date: (Long) -> String, nameOf: (String) -> String): Said {
+        private fun told(method: Method, s: Statement, beside: String?, date: (Long) -> String, nameOf: (String) -> String, phases: String?): Said {
             val before = s.kept.lastOrNull()
             val sure = "${percent(s.sure)} sure" + if (s.sure < CLOSE) ", so it may well be the other way" else ""
             return Said(
-                method.id, if (method.compute == "phases") "${method.title}: ${s.says.replaceFirstChar { it.lowercase() }}" else s.says,
+                method.id, if (phases != null) "${method.title}: ${phases.replaceFirstChar { it.lowercase() }.removeSuffix(".")}" else s.says,
                 listOfNotNull(sure, "from ${days(s.days)}", before?.let { "right ${number(s.right)} of ${times(s.kept.size)}" }).joinToString(", ") + beside?.let { "\n$it" }.orEmpty(),
                 s.rival?.takeIf { s.rivalSure >= 0.5 }?.let { "But maybe: $it" },
                 listOfNotNull(
                     before?.let { "How that moved" to "${percent(it.sure)} on ${date(it.day)}, ${percent(s.sure)} now" },
-                    "What it says of" to if ("yes" in method.with) "Most of the next ${Statements.AHEAD} ${method.with["next"] ?: "days"}" else method.expects,
-                    "What it rests on" to days(s.days) + if (s.rests < 0.995) ", which are ${percent(s.rests)} sure themselves" else "",
+                    "What it expects" to if ("yes" in method.with) "Most of the next ${Statements.AHEAD} ${method.with["next"] ?: "days"} will be like that" else method.expects,
+                    "What it rests on" to days(s.days) + if (s.rests < 0.995) ". Aniki is ${percent(s.rests)} sure of what happened on them" else "",
                     before?.let { "In the ${Statements.AHEAD} days after ${date(it.day)}" to "${it.held} of ${Statements.AHEAD} were like that" },
                     s.rival?.let { "What else it could be" to "$it. ${percent(s.rivalSure)} likely" },
-                    "What would change it" to (s.change?.let { "${days(it)} in a row that are the other way" } ?: "Only a long time of other days"),
+                    "What would change it" to (s.change?.let { if (it == 1) "1 day that goes the other way" else "$it days in a row that go the other way" } ?: "Only a long time of other days"),
                 ) + s.without.map { w ->
                     "Without ${nameOf(w.source)}" to when {
                         w.sure == null -> "Aniki couldn't tell"
@@ -114,7 +124,7 @@ fun PortraitScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     val both = besides("portrait", model) { model.worked(it).results() } ?: return
     val side = LocalSide.current
     val story = model.story(side)
-    val portrait = Portrait.of(both.here.orEmpty(), both.there, side, Register.own, { story.date(it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) }, actions.nameOf)
+    val portrait = Portrait.of(both.here.orEmpty(), both.there, side, Register.own, { story.date(it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) }, actions.nameOf, model.worked(side)::sentence)
     PortraitPage(portrait, actions, inset) { AskBar(model, actions) }
 }
 
@@ -124,14 +134,15 @@ internal fun PortraitPage(portrait: Portrait, actions: Actions, inset: PaddingVa
         item { Heading("Portrait", "What your days say about you. The days that follow show whether it is true, and you never have to answer anything.") }
         item { ask() }
         if (portrait.chapters.isEmpty()) {
-            item { Quiet("Nothing yet. A statement needs some weeks of days.", Modifier.padding(horizontal = EDGE)) }
+            item { Quiet("Nothing yet. It is worked out while the phone charges, and most of it needs some weeks of days.", Modifier.padding(horizontal = EDGE)) }
         } else {
             item { Quiet(portrait.score, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
             if (portrait.scores.size > 1) item { Facts(portrait.scores, null) {} }
         }
-        for ((chapter, said) in portrait.chapters) {
-            item { Title(chapter) }
-            items(said, key = { it.method }) { SaidCard(it, actions) }
+        for (chapter in portrait.chapters) {
+            item { Title(chapter.title) }
+            items(chapter.said, key = { it.method }) { SaidCard(it, actions) }
+            items(chapter.also, key = { it.page }) { HitLine(it, actions) }
         }
         item { Title("More") }
         item {
