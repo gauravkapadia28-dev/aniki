@@ -32,7 +32,7 @@ yes 2>/dev/null | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/n
 say "The libraries"
 warm=$(mktemp -d)
 if git clone -q --depth 1 https://github.com/gauravkapadia28-dev/aniki "$warm/aniki"; then
-  cd "$warm/aniki" && timeout 200 gradle --no-daemon -q :phone:compileReleaseUnitTestKotlin :companion:compileReleaseKotlin || say "not all of them, the first compile fetches the rest"
+  cd "$warm/aniki" && timeout 200 gradle --no-daemon -q :phone:compileReleaseUnitTestKotlin || say "not all of them, the first compile fetches the rest"
 fi
 cd / && rm -rf "$warm"
 [ "$trouble" = 0 ] && say "Ready: gradle :core:test :engine:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :phone:lintRelease" || say "Something is missing. Is dl.google.com among the allowed domains?"

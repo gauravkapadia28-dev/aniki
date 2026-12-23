@@ -23,7 +23,7 @@ jobs:
           git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" probe
           mkdir -p out
           { time bash probe/tools/cloud/setup.sh; } 2>&1 | tee out/setup.txt
-          du -sh /opt/android-sdk ~/.gradle ~/.m2 2>/dev/null | tee -a out/setup.txt
+          du -sh /opt/android-sdk ~/.gradle 2>&1 | tee -a out/setup.txt || true
           git clone -q --depth 1 --branch build-3 https://github.com/$GITHUB_REPOSITORY aniki && cd aniki
           export ANDROID_HOME=/opt/android-sdk
           { time gradle --no-daemon --continue :core:test :engine:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :phone:lintRelease :phone:assembleRelease; } 2>&1 | tail -60 | tee ../out/session.txt
