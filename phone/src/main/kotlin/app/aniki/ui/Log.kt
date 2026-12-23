@@ -84,7 +84,11 @@ class Log(private val app: Aniki) {
             "phone.diary" -> content?.let { diary(it, e.t0) }
             else -> null
         }
-        val writer = if (e.stream.startsWith(Streams.HEALTH)) content?.let { listOfNotNull(it.text("app"), it.text("device")).joinToString(", ") } else null
+        val writer = when {
+            e.stream.startsWith(Streams.HEALTH) -> content?.let { listOfNotNull(it.text("app"), it.text("device")).joinToString(", ") }
+            e.stream.startsWith(Streams.SAID) -> "you, here in the app"
+            else -> null
+        }
         return Told(stored, title, lines ?: raw, raw, writer?.ifEmpty { null }, read, inBackup)
     }
 

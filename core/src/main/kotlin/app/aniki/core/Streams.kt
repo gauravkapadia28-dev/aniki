@@ -41,6 +41,10 @@ object Streams {
         event("recorder.cost", "Cost", "What each source took from the battery since the last entry, by the recorder's own estimate, and what Android counted for the app"),
         event("recorder.note", "Notes", "Anything the recorder had to work around"),
 
+        // What the owner says about what Aniki has made of it. No answer is ever asked for.
+        event("said.name", "Names you gave", "A name for a place, with where it is. It is a label and changes nothing that is worked out"),
+        event("said.wrong", "What you called wrong", "A stretch of time that Aniki got wrong, by its kind and its beginning. `wrong` is false when that is taken back"),
+
         // Phone: about the instrument.
         snapshot("phone.device", "This phone", "Model, Android version, vendor version, security patch"),
         snapshot("phone.sensors", "List of sensors", "Every sensor the phone lists, with its limits"),
@@ -98,6 +102,9 @@ object Streams {
 
     /** What the owner entered in Guna. The analysis that rests on the devices alone must never read a stream that begins like this. */
     const val GUNA = "guna."
+
+    /** What the owner says inside the app. It comes through no door. */
+    const val SAID = "said."
 
     fun find(name: String): StreamSpec? = byName[name]
 

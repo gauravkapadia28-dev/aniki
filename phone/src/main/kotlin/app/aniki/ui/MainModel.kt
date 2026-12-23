@@ -18,6 +18,7 @@ import app.aniki.core.Report
 import app.aniki.core.SamsungExport
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
+import app.aniki.engine.Kind
 import app.aniki.record.BackupFolder
 import app.aniki.record.Capacity
 import app.aniki.record.CostBook
@@ -341,6 +342,21 @@ class MainModel(application: Application) : AndroidViewModel(application) {
                     done("It didn't work: ${e.message ?: e.javaClass.simpleName}", false)
                 },
             )
+        }
+    }
+
+    /** The owner's own word on something that was worked out. It goes into the ledger like everything else. */
+    fun call(site: Int, name: String, then: () -> Unit) {
+        viewModelScope.launch {
+            story.call(site, name)
+            then()
+        }
+    }
+
+    fun judge(kind: Kind, from: Long, what: String?, wrong: Boolean, then: () -> Unit) {
+        viewModelScope.launch {
+            story.judge(kind, from, what, wrong)
+            then()
         }
     }
 

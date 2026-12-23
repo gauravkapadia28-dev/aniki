@@ -278,7 +278,8 @@ private fun EntryPage(id: Long, model: MainModel, actions: Actions, inset: Paddi
 /** A stretch of time with a name, how sure it is, and the entries it rests on. */
 @Composable
 private fun EpisodePage(kind: Kind, from: Long, what: String?, model: MainModel, actions: Actions, inset: PaddingValues) {
-    val story = fresh(listOf(kind, from, what), 60_000) { model.story.episode(kind, from, what) }
+    var turn by remember { mutableIntStateOf(0) }
+    val story = fresh(listOf(kind, from, what, turn), 60_000) { model.story.episode(kind, from, what) }
     ListPage(inset) {
         if (story == null) return@ListPage
         item { Heading(story.title, "Aniki worked this out. It isn't a reading.") }
@@ -287,17 +288,32 @@ private fun EpisodePage(kind: Kind, from: Long, what: String?, model: MainModel,
         if (story.entries.isEmpty()) item { Quiet("Only on what didn't happen: no sign of anything else in this time.", Modifier.padding(horizontal = EDGE)) }
         items(story.entries) { ToldLine(it, actions) }
         if (story.more > 0) item { Quiet("And ${count(story.more.toLong())} more entries.", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+        item { Title("Is it right?") }
+        item {
+            Column(Modifier.padding(horizontal = EDGE)) {
+                Quiet(if (story.wrong) "You called this wrong. It stays in the timeline with that note." else "Nobody asks you. But if it is wrong, saying so shows how often that happens.")
+                FilledTonalButton(onClick = { model.judge(kind, from, what, !story.wrong) { turn++ } }, Modifier.padding(vertical = 8.dp)) { Text(if (story.wrong) "It was right after all" else "This is wrong") }
+            }
+        }
     }
 }
 
 /** Everything about a place. */
 @Composable
 private fun PlacePage(site: Int, model: MainModel, actions: Actions, inset: PaddingValues) {
-    val story = fresh(site, 60_000) { model.story.place(site) }
+    var turn by remember { mutableIntStateOf(0) }
+    val story = fresh(listOf(site, turn), 60_000) { model.story.place(site) }
+    var name by rememberSaveable(site, story?.given) { mutableStateOf(story?.given.orEmpty()) }
     ListPage(inset) {
         if (story == null) return@ListPage
         item { Heading(story.title, "A place where the phone came to rest.") }
         item { Facts(story.facts, null) {} }
+        item {
+            Row(Modifier.padding(horizontal = EDGE, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(name, { name = it }, label = { Text("A name of yours") }, singleLine = true, modifier = Modifier.weight(1f))
+                TextButton(onClick = { model.call(site, name) { turn++ } }, enabled = name.trim() != story.given, modifier = Modifier.padding(start = 8.dp)) { Text("Keep") }
+            }
+        }
         item { Title("The last stays") }
         items(story.stays) { MomentLine(it, actions) }
     }

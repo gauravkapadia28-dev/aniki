@@ -133,6 +133,21 @@ class MadeTest {
         val night = timed("an episode", 1_000) { story.episode(Kind.valueOf(asleep[1]), asleep[2].toLong(), null) }!!
         assertTrue("${night.facts}", night.facts.map { it.first }.containsAll(listOf("When", "How long", "Asleep", "How sure")))
         assertEquals("nothing there", null, story.day(dates.first - 5))
+
+        // L5: a word of the owner's is an entry of its own, and changes nothing that was worked out.
+        val before = all(app.made)
+        story.call(home, "Under the roof")
+        assertEquals("Under the roof", story.place(home)!!.title)
+        assertTrue(story.day(dates.first + 700)!!.moments.none { it.title == "Home" })
+        story.call(home, " ")
+        assertEquals("Home", story.place(home)!!.title)
+        story.judge(Kind.SLEEP, asleep[2].toLong(), null, true)
+        assertTrue(story.episode(Kind.SLEEP, asleep[2].toLong(), null)!!.wrong)
+        assertTrue(story.day(dates.first + 700)!!.moments.first { it.title == "Asleep" }.about.contains("wrong"))
+        story.judge(Kind.SLEEP, asleep[2].toLong(), null, false)
+        assertTrue(!story.episode(Kind.SLEEP, asleep[2].toLong(), null)!!.wrong)
+        assertEquals("nothing is ever taken out of the ledger", 4, listOf("said.name", "said.wrong").sumOf { app.ledger.read(it, 0, Long.MAX_VALUE / 2).size })
+        assertEquals(before, all(app.made))
     }
 
     @Test

@@ -100,7 +100,7 @@ class Joined(private val context: Context) : Closeable {
             "INSERT OR IGNORE INTO main.device SELECT * FROM piece.device",
             """INSERT INTO main.life SELECT * FROM piece.life WHERE true ON CONFLICT(id) DO UPDATE
                 SET alive = excluded.alive, ended = coalesce(excluded.ended, ended) WHERE excluded.alive >= alive""",
-            """INSERT INTO main.tally SELECT * FROM piece.tally WHERE true ON CONFLICT DO UPDATE
+            """INSERT INTO main.tally SELECT * FROM piece.tally WHERE true ON CONFLICT(device, stream, day) DO UPDATE
                 SET records = excluded.records, samples = excluded.samples, bytes = excluded.bytes, last = excluded.last WHERE excluded.records > records""",
             """INSERT INTO main.read SELECT * FROM piece.read WHERE true ON CONFLICT(id) DO UPDATE
                 SET t1 = excluded.t1, seen = excluded.seen, kept = excluded.kept, first = excluded.first, last = excluded.last, trouble = excluded.trouble

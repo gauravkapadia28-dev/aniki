@@ -563,7 +563,7 @@ def nothing_goes_unlogged() -> None:
     notes.append(f"Accesses by Android's record that the log of reads knows of: {', '.join(seen)}")
     expect("Android's record holds no access that the log of reads lacks (T1)", len(seen) >= 3 and not missed, missed or seen)
     expect("Nor one that nobody has thought of (T2)", not unknown, unknown)
-    rows = query("SELECT s.name, count(*) FROM record r JOIN stream s ON s.id = r.stream WHERE r.read IS NULL AND s.name NOT LIKE 'recorder.%' GROUP BY s.name")
+    rows = query("SELECT s.name, count(*) FROM record r JOIN stream s ON s.id = r.stream WHERE r.read IS NULL AND s.name NOT LIKE 'recorder.%' AND s.name NOT LIKE 'said.%' GROUP BY s.name")
     expect("Every entry knows the read that brought it (T7)", not rows, rows)
     wrong = query("SELECT r.id, s.name, d.source FROM record r JOIN stream s ON s.id = r.stream JOIN read d ON d.id = r.read WHERE r.id < d.first OR r.id > d.last")
     expect("And the read knows its entries (T7)", not wrong, wrong[:5])
