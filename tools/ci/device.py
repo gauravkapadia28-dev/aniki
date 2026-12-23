@@ -811,7 +811,7 @@ def with_the_companion() -> None:
     expect("Without the companion its sources say that it is missing, and the rest goes on (R14)", set(said.values()) == {"missing"} and not failing(), said)
     shutil.copy(Path(APK).with_name("aniki-companion.apk"), TOOLS / "aniki-companion.apk")
     told = script()
-    given = MATE in sh("settings get secure enabled_notification_listeners") and re.search(r"READ_SMS: granted=true", sh(f"dumpsys package {MATE}"))
+    given = until(lambda: MATE in sh("settings get secure enabled_notification_listeners") and re.search(r"READ_SMS: granted=true", sh(f"dumpsys package {MATE}")), 30)
     expect("The installer brings the companion along, and gives it its two rights (R14)", not told.startswith("FAILED") and given, told[-600:])
     adb("install", "-r", str(Path(APK).with_name("neighbour.apk")), check=True)
     sh(f"pm grant {NEIGHBOUR} android.permission.POST_NOTIFICATIONS")
@@ -997,9 +997,14 @@ def at_rest() -> None:
     """The phone lies there, and nobody uses it (B2, B3)."""
     sh("dumpsys battery unplug")
     launch(3)
-    # On a Wi-Fi that stays in its place, one position is enough. The pretended ones only come when they are placed.
-    place(51.4779, 0.0)
-    home = until(lambda: last("phone.moves").get("moving") is False, 200, 5)
+
+    # On a Wi-Fi that stays in its place, one position is enough. The pretended ones only come when they are placed, and
+    # not sooner than two minutes after the last.
+    def settled() -> bool:
+        place(51.4779, 0.0)
+        return last("phone.moves").get("moving") is False
+
+    home = until(settled, 280, 15)
     rest()
     look(20)
     expect("It has seen that the phone stays where it is (R15)", home, f"{events('phone.moves')[-3:]} {events('phone.network')[-2:]}")
@@ -1111,6 +1116,8 @@ WORDS = "seven quiet words for a test"
 def write(field: str, words: str) -> bool:
     """Types into a field, and puts the keyboard away again."""
     done = tap(field, 8)
+    # A tap puts the cursor where it lands, which can be in the middle of what is there.
+    sh("input keyevent KEYCODE_MOVE_END")
     sh(f"input text '{words.replace(' ', '%s')}'")
     time.sleep(1)
     if "mInputShown=true" in sh("dumpsys input_method"):
