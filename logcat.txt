@@ -1,0 +1,280 @@
+12-23 14:14:30.033   338   338 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-23 14:14:30.036   338   338 I AndroidRuntime: Using default boot image
+12-23 14:14:30.036   338   338 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:14:34.723   540   618 I SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package app.aniki changed
+12-23 14:14:34.723   540   618 D SystemServerInitThreadPool: Started executing Update app-ops uidState in case package app.aniki changed
+12-23 14:14:34.723   540   618 D SystemServerInitThreadPool: Finished executing Update app-ops uidState in case package app.aniki changed
+12-23 14:14:34.723   540   618 D SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package app.aniki changed took to complete: 0ms
+12-23 14:14:34.995   741   741 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-23 14:14:35.067   540   540 V StorageManagerService: Package app.aniki.companion does not have legacy storage
+12-23 14:14:35.068   540   540 V StorageManagerService: Package app.aniki.neighbour does not have legacy storage
+12-23 14:14:35.069   540   540 V StorageManagerService: Package app.aniki does not have legacy storage
+12-23 14:14:35.554   540   540 V NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:14:35.554   540   540 V NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-23 14:14:35.554   540   540 W ActivityManager: Unable to start service Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears } U=0: not found
+12-23 14:14:35.554   540   540 W NotificationListeners: Unable to bind notification listener service: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) } in user 0
+12-23 14:14:41.625   540   540 V NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:14:41.626   540   540 V NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-23 14:14:41.632   540   569 I ActivityManager: Start proc 1547:app.aniki.companion/u0a147 for service {app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:14:41.765  1547  1547 V GraphicsEnvironment: ANGLE Developer option for 'app.aniki.companion' set to: 'default'
+12-23 14:14:41.822   540   540 V NotificationListeners: 0 notification listener service connected: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-23 14:14:47.459   540   843 I ActivityManager: Killing 1400:com.android.keychain/1000 (adj 985): empty #17
+12-23 14:14:47.663   540  1962 I ActivityManager: Killing 1371:com.android.printspooler/u0a76 (adj 975): empty #17
+12-23 14:14:47.702   540  1003 I ActivityManager: Killing 1653:com.google.android.deskclock/u0a123 (adj 925): empty #17
+12-23 14:14:48.020   540  1003 I ActivityManager: Killing 1995:com.android.localtransport/1000 (adj 975): empty #17
+12-23 14:14:48.233   540  1003 I ActivityManager: Killing 2218:com.android.traceur/u0a70 (adj 975): empty #17
+12-23 14:14:48.279  2753  2769 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-23 14:14:48.280   540  1959 I ActivityManager: Killing 1495:com.google.android.apps.youtube.music/u0a109 (adj 985): empty #17
+12-23 14:14:49.030   540  1959 I ActivityManager: Killing 1533:com.google.android.youtube/u0a124 (adj 925): empty #17
+12-23 14:14:49.279   540  1959 I ActivityManager: Killing 2412:com.google.android.settings.intelligence/u0a90 (adj 985): empty #17
+12-23 14:14:49.317   540   886 I ActivityManager: Killing 2477:com.android.camera2/u0a117 (adj 975): empty #17
+12-23 14:14:49.372   540  1962 I ActivityManager: Killing 2506:com.android.contacts/u0a92 (adj 975): empty #17
+12-23 14:14:49.610   540   608 I ActivityManager: Killing 2525:com.android.dynsystem/1000 (adj 975): empty #17
+12-23 14:14:49.764   540  1959 I ActivityManager: Killing 2542:com.android.dynsystem:dynsystem/1000 (adj 975): empty #17
+12-23 14:14:50.820   540   837 I ActivityManager: Killing 2556:com.android.managedprovisioning/u0a66 (adj 975): empty #17
+12-23 14:14:50.873   540   609 I ActivityManager: Killing 1357:com.android.imsserviceentitlement/u0a94 (adj 975): empty #17
+12-23 14:14:51.180   540  1958 I ActivityManager: Killing 847:com.android.settings/1000 (adj 975): empty #17
+12-23 14:14:51.264   540  1958 I ActivityManager: Killing 2615:com.android.shell/2000 (adj 985): empty #17
+12-23 14:14:51.463   540   609 I ActivityManager: Killing 1210:com.android.dialer/u0a97 (adj 955): empty #17
+12-23 14:14:51.728   540   609 I ActivityManager: Killing 2632:com.google.android.apps.docs/u0a111 (adj 955): empty #17
+12-23 14:14:51.780   540   569 I ActivityManager: Start proc 3707:app.aniki/u0a146 for broadcast {app.aniki/app.aniki.record.BootReceiver}
+12-23 14:14:51.793  3707  3707 W app.aniki: Unexpected CPU variant for X86 using defaults: x86_64
+12-23 14:14:51.843  3707  3707 V GraphicsEnvironment: ANGLE Developer option for 'app.aniki' set to: 'default'
+12-23 14:14:51.883   540  1629 I ActivityManager: Background started FGS: Allowed [callingPackage: app.aniki; callingUid: 10146; uidState: RCVR; intent: Intent { cmp=app.aniki/.record.PhoneService (has extras) }; code:SYSTEM_ALLOW_LISTED; tempAllowListReason:<,reasonCode:SYSTEM_ALLOW_LISTED,duration:9223372036854775807,callingUid:-1>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null]
+12-23 14:14:51.895   540  1629 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service app.aniki/.record.PhoneService
+12-23 14:14:51.906   718   718 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10146
+12-23 14:14:51.906   718   718 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10146
+12-23 14:14:51.911   718   930 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-23 14:14:52.072   540   697 D ConnectivityService: requestNetwork for uid/pid:10146/3707 activeRequest: null callbackRequest: 108 [NetworkRequest [ REQUEST id=109, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10146 RequestorUid: 10146 RequestorPkg: app.aniki] ]] callback flags: 0 priority: 2147483647
+12-23 14:14:52.073   540   645 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=109, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10146 RequestorUid: 10146 RequestorPkg: app.aniki] ]
+12-23 14:14:52.073   540   645 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=109, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10146 RequestorUid: 10146 RequestorPkg: app.aniki] ]
+12-23 14:14:52.073   540   645 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=109, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10146 RequestorUid: 10146 RequestorPkg: app.aniki] ]
+12-23 14:14:52.074   540   697 D ConnectivityService: requestNetwork for uid/pid:10146/3707 activeRequest: null callbackRequest: 110 [NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10146 RequestorUid: 10146 RequestorPkg: app.aniki] ]] callback flags: 1 priority: 2147483647
+12-23 14:14:52.076   540   645 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10146 RequestorUid: 10146 RequestorPkg: app.aniki] ]
+12-23 14:14:52.076   540   645 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10146 RequestorUid: 10146 RequestorPkg: app.aniki] ]
+12-23 14:14:52.076   540   645 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10146 RequestorUid: 10146 RequestorPkg: app.aniki] ]
+12-23 14:14:52.332   540   560 I ActivityManager: Killing 2695:com.google.android.apps.maps/u0a112 (adj 955): empty #17
+12-23 14:14:52.346   540  1968 I ActivityManager: Killing 2841:com.google.android.apps.wallpaper/u0a126 (adj 985): empty #17
+12-23 14:14:52.570  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:14:56.528   540  1964 I ActivityManager: Killing 2865:com.google.android.apps.youtube.music/u0a109 (adj 945): empty #17
+12-23 14:14:57.304  3707  3950 D ProfileInstaller: Skipping profile installation for app.aniki
+12-23 14:14:58.713   540  1967 I ActivityManager: Killing 3083:com.google.android.configupdater/u0a93 (adj 975): empty #17
+12-23 14:15:02.417  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:06.530   540  1964 I ActivityTaskManager: START u0 {flg=0x14000000 cmp=app.aniki/.MainActivity} from uid 0
+12-23 14:15:06.534   718   841 D StartingSurfaceDrawer: addSplashScreen app.aniki theme=7f0a0000 task=23 suggestType=1
+12-23 14:15:06.670  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:06.942  3707  3707 W app.aniki: Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-23 14:15:06.942  3707  3707 W app.aniki: Common causes for lock verification issues are non-optimized dex code
+12-23 14:15:06.942  3707  3707 W app.aniki: and incorrect proguard optimizations.
+12-23 14:15:07.626   540   557 I ActivityTaskManager: Displayed app.aniki/.MainActivity: +1s91ms
+12-23 14:15:07.630  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:07.641   540  1965 W InputManager-JNI: Input channel object '6741a8b Splash Screen app.aniki (client)' was disposed without first being removed with the input manager!
+12-23 14:15:10.670  4072  4072 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:10.672  4072  4072 I AndroidRuntime: Using default boot image
+12-23 14:15:10.672  4072  4072 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:10.728  4072  4072 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:11.736   540   612 I ActivityManager: Killing 935:com.google.android.apps.wellbeing/u0a99 (adj 985): empty #17
+12-23 14:15:11.806  4072  4072 D AndroidRuntime: Shutting down VM
+12-23 14:15:12.627  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:13.060   540  1967 I ActivityManager: Killing 3125:com.google.android.deskclock/u0a123 (adj 975): empty #17
+12-23 14:15:14.683  4100  4100 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:14.685  4100  4100 I AndroidRuntime: Using default boot image
+12-23 14:15:14.685  4100  4100 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:14.734  4100  4100 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:14.785   540   555 I ActivityManager: Killing 3245:com.android.chrome/u0a118 (adj 975): empty #17
+12-23 14:15:15.768  4100  4100 D AndroidRuntime: Shutting down VM
+12-23 14:15:17.628  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:18.634  4120  4120 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:18.636  4120  4120 I AndroidRuntime: Using default boot image
+12-23 14:15:18.636  4120  4120 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:18.687  4120  4120 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:19.721  4120  4120 D AndroidRuntime: Shutting down VM
+12-23 14:15:21.481   540   612 I ActivityManager: Killing 3345:com.google.android.packageinstaller/u0a58 (adj 985): empty #17
+12-23 14:15:21.482   540   612 I ActivityManager: Killing 3319:com.google.android.onetimeinitializer/u0a89 (adj 985): empty #18
+12-23 14:15:22.585  4142  4142 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:22.587  4142  4142 I AndroidRuntime: Using default boot image
+12-23 14:15:22.587  4142  4142 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:22.628  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:22.639  4142  4142 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:23.677  4142  4142 D AndroidRuntime: Shutting down VM
+12-23 14:15:26.542  4176  4176 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:26.544  4176  4176 I AndroidRuntime: Using default boot image
+12-23 14:15:26.544  4176  4176 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:26.596  4176  4176 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:27.629  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:27.631  4176  4176 D AndroidRuntime: Shutting down VM
+12-23 14:15:30.549  4196  4196 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:30.551  4196  4196 I AndroidRuntime: Using default boot image
+12-23 14:15:30.551  4196  4196 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:30.602  4196  4196 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:31.640  4196  4196 D AndroidRuntime: Shutting down VM
+12-23 14:15:32.679  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:37.660  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:38.241  4255  4255 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:38.242  4255  4255 I AndroidRuntime: Using default boot image
+12-23 14:15:38.242  4255  4255 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:38.294  4255  4255 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:39.337  4255  4255 D AndroidRuntime: Shutting down VM
+12-23 14:15:42.202  4288  4288 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:42.204  4288  4288 I AndroidRuntime: Using default boot image
+12-23 14:15:42.204  4288  4288 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:42.256  4288  4288 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:42.661  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:43.286  4288  4288 D AndroidRuntime: Shutting down VM
+12-23 14:15:46.152  4309  4309 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:46.154  4309  4309 I AndroidRuntime: Using default boot image
+12-23 14:15:46.154  4309  4309 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:46.207  4309  4309 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:47.236  4309  4309 D AndroidRuntime: Shutting down VM
+12-23 14:15:47.661  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:50.102  4329  4329 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:50.104  4329  4329 I AndroidRuntime: Using default boot image
+12-23 14:15:50.104  4329  4329 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:50.156  4329  4329 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:51.189  4329  4329 D AndroidRuntime: Shutting down VM
+12-23 14:15:52.662  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:54.076  4359  4359 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:54.078  4359  4359 I AndroidRuntime: Using default boot image
+12-23 14:15:54.078  4359  4359 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:54.131  4359  4359 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:55.163  4359  4359 D AndroidRuntime: Shutting down VM
+12-23 14:15:56.946   540  1967 I ActivityManager: Killing 3439:com.google.android.projection.gearhead:shared/u0a98 (adj 975): empty #17
+12-23 14:15:56.952   540  1605 I ActivityManager: Killing 3368:com.google.android.partnersetup/u0a96 (adj 985): empty #17
+12-23 14:15:57.662  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:15:58.043  4515  4515 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:15:58.045  4515  4515 I AndroidRuntime: Using default boot image
+12-23 14:15:58.045  4515  4515 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:15:58.097  4515  4515 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:15:59.121  4515  4515 D AndroidRuntime: Shutting down VM
+12-23 14:16:00.190  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:00.194  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:02.663  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:07.664  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:10.288  4617  4617 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:10.290  4617  4617 I AndroidRuntime: Using default boot image
+12-23 14:16:10.290  4617  4617 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:10.341  4617  4617 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:11.377  4617  4617 D AndroidRuntime: Shutting down VM
+12-23 14:16:12.664  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:14.251  4638  4638 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:14.253  4638  4638 I AndroidRuntime: Using default boot image
+12-23 14:16:14.253  4638  4638 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:14.302  4638  4638 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:15.327  4638  4638 D AndroidRuntime: Shutting down VM
+12-23 14:16:17.665  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:18.189  4658  4658 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:18.191  4658  4658 I AndroidRuntime: Using default boot image
+12-23 14:16:18.191  4658  4658 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:18.240  4658  4658 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:19.265  4658  4658 D AndroidRuntime: Shutting down VM
+12-23 14:16:22.164  4678  4678 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:22.166  4678  4678 I AndroidRuntime: Using default boot image
+12-23 14:16:22.166  4678  4678 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:22.217  4678  4678 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:22.665  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:23.245  4678  4678 D AndroidRuntime: Shutting down VM
+12-23 14:16:26.117  4698  4698 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:26.118  4698  4698 I AndroidRuntime: Using default boot image
+12-23 14:16:26.118  4698  4698 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:26.169  4698  4698 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:27.192  4698  4698 D AndroidRuntime: Shutting down VM
+12-23 14:16:27.666  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:30.079  4718  4718 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:30.081  4718  4718 I AndroidRuntime: Using default boot image
+12-23 14:16:30.081  4718  4718 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:30.130  4718  4718 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:31.155  4718  4718 D AndroidRuntime: Shutting down VM
+12-23 14:16:32.149  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:32.171  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:32.666  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:37.667  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:42.103  4771  4771 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:42.105  4771  4771 I AndroidRuntime: Using default boot image
+12-23 14:16:42.105  4771  4771 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:42.157  4771  4771 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-23 14:16:42.163   540   569 I ActivityManager: Start proc 4785:app.aniki.neighbour/u0a148 for content provider {app.aniki.neighbour/app.aniki.neighbour.Neighbour}
+12-23 14:16:42.177  4785  4785 V GraphicsEnvironment: ANGLE Developer option for 'app.aniki.neighbour' set to: 'default'
+12-23 14:16:42.185  4771  4771 D AndroidRuntime: Shutting down VM
+12-23 14:16:42.192   718   718 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki.neighbour|9|null|10148
+12-23 14:16:42.192   718   718 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki.neighbour|9|null|10148
+12-23 14:16:42.192   718   930 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki.neighbour
+12-23 14:16:42.667   540  2778 I ActivityManager: Killing 3522:com.google.android.youtube/u0a124 (adj 975): empty #17
+12-23 14:16:42.669  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:42.697   540  1605 I ActivityManager: Killing 1175:com.google.android.cellbroadcastreceiver/u0a137 (adj 985): empty #17
+12-23 14:16:45.037   540  1630 I ActivityTaskManager: START u0 {flg=0x14000000 cmp=app.aniki/.MainActivity} from uid 0
+12-23 14:16:45.042  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:45.044  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:48.083  4830  4830 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:48.085  4830  4830 I AndroidRuntime: Using default boot image
+12-23 14:16:48.085  4830  4830 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:48.138  4830  4830 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:49.172  4830  4830 D AndroidRuntime: Shutting down VM
+12-23 14:16:50.044  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:52.040  4851  4851 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:52.041  4851  4851 I AndroidRuntime: Using default boot image
+12-23 14:16:52.042  4851  4851 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:52.094  4851  4851 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:53.135  4851  4851 D AndroidRuntime: Shutting down VM
+12-23 14:16:55.044  3832  3845 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:16:56.002  4870  4870 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:56.004  4870  4870 I AndroidRuntime: Using default boot image
+12-23 14:16:56.004  4870  4870 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:16:56.056  4870  4870 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:16:57.081  4870  4870 D AndroidRuntime: Shutting down VM
+12-23 14:16:59.956  4893  4893 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:16:59.958  4893  4893 I AndroidRuntime: Using default boot image
+12-23 14:16:59.958  4893  4893 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:00.010  4893  4893 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:00.066  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:01.033  4893  4893 D AndroidRuntime: Shutting down VM
+12-23 14:17:03.898  4913  4913 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:03.900  4913  4913 I AndroidRuntime: Using default boot image
+12-23 14:17:03.900  4913  4913 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:03.952  4913  4913 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:04.974  4913  4913 D AndroidRuntime: Shutting down VM
+12-23 14:17:05.050  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:07.853  4935  4935 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:07.854  4935  4935 I AndroidRuntime: Using default boot image
+12-23 14:17:07.854  4935  4935 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:07.906  4935  4935 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:08.928  4935  4935 D AndroidRuntime: Shutting down VM
+12-23 14:17:10.051  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:15.051  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:15.606  4991  4991 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:15.608  4991  4991 I AndroidRuntime: Using default boot image
+12-23 14:17:15.608  4991  4991 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:15.660  4991  4991 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:16.689  4991  4991 D AndroidRuntime: Shutting down VM
+12-23 14:17:19.559  5011  5011 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:19.561  5011  5011 I AndroidRuntime: Using default boot image
+12-23 14:17:19.561  5011  5011 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:19.614  5011  5011 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:20.052  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:20.637  5011  5011 D AndroidRuntime: Shutting down VM
+12-23 14:17:23.505  5031  5031 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:23.506  5031  5031 I AndroidRuntime: Using default boot image
+12-23 14:17:23.506  5031  5031 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:23.558  5031  5031 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:24.594  5031  5031 D AndroidRuntime: Shutting down VM
+12-23 14:17:25.052  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:27.463  5051  5051 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:27.465  5051  5051 I AndroidRuntime: Using default boot image
+12-23 14:17:27.465  5051  5051 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:27.517  5051  5051 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:28.539  5051  5051 D AndroidRuntime: Shutting down VM
+12-23 14:17:30.053  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:31.404  5071  5071 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:31.406  5071  5071 I AndroidRuntime: Using default boot image
+12-23 14:17:31.406  5071  5071 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:31.458  5071  5071 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:32.482  5071  5071 D AndroidRuntime: Shutting down VM
+12-23 14:17:35.053  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:35.354  5091  5091 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:17:35.356  5091  5091 I AndroidRuntime: Using default boot image
+12-23 14:17:35.356  5091  5091 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:17:35.408  5091  5091 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:17:36.433  5091  5091 D AndroidRuntime: Shutting down VM
+12-23 14:17:37.502  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:37.506  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:40.053  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-23 14:17:45.055  3832  3848 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
