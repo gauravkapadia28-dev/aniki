@@ -40,20 +40,20 @@
       "with": {
         "over": 60,
         "words": {
-          "below": "You sleep {yours} hours, less than the seven to eight that the study compares with. Those who said they slept short died somewhat more often, 112 for every 100",
+          "below": "You sleep {yours} hours, less than the seven to eight that the study compares with. Those who said they slept short, by most of the studies six hours or less, died somewhat more often, 112 for every 100, which doesn't mean that the sleep did it",
           "within": "You sleep {yours} hours, within the seven to eight that the study compares with",
           "above": "You sleep {yours} hours, more than the seven to eight that the study compares with. Those who said they slept long died more often, 130 for every 100, which doesn't mean that the sleep did it"
         },
-        "caution": { "phone": "This comes from how long the phone lay still, which is a guess at your sleep" }
+        "caution": { "watch": "People mostly say that they sleep longer than a watch finds, by some 50 minutes in one comparison. So your nights look shorter beside theirs than they are", "phone": "This comes from how long the phone lay still, which is a guess at your sleep" }
       },
       "yardstick": {
         "source": "Cappuccio and others, Sleep duration and all-cause mortality: a systematic review and meta-analysis of prospective studies, Sleep 33(5), 585",
         "people": "1,382,999 people in 16 studies in 8 countries, who said themselves how long they slept", "year": 2010,
-        "stands": "the discussion: short and long sleepers beside those who sleep seven to eight hours, and the abstract for the relative risks of 1.12 and 1.30. By the methods, most of the studies took seven hours as their mark",
+        "stands": "the discussion: short and long sleepers beside those who sleep seven to eight hours, and the abstract for the relative risks of 1.12 and 1.30. By the methods, most of the studies took seven hours as their mark, and short was from four hours or less to under seven",
         "numbers": { "low": 7, "high": 8 }
       },
       "expects": "The middle of the next 60 nights lies on the same side of the seven to eight hours.",
-      "origin": "The middle of the last 60 nights that were recorded alike, laid beside the span that the study compares with"
+      "origin": "The middle of the last 60 nights that were recorded alike, laid beside the span that the study compares with. How far what people say lies from what is measured comes from the abstract of Lauderdale and others, Epidemiology 19(6), 838, 2008: 6.8 hours said and 6 measured"
     },
     {
       "id": "steps_against_others", "title": "Your steps on the curve of 15 studies", "question": "How did people fare who walked as much as you do?",
@@ -78,14 +78,15 @@
     },
     {
       "id": "pulse_against_others", "title": "Your pulse at rest among others", "question": "Is your heart slower or faster at rest than other people's?",
-      "reads": ["night_pulse"], "compute": "among", "days": 14,
+      "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "days": 14, "version": 2,
       "with": {
         "over": 60, "take": "mean", "doctor": { "below": 40, "above": 90 },
         "words": {
-          "below": "Your pulse at night is {yours}, slower than most. Of 100 people in the study, about {lower_in_100} had a slower one",
-          "within": "Your pulse at night is {yours}, like that of most people. Of 100 in the study, about {lower_in_100} had a slower one",
-          "above": "Your pulse at night is {yours}, faster than most. Of 100 people in the study, about {lower_in_100} had a slower one"
-        }
+          "below": "Your pulse at rest is {yours}, slower than most. Of 100 people in the study, about {lower_in_100} had a slower one",
+          "within": "Your pulse at rest is {yours}, like that of most people. Of 100 in the study, about {lower_in_100} had a slower one",
+          "above": "Your pulse at rest is {yours}, faster than most. Of 100 people in the study, about {lower_in_100} had a slower one"
+        },
+        "caution": { "watch": "This is your pulse while you sleep. The study's is the pulse at rest, which is mostly some beats faster. So yours looks slower beside others than it is" }
       },
       "yardstick": {
         "source": "Quer and others, Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year, PLoS ONE 15(2), e0227709",
@@ -93,8 +94,8 @@
         "stands": "the results, on the mean of all individuals: 65.5 ± 7.7 beats a minute",
         "numbers": { "mean": 65.5, "sd": 7.7 }
       },
-      "expects": "The mean of the next 60 nights lies within three beats of this one.",
-      "origin": "The mean over the last 60 nights that were recorded alike. The study took Fitbit's own resting rate, which rests mostly on sleep but isn't quite the middle of the night, so a few beats may come from that. Aniki chose the limits for its advice, about three spreads from the mean"
+      "expects": "The mean of the next 60 days lies within three beats of this one.",
+      "origin": "The mean over the last 60 days that were recorded alike: your health app's own figure of the pulse at rest, or else the middle of the pulse asleep. The study took Fitbit's own resting rate. Where another device looked at deep sleep alone, the mean of 25,000 people was 55.9 (Miller and others, PLoS ONE 15(12), e0243693, 2020, table 1). Aniki chose the limits for its advice, about three spreads from the mean"
     },
     {
       "id": "oxygen_against_others", "title": "Your oxygen at night beside others'", "question": "Is there as much oxygen in your blood at night as in other people's?",
@@ -127,7 +128,7 @@
       },
       "yardstick": {
         "source": "Kaminsky, Arena and Myers, Reference standards for cardiorespiratory fitness measured with cardiopulmonary exercise testing: data from the Fitness Registry and the Importance of Exercise National Database, Mayo Clinic Proceedings 90(11), 1515",
-        "people": "7,783 tests of men and women between 20 and 79 without heart disease", "year": 2015,
+        "people": "7,783 tests of men and women between 20 and 79 who had no known trouble with the heart", "year": 2015,
         "stands": "table 3, the 50th percentiles of both groups, at the mean ages of table 1",
         "numbers": {
           "men_24.6": 48.0, "men_34.9": 42.4, "men_44.4": 37.8, "men_54.0": 32.6, "men_63.7": 28.2, "men_72.7": 24.4,
@@ -139,9 +140,9 @@
     },
     {
       "id": "weight_against_others", "title": "Your weight for your height", "question": "Is your weight in the span in which the fewest died?",
-      "reads": ["weight", "height"], "compute": "body_mass", "days": 1,
+      "reads": ["weight", "height"], "compute": "body_mass", "days": 1, "version": 2,
       "with": {
-        "over": 10, "doctor": { "below": 18.5, "above": 35 },
+        "over": 10, "doctor": { "below": 18.5, "above": 35, "says": "Show it to a doctor, who can tell whether it matters for you." },
         "words": {
           "below": "Your weight by the square of your height is {yours}, below the 20 to 25 at which the fewest died",
           "within": "Your weight by the square of your height is {yours}, within the 20 to 25 at which the fewest died",
@@ -155,7 +156,7 @@
         "numbers": { "low": 20, "high": 25 }
       },
       "expects": "The middle of the next ten weighings lies on the same side of the span.",
-      "origin": "Weight in kilograms divided by the square of the height in metres, from the middle of the last ten days with a weight and the last height. Aniki chose the limits for its advice, from where on the study found half as many deaths again below the span, and nearly twice as many above it"
+      "origin": "Weight in kilograms divided by the square of the height in metres, from the middle of the last ten days with a weight and the last height. Aniki chose the limits for its advice, from where on the study found half as many deaths again below the span, and nearly twice as many above it. It gives none before three days with a weight, because one can be mistyped"
     },
     {
       "id": "home_against_others", "title": "Your hours at home beside others'", "question": "Are you at home as much as other people?",
@@ -170,7 +171,7 @@
       },
       "yardstick": {
         "source": "Klepeis and others, The National Human Activity Pattern Survey (NHAPS): a resource for assessing exposure to environmental pollutants, Journal of Exposure Analysis and Environmental Epidemiology 11, 231",
-        "people": "9,196 people in the United States, asked between 1992 and 1994 about the day before", "year": 2001,
+        "people": "9,196 people of every age in the United States, asked between 1992 and 1994 about the day before", "year": 2001,
         "stands": "the authors' report LBNL-47713, in the table of minutes in each place by region: from 974 to 1,000 minutes a day in a home, and 990 for all. These are averages, and single people lie far around them",
         "numbers": { "low": 16.2, "high": 16.7 }
       },

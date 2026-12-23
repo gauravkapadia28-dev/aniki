@@ -54,6 +54,20 @@ class IllnessTest {
         assertEquals("$well", listOf(0, 0), listOf(well["nights_in_a_row"], well["raised_nights"]))
     }
 
+    /** Two short spells with quiet nights between them are no long one, and a quieter night doesn't end what lasts. */
+    @Test
+    fun onlyNightsThatWereHighCountTowardsTheAdvice() {
+        val method = methods.first { it.id == "pulse_raised" }
+        fun says(vararg last: Double) = Signs.computes.getValue("raised").of(Work(method, listOf(figures(List(30) { 55.0 + it % 2 } + last.toList())), Kept(emptyList()).known(Side.WITH)))
+        val apart = says(62.0, 62.0, 55.0, 55.0, 55.0, 55.0, 55.0, 62.0, 62.0)
+        assertEquals("$apart", 2, apart["nights_in_a_row"])
+        assertNull("$apart", apart["advice"])
+        val lasting = says(62.0, 62.0, 62.0, 62.0, 55.0, 62.0, 62.0, 62.0)
+        assertEquals("$lasting", 3, lasting["nights_in_a_row"])
+        assertTrue("$lasting", "7 of the last 8 nights" in "${lasting["advice"]}")
+        assertTrue("$lasting", "about 12 of 100 days" in "${lasting["in_words"]}")
+    }
+
     /** What is found begins and ends when it did, and the days it took to be back are right to a day or two. */
     @Test
     fun itTellsHowLongItTook() {
@@ -172,10 +186,16 @@ class IllnessTest {
         assertEquals(Standing.WAITS, Kept.of(Invented(890, 8)).result("pulse_raised").standing)
     }
 
-    /** P3: the chapter names no illness, not even in the name of a study. */
+    /** P3: no chapter names an illness, not even in the name of a study or a journal. */
     @Test
     fun noIllnessIsNamed() {
-        val file = Register::class.java.getResource("/register/illness.json")!!.readText()
-        for (word in listOf("covid", "corona", "sars", "influenza", "flu\\b", "fever", "infect", "a cold\\b", "virus", "pneumon", "diseas", "syndrome")) assertFalse(word, Regex(word, RegexOption.IGNORE_CASE).containsMatchIn(file))
+        val words = listOf(
+            "covid", "corona", "sars", "influenza", "flu\\b", "fever", "infect", "a cold\\b", "virus", "pneumon", "diseas", "syndrome", "hypertens", "stroke", "ischemi", "obes", "diabet", "cancer",
+            "ap(o)?nea", "arrhythm", "fibrillat", "depress", "anxiet", "bipolar", "schizo", "insomnia", "dementia", "asthma",
+        )
+        for (chapter in Register.own.methods.map { it.chapter }.toSet()) {
+            val file = Register::class.java.getResource("/register/$chapter.json")!!.readText()
+            for (word in words) assertFalse("$chapter: $word", Regex(word, RegexOption.IGNORE_CASE).containsMatchIn(file))
+        }
     }
 }

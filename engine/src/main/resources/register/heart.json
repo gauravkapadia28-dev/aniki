@@ -110,7 +110,7 @@
         "numbers": { "least_change": 0.5 }
       },
       "expects": "If it says more or less, the seven nights after these lie nearer to this week than to the weeks before.",
-      "origin": "The root mean square of the differences from beat to beat (RMSSD), by its logarithm: the mean of seven days beside that of the sixty before them"
+      "origin": "The root mean square of the differences from beat to beat (RMSSD), by its logarithm: the mean of seven days beside that of the sixty before them. The review's author prefers a few minutes after waking, and doubts how much the variation over a whole night can tell"
     },
     {
       "id": "strain_lately", "title": "Rested or strained", "question": "What do your pulse and its variation say together this week?",
@@ -121,7 +121,7 @@
           "up_down": "Your heart beats slower than before, and varies more from beat to beat. In athletes that went with being rested and bearing their training well",
           "down_up": "Your heart beats faster than before, and varies less from beat to beat. In athletes that went with strain that had added up, unless they had just cut their training down",
           "up_up": "Your heart beats faster than before, and yet varies more from beat to beat. In athletes that was seen when a stretch of training began. Later on it went with strain that had added up",
-          "down_down": "Your heart beats slower than before, and varies less from beat to beat. In people who have trained for years that is common, and no sign of strain by itself"
+          "down_down": "Your heart beats slower than before, and varies less from beat to beat. In people who have trained for years that is common, and no sign of strain by itself unless it lasts"
         }
       },
       "yardstick": {
@@ -131,7 +131,7 @@
         "numbers": { "least_change": 0.5 }
       },
       "expects": "If it says strained, the pulse goes back to its usual range within four weeks of easier days.",
-      "origin": "Both compared as in the methods for each of them, and read by the table of the review"
+      "origin": "Both compared as in the methods for each of them, and read by the table of the review. Its author prefers a few minutes after waking, and doubts how much the variation over a whole night can tell"
     },
     {
       "id": "pulse_spells", "title": "When your pulse ran high", "question": "How often does your pulse stay high for days, and how long until it settles?",
@@ -230,7 +230,7 @@
           "within": "Its lowest reading of a night is {yours}% on average, as in most healthy sleepers. Of 100 in the study, about {lower_in_100} went lower",
           "above": "Its lowest reading of a night is {yours}% on average, higher than in most healthy sleepers. Of 100 in the study, about {lower_in_100} went lower"
         },
-        "caution": { "watch": "A watch measures now and then and can miss the lowest moment" }
+        "caution": { "watch": "A watch measures now and then and can miss the lowest moment. Loose, or with your weight on that arm, it can also read too low" }
       },
       "yardstick": {
         "source": "Gries and Brooks, Normal oxyhemoglobin saturation during sleep: how low does it go?, Chest 110(6), 1489",
@@ -243,9 +243,9 @@
     },
     {
       "id": "upper_pressure_week", "title": "Your blood pressure, upper value", "question": "Where does your upper blood pressure lie over a week?",
-      "reads": ["upper_pressure"], "compute": "against", "days": 3,
+      "reads": ["upper_pressure"], "compute": "against", "days": 3, "version": 2,
       "with": {
-        "over": 7, "take": "mean", "doctor": { "above": 135 },
+        "over": 7, "take": "mean", "doctor": { "below": 90, "above": 135, "says": "Show these readings to a doctor, best with some from a cuff around the upper arm." },
         "words": {
           "below": "Over your last {days} days with a reading it was {yours} on average, below the 130 under which it was called normal at home",
           "within": "Over your last {days} days with a reading it was {yours} on average, between 130 and the 135 from which on it counts as high at home",
@@ -254,19 +254,19 @@
         "caution": { "health": "The numbers hold for a cuff around the upper arm. A watch without a cuff is less exact and leans on the day it was last set by one" }
       },
       "yardstick": {
-        "source": "Parati and others, Home blood pressure monitoring: methodology, clinical relevance and practical application, Journal of Hypertension 39(9), 1742",
+        "source": "Parati and others, Home blood pressure monitoring: methodology, clinical relevance and practical application, doi 10.1097/HJH.0000000000002922",
         "people": "adults who measure at home, by the studies that a working group of physicians went through", "year": 2021,
         "stands": "box 16 for the threshold of 135/85, box 15 for seven days and not fewer than three, and table 1 for what lay under 130/80 in the edition before",
         "numbers": { "low": 130, "high": 135 }
       },
       "expects": "The mean of the next seven days with a reading lies on the same side of 135.",
-      "origin": "The mean of the last seven days with a reading. The paper asks for two readings each morning and evening, seated, after five minutes of rest"
+      "origin": "The mean of the last seven days with a reading. The paper asks for two readings each morning and evening, seated, after five minutes of rest. The 90 below which Aniki sends to a doctor is Aniki's own choice"
     },
     {
       "id": "lower_pressure_week", "title": "Your blood pressure, lower value", "question": "Where does your lower blood pressure lie over a week?",
       "reads": ["lower_pressure"], "compute": "against", "days": 3,
       "with": {
-        "over": 7, "take": "mean", "doctor": { "above": 85 },
+        "over": 7, "take": "mean", "doctor": { "above": 85, "says": "Show these readings to a doctor, best with some from a cuff around the upper arm." },
         "words": {
           "below": "Over your last {days} days with a reading it was {yours} on average, below the 80 under which it was called normal at home",
           "within": "Over your last {days} days with a reading it was {yours} on average, between 80 and the 85 from which on it counts as high at home",
@@ -275,7 +275,7 @@
         "caution": { "health": "The numbers hold for a cuff around the upper arm. A watch without a cuff is less exact and leans on the day it was last set by one" }
       },
       "yardstick": {
-        "source": "Parati and others, Home blood pressure monitoring: methodology, clinical relevance and practical application, Journal of Hypertension 39(9), 1742",
+        "source": "Parati and others, Home blood pressure monitoring: methodology, clinical relevance and practical application, doi 10.1097/HJH.0000000000002922",
         "people": "adults who measure at home, by the studies that a working group of physicians went through", "year": 2021,
         "stands": "box 16 for the threshold of 135/85, box 15 for seven days and not fewer than three, and table 1 for what lay under 130/80 in the edition before",
         "numbers": { "low": 80, "high": 85 }

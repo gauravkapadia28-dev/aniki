@@ -132,7 +132,7 @@
         "caution": { "places": "This is how long you were at the place that Aniki takes for your work. Breaks there count, and work anywhere else doesn't" }
       },
       "yardstick": {
-        "source": "Pega and others, Global, regional, and national burdens of ischemic heart disease and stroke attributable to exposure to long working hours for 194 countries, 2000-2016, Environment International 154, 106595",
+        "source": "Pega and others, on long working hours in 194 countries, Environment International 154, 106595, doi 10.1016/j.envint.2021.106595",
         "people": "studies with up to 339,680 people for one comparison, on working hours that they mostly said themselves", "year": 2021,
         "stands": "the abstract and table 1: 35 to 40 hours a week as standard hours, and sufficient evidence of harm from 55 hours on. Between 41 and 54 hours it was inadequate or limited",
         "numbers": { "low": 5, "high": 5.7 }

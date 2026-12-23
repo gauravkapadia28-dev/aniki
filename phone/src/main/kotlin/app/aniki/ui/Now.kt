@@ -69,7 +69,7 @@ class Nows(private val app: Aniki, private val story: Story, private val worked:
                     else -> "The numbers of each day are being gathered."
                 },
                 lasting.takeIf { it.isNotEmpty() }?.let { some -> "${list(some.map { it.measure.title })}: far from usual several times in a row." },
-                if (lasting.any { body(it.measure) }) "If it stays like that, show it to a doctor." else null,
+                if (lasting.any { body(it.measure) }) "If it stays like that and you don't know why, show it to a doctor." else null,
             ).joinToString(" "),
             ready.groupBy { it.figure.day }.toSortedMap(reverseOrder()).map { (day, some) -> date(day, calendar).replaceFirstChar { it.uppercase() } to some.sortedByDescending { it.lies.far }.map(::line) },
             waiting.map { Hit(Page.measure(it.measure.id), it.measure.title, "${worked.value(it.figure, it.measure)}. ${if (it.missing == 1) "One more day" else "${it.missing} more days"} until it can be compared") },

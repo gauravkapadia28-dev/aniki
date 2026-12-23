@@ -2,11 +2,11 @@
   "methods": [
     {
       "id": "pulse_raised", "title": "Whether your pulse at night is raised", "question": "Is something coming?",
-      "reads": ["night_pulse"], "compute": "raised", "days": 14, "with": { "doctor": 7 },
+      "reads": ["night_pulse"], "compute": "raised", "days": 14, "version": 2, "with": { "doctor": 7 },
       "yardstick": {
         "source": "Alavi and others, Nature Medicine 28, 175, doi 10.1038/s41591-021-01593-2",
-        "people": "84 people with a watch who fell ill or tested positive, and more than 2,000 others", "year": 2022,
-        "stands": "the methods, under NightSignal, for the 4 beats above the middle of all nights so far in two nights in a row. The results have the 67 of 84 who were warned before or on the day they felt it, and the 87.7 in 100 of other days without a warning",
+        "people": "84 people with a watch who turned out to be ill, 18 of them without feeling it, and more than 2,000 others", "year": 2022,
+        "stands": "the methods, under NightSignal, for the 4 beats above the middle of all nights so far in two nights in a row. The results have the 67 of 84 who were warned by the day they felt it or were found to be ill, and the 87.7 in 100 of other days without a warning",
         "numbers": { "far": 4, "warned_in_100": 80, "quiet_in_100": 87.7 }
       },
       "expects": "Most weeks that follow have no such nights, and when you feel ill, they come with it or shortly before.",
@@ -15,14 +15,8 @@
     {
       "id": "back_to_usual", "title": "How long until you are back to usual", "question": "How long after a spell of raised pulse until your nights and days are as before?",
       "reads": ["night_pulse"], "compute": "back", "days": 28, "with": { "far": 4, "signs": { "night_pulse": 1, "steps": -1, "sleep_hours": 0 } },
-      "yardstick": {
-        "source": "Radin and others, JAMA Network Open 4(7), e2115959, doi 10.1001/jamanetworkopen.2021.15959",
-        "people": "234 adults with a watch who had fallen ill and tested positive for one illness that is known to last. 641 others who had fallen ill were back sooner", "year": 2021,
-        "stands": "the results: the days after the first symptoms until the mean of the group was back at its level from before",
-        "numbers": { "pulse": 79, "steps": 32, "sleep": 24 }
-      },
       "expects": "After the next spell each of them comes back in about the same time.",
-      "origin": "Aniki's own rule: the first of three days in a row whose mean lies within one standard deviation of the 28 days before"
+      "origin": "Aniki's own rule: the first of three days in a row whose mean lies within one standard deviation of the 28 days before. No study stands beside it, because those there are give the mean of a group after one illness, and that says little about your own spell or what brought it on"
     },
     {
       "id": "weeks_above_usual", "title": "Weeks with a higher pulse than usual", "question": "Was your pulse higher last week, and not only because you slept little?",
@@ -30,11 +24,11 @@
       "yardstick": {
         "source": "Radin and others, The Lancet Digital Health 2(2), e85, doi 10.1016/S2589-7500(19)30222-5",
         "people": "47,249 people who wore a Fitbit for at least 60 days", "year": 2020,
-        "stands": "the methods and the discussion for the half of a standard deviation, above for the pulse and below for the sleep. The results have the 24.3% of all weeks that were like that",
+        "stands": "the methods and figure 2 for the half of a standard deviation, above for the pulse and below for the sleep. The results have the 24.3% of all weeks that were like that",
         "numbers": { "spreads": 0.5, "in_100": 24.3 }
       },
       "expects": "About as many of the weeks that follow are like that.",
-      "origin": "The first model of the study, on the pulse while you sleep. A week with little sleep doesn't count, because that alone raises the pulse"
+      "origin": "The first model of the study, on the pulse while you sleep. Its methods and figure 2 ask for sleep that was no more than half a spread below the mean. One sentence in its results has it the other way round, but that would hardly give 24.3 in 100. A week with little sleep doesn't count, because that alone raises the pulse"
     },
     {
       "id": "signs_together", "title": "Whether several signs go together", "question": "Are your pulse, your breathing and the warmth of your skin out of line in the same night?",
@@ -43,7 +37,7 @@
       "yardstick": {
         "source": "Smarr and others, Scientific Reports 10, 21640, doi 10.1038/s41598-020-78355-6",
         "people": "50 people with a ring that measures at night, before and while they were ill", "year": 2020,
-        "stands": "the results, on the 38 of 50 who had unusually warm days before they reported symptoms, and on the changes that came with them: a faster pulse, a lower variability and faster breathing",
+        "stands": "the results, on the 38 of 50 who had unusually warm days at some time in the 45 days before they reported symptoms, and on the changes that came with them: a faster pulse, a lower variability and faster breathing",
         "numbers": { "warm_before": 38, "people": 50 }
       },
       "expects": "Nights in which two or more signs are far out stay rare, and lie close to days on which you don't feel well.",

@@ -10,7 +10,8 @@ import kotlin.math.sqrt
 /**
  * Numbers of the owner's beside published ones (E8). An entry says in `with`: `over` how many of the last days, whether the
  * source took the `mean` or the middle of them, the `words` for what came out, a `caution` for a way that sees less than the
- * people of the source were seen, and from where on a `doctor` should look at it (P3).
+ * people of the source were seen, and from where on a `doctor` should look at it (P3),
+ * with what it `says` then if the usual words don't fit.
  */
 object Formulas {
     val computes = mapOf(
@@ -93,7 +94,7 @@ object Formulas {
         out["in_words"] = HOLE.replace("$words") { hole -> requireNotNull(out[hole.groupValues[1]]) { "nothing is called ${hole.value}" }.let { if (it is Double) say(it) else "$it" } }
         work.rests.getValue(work.first.first().measure).last().way?.let { part(with, "caution")[it] }?.let { out["mind_that"] = it }
         val doctor = part(with, "doctor")
-        if ((doctor["below"] as? Number)?.let { own < it.toDouble() } == true || (doctor["above"] as? Number)?.let { own > it.toDouble() } == true) out["advice"] = DOCTOR
+        if (days >= LASTS && ((doctor["below"] as? Number)?.let { own < it.toDouble() } == true || (doctor["above"] as? Number)?.let { own > it.toDouble() } == true)) out["advice"] = doctor["says"] ?: DOCTOR
         return out
     }
 
@@ -116,5 +117,8 @@ object Formulas {
     private fun say(x: Double) = String.format(Locale.ROOT, if (abs(x) >= 100) "%,.0f" else "%.1f", x).removeSuffix(".0")
 
     private val HOLE = Regex("""\{(\w+)\}""")
-    private const val DOCTOR = "This lies far from what is usual among others, and it has lasted. Show it to a doctor."
+    private const val DOCTOR = "This lies far from what is usual among others, and it has lasted. A watch can be wrong about it, so it may mean nothing, but show it to a doctor."
+
+    /** One day is no reason for advice, because it can be a mistake (P3). */
+    private const val LASTS = 3
 }
