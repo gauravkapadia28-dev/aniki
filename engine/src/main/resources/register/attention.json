@@ -172,7 +172,7 @@
       "id": "long_workdays", "title": "Whether your working days are long", "question": "Are you at work for more than eight hours from Monday to Friday?",
       "reads": ["work_hours"], "compute": "tendency",
       "with": {
-        "above": 8, "on": "weekdays", "yes": "On most days from Monday to Friday you are at work for more than eight hours", "no": "On most days from Monday to Friday you are at work for eight hours or less"
+        "above": 8, "on": "weekdays", "next": "days from Monday to Friday", "yes": "On most days from Monday to Friday you are at work for more than eight hours", "no": "On most days from Monday to Friday you are at work for eight hours or less"
       },
       "days": 28,
       "expects": "Of the days from Monday to Friday that follow, more than half are that long, or fewer than half if it says so.",
