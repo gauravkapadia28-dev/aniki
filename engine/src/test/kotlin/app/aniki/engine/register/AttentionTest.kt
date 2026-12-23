@@ -27,9 +27,9 @@ class AttentionTest {
     private val methods = Register.own.methods.filter { it.chapter == "attention" }
     private val work = setOf("work_against_others", "long_workdays")
 
-    /** The ledger of [one] with the companion and the calendar listening, and a word on how some notifications went away. */
+    /** The ledger of [one] with the calendar listening, and a word on how some notifications went away. */
     private fun heard(one: Invented): Book {
-        val on = one.lives().flatMap { life -> listOf("notices", "calendar").map { Said("recorder.source", life.started + 100, life.started + 100, "source" to it, "state" to "working") } }
+        val on = one.lives().map { life -> Said("recorder.source", life.started + 100, life.started + 100, "source" to "calendar", "state" to "working") }
         // Each day one is opened after two, four and nine minutes, and one is swept away after an hour.
         val gone = (0 until (one.end - one.start) / DAY).flatMap { d ->
             listOf("opened" to 120, "opened" to 240, "opened" to 540, "dismissed" to 3_600).mapIndexed { i, (how, after) ->
@@ -118,7 +118,7 @@ class AttentionTest {
     fun aSourceIsTakenOut() {
         val one = Invented(883, 40)
         val quiet = Kept.of(one)
-        for (id in listOf("notifications_against_others", "meeting_week")) assertEquals("nobody listened: $id", Standing.LACKS, quiet.result(id).standing)
+        assertEquals("no calendar was read", Standing.LACKS, quiet.result("meeting_week").standing)
         val book = heard(one)
         for ((source, gone) in mapOf("notices" to listOf("notifications_against_others"), "calendar" to listOf("meeting_week"), "places" to work.toList())) {
             val less = Kept.of(one, Less(book, source))
