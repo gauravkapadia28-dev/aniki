@@ -139,20 +139,30 @@ class NightTest {
         assertTrue("a night that was called wrong counts for nothing", with.chapters.getValue(Side.WITH).flatMap { it.figures }.none { it.measure == "sleep_hours" && it.day == day && it.valid })
     }
 
-    /** E19: five years of days, and a hundred times the methods there are. A phone is some ten times slower than what runs the tests. */
+    /** E19: five years of days, with an episode of each kind in every hour. A phone is some ten times slower than what runs the tests, so a night in six seconds here is one in a minute there. */
     @Test
     fun fiveYearsAreNotTooMany() {
         val r = java.util.Random(613)
-        val years = Kept(listOf(Chapter(1, 0, 1, true, figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, it.way, it.share, it.seen) } })))
+        val dates = 20_000L until 20_000L + 5 * 365
+        val years = Kept(
+            listOf(
+                Chapter(
+                    1, 0, 1, true, days = dates.map { Day(it, it * DAY + 7 * HOUR, (it + 1) * DAY + 7 * HOUR, true) }, zones = mapOf(0L to 0),
+                    episodes = dates.flatMap { d -> (0 until 24).flatMap { h -> Kind.entries.map { Episode(it, d * DAY + h * HOUR, d * DAY + h * HOUR + HOUR / 4, 0.9, "1") } } }.sortedBy { it.from },
+                    figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, m.ways.first().id, it.share, it.seen) } },
+                ),
+            ),
+        )
         val began = System.nanoTime()
-        repeat(100) {
+        repeat(10) {
             years.state++
             assertEquals(0, Night(Register.own, years).work())
         }
         val seconds = (System.nanoTime() - began) / 1e9
-        println("a hundred nights' work took %.1f s".format(seconds))
+        println("ten nights' work took %.1f s".format(seconds))
         assertTrue("$seconds", seconds < 60)
-        // Without episodes, what looks at the places themselves waits.
-        assertEquals(emptyList<String>(), years.results.values.filter { it.standing != Standing.RUNS && !(it.standing == Standing.WAITS && it.method in setOf("regular_places", "familiar_places", "reach", "evenness")) }.map { "${it.method} ${it.standing} ${it.trouble}" })
+        // Some wait: nobody misses a walk or a night in these years.
+        assertEquals(emptyList<String>(), years.results.values.filter { it.standing != Standing.RUNS && it.standing != Standing.WAITS }.map { "${it.method}: ${it.trouble}" })
+        assertTrue("most have something to say", years.results.values.count { it.standing == Standing.RUNS } > years.results.size * 2 / 3)
     }
 }
