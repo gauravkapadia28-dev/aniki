@@ -116,6 +116,8 @@ if (Yes 'Allow it everything it can use now? You can also do that one by one in 
     On @('shell', 'appops', 'set', $App, 'AUTO_REVOKE_PERMISSIONS_IF_UNUSED', 'ignore') | Out-Null
     if ($along) {
         On @('shell', 'pm', 'grant', $Mate, 'android.permission.READ_SMS') | Out-Null
+        # Android 17 hides some messages from every app but the messages app, and lets its owner allow more only over the cable.
+        On @('shell', 'appops', 'set', '--uid', $Mate, 'READ_RESTRICTED_MESSAGES', 'allow') | Out-Null
         On @('shell', 'cmd', 'notification', 'allow_listener', "$Mate/$Mate.Ears") | Out-Null
         On @('shell', 'dumpsys', 'deviceidle', 'whitelist', "+$Mate") | Out-Null
     }

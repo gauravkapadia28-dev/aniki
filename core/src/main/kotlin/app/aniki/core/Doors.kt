@@ -146,7 +146,7 @@ object Doors {
         listOf("android.media.session", "android.media.MediaMetadata"), listOf("Players"), app = App.COMPANION,
     )
     val TEXTS = Door(
-        "text_messages", "texts", "The phone's text messages", listOf("the companion's right to read them"), listOf("phone.texts", "phone.text_words"),
+        "text_messages", "texts", "The phone's text messages", listOf("the companion's right to read them, and on Android 17 the one for what the system keeps back"), listOf("phone.texts", "phone.text_words"),
         listOf("android.provider.Telephony", "android.content.ContentResolver.query"), listOf("Texts"), looked = true, provider = "sms", app = App.COMPANION,
     )
     val GUNA = Door(

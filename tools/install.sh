@@ -97,6 +97,8 @@ if yes "Allow it everything it can use now? You can also do that one by one in t
   on shell appops set "$app" AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore >/dev/null 2>&1 || true
   if [ -n "$along" ]; then
     on shell pm grant "$mate" android.permission.READ_SMS >/dev/null 2>&1 || true
+    # Android 17 hides some messages from every app but the messages app, and lets its owner allow more only over the cable.
+    on shell appops set --uid "$mate" READ_RESTRICTED_MESSAGES allow >/dev/null 2>&1 || true
     on shell cmd notification allow_listener "$mate/$mate.Ears" >/dev/null 2>&1 || true
     on shell dumpsys deviceidle whitelist "+$mate" >/dev/null
   fi
