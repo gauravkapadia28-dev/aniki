@@ -463,10 +463,14 @@ class Invented(
                 t += ms(10 + wait(24 * 60 * 6.0))
             }
         }
-        for ((t, wifi) in joined) {
+        fun network(t: Long, wifi: String?) =
             event("phone.network", t, "over" to if (wifi == null) "mobile" else "wifi", "wifi" to wifi, "router" to wifi?.let { "02:00:%02x".format(abs(it.hashCode()) % 256) }, "metered" to (wifi == null))
+        for ((t, wifi) in joined) {
+            network(t, wifi)
             signs[t] = if (wifi == null) "the Wi-Fi is gone" else "joined"
         }
+        // What it is on when the recorder starts, it hears at once.
+        for (life in lives) network(life.started + 300, joined.floorEntry(life.started)?.value)
         for (trip in moves) if (trip.a.wifi == null || !chance(0.9)) {
             val late = if (chance(0.92)) between(0.4, 4.0) else between(8.0, 45.0)
             signs.putIfAbsent(trip.from + ms(late), "movement")
@@ -477,7 +481,8 @@ class Invented(
             val off = accuracy / 1.5
             return Fix(t, latitude + r.nextGaussian() * off / 111_195 / sqrt(2.0), longitude + r.nextGaussian() * off / 111_195 / sqrt(2.0) / cos(Math.toRadians(latitude)), accuracy)
         }
-        val real = Moves(start)
+        var real = Moves(start)
+        val began = lives.map { it.started }.toMutableList()
         fun taken(f: Fix) {
             points += f.t to doubleArrayOf(f.latitude, f.longitude, f.accuracy, Double.NaN, Double.NaN, 3.0)
             val before = real.asking
@@ -485,6 +490,7 @@ class Invented(
         }
         var t = start
         while (t < end) {
+            if (began.isNotEmpty() && t >= began.first()) real = Moves(began.removeAt(0))
             for ((at, sign) in signs.subMap(t, t + MIN)) {
                 if (!up(at)) continue
                 if (real.sign(at)) event("phone.moves", at, "moving" to true, "sign" to sign)
