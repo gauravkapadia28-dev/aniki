@@ -36,6 +36,58 @@ class FiguresTest {
         for (measure in Register.own.measures) assertTrue(measure.id, figures(none, measure.id).all { it.value == null })
     }
 
+    /** The weather of a date and Samsung's sums of a day begin at midnight, hours before the day that they belong to. */
+    @Test
+    fun whatIsToldOfADateBelongsToThatDate() {
+        val one = Invented(605, 30)
+        val way = Way("file", "the weather", From.ENTRIES, Take.MEAN, listOf(Seen.Value), 0.0, stream = "world.weather", field = "high")
+        val dates = Math.floorDiv(one.start, DAY) + 2..Math.floorDiv(one.start, DAY) + 25
+        val book = one.with(*dates.map { d -> (d * DAY).let { t -> (t - one.zone(t) * MIN).let { Invented.Said("world.weather", it, it + DAY - 1, "city" to "Somewhere", "high" to d.toDouble()) } } }.toTypedArray())
+        val all = Chronicle(book, one.start, listOf(Measure("warm", "Warm", "degrees", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }
+        assertEquals(dates.associateWith { it.toDouble() }, all.filter { it.value != null }.associate { it.day to it.value })
+    }
+
+    /** The places have one number through all chapters, and it is known where they are. */
+    @Test
+    fun aPlaceHasOneNumberThroughAllChapters() {
+        val known = Kept.of(Invented(605, 90)).known(Side.WITH)
+        val home = known.stays(Role.HOME).map { it.what!!.toInt() }.toSet()
+        assertEquals(1, home.size)
+        assertTrue(home.single() in known.places)
+        assertTrue(known.episodes(Kind.STAY).mapNotNull { it.what?.toInt() }.all { it in known.places })
+        assertTrue(known.episodes(Kind.TRIP).mapNotNull { (it.detail["to"] as Number?)?.toInt() }.let { some -> some.size > 50 && some.all { it in known.places } })
+    }
+
+    /** A watch tells deep sleep and dreams apart, and the phone can't. */
+    @Test
+    fun aNightHasItsPartsAndItsMiddle() {
+        val one = Invented(602, 40)
+        fun night(id: String, take: Take, field: String?) = Measure(id, id, "min", listOf(Way("night", "the night", From.EPISODES, take, listOf(Seen.Value), 0.0, kind = Kind.SLEEP, during = During.NIGHT, field = field)))
+        fun all(book: Book) = Chronicle(book, one.start, listOf(night("deep", Take.SUM, "deep_min"), night("rem", Take.SUM, "rem_min"), night("awake", Take.SUM, "awake_min"), night("asleep", Take.SUM, "asleep_min"), night("middle", Take.MIDDLE, null)))
+            .let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }.filter { it.value != null }.groupBy { it.measure }
+        val with = all(one)
+        val share = with.getValue("deep").map { d -> d.value!! / with.getValue("asleep").single { it.day == d.day }.value!! }.typical()
+        assertTrue("$share", with.getValue("deep").size > 20 && share in 0.17..0.23 && with.getValue("rem").size == with.getValue("deep").size)
+        val nights = nights(one)
+        val off = with.getValue("middle").mapNotNull { f -> nights[f.day]?.let { n -> abs(f.value!! - ((n.from + n.to) / 2 + one.zone(n.to) * MIN - f.day * DAY) / HOUR.toDouble()) } }
+        assertTrue("${off.typical()}", off.size > 30 && off.typical() < 0.35)
+        // The watch doesn't notice all of it.
+        val truth = with.getValue("awake").mapNotNull { f -> nights[f.day]?.let { n -> f.value!! to one.awakenings.sumOf { Span(it.from, it.to).shared(n) } / MIN.toDouble() } }
+        assertTrue("${truth.map { it.first }.average()} ${truth.map { it.second }.average()}", truth.size > 20 && truth.all { it.first <= it.second + 1 } && truth.sumOf { it.first } > truth.sumOf { it.second } * 0.4)
+        assertTrue("awake" !in all(one.without("health.*")) && "deep" !in all(one.without("health.*")))
+    }
+
+    /** A plan that was called off stands in the calendar still. */
+    @Test
+    fun whatProbablyDidNotHappenIsNotCounted() {
+        val one = Invented(605, 60)
+        val way = Way("plans", "the calendar", From.EPISODES, Take.COUNT, listOf(Seen.Phone), 0.0, kind = Kind.MEETING, none = 0.0)
+        val all = Chronicle(one, one.start, listOf(Measure("met", "Met", "times", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).map { c.write(it, one.end) } }
+        val planned = all.flatMap { it.episodes }.filter { it.kind == Kind.MEETING }
+        assertTrue(planned.any { it.certainty < 0.5 })
+        assertEquals(planned.count { it.certainty >= 0.5 }.toDouble(), figures(all, "met").sumOf { it.value ?: 0.0 }, 2.0)
+    }
+
     /** E24: a figure is as sure as what it comes from. */
     @Test
     fun aFigureTakesOverTheDoubtOfItsEpisodes() {
