@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.sqlite.SQLiteException
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
@@ -98,6 +99,9 @@ class Recorder(
     /** Android lets go of a lock that nobody remembers. */
     private val locks = ConcurrentHashMap<String, PowerManager.WakeLock>()
     private var life: Long? = null
+
+    /** Why it was to start, as long as it couldn't write that down. */
+    private var wish: String? = null
     private var since: Long? = null
     private var visited: Long? = null
     @Volatile private var visitedUp = 0L
@@ -215,14 +219,29 @@ class Recorder(
 
     /** Starts recording, or makes sure it goes on. [reason] is only noted for a fresh start. */
     fun start(reason: String) = handler.post {
-        if (life == null) {
-            begin(reason)
-            rounds(asked = false)
-        }
+        if (life == null && begun(reason)) rounds(asked = false)
+    }
+
+    /**
+     * Begins, or says why it can't. On a phone without any room left nothing can be written, and ending over it would only
+     * have Android start the app again and again. The next round tries once more.
+     */
+    private fun begun(reason: String): Boolean = try {
+        begin(reason)
+        wish = null
+        true
+    } catch (e: SQLiteException) {
+        life = null
+        since = null
+        wish = reason
+        trouble = "Can't write: ${e.message ?: e.javaClass.simpleName}"
+        publish()
+        false
     }
 
     /** Stops in good order and says why. When it isn't the owner's doing, it [goesOn] soon. */
     fun stop(why: String, goesOn: Boolean = false) = handler.post {
+        wish = null
         if (life == null) return@post
         for (source in working.keys.toList()) guard(source) { source.stop(this) }
         working.clear()
@@ -230,7 +249,8 @@ class Recorder(
         waiting += Waiting(null, costs.close(now(), ::zone))
         commit()
         hours.clear()
-        life?.let { ledger.ended(it, why) }
+        // Without room for it, the next start finds out by itself.
+        life?.let { runCatching { ledger.ended(it, why) } }
         runCatching { context.unregisterReceiver(ears) }
         handler.removeCallbacks(tick)
         handler.removeCallbacks(onCharger)
@@ -247,6 +267,7 @@ class Recorder(
     fun visit(asked: Boolean = false, done: () -> Unit = {}) = handler.post {
         val began = time.up()
         try {
+            if (life == null) wish?.let(::begun)
             if (life != null) rounds(asked)
         } finally {
             // Waking the phone and letting it sleep again takes longer than most rounds.

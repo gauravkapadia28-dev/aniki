@@ -80,7 +80,10 @@ class Aniki : Application(), Host {
             leftOut = prefs::without,
         )
     }
-    override val recording get() = prefs.recording
+
+    /** While something is erased or brought back, the recorder stands still. That is no pause: if the app is ended meanwhile, it records again afterwards. */
+    @Volatile var still = false
+    override val recording get() = prefs.recording && !still
     override val service = PhoneService::class.java
     override val screen = MainActivity::class.java
     override val icon = R.drawable.ic_eye

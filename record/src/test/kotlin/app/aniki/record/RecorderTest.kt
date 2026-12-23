@@ -353,6 +353,34 @@ class RecorderTest {
     }
 
     @Test
+    fun withoutAnyRoomItWaitsAndDoesNotCrash() {
+        ledger.writableDatabase.execSQL("CREATE TRIGGER no_room BEFORE INSERT ON life BEGIN SELECT RAISE(ABORT, 'the disk is full'); END")
+        val r = recorder(Clerk("one"))
+        r.start("test")
+        r.round()
+        assertFalse(r.state.value.recording)
+        assertTrue(r.state.value.troubles.single().contains("the disk is full"))
+        ledger.writableDatabase.execSQL("DROP TRIGGER no_room")
+        r.round()
+        assertTrue(r.state.value.recording)
+        assertEquals(emptyList<String>(), r.state.value.troubles)
+        assertEquals(1, lines("one"))
+        assertEquals(listOf("test"), ledger.lives("phone").map { it.reason })
+    }
+
+    @Test
+    fun pausedWhileItHadNoRoomItStaysPaused() {
+        ledger.writableDatabase.execSQL("CREATE TRIGGER no_room BEFORE INSERT ON life BEGIN SELECT RAISE(ABORT, 'the disk is full'); END")
+        val r = recorder(Clerk("one"))
+        r.start("test")
+        r.stop("paused")
+        r.settle()
+        ledger.writableDatabase.execSQL("DROP TRIGGER no_room")
+        r.round()
+        assertFalse(r.state.value.recording)
+    }
+
+    @Test
     fun aRoundThatFailsAtTheEndIsNotedAndTheRestIsKept() {
         val r = Recorder(context, ledger, listOf(Clerk("one")), "0.1", time = time, free = { free }, power = { battery }, afterRounds = { error("the folder is gone") })
         r.start("test")

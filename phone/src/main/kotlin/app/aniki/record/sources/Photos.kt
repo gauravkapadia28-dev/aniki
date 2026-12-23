@@ -106,7 +106,7 @@ class Photos : Errand(
         /** To the metre. The camera doesn't know it better. */
         private fun rounded(x: Double) = (x * 100_000).roundToLong() / 100_000.0
 
-        /** "+05:30" and the like. */
+        /** "+09:30" and the like. */
         fun minutes(offset: String): Int? = runCatching { ZoneOffset.of(offset.trim()).totalSeconds / 60 }.getOrNull()
     }
 }

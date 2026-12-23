@@ -195,6 +195,18 @@ class GunaTest {
         assertEquals("a restored Guna counts its rows anew", 1_200, stored("food").size + stored("mood_moment").size)
     }
 
+    /** The words of a failure go into the report, which leaves the phone. */
+    @Test
+    fun anEntryThatCannotBeReadIsNotQuoted() {
+        install()
+        rows += entry("a", payload = "broken words of the owner")
+        recorder.start("test")
+        settle()
+        day()
+        assertEquals(State.FAILING, standing().state)
+        assertTrue(standing().detail!!, "can't be read" in standing().detail!! && "words" !in standing().detail!!)
+    }
+
     @Test
     fun aFormItDoesNotKnowIsLeftAlone() {
         install()

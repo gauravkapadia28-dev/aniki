@@ -90,7 +90,8 @@ class Guna : Errand(
             "backfilled" to (getInt(11) == 1).takeIf { it },
             "withdrawn" to (getInt(12) == 1).takeIf { it },
             "ref" to text(13),
-            "payload" to Json.Raw(JSONObject(getString(4)).toString()),
+            // What can't be read isn't quoted, for this text reaches the report.
+            "payload" to Json.Raw(runCatching { JSONObject(getString(4)).toString() }.getOrNull() ?: error("an entry of Guna can't be read")),
         )
         return Entry.packed("guna.$name", from.toEpochMilli(), maxOf(from, to).toEpochMilli(), zone, 1, content, "${getString(1)}@${getLong(2)}")
     }

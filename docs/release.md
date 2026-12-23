@@ -34,7 +34,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 ## New in 0.2
 
 - Notifications, what plays, and text messages, by way of a companion: a second app without a screen, which hands what it hears to Aniki and to no other app. One-time codes, passwords and card numbers are taken out before anything is stored. You can leave out single apps and people.
-- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either.
+- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either. If you had picked a folder before, the backups wait until you have chosen one: *Recorder, Checks*. The next backup then holds everything, and the older files, which aren't locked, can be removed there.
 - What you enter in Guna, once Guna offers it.
 
 ## Install

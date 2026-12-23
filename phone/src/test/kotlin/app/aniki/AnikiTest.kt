@@ -166,6 +166,10 @@ class AnikiTest {
         assertFalse(app.recording)
         Turn().onReceive(app, Intent(Turn.GO))
         assertTrue(app.recording)
+        app.still = true
+        assertFalse(app.recording)
+        assertTrue("standing still for a while is no choice of the owner's, so it isn't remembered", app.prefs.recording)
+        app.still = false
         Turn().onReceive(app, Intent(Turn.PAUSE))
         assertFalse(app.recording)
     }

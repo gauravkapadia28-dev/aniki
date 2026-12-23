@@ -15,7 +15,7 @@ class Figures private constructor(private val comma: Boolean) {
     }
 
     companion object {
-        /** Between the thousands there may be a mark or, as in India, one after the first three and then after each two. */
+        /** Between the thousands there may be a mark or, in some countries, one after the first three and then after each two. */
         private val POINT = Regex("""[+-]?(\d{1,3}(,\d{2,3})*,\d{3}|\d+)(\.\d+)?""")
         private val COMMA = Regex("""[+-]?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?""")
 

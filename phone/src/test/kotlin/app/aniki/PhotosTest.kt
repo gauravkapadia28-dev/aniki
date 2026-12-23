@@ -19,9 +19,9 @@ class PhotosTest {
 
     @Test
     fun whenAndWhere() {
-        val one = kept(shot(), Noted(10.1234567, 20.7654321, Photos.minutes("+05:30")))!!
+        val one = kept(shot(), Noted(10.1234567, 20.7654321, Photos.minutes("+09:30")))!!
         assertEquals(mapOf("kind" to "photo", "latitude" to 10.12346, "longitude" to 20.76543), said(one))
-        assertEquals("the time on the wall is the camera's", listOf(t, t, 330L), listOf(one.t0, one.t1, one.zone.toLong()))
+        assertEquals("the time on the wall is the camera's", listOf(t, t, 570L), listOf(one.t0, one.t1, one.zone.toLong()))
         assertEquals("one.jpg@$t", one.key)
         val film = kept(shot(video = true), null)!!
         assertEquals(mapOf("kind" to "video", "seconds" to 12.0), said(film))
@@ -33,7 +33,7 @@ class PhotosTest {
         assertEquals("a zero is no place", mapOf("kind" to "photo"), said(kept(shot(), Noted(0.0, 0.0, null))))
         assertEquals(mapOf("kind" to "screenshot"), said(kept(shot("DCIM/Screenshots/"), Noted(10.0, 20.0, null))))
         assertEquals("nobody knows when", listOf(null, null), listOf(kept(shot(taken = 0), null), kept(shot(taken = now + 3 * 86_400_000L), null)))
-        for (no in listOf("", "05:30x", "Z5")) assertEquals(null, Photos.minutes(no))
+        for (no in listOf("", "09:30x", "Z5")) assertEquals(null, Photos.minutes(no))
     }
 
     /** T5 */
