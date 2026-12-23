@@ -294,7 +294,7 @@ class Story(private val app: Aniki, private val log: Log) {
     /** What stands below a strip: each day of a week, each seventh of a month, each month of a year. */
     private fun label(number: Long, count: Int): String? {
         val date = java.time.LocalDate.ofEpochDay(number)
-        val here = app.resources.configuration.locales[0]
+        val here = java.util.Locale.getDefault()
         return when {
             count <= 7 -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, here)
             count <= 60 -> if (date.dayOfWeek == java.time.DayOfWeek.MONDAY) date(number, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) else null
