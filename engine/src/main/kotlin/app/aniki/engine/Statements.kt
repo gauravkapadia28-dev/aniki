@@ -146,18 +146,24 @@ object Statements {
 
     /**
      * The same with one source taken out at a time, for those that matter to it (E9): the source, how sure it still is of
-     * what the statement says, how often that was right on the days that followed, and how often it could be told. The
-     * days are judged by all there is. Without days enough it says nothing.
+     * what the statement says, how sure all sources together are after the same days, how often it was right on the days
+     * that followed, and how often it could be told. The days are judged by all there is. Without days enough it says
+     * nothing, and a source for which this wasn't worked out yet isn't named.
      */
     private fun without(work: Work, kept: List<Kept>, holds: Boolean): List<List<Any?>> = work.known.sources.mapNotNull { source ->
         work.go()
         val all = work.first.associateBy { it.day }
-        val figures = work.known.without(source, work.first.first().measure)
-        if (figures.isNotEmpty() && figures.filter { Mark.OPEN !in it.marks }.all { it.value == all[it.day]?.value }) return@mapNotNull null
-        val days = days(work.method, like(work.method, figures.filter { it.valid }))
+        val figures = work.known.without(source, work.first.first().measure).filter { Mark.OPEN !in it.marks }
+        if (figures.all { it.value == all[it.day]?.value }) return@mapNotNull null
+        // Only finished chapters are worked out again, so the newest days are missing on both sides.
+        val seen = figures.minOf { it.day }..figures.maxOf { it.day }
+        val less = days(work.method, like(work.method, figures.filter { it.valid }))
+        val whole = days(work.method, like(work.method, work.first.filter { it.day in seen }))
         fun after(some: List<One>) = if (some.size < work.method.days) null else sure(some)
-        val said = kept.mapNotNull { k -> after(days.filter { it.day <= k.day })?.let { it to k.outcome } }
-        listOf(source, after(days)?.let { if (holds) it else 1 - it }, said.sumOf { (p, came) -> right(p, came) }, said.size)
+        fun now(some: List<One>) = after(some)?.let { if (holds) it else 1 - it }
+        val both = now(whole) ?: return@mapNotNull null
+        val said = kept.filter { it.day in seen }.mapNotNull { k -> after(less.filter { it.day <= k.day })?.let { it to k.outcome } }
+        listOf(source, now(less), both, said.sumOf { (p, came) -> right(p, came) }, said.size)
     }
 
     private fun right(said: Double, came: Double) = if (said >= 0.5) came else 1 - came
@@ -183,8 +189,8 @@ class Verdict(val day: Long, val sure: Double, val held: Int) {
     val right: Double get() = (held * 2).compareTo(Statements.AHEAD).let { if (it == 0) 0.5 else if (it > 0 == sure >= 0.5) 1.0 else 0.0 }
 }
 
-/** What is left of a statement without a [source]. [sure] is null when there would be too few days, and below a half when it would say the opposite. */
-class Lesser(val source: String, val sure: Double?, val right: Double, val scored: Int)
+/** What is left of a statement without a [source]. [whole] is how sure all sources are after the same days. [sure] is null when there would be too few days, and below a half when it would say the opposite. */
+class Lesser(val source: String, val sure: Double?, val whole: Double, val right: Double, val scored: Int)
 
 /** A statement as the screens show it. [rests] is how sure the days are that it rests on. */
 class Statement(
@@ -203,7 +209,7 @@ class Statement(
             return Statement(
                 result.method, all["says"] as? String ?: return null, number("sure") ?: return null, number("days")?.toInt() ?: 0, number("rests") ?: 1.0, all["rival"] as? String, number("rival_sure") ?: 0.0, number("change")?.toInt(),
                 rows("kept").map { (day, sure, held) -> Verdict((day as Number).toLong(), sure.number(), held.number().toInt()) },
-                rows("without").map { (source, sure, right, scored) -> Lesser("$source", (sure as? Number)?.toDouble(), right.number(), scored.number().toInt()) },
+                rows("without").map { (source, sure, whole, right, scored) -> Lesser("$source", (sure as? Number)?.toDouble(), whole.number(), right.number(), scored.number().toInt()) },
             )
         }
 

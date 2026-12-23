@@ -75,7 +75,8 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
                     "Without ${nameOf(w.source)}" to when {
                         w.sure == null -> "Aniki couldn't tell"
                         w.sure!! < 0.5 -> "It would say the opposite, ${percent(1 - w.sure!!)} sure"
-                        else -> "It would be ${percent(w.sure!!)} sure"
+                        percent(w.sure!!) == percent(w.whole) -> "It would be as sure"
+                        else -> "It would be ${percent(w.sure!!)} sure after the same days, not ${percent(w.whole)}"
                     } + if (w.scored > 0) ", and right ${number(w.right)} of ${times(w.scored)}" else ""
                 },
                 if (s.kept.size < 2) null else (s.kept.map { it.sure } + s.sure).takeLast(MONTHS).let { all ->

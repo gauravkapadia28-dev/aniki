@@ -121,20 +121,47 @@ class StatementsTest {
         val truth = List(140) { 6 + 0.5 * r.nextGaussian() }
         val all = figures(truth)
         val known = object : Known by Kept(emptyList()).known(Side.WITH) {
-            override val sources = listOf("alone", "misled", "second", "unused")
+            override val sources = listOf("alone", "misled", "second", "unused", "not yet", "too early")
             override fun without(source: String, measure: String) = when (source) {
                 "alone" -> figures(List(140) { null })
                 "misled" -> figures(truth.map { it + 3 }, way = "phone")
                 "second" -> figures(truth.map { it + 0.1 }, way = "phone")
+                "not yet" -> emptyList()
+                "too early" -> figures(List(20) { null })
                 else -> all
             }
         }
         val without = says(work(all, known)).without.associateBy { it.source }
-        assertEquals("what changes nothing isn't named", setOf("alone", "misled", "second"), without.keys)
+        assertEquals("what changes nothing or isn't known yet isn't named", setOf("alone", "misled", "second"), without.keys)
         assertNull(without.getValue("alone").sure)
         assertEquals(0, without.getValue("alone").scored)
         assertTrue("it would say the opposite", without.getValue("misled").run { sure!! < 0.05 && scored == 4 && right == 0.0 })
         assertTrue(without.getValue("second").run { sure!! > 0.95 && right == 4.0 })
+    }
+
+    /** The newest days are only worked out without a source once their chapter is finished. That doesn't count against it. */
+    @Test
+    fun theSameDaysAreCompared() {
+        val truth = List(140) { if (it < 100) 6.8 + 0.5 * r.nextGaussian() else 6.0 }
+        val known = object : Known by Kept(emptyList()).known(Side.WITH) {
+            override val sources = listOf("second")
+            override fun without(source: String, measure: String) = figures(truth.take(100).map { it - 0.0001 }, way = "phone")
+        }
+        val said = says(work(figures(truth), known))
+        val less = said.without.single()
+        assertEquals(less.whole, less.sure!!, 0.02)
+        assertTrue("${less.whole} ${said.sure}", less.whole < said.sure - 0.02)
+    }
+
+    /** E9 on a whole life: the phone stands in for the watch, and is judged beside it. */
+    @Test
+    fun aLifeIsToldAgainWithoutTheWatch() {
+        val kept = Kept.of(Invented(5_700, 150))
+        for (side in Side.entries) {
+            val said = Statement.of(kept.result("short_nights", side))!!
+            val health = said.without.single { it.source == "health" }
+            assertTrue("$side ${health.sure} ${health.whole}", health.sure != null && health.scored > 0 && health.right <= health.scored)
+        }
     }
 
     /** With the watch taken out, what the phone alone makes of the nights has to be as right as it says, by the nights as they were. */

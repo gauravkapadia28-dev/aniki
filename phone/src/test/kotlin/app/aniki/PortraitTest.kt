@@ -20,7 +20,7 @@ class PortraitTest {
     @Test
     fun aStatementSaysHowSureItIsHowThatMovedAndHowItKept() {
         val kept = listOf(listOf(100L, 0.4, 20L), listOf(128L, 0.8, 21L), listOf(156L, 0.9, 14L))
-        val portrait = portrait(result("Short nights", 0.88, "kept" to kept, "without" to listOf(listOf("health", null, 0.0, 0L), listOf("apps", 0.3, 1.0, 3L), listOf("steps", 0.7, 2.5, 3L))))
+        val portrait = portrait(result("Short nights", 0.88, "kept" to kept, "without" to listOf(listOf("health", null, 0.86, 0.0, 0L), listOf("apps", 0.3, 0.86, 1.0, 3L), listOf("steps", 0.7, 0.86, 2.5, 3L), listOf("light", 0.861, 0.86, 3.0, 3L))))
         val (chapter, said) = portrait.chapters.single()
         assertEquals("Sleep and rhythm", chapter)
         val one = said.single()
@@ -31,7 +31,8 @@ class PortraitTest {
         assertEquals("12 days in a row that are the other way", facts["What would change it"])
         assertEquals("Aniki couldn't tell", facts["Without \"health\""])
         assertEquals("It would say the opposite, 70% sure, and right 1 of 3 times", facts["Without \"apps\""])
-        assertEquals("It would be 70% sure, and right 2.5 of 3 times", facts["Without \"steps\""])
+        assertEquals("It would be 70% sure after the same days, not 86%, and right 2.5 of 3 times", facts["Without \"steps\""])
+        assertEquals("It would be as sure, and right 3 of 3 times", facts["Without \"light\""])
         assertEquals(4, one.moved!!.all.size)
         assertEquals("So far 1.5 of 3 were right. As sure as they were, it should have been about 2. Where the days were split evenly it counts as half.", portrait.score)
         assertNull("a rival that is far behind waits in the details", one.doubt)
