@@ -151,6 +151,18 @@
                 android:value="true" />
         </service>
 
+        <!-- One tap marks a moment. -->
+        <service
+            android:name=".record.MarkTile"
+            android:exported="true"
+            android:icon="@drawable/ic_mark"
+            android:label="@string/mark"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".record.PhoneService"
             android:exported="false"

@@ -12,6 +12,7 @@ import app.aniki.engine.Span
 import app.aniki.engine.Tie
 import app.aniki.made.Made
 import app.aniki.made.Scribe
+import app.aniki.record.Marks
 import app.aniki.store.Ledger
 import app.aniki.ui.Finder
 import app.aniki.ui.Log
@@ -174,6 +175,24 @@ class MadeTest {
         // T5: whoever is left out is so by all their names.
         for (key in friend.keys) app.prefs.leave(friend.part, key, true)
         assertTrue(finder.tie(Tie.PERSON, "Friend 1")!!.left && !finder.tie(Tie.PERSON, "Friend 2")!!.left)
+
+        // Y1: one tap is enough, and the word can come later.
+        val noon = app.made.day(dates.last - 5)!!.let { (it.from + it.to) / 2 }
+        val marks = Marks(app.ledger, { 120 }) { noon }
+        val at = marks.mark()
+        assertEquals("A moment you marked", story.day(dates.last - 5)!!.moments.first { it.page == Page.mark(at) }.title)
+        marks.call(at, " headache ")
+        val marked = story.day(dates.last - 5)!!
+        assertEquals("headache", marked.moments.first { it.page == Page.mark(at) }.title)
+        assertEquals(marked.moments.map { it.page }.indexOf(Page.mark(at)), marked.moments.map { it.page }.lastIndexOf(Page.mark(at)))
+        assertTrue(marked.lanes.last().title == "Marks" && marked.lanes.last().says.startsWith("headache at"))
+        assertEquals(listOf("headache"), found("head")["Your marks"])
+        assertEquals("once", finder.marked("headache")!!.facts[0].second)
+        assertEquals(listOf("headache"), story.mark(at)!!.words)
+        marks.remove(at)
+        assertEquals(null, story.mark(at))
+        assertTrue(story.day(dates.last - 5)!!.lanes.none { it.title == "Marks" })
+        assertEquals("the ledger keeps every word", 3, app.ledger.read("said.mark", 0, Long.MAX_VALUE / 2).size)
 
         // L5: a word of the owner's is an entry of its own, and changes nothing that was worked out.
         val before = all(app.made)

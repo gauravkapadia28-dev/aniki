@@ -137,6 +137,7 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (one in Reach.entries) FilterChip(selected = one == reach, onClick = { reach = one }, label = { Text(one.title) })
                 }
+                IconButton(onClick = { model.mark { actions.open(Page.mark(it)) } }) { Icon(painterResource(R.drawable.ic_mark), "Mark this moment") }
                 IconButton(onClick = { actions.open(Page.FIND) }) { Icon(painterResource(R.drawable.ic_find), "Find") }
             }
         }

@@ -54,7 +54,9 @@ import app.aniki.core.Pace
 import app.aniki.core.Verdict
 import app.aniki.record.Board
 import app.aniki.record.Group
+import app.aniki.record.MarkTile
 import app.aniki.record.Need
+import app.aniki.record.PauseTile
 import app.aniki.record.Standing
 import app.aniki.record.State
 
@@ -70,6 +72,8 @@ class Actions(
     val change: (Need) -> Unit,
     /** Opens one of the pages named by [Page]. */
     val open: (String) -> Unit,
+    /** Closes the page on top. */
+    val back: () -> Unit,
     /** Passes on the report that was shown. */
     val share: (String) -> Unit,
     val pickFolder: () -> Unit,
@@ -82,8 +86,8 @@ class Actions(
     val again: () -> Unit,
     /** Whether the screens ask for the phone's lock after a minute away. */
     val guard: (Boolean) -> Unit,
-    /** Offers the switch for the quick settings, or null where this Android has no question for that. */
-    val tile: (() -> Unit)?,
+    /** Offers a switch for the quick settings, or null where this Android has no question for that. */
+    val tile: ((Class<*>) -> Unit)?,
     /** What a source is called, by its id. */
     val nameOf: (String) -> String,
 )
@@ -194,7 +198,11 @@ fun SourcesScreen(board: Board, actions: Actions, inset: PaddingValues) = ListPa
     item { Title("Switches outside Aniki") }
     item {
         val tile = actions.tile
-        Line("In the quick settings", "A tile called Aniki pauses everything and lets it go on.") { if (tile != null) FilledTonalButton(onClick = tile) { Text("Add") } }
+        Line("In the quick settings", "A tile called Aniki pauses everything and lets it go on.") { if (tile != null) FilledTonalButton(onClick = { tile(PauseTile::class.java) }) { Text("Add") } }
+    }
+    item {
+        val tile = actions.tile
+        Line("Mark a moment", "Another tile. One tap marks the moment, and a word can be added then or later.") { if (tile != null) FilledTonalButton(onClick = { tile(MarkTile::class.java) }) { Text("Add") } }
     }
     item { Line("In Android's settings", "Whatever is taken back there stays off, and Aniki doesn't ask for it again.") {} }
     item { Line("On the computer", "Over the cable: \"install.sh off places\" switches one source off, \"install.sh sources\" lists them. On Windows it is install.ps1.") {} }

@@ -53,8 +53,9 @@ class Finder(private val app: Aniki, private val story: Story, private val log: 
         val asked = plain(words.trim())
         val today = made.dates()?.last ?: return@withContext emptyList()
         val all = if (asked.isEmpty()) made.known(today - RECENT) else made.known()
+        val called = if (Numbers.isOne(asked)) names.directory.name(asked) else null
         fun hits(tie: Tie): List<Hit> = all.filter { it.tie == tie }.groupBy { story.called(tie, it.name, names) }
-            .mapNotNull { (name, some) -> fit(name + if (tie == Tie.APP) " ${some[0].name}" else "", asked)?.let { Triple(it, name, some) } }
+            .mapNotNull { (name, some) -> (if (name == called) 0 else fit(name + if (tie == Tie.APP) " ${some[0].name}" else "", asked))?.let { Triple(it, name, some) } }
             .filter { asked.isNotEmpty() || it.third.sumOf { k -> k.often } > 0 }
             .sortedWith(compareBy<Triple<Int, String, List<Known>>> { it.first }.thenByDescending { (_, _, some) -> if (tie == Tie.APP || tie == Tie.DEVICE) some.sumOf { it.long } else some.sumOf { it.often } }.thenBy { it.second })
             .take(if (asked.isEmpty()) FEW else MANY).map { (_, name, some) -> Hit(Page.tie(tie, some[0].name), name, amount(tie, some) + if (asked.isEmpty()) "" else ", last on ${day(some.maxOf { it.last })}") }
@@ -64,10 +65,12 @@ class Finder(private val app: Aniki, private val story: Story, private val log: 
             .mapNotNull { (kind, what) -> made.sum(kind, what).takeIf { it.first > 0 }?.let { (n, long) -> Hit(Page.kind(kind, what), title(kind, what), "${times(n)}, ${Checks.span(long)} in all") } }
         val plans = if (asked.length < 2) emptyList() else made.last(Kind.MEETING, limit = 2_000).filter { fit(it.episode.what.orEmpty(), asked) != null }.groupBy { it.episode.what!! }
             .map { (what, some) -> Hit(Page.kind(Kind.MEETING, what), what, "${times(some.size)} in the calendar, last on ${day(names.zones.day(some[0].episode.from))}") }.take(MANY)
+        val marks = names.marks.groupBy { it.word.orEmpty() }.filterKeys { it.isNotEmpty() && fit(it, asked) != null }.entries.sortedByDescending { it.value.size }.take(if (asked.isEmpty()) FEW else MANY)
+            .map { (word, some) -> Hit(Page.marked(word), word, "marked ${times(some.size)}, last on ${day(names.zones.day(some.maxOf { it.at }))}") }
         val dates = date(asked, today)?.takeIf { d -> made.dates()?.contains(d) == true }?.let { listOf(Hit(Page.day(it), story.date(it, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR), "The whole day")) }.orEmpty()
         listOf(
             Hits("Days", dates), Hits("Kinds of time", kinds), Hits("People", hits(Tie.PERSON)), Hits("Places", places), Hits("Groups", hits(Tie.GROUP)),
-            Hits("Apps", hits(Tie.APP)), Hits("Devices", hits(Tie.DEVICE)), Hits("In the calendar", plans),
+            Hits("Apps", hits(Tie.APP)), Hits("Devices", hits(Tie.DEVICE)), Hits("Your marks", marks), Hits("In the calendar", plans),
         ).filter { it.some.isNotEmpty() }
     }
 
@@ -126,6 +129,18 @@ class Finder(private val app: Aniki, private val story: Story, private val log: 
         KindStory(
             title(kind, what), listOf("How often" to times(n), "In all" to Checks.span(long), "Usually" to Checks.span(usual)),
             last.map { story.moment(it, names, dated = true) },
+        )
+    }
+
+    /** All moments that the owner marked with the same [word]. */
+    suspend fun marked(word: String): KindStory? = withContext(Dispatchers.IO) {
+        val names = story.names()
+        val some = names.marks.filter { it.word.orEmpty() == word }.sortedByDescending { it.at }
+        if (some.isEmpty()) return@withContext null
+        val days = some.map { names.zones.day(it.at) }
+        KindStory(
+            word.ifEmpty { "Marks without a word" }, listOf("How often" to times(some.size), "On" to "${days.distinct().size} days", "First" to day(days.last(), year = true), "Last" to day(days.first(), year = true)),
+            some.take(200).map { story.moment(it, names, dated = true) },
         )
     }
 

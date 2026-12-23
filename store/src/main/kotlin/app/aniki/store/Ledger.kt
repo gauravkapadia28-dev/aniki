@@ -166,6 +166,9 @@ class Ledger(
         return db.rawQuery("$RECORDS WHERE r.stream = ? ORDER BY r.t0 DESC LIMIT 1", arrayOf("$id")).map { stored() }.firstOrNull()
     }
 
+    /** The number of the record of [stream] that was stored last, or 0. */
+    fun lastOf(stream: String): Long = streams()[stream]?.let { DatabaseUtils.longForQuery(db, "SELECT coalesce(max(id), 0) FROM record WHERE stream = ?", arrayOf("$it")) } ?: 0
+
     /** The newest record of [stream] for each thing it tells of, which is what its keys begin with, up to the first `@`. */
     fun newestOfEach(stream: String): List<Stored> {
         val id = streams()[stream] ?: return emptyList()

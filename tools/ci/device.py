@@ -662,6 +662,14 @@ def switched_from_outside() -> None:
     sh(f"cmd statusbar click-tile {tile}")
     expect("Another tap, and it goes on (T3)", until(recording, 30))
     expect("Then the notice is gone (T3)", until(lambda: not noticed(3), 10))
+    # The other tile marks a moment (Y1). The second time there is a word to choose from.
+    mark = f"{APP}/{APP}.record.MarkTile"
+    sh(f"cmd statusbar add-tile {mark}")
+    time.sleep(4)
+    sh("cmd statusbar expand-settings")
+    time.sleep(3)
+    sh(f"cmd statusbar click-tile {mark}")
+    expect("One tap in the quick settings marks a moment (Y1)", until(lambda: len(events("said.mark")) == 1, 15), events("said.mark"))
     sh("cmd statusbar collapse")
 
 
@@ -990,6 +998,20 @@ def timeline() -> None:
     w, h = size()
     sh(f"input tap {w // 2} {h // 2}")
     expect("A strip opens its day (S3)", until(lambda: shows("Hour by hour") or shows("Places"), 15), [n.get("text") for n in nodes()][:20])
+    launch(2)
+    tap("Timeline")
+    marked = tap("Mark this moment", 5) and until(lambda: shows("Marked"), 10)
+    field = next((n for n in nodes() if n.get("class") == "android.widget.EditText"), None)
+    if marked and field is not None:
+        x, y = centre(field)
+        sh(f"input tap {x} {y}")
+        sh("input text coffee")
+        time.sleep(1)
+        tap("Keep", 5)
+    expect("A moment is marked, and gets a word (Y1)", marked and until(lambda: (last("said.mark") or {}).get("word") == "coffee", 10), last("said.mark"))
+    picture("a-mark")
+    launch(2)
+    tap("Timeline")
     sh("cmd uimode night yes")
     time.sleep(3)
     picture("timeline-dark")

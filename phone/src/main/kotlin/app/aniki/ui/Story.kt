@@ -18,6 +18,7 @@ import app.aniki.engine.Zones
 import app.aniki.engine.merged
 import app.aniki.made.Kept
 import app.aniki.made.LedgerBook
+import app.aniki.record.Marked
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Date
@@ -67,6 +68,9 @@ class EpisodeStory(val title: String, val facts: List<Pair<String, String>>, val
 /** A place, with how often, how long and when somebody was there, and whom and what they had to do with meanwhile. */
 class PlaceStory(val title: String, val given: String, val facts: List<Pair<String, String>>, val stays: List<Moment>, val others: List<Hits>)
 
+/** A mark by itself. [words] are those that were used before, the most frequent first. */
+class MarkStory(val time: String, val word: String, val words: List<String>, val alike: Int)
+
 /** One of the places, by its number, with how often somebody stayed there and when last. */
 class Spotted(val site: Int, val title: String, val stays: Int, val last: Long)
 
@@ -81,6 +85,7 @@ class Story(private val app: Aniki, private val log: Log) {
         val given: Map<Int, String>,
         /** What the owner has called wrong, by kind and beginning. */
         val wrong: Set<Pair<String, Long>>,
+        val marks: List<Marked>,
         /** Tells which numbers belong to whom, and [people] by all the names that the chapters have for each. */
         val directory: Directory,
         private val people: Map<String, List<String>>, private val aliases: List<Map<String, String>>,
@@ -92,7 +97,7 @@ class Story(private val app: Aniki, private val log: Log) {
     @Volatile private var names: Names? = null
 
     internal fun names(): Names {
-        val now = made.chapters().map { it.through } + listOf("said.name", "said.wrong").map { app.ledger.newest(it)?.id ?: 0 }
+        val now = made.chapters().map { it.through } + listOf("said.name", "said.wrong").map { app.ledger.newest(it)?.id ?: 0 } + app.marks.count
         names?.takeIf { it.of == now }?.let { return it }
         val atlas = made.atlas()
         val roles = made.roles()
@@ -110,7 +115,7 @@ class Story(private val app: Aniki, private val log: Log) {
         val aliases = made.aliases()
         val directory = Directory(aliases, people)
         return Names(
-            now, sites, roles.mapValues { it.value.first }, known, made.zones(), given.filterValues { it.isNotBlank() }, wrong.filterValues { it }.keys, directory, people.groupBy(directory::name), aliases,
+            now, sites, roles.mapValues { it.value.first }, known, made.zones(), given.filterValues { it.isNotBlank() }, wrong.filterValues { it }.keys, app.marks.all(), directory, people.groupBy(directory::name), aliases,
         ).also { names = it }
     }
 
@@ -151,6 +156,21 @@ class Story(private val app: Aniki, private val log: Log) {
 
     val trouble: String? get() = app.scribe.trouble
 
+    suspend fun mark(at: Long): MarkStory? = withContext(Dispatchers.IO) {
+        val names = names()
+        val one = names.marks.firstOrNull { it.at == at } ?: return@withContext null
+        MarkStory(
+            "${date(names.zones.day(at), DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)}, ${time(at, names.zones)}", one.word.orEmpty(), app.marks.words(12),
+            names.marks.count { it.word == one.word && it.at != at },
+        )
+    }
+
+    internal fun moment(m: Marked, names: Names, dated: Boolean = false): Moment {
+        val hour = time(m.at, names.zones)
+        val word = m.word ?: "A moment you marked"
+        return if (dated) Moment(Page.mark(m.at), date(names.zones.day(m.at), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL), hour, "", Tone.INK) else Moment(Page.mark(m.at), hour, word, "Your mark", Tone.INK)
+    }
+
     /** The dates there are, or null when nothing has been worked out yet. */
     suspend fun dates(): LongRange? = withContext(Dispatchers.IO) { made.dates() }
 
@@ -165,9 +185,11 @@ class Story(private val app: Aniki, private val log: Log) {
         val walks = all.of(Kind.WALK, Kind.WORKOUT)
         val people = all.of(Kind.CALL, Kind.MEETING)
         val phone = all.of(Kind.SESSION)
-        val lanes = listOf(
+        val marks = names.marks.filter { it.at in day.from until day.to }
+        val lanes = listOfNotNull(
             lane("Sleep", sleeps, names, span), lane("Places", stays, names, span), lane("Moving", (ways + walks).sortedBy { it.episode.from }, names, span), lane("People", people, names, span),
             Lane("Phone", phone.map { bar(it, names) }, "${phone.size} times, ${Checks.span(phone.sumOf { it.episode.span().shared(span) })} in all"),
+            Lane("Marks", marks.map { Bar(Page.mark(it.at), it.at, it.at, "", Tone.INK, 1.0) }, marks.joinToString(", ") { "${it.word ?: "a mark"} at ${time(it.at, names.zones)}" }).takeIf { marks.isNotEmpty() },
         )
         // A walk that is part of a way on foot is told once.
         val told = all.filter { k ->
@@ -180,7 +202,7 @@ class Story(private val app: Aniki, private val log: Log) {
         val dates = made.dates()
         DayStory(
             day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), summary(day, sleeps, stays, phone, names), lanes, heart(span), hours(span, names.zones),
-            told.map { moment(it, names, since = day.from) }, others(day.number, names),
+            (told.map { it.episode.from to moment(it, names, since = day.from) } + marks.map { it.at to moment(it, names) }).sortedBy { it.first }.map { it.second }, others(day.number, names),
             (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last },
         )
     }

@@ -371,6 +371,25 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Marks this moment, and says which it was. */
+    fun mark(then: (Long) -> Unit) {
+        viewModelScope.launch { then(withContext(Dispatchers.IO) { app.marks.mark() }) }
+    }
+
+    fun callMark(at: Long, word: String, then: () -> Unit) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { app.marks.call(at, word) }
+            then()
+        }
+    }
+
+    fun removeMark(at: Long, then: () -> Unit) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { app.marks.remove(at) }
+            then()
+        }
+    }
+
     fun judge(kind: Kind, from: Long, what: String?, wrong: Boolean, then: () -> Unit) {
         viewModelScope.launch {
             story.judge(kind, from, what, wrong)

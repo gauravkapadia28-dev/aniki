@@ -20,6 +20,10 @@ object Page {
     /** All episodes of a kind, or only those about [what]. */
     fun kind(kind: Kind, what: String? = null) = "kind:${kind.name}:${what.orEmpty()}"
     fun day(number: Long) = "day:$number"
+
+    /** A moment that the owner marked, and all with the same word. */
+    fun mark(at: Long) = "mark:$at"
+    fun marked(word: String) = "marked:$word"
     const val FIND = "find:"
     const val REPORT = "report:"
     const val PASSPHRASE = "passphrase:"

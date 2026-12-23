@@ -10,6 +10,7 @@ import app.aniki.made.Made
 import app.aniki.made.Scribe
 import app.aniki.record.Backup
 import app.aniki.record.Host
+import app.aniki.record.Marks
 import app.aniki.record.Notices
 import app.aniki.record.PauseTile
 import app.aniki.record.PhoneNeed
@@ -59,6 +60,7 @@ class Aniki : Application(), Host {
     val made by lazy { Made(this) }
     val scribe by lazy { Scribe(this, ledger, made) }
     val labels by lazy { Labels(ledger) }
+    val marks by lazy { Marks(ledger, { recorder.zone(it) }) }
     val gate by lazy { Gate(this, prefs::guarded) }
     override val recorder by lazy {
         Recorder(

@@ -3,7 +3,10 @@ package app.aniki.ui
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -87,6 +91,8 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "kind" -> KindPage(Kind.valueOf(id.substringBefore(':')), id.substringAfter(':').ifEmpty { null }, model, actions, inset)
         "day" -> DayPage(id.toLong(), model, actions, inset)
         "find" -> FindPage(model, actions, inset)
+        "mark" -> MarkPage(id.toLong(), model, actions, inset)
+        "marked" -> MarkedPage(id, model, actions, inset)
         "passphrase" -> PassphrasePage(model, actions, inset)
         "try" -> TryPage(model, inset)
         "back" -> BackPage(model, actions, inset)
@@ -349,6 +355,45 @@ private fun KindPage(kind: Kind, what: String?, model: MainModel, actions: Actio
     ListPage(inset) {
         if (story == null) return@ListPage
         item { Heading(story.title, "Worked out from the ledger, the last ones first.") }
+        item { Facts(story.facts, null) {} }
+        item { Title("One by one") }
+        items(story.moments) { MomentLine(it, actions) }
+    }
+}
+
+/** A moment that the owner marked. A word can come with it at once, or later, or never. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MarkPage(at: Long, model: MainModel, actions: Actions, inset: PaddingValues) {
+    var turn by remember { mutableIntStateOf(0) }
+    val story = fresh(listOf(at, turn), 60_000) { model.story.mark(at) }
+    var word by rememberSaveable(at, story?.word) { mutableStateOf(story?.word.orEmpty()) }
+    ListPage(inset) {
+        if (story == null) return@ListPage
+        item { Heading("Marked", story.time) }
+        item {
+            Row(Modifier.padding(horizontal = EDGE, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(word, { word = it }, label = { Text("A word, if you like") }, singleLine = true, modifier = Modifier.weight(1f))
+                TextButton(onClick = { model.callMark(at, word) { turn++ } }, enabled = word.trim() != story.word, modifier = Modifier.padding(start = 8.dp)) { Text("Keep") }
+            }
+        }
+        if (story.words.isNotEmpty()) item {
+            FlowRow(Modifier.padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (one in story.words) FilterChip(selected = one == story.word, onClick = { model.callMark(at, if (one == story.word) "" else one) { turn++ } }, label = { Text(one) })
+            }
+        }
+        item { Quiet("With a few dozen of the same word, Aniki can begin to compare the days that have it with the others.", Modifier.padding(horizontal = EDGE, vertical = 10.dp)) }
+        if (story.word.isNotEmpty() && story.alike > 0) item { HitLine(Hit(Page.marked(story.word), "All with this word", "${story.alike + 1} so far"), actions) }
+        item { TextButton(onClick = { model.removeMark(at) { actions.back() } }, Modifier.padding(horizontal = 8.dp)) { Text("Take this mark away") } }
+    }
+}
+
+@Composable
+private fun MarkedPage(word: String, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val story = fresh(word, 60_000) { model.finder.marked(word) }
+    ListPage(inset) {
+        if (story == null) return@ListPage
+        item { Heading(story.title, "Moments you marked.") }
         item { Facts(story.facts, null) {} }
         item { Title("One by one") }
         items(story.moments) { MomentLine(it, actions) }

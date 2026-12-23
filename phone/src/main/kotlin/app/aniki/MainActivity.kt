@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
                 isOn = model::isOn,
                 change = { need -> if (need == PhoneNeed.EXPORT) exports.launch(onPhone("Download/Samsung Health")) else open(need.page(this)) },
                 open = { pages = pages + it },
+                back = { pages = pages.dropLast(1) },
                 share = ::share,
                 pickFolder = { folder.launch(onPhone("Documents")) },
                 wholeCopy = { copy.launch("aniki-full.db.gz.age") },
@@ -234,10 +235,11 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Android asks its owner whether the tile may go into the quick settings. */
-    private fun offerTile() {
+    private fun offerTile(which: Class<*>) {
         if (Build.VERSION.SDK_INT < 33) return
+        val pause = which == PauseTile::class.java
         getSystemService(StatusBarManager::class.java).requestAddTileService(
-            ComponentName(this, PauseTile::class.java), getString(R.string.app_name), Picture.createWithResource(this, R.drawable.ic_eye), mainExecutor,
+            ComponentName(this, which), getString(if (pause) R.string.app_name else R.string.mark), Picture.createWithResource(this, if (pause) R.drawable.ic_eye else R.drawable.ic_mark), mainExecutor,
         ) { answer -> if (answer == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) model.say("The tile is there already.") }
     }
 
