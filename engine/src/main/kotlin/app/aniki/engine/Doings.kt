@@ -44,9 +44,14 @@ object Doings {
         return out.sortedBy { it.from }
     }
 
-    /** Calls in the phone's list, and those that other apps made: then the phone is in the mode for conversations. */
-    fun calls(book: Book, from: Long, to: Long, looks: Looks = Looks.of(book, from, to)): List<Episode> {
-        val listed = book.read("phone.calls", from, to).filter { (it.long("seconds") ?: 0) > 0 }.map { page ->
+    /**
+     * Calls in the phone's list, and those that other apps made: then the phone is in the mode for conversations. With
+     * whom such a call was, only its notification tells, and only a name that is known otherwise is taken for one.
+     */
+    fun calls(book: Book, from: Long, to: Long, looks: Looks = Looks.of(book, from, to), heard: Heard = Heard(book, from, to)): List<Episode> {
+        val rung = heard.notices.filter { it.text("kind") == "call" && it.text("from") != null }
+        val named = heard.calls.mapNotNull { it.text("name") }.toSet()
+        val listed = heard.calls.filter { (it.long("seconds") ?: 0) > 0 }.map { page ->
             Episode(
                 Kind.CALL, page.t0, page.t1, 0.99, page.text("name") ?: page.text("number"),
                 mapOf("way" to if (page.long("type") == OUTGOING) "out" else "in", "number" to page.text("number")).filterValues { it != null }, listOf(page.id),
@@ -59,8 +64,9 @@ object Doings {
             since = null
             val span = Span(began.t0, t)
             if (span.length < 20_000 || span.length > 12 * HOUR || listed.any { it.from - MIN < span.to && it.to + 2 * MIN > span.from }) return
-            val app = looks.all.filter { it.from < span.to && it.to > span.from }.flatMap { it.apps }.groupBy({ it.first }, { it.second }).maxByOrNull { it.value.sum() }?.key
-            spoken += Episode(Kind.CALL, span.from, span.to, 0.85, null, mapOf("app" to app).filterValues { it != null }, listOfNotNull(began.id, id))
+            val ring = rung.firstOrNull { it.t0 in span.from - 90_000..span.to && it.text("from")!!.let { name -> name in named || heard.writes(it.text("app"), name) } }
+            val app = ring?.text("app") ?: looks.all.filter { it.from < span.to && it.to > span.from }.flatMap { it.apps }.groupBy({ it.first }, { it.second }).maxByOrNull { it.value.sum() }?.key
+            spoken += Episode(Kind.CALL, span.from, span.to, 0.85, ring?.text("from"), mapOf("app" to app).filterValues { it != null }, listOfNotNull(began.id, id, ring?.id))
         }
         for (page in book.read("phone.audio", from, to)) {
             val talking = page.long("mode") == IN_CONVERSATION

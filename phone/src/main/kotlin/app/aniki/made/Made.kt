@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import app.aniki.core.Json
 import app.aniki.engine.Atlas
+import app.aniki.engine.Bond
 import app.aniki.engine.Chapter
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Day
@@ -14,6 +15,8 @@ import app.aniki.engine.Kind
 import app.aniki.engine.Place
 import app.aniki.engine.Role
 import app.aniki.engine.Sighted
+import app.aniki.engine.Tie
+import app.aniki.engine.Touch
 import app.aniki.engine.Zones
 import java.util.TreeMap
 
@@ -22,6 +25,15 @@ class Kept(val id: Long, val chapter: Long, val episode: Episode)
 
 /** A chapter that is written: from when to when, whether it is finished, and the newest record of the ledger it knows. */
 class Written(val number: Long, val from: Long, val to: Long, val settled: Boolean, val through: Long)
+
+/** A person, a group, an app or a device by the [name] that some chapters give it, over a time. [first] and [last] are dates. */
+class Known(val tie: Tie, val name: String, val days: Int, val often: Long, val long: Long, val first: Long, val last: Long)
+
+/** How often somebody stayed at a place of one chapter, and when last. */
+class Visits(val chapter: Long, val place: Int, val times: Int, val last: Long)
+
+/** How it stands with one of them in one chapter. */
+class Bound(val chapter: Long, val bond: Bond)
 
 /**
  * What the engine has made of the ledger. None of it is a reading: the whole file can be thrown away and is made anew
@@ -75,6 +87,26 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
             )
         }
         for ((t, minutes) in chapter.zones) execSQL("INSERT INTO zone(chapter, t0, minutes) VALUES(?,?,?)", arrayOf(number, t, minutes))
+        for ((n, name) in chapter.names) execSQL("INSERT OR REPLACE INTO alias(chapter, number, name) VALUES(?,?,?)", arrayOf(number, n, name))
+        compileStatement("INSERT INTO touch(chapter, tie, name, day, t0, t1, often, long) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
+            for (b in chapter.bonds) {
+                execSQL(
+                    "INSERT INTO bond(chapter, tie, name, hours, places, ways) VALUES(?,?,?,?,?,?)",
+                    arrayOf(number, b.tie.ordinal, b.name, b.hours.joinToString(" "), Json.obj(*b.places.map { it.key to it.value }.toTypedArray()), Json.obj(*b.ways.map { it.key to it.value }.toTypedArray())),
+                )
+                for (t in b.days) {
+                    insert.bindLong(1, number)
+                    insert.bindLong(2, b.tie.ordinal.toLong())
+                    insert.bindString(3, b.name)
+                    insert.bindLong(4, t.day)
+                    insert.bindLong(5, t.from)
+                    insert.bindLong(6, t.to)
+                    insert.bindLong(7, t.often.toLong())
+                    insert.bindLong(8, t.long)
+                    insert.executeInsert()
+                }
+            }
+        }
     }
 
     fun remove(chapter: Long) = writableDatabase.atomically { for (table in ALL) execSQL("DELETE FROM $table WHERE chapter = ?", arrayOf(chapter)) }
@@ -111,6 +143,56 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
     fun stays(chapter: Long, place: Int): List<Kept> =
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE chapter = ? AND kind = ${Kind.STAY.ordinal} AND what = ? ORDER BY t0", arrayOf("$chapter", "$place")).map { kept() }
 
+    fun visits(): List<Visits> = readableDatabase.rawQuery("SELECT chapter, what, count(*), max(t1) FROM episode WHERE kind = ${Kind.STAY.ordinal} AND what IS NOT NULL GROUP BY chapter, what", null)
+        .map { Visits(getLong(0), getString(1).toInt(), getInt(2), getLong(3)) }
+
+    /** How many episodes of a [kind] there are, for how long in all. [what] narrows it down. */
+    fun sum(kind: Kind, what: String? = null): Pair<Int, Long> =
+        readableDatabase.rawQuery("SELECT count(*), ifnull(sum(t1 - t0), 0) FROM episode WHERE kind = ? AND (? = '' OR what = ?)", arrayOf("${kind.ordinal}", what.orEmpty(), what.orEmpty()))
+            .map { getInt(0) to getLong(1) }.first()
+
+    /** The last episodes of a [kind], the newest first. */
+    fun last(kind: Kind, what: String? = null, limit: Int = 200): List<Kept> = readableDatabase.rawQuery(
+        "SELECT $EPISODE FROM episode WHERE kind = ? AND (? = '' OR what = ?) ORDER BY t0 DESC LIMIT ?", arrayOf("${kind.ordinal}", what.orEmpty(), what.orEmpty(), "$limit"),
+    ).map { kept() }
+
+    // Whom and what there was to do with
+
+    /** Everybody and everything from the date [since] on. */
+    fun known(since: Long = Long.MIN_VALUE): List<Known> = readableDatabase.rawQuery(
+        "SELECT tie, name, count(*), sum(often), sum(long), min(day), max(day) FROM touch WHERE day >= ? GROUP BY tie, name", arrayOf("$since"),
+    ).map { Known(Tie.entries[getInt(0)], getString(1), getInt(2), getLong(3), getLong(4), getLong(5), getLong(6)) }
+
+    /** The same on one date. */
+    fun on(date: Long): List<Known> = readableDatabase.rawQuery("SELECT tie, name, often, long FROM touch WHERE day = ?", arrayOf("$date"))
+        .map { Known(Tie.entries[getInt(0)], getString(1), 1, getLong(2), getLong(3), date, date) }
+
+    /** The days with one of them, who can have several [names], the newest first. */
+    fun touches(tie: Tie, names: Collection<String>): List<Touch> = names.flatMap { name ->
+        readableDatabase.rawQuery("SELECT day, t0, t1, often, long FROM touch WHERE tie = ? AND name = ?", arrayOf("${tie.ordinal}", name))
+            .map { Touch(getLong(0), getLong(1), getLong(2), getInt(3), getLong(4)) }
+    }.groupBy { it.day }.map { (day, some) -> Touch(day, some.minOf { it.from }, some.maxOf { it.to }, some.sumOf { it.often }, some.sumOf { it.long }) }.sortedByDescending { it.day }
+
+    /** How it stands with one of them, chapter by chapter, but without the days. */
+    fun bonds(tie: Tie, names: Collection<String>): List<Bound> = names.flatMap { name ->
+        readableDatabase.rawQuery("SELECT chapter, tie, name, hours, places, ways FROM bond WHERE tie = ? AND name = ?", arrayOf("${tie.ordinal}", name)).map { bound() }
+    }
+
+    /** The same for everybody and everything in some [chapters]. */
+    fun bonds(chapters: Collection<Long>): List<Bound> =
+        readableDatabase.rawQuery("SELECT chapter, tie, name, hours, places, ways FROM bond WHERE chapter IN (${chapters.joinToString(",")})", null).map { bound() }
+
+    private fun Cursor.bound() = Bound(
+        getLong(0),
+        Bond(Tie.entries[getInt(1)], getString(2), emptyList(), getString(3).split(' ').map { it.toLong() }, counts(getString(4)), counts(getString(5))),
+    )
+
+    private fun counts(json: String): Map<String, Long> = Json.fields(json).mapValues { (it.value as Number).toLong() }
+
+    /** Which numbers have which names, by chapter, the newest first. */
+    fun aliases(): List<Map<String, String>> = readableDatabase.rawQuery("SELECT chapter, number, name FROM alias ORDER BY chapter DESC", null)
+        .map { Triple(getLong(0), getString(1), getString(2)) }.groupBy { it.first }.values.map { some -> some.associate { it.second to it.third } }
+
     /** Which places of different chapters are the same. */
     fun atlas(): Atlas {
         val stays = readableDatabase.rawQuery("SELECT chapter, what, count(*) FROM episode WHERE kind = ${Kind.STAY.ordinal} AND what IS NOT NULL GROUP BY chapter, what", null)
@@ -146,8 +228,8 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY ifnull(what, '') = ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what.orEmpty())).map { kept() }.firstOrNull()
 
     private companion object {
-        val ALL = listOf("chapter", "episode", "day", "place", "zone")
-        const val SHAPE = 1
+        val ALL = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias")
+        const val SHAPE = 2
         const val EPISODE = "id, chapter, kind, t0, t1, certainty, what, detail, entries"
 
         /** Nothing here is longer: a stay is cut where a chapter ends. */
@@ -164,6 +246,13 @@ class Made(context: Context, name: String? = "made.db") : SQLiteOpenHelper(conte
             "CREATE INDEX day_by_time ON day(t0)",
             "CREATE TABLE place(chapter INTEGER NOT NULL, id INTEGER NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, routers TEXT NOT NULL, visits INTEGER NOT NULL, role TEXT, sure REAL, PRIMARY KEY(chapter, id)) WITHOUT ROWID",
             "CREATE TABLE zone(chapter INTEGER NOT NULL, t0 INTEGER NOT NULL, minutes INTEGER NOT NULL, PRIMARY KEY(chapter, t0)) WITHOUT ROWID",
+            "CREATE TABLE bond(chapter INTEGER NOT NULL, tie INTEGER NOT NULL, name TEXT NOT NULL, hours TEXT NOT NULL, places TEXT NOT NULL, ways TEXT NOT NULL, PRIMARY KEY(tie, name, chapter)) WITHOUT ROWID",
+            "CREATE INDEX bond_by_chapter ON bond(chapter)",
+            """CREATE TABLE touch(chapter INTEGER NOT NULL, tie INTEGER NOT NULL, name TEXT NOT NULL, day INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL,
+                often INTEGER NOT NULL, long INTEGER NOT NULL, PRIMARY KEY(tie, name, day, chapter)) WITHOUT ROWID""",
+            "CREATE INDEX touch_by_day ON touch(day)",
+            "CREATE INDEX touch_by_chapter ON touch(chapter)",
+            "CREATE TABLE alias(chapter INTEGER NOT NULL, number TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(chapter, number)) WITHOUT ROWID",
         )
     }
 }

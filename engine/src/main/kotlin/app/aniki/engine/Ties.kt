@@ -1,0 +1,230 @@
+package app.aniki.engine
+
+import java.util.TreeMap
+import kotlin.math.max
+import kotlin.math.min
+
+private const val MIN = 60_000L
+private const val HOUR = 60 * MIN
+
+/** Whom and what somebody has to do with. Places have their stays. */
+enum class Tie { PERSON, GROUP, APP, DEVICE }
+
+/** One day with one of them: how often, for how long in all, and when it began and ended. [often] is 0 when an app only sent notifications, or somebody only wrote to a group or by mail. */
+class Touch(val day: Long, val from: Long, val to: Long, val often: Int, val long: Long)
+
+/**
+ * A person, a group, an app or a device through one chapter. [hours] is when, by the clock on the wall, and [places]
+ * where, by the number of the place, or `way`. In both, apps and devices weigh by their time and people by how often.
+ * [ways] counts how: calls, texts, messages and through which app.
+ */
+class Bond(val tie: Tie, val name: String, val days: List<Touch>, val hours: List<Long>, val places: Map<String, Long>, val ways: Map<String, Long>)
+
+/**
+ * Whose number is whose. The phone's list of calls carries the names that its owner gave, and a number is written with
+ * and without the code of its country, so two are the same when one ends with the other.
+ */
+class Numbers(pairs: Collection<Pair<String, String>>) {
+    private val names = HashMap<String, ArrayList<Pair<String, String>>>()
+
+    init {
+        for ((number, name) in pairs) digits(number)?.let { d -> names.getOrPut(d.takeLast(SHORTEST)) { ArrayList() }.let { some -> if (some.none { it.first == d }) some += d to name } }
+    }
+
+    /** The name that belongs to [number], or null. */
+    fun name(number: String): String? {
+        val d = digits(number) ?: return null
+        return names[d.takeLast(SHORTEST)]?.firstOrNull { it.first.endsWith(d) || d.endsWith(it.first) }?.second
+    }
+
+    companion object {
+        private const val SHORTEST = 7
+
+        /** Only the number of a person has digits enough, and no letters. */
+        private fun digits(number: String): String? =
+            number.filter { it.isDigit() }.trimStart('0').takeIf { it.length >= SHORTEST && number.none { c -> c.isLetter() } }
+
+        fun isOne(text: String): Boolean = digits(text) != null
+        fun same(a: String, b: String): Boolean = digits(a)?.let { x -> digits(b)?.let { x.endsWith(it) || it.endsWith(x) } } == true
+    }
+}
+
+/**
+ * Tells who is the same in different chapters: a number that got a name in one of them, and numbers that are written
+ * with and without their country. [names] are those of the chapters, the newest first, and [seen] is everybody in them.
+ */
+class Directory(names: Collection<Map<String, String>>, seen: Collection<String>) {
+    private val called = Numbers(names.flatMap { some -> some.map { it.key to it.value } })
+    private val written = Numbers(seen.filter(Numbers::isOne).sortedByDescending { it.length }.map { it to it })
+
+    fun name(who: String): String = if (Numbers.isOne(who)) called.name(who) ?: written.name(who) ?: who else who
+}
+
+/** Calls, texts and messages of a time, and who is who in them. */
+class Heard(book: Book, from: Long, to: Long) {
+    val calls = book.read("phone.calls", from, to)
+    val texts = book.read("phone.texts", from, to)
+    val notices = book.read("phone.notices", from, to).sortedBy { it.t0 }
+
+    /** Every text comes with a notification of the app that shows texts. Such a notification tells of nothing new. */
+    private val doubles = HashSet<Long>()
+    val numbers: Numbers
+
+    /** What the numbers of this time are called. */
+    val names: Map<String, String>
+
+    init {
+        val come = texts.filter { it.text("way") == "in" && it.text("number") != null }
+        val written = notices.filter { it.text("kind") == "msg" && it.text("from") != null }
+        val beside = come.associateWith { text -> written.filter { it.t0 in text.t0 - 10_000..text.t0 + MIN } }
+        val teller = beside.values.flatMap { some -> some.map { it.text("app") }.distinct() }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.takeIf { it.value >= 2 && it.value * 2 >= come.size }?.key
+        val votes = HashMap<String, HashMap<String, Int>>()
+        for ((text, some) in beside) {
+            val by = some.filter { it.text("app") == teller }
+            doubles += by.map { it.id }
+            val name = by.mapNotNull { it.text("from") }.distinct().singleOrNull() ?: continue
+            val number = text.text("number")!!
+            if (Numbers.isOne(number) && !Numbers.isOne(name)) votes.getOrPut(number) { HashMap() }.merge(name, 1, Int::plus)
+        }
+        val listed = calls.sortedByDescending { it.t0 }.mapNotNull { c -> c.text("number")?.let { n -> c.text("name")?.takeIf { it.isNotBlank() }?.let { n to it } } }
+        val voted = votes.mapNotNull { (number, some) -> some.maxBy { it.value }.takeIf { it.value >= 2 && it.value * 3 >= some.values.sum() * 2 }?.let { number to it.key } }
+        numbers = Numbers(listed + voted)
+        names = (listed + voted).distinctBy { it.first }.toMap()
+    }
+
+    fun isDouble(notice: Page) = notice.id in doubles
+
+    /** What to call whoever has this [name] and [number]. Null for those that are nobody: hidden numbers, and senders without a number. */
+    fun who(name: String?, number: String?): String? = name?.takeIf { it.isNotBlank() } ?: number?.takeIf(Numbers::isOne)?.let { numbers.name(it) ?: it }
+
+    /** With whom a conversation is, by the notification it stands in. The owner's own lines don't say it. */
+    private val partners: Map<String, String> =
+        notices.filter { it.text("kind") == "msg" && it.text("chat") == null && it.text("from") != null }.associate { place(it) to it.text("from")!! }
+
+    fun partner(notice: Page): String? = partners[place(notice)]
+
+    private fun place(notice: Page) = notice.text("id").orEmpty().substringBeforeLast('@')
+
+    /** Whoever writes through [app] is known there by name. */
+    fun writes(app: String?, name: String): Boolean = name in writers[app].orEmpty()
+
+    private val writers: Map<String?, Set<String>> by lazy {
+        notices.filter { it.text("kind") == "msg" }.groupBy({ it.text("app") }, { it.text("from") }).mapValues { (_, some) -> some.filterNotNull().toSet() }
+    }
+}
+
+object Ties {
+    /** Everybody and everything that came up in [own]. [places] are the stays and trips of that time, and [connected] is what [devices] says. */
+    fun of(heard: Heard, looks: Looks, calls: List<Episode>, connected: List<Pair<String, Span>>, places: List<Episode>, days: List<Day>, zones: Zones, own: Span): List<Bond> {
+        val sheets = TreeMap<Pair<Tie, String>, Sheet>(compareBy({ it.first }, { it.second }))
+        val known = places.filter { it.kind == Kind.TRIP || it.what != null }.sortedBy { it.from }
+        fun where(t: Long): String? = known.getOrNull(known.binarySearch { it.from.compareTo(t) }.let { if (it < 0) -it - 2 else it })?.takeIf { t <= it.to }?.let { if (it.kind == Kind.TRIP) WAY else it.what }
+        fun day(t: Long): Long = days.getOrNull(days.binarySearch { it.from.compareTo(t) }.let { if (it < 0) -it - 2 else it })?.number ?: zones.day(t)
+
+        fun note(tie: Tie, name: String, from: Long, to: Long, often: Int, long: Long, weight: Long, vararg ways: String) {
+            if (from !in own.from until own.to) return
+            val sheet = sheets.getOrPut(tie to name) { Sheet() }
+            sheet.day(day(from), from, to, often, long)
+            sheet.hours[zones.hour(from).toInt().coerceIn(0, 23)] += weight
+            // A trip is noticed a little late, so the beginning of something says less about where it was than its middle.
+            where((from + to) / 2)?.let { sheet.places.merge(it, weight, Long::plus) }
+            for (way in ways) sheet.ways.merge(way, 1, Long::plus)
+        }
+
+        // Calls, answered and not
+        for (call in calls) {
+            val who = heard.who(call.what?.takeIf { !Numbers.isOne(it) }, call.what) ?: continue
+            val app = call.detail["app"] as? String
+            note(Tie.PERSON, who, call.from, call.to, 1, call.length, 1, *listOfNotNull(if (call.detail["way"] == "out") "out_calls" else "in_calls", app?.let { "$VIA$it" }).toTypedArray())
+        }
+        for (page in heard.calls) if ((page.long("seconds") ?: 0) <= 0) {
+            val who = heard.who(page.text("name"), page.text("number")) ?: continue
+            note(Tie.PERSON, who, page.t0, page.t0, 1, 0, 1, if (page.long("type") == 2L) "unanswered" else "missed")
+        }
+        for (page in heard.texts) {
+            val who = heard.who(null, page.text("number")) ?: continue
+            note(Tie.PERSON, who, page.t0, page.t0, 1, 0, 1, if (page.text("way") == "out") "out_texts" else "in_texts")
+        }
+        // Messages, as the notifications tell of them
+        for (page in heard.notices) {
+            val app = page.text("app") ?: continue
+            note(Tie.APP, app, page.t0, page.t0, 0, 0, 0, "notices")
+            if (heard.isDouble(page)) continue
+            val mine = page.yes("own") == true
+            val from = page.text("from")
+            val chat = page.text("chat")
+            when (page.text("kind")) {
+                "msg" -> {
+                    if (chat != null) note(Tie.GROUP, chat, page.t0, page.t0, 1, 0, 1, if (mine) "out_messages" else "in_messages", "$VIA$app")
+                    val who = if (mine) heard.partner(page).takeIf { chat == null } else from
+                    val name = who?.let { heard.who(it.takeIf { !Numbers.isOne(it) }, it) ?: it }
+                    if (name != null && chat == null) note(Tie.PERSON, name, page.t0, page.t0, 1, 0, 1, if (mine) "out_messages" else "in_messages", "$VIA$app")
+                    // Whoever writes to many, or by mail, need not know the owner at all.
+                    if (name != null && chat != null) note(Tie.PERSON, name, page.t0, page.t0, 0, 0, 0, "groups")
+                }
+                "email" -> if (from != null) note(Tie.PERSON, from, page.t0, page.t0, 0, 0, 0, "mails")
+            }
+        }
+        // Apps in front. Looks with half a minute between them are one.
+        val last = HashMap<String, Long>()
+        for (look in looks.all) if (look.used) for ((app, ms) in look.apps) {
+            val anew = look.from - (last.put(app, look.to) ?: Long.MIN_VALUE / 2) > MIN / 2
+            note(Tie.APP, app, look.from, look.to, if (anew) 1 else 0, ms, ms, *if (anew) arrayOf("used") else emptyArray())
+        }
+        for ((name, span) in connected) {
+            // It can stay connected for days, so its time goes to each hour by itself.
+            var t = max(span.from, own.from)
+            while (t < min(span.to, own.to)) {
+                val end = minOf(span.to, t - Math.floorMod(t + zones.at(t) * MIN, HOUR) + HOUR, days.firstOrNull { it.from > t }?.from ?: Long.MAX_VALUE)
+                note(Tie.DEVICE, name, t, end, if (t == span.from) 1 else 0, end - t, end - t, *if (t == span.from) arrayOf("connected") else emptyArray())
+                t = end
+            }
+        }
+        return sheets.map { (key, sheet) -> Bond(key.first, key.second, sheet.days.map { (day, d) -> Touch(day, d[0], d[1], d[2].toInt(), d[3]) }, sheet.hours.toList(), sheet.places, sheet.ways) }
+    }
+
+    /** From when to when each Bluetooth device was connected, by its name. Nothing is known of the time in which the recorder was down. */
+    fun devices(book: Book, from: Long, to: Long): List<Pair<String, Span>> {
+        val lives = book.lives()
+        val out = ArrayList<Pair<String, Span>>()
+        for ((name, some) in book.read("phone.bluetooth", from, to).groupBy { it.text("name") ?: it.text("address") }) {
+            if (name == null) continue
+            var since: Long? = null
+            fun close(t: Long) {
+                val began = since ?: return
+                since = null
+                val heard = lives.lastOrNull { it.started <= began + MIN }?.alive ?: t
+                if (min(t, heard) > began) out += name to Span(began, min(t, heard))
+            }
+            for (page in some.sortedBy { it.t0 }) {
+                val life = since?.let { began -> lives.lastOrNull { it.started <= began + MIN } }
+                // It connects anew, and nobody heard it go.
+                if (life != null && page.t0 > life.alive + MIN) close(life.alive)
+                if (page.yes("connected") == true) since = since ?: page.t0 else close(page.t0)
+            }
+            close(to)
+        }
+        return out.sortedBy { it.second.from }
+    }
+
+    private class Sheet {
+        val days = TreeMap<Long, LongArray>()
+        val hours = LongArray(24)
+        val places = TreeMap<String, Long>()
+        val ways = TreeMap<String, Long>()
+
+        fun day(day: Long, from: Long, to: Long, often: Int, long: Long) {
+            val d = days.getOrPut(day) { longArrayOf(from, to, 0, 0) }
+            d[0] = min(d[0], from)
+            d[1] = max(d[1], to)
+            d[2] += often.toLong()
+            d[3] += long
+        }
+    }
+
+    /** On the way from one place to another. */
+    const val WAY = "way"
+
+    /** Stands before the name of an app through which a message or a call came. */
+    const val VIA = "via "
+}

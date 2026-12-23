@@ -166,6 +166,12 @@ class Ledger(
         return db.rawQuery("$RECORDS WHERE r.stream = ? ORDER BY r.t0 DESC LIMIT 1", arrayOf("$id")).map { stored() }.firstOrNull()
     }
 
+    /** The newest record of [stream] for each thing it tells of, which is what its keys begin with, up to the first `@`. */
+    fun newestOfEach(stream: String): List<Stored> {
+        val id = streams()[stream] ?: return emptyList()
+        return db.rawQuery("$RECORDS WHERE r.id IN (SELECT max(id) FROM record WHERE stream = ? GROUP BY substr(key, 1, instr(key, '@') - 1))", arrayOf("$id")).map { stored() }
+    }
+
     /**
      * Where the last record of [stream] ends that lies between [from] and [to], or null. A record that seems to come
      * from the future was made while the clock was wrong, so [newest] is not what an import should go on from.

@@ -69,6 +69,13 @@ class Invented(
     val meetings = ArrayList<Pair<Span, Boolean>>()
     val workouts = ArrayList<Span>()
 
+    /** With whom there was what, as far as the phone could know of it. */
+    class Contact(val who: String, val at: Long, val way: String)
+    val met = ArrayList<Contact>()
+
+    /** When which device was connected. */
+    val connected = ArrayList<Pair<String, Span>>()
+
     /** From when on which offset holds, in minutes. */
     private val zones = java.util.TreeMap<Long, Int>()
 
@@ -337,7 +344,10 @@ class Invented(
             val s = Span(t, t + ms(exp(normal(ln(3.0), 0.9)).coerceAtMost(70.0)))
             if (!asleep(s.from) && sleeps.none { it.touches(s) } && hour(t) > 8) {
                 calls += s
-                keep("phone.calls", s.from, s.to, "$t", "seconds" to s.length / 1000, "type" to 1 + r.nextInt(2), "number" to "55501${10 + r.nextInt(12)}", "name" to "Friend ${1 + r.nextInt(12)}")
+                val type = 1 + r.nextInt(2)
+                val n = 1 + r.nextInt(12)
+                keep("phone.calls", s.from, s.to, "$t", "seconds" to s.length / 1000, "type" to type, "number" to number(n), "name" to "Friend $n".takeIf { n != STRANGER })
+                met += Contact("Friend $n", s.from, if (type == 2) "out_calls" else "in_calls")
             }
             t += ms(wait(700.0))
         }
@@ -399,7 +409,10 @@ class Invented(
         }
     }
 
-    private companion object {
+    companion object {
+        const val CHAT = "com.example.chat"
+        const val STRANGER = 11
+
         /** The recorder's sources, and a stream that each fills. */
         val SOURCES = mapOf(
             "screen" to "phone.screen", "apps" to "phone.apps", "steps" to "phone.steps", "light" to "phone.light", "near" to "phone.near", "places" to "phone.location",
@@ -645,11 +658,74 @@ class Invented(
         }
     }
 
+    /** People who write, in an app and by text message, and things that connect. Drawn by dice of its own, so that the rest stays what it was. */
+    private val dice = Random(seed * 31 + 7)
+
+    /** Only this friend's number is never seen with a name in the list of calls. The app for texts knows it. */
+    private fun number(n: Int, abroad: Boolean = false) = (if (abroad) "+99" else "0") + "5550${100 + n}"
+
+    private fun company() {
+        fun spread(a: Double, b: Double) = a + dice.nextDouble() * (b - a)
+        val awake = sessions.sortedBy { it.from }
+        fun notice(t: Long, app: String, kind: String, place: String, vararg fields: Pair<String, Any?>) {
+            val id = "0|$app|1|$place|10@$t"
+            event("phone.notices", t, "id" to id, "app" to app, "kind" to kind, "channel" to "messages", *fields)
+        }
+        for (s in awake) {
+            if (dice.nextDouble() > 0.12) continue
+            // Some friends write far more than others.
+            val n = 1 + (dice.nextDouble() * dice.nextDouble() * 9).toInt()
+            var t = s.from + 2_000
+            repeat(1 + dice.nextInt(7)) {
+                t += ms(spread(0.05, 0.6))
+                if (t >= end) return@repeat
+                val mine = dice.nextDouble() < 0.4
+                notice(t, CHAT, "msg", "friend$n", "from" to if (mine) null else "Friend $n", "own" to true.takeIf { mine })
+                if (up(t)) met += Contact("Friend $n", t, if (mine) "out_messages" else "in_messages")
+            }
+        }
+        var t = start
+        while (t < end) {
+            t += ms(-ln(1 - dice.nextDouble()) * 220)
+            if (t >= end || asleep(t)) continue
+            when (dice.nextInt(4)) {
+                0 -> {
+                    val n = 1 + dice.nextInt(12)
+                    notice(t, CHAT, "msg", "hikers", "from" to "Friend $n", "chat" to "The hikers")
+                    if (up(t)) met += Contact("The hikers", t, "in_messages")
+                }
+                1 -> notice(t, "com.example.shop", "promo", "x", "channel" to "news")
+                else -> {
+                    // A text comes in whether the recorder is up or not. It is read from the phone's list later.
+                    val n = if (dice.nextDouble() < 0.5) STRANGER else 9 + dice.nextInt(2)
+                    val shop = dice.nextDouble() < 0.4
+                    val out = !shop && dice.nextDouble() < 0.4
+                    keep("phone.texts", t, t, "text$t", "way" to if (out) "out" else "in", "number" to if (shop) "AB-SHOPPE" else number(n, abroad = true), "length" to 20)
+                    if (!out) notice(t + 1_500, "com.example.texts", "msg", "t$n$shop", "from" to if (shop) "AB-SHOPPE" else "Friend $n")
+                    if (!shop) met += Contact("Friend $n", t, if (out) "out_texts" else "in_texts")
+                }
+            }
+        }
+        for ((i, s) in spoken.withIndex()) if (i % 4 != 3) notice(s.from - 5_000, CHAT, "call", "call", "from" to "Friend ${1 + i % 8}")
+        // Earbuds on the way, and a car for whoever has one.
+        val drives = dice.nextDouble() < 0.5
+        for (trip in trips) if (trip.carried && trip.to < end && trip.to - trip.from > 8 * MIN) {
+            val car = !trip.byFoot && drives && trip.to - trip.from < 3 * HOUR
+            if (!car && dice.nextDouble() > 0.7) continue
+            val name = if (car) "The car" else "Earbuds"
+            val span = Span(trip.from + 30_000, trip.to - 20_000)
+            event("phone.bluetooth", span.from, "connected" to true, "name" to name, "address" to "02:00:00:00:00:0${name.length % 10}")
+            event("phone.bluetooth", span.to, "connected" to false, "name" to name, "address" to "02:00:00:00:00:0${name.length % 10}")
+            connected += name to span
+        }
+    }
+
     // Last, because everything above has to be there first.
     init {
         zones[Long.MIN_VALUE] = home.rules.getOffset(java.time.Instant.ofEpochMilli(start)).totalSeconds / 60
         live()
         carry()
+        company()
         var id = 0L
         val numbered = pages.flatMap { (stream, entries) -> entries.map { stream to it } }.sortedBy { it.second.t1 }.map { (stream, e) -> stream to Page(++id, e) }
         for ((stream, some) in numbered.groupBy({ it.first }, { it.second })) book[stream] = some.sortedBy { it.t0 }

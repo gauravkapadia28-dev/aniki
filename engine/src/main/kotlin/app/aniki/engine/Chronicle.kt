@@ -21,6 +21,9 @@ class Chapter(
     val places: List<Place> = emptyList(),
     val roles: Map<Int, Pair<Role, Double>> = emptyMap(),
     val zones: Map<Long, Int> = emptyMap(),
+    val bonds: List<Bond> = emptyList(),
+    /** What the numbers in it are called, so that other chapters can know them too. */
+    val names: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -50,13 +53,17 @@ class Chronicle(private val book: Book, private val began: Long) {
         val sleeps = Sleeps.find(book, a, b, zones, looks)
         val where = Whereabouts.find(book, a, b)
         val own = Span(from, to)
+        val heard = Heard(book, a, b)
+        val calls = Doings.calls(book, a, b, looks, heard)
         // What has a middle belongs to the chapter it lies in. A stay can last for weeks, so it is cut, and put together
         // again by whoever reads across the border.
         fun belongs(e: Episode) = (e.from + e.to) / 2 in from until to
         val episodes = sleeps.filter(::belongs) + (where.stays + where.trips).mapNotNull { it.within(own) } +
-            (Doings.walks(book, a, b) + Doings.workouts(book, a, b) + Doings.calls(book, a, b, looks) + Doings.meetings(book, a, b, looks, sleeps, where.trips) + Doings.sessions(looks)).filter(::belongs)
+            (Doings.walks(book, a, b) + Doings.workouts(book, a, b) + calls + Doings.meetings(book, a, b, looks, sleeps, where.trips) + Doings.sessions(looks)).filter(::belongs)
         val inOrder = episodes.sortedWith(compareBy({ it.from }, { it.kind }, { it.to }))
-        return Chapter(number, from, to, whole, Days.of(sleeps, zones, from, to), inOrder, where.places, Roles.of(inOrder, Span(from, to), zones), zones.within(from, to))
+        val days = Days.of(sleeps, zones, from, to)
+        val bonds = Ties.of(heard, looks, calls, Ties.devices(book, a, b), where.stays + where.trips, days, zones, own)
+        return Chapter(number, from, to, whole, days, inOrder, where.places, Roles.of(inOrder, own, zones), zones.within(from, to), bonds, heard.names)
     }
 
     private fun Episode.within(span: Span): Episode? = when {
@@ -82,7 +89,25 @@ class Chronicle(private val book: Book, private val began: Long) {
         /** The streams it reads. What comes in through any other changes nothing here. */
         val READS = listOf(
             "recorder.source", "phone.screen", "phone.apps", "phone.power", "phone.steps", "phone.moves", "phone.location", "phone.network", "phone.light", "phone.near",
-            "phone.audio", "phone.calls", "phone.calendar", "health.sleep", "health.heart_rate", "health.steps", "health.exercise",
+            "phone.audio", "phone.calls", "phone.texts", "phone.notices", "phone.bluetooth", "phone.calendar", "health.sleep", "health.heart_rate", "health.steps", "health.exercise",
+        )
+
+        /** What rests on which streams (T8), apart from the recorder's own word on when it was listening. */
+        val USES: Map<Kind, Set<String>> = mapOf(
+            Kind.SLEEP to setOf("phone.screen", "phone.apps", "phone.steps", "phone.moves", "phone.light", "phone.near", "phone.power", "health.sleep", "health.heart_rate", "health.steps"),
+            Kind.STAY to setOf("phone.location", "phone.moves", "phone.network", "phone.steps"),
+            Kind.TRIP to setOf("phone.location", "phone.moves", "phone.network", "phone.steps"),
+            Kind.WALK to setOf("phone.steps", "health.steps"),
+            Kind.WORKOUT to setOf("health.exercise"),
+            Kind.CALL to setOf("phone.calls", "phone.audio", "phone.texts", "phone.notices", "phone.apps", "phone.screen"),
+            Kind.MEETING to setOf("phone.calendar"),
+            Kind.SESSION to setOf("phone.apps", "phone.screen"),
+        )
+
+        /** The same for people, groups, apps and devices. */
+        val TIES: Map<Tie, Set<String>> = mapOf(
+            Tie.PERSON to setOf("phone.calls", "phone.texts", "phone.notices"), Tie.GROUP to setOf("phone.notices"),
+            Tie.APP to setOf("phone.apps", "phone.notices"), Tie.DEVICE to setOf("phone.bluetooth"),
         )
 
         const val LENGTH = 28 * DAY

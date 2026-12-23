@@ -5,6 +5,7 @@ import android.os.Build
 import app.aniki.core.Doors
 import app.aniki.core.Strides
 import app.aniki.core.Thinner
+import app.aniki.made.Labels
 import app.aniki.made.Made
 import app.aniki.made.Scribe
 import app.aniki.record.Backup
@@ -57,6 +58,7 @@ class Aniki : Application(), Host {
     val backup by lazy { Backup(this, ledger, prefs) }
     val made by lazy { Made(this) }
     val scribe by lazy { Scribe(this, ledger, made) }
+    val labels by lazy { Labels(ledger) }
     val gate by lazy { Gate(this, prefs::guarded) }
     override val recorder by lazy {
         Recorder(

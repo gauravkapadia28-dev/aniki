@@ -954,11 +954,13 @@ def timeline() -> None:
     tap("Timeline")
     told = until(lambda: shows("Hour by hour"), 240, 1)
     notes.append(f"The first day of a hundred was told after {time.time() - began:.0f} s")
+    # Until the older weeks are worked out as well, the page is made anew all the time.
+    time.sleep(30)
+    # Today has hardly begun. The day before is whole.
+    tap("The day before", 5)
+    time.sleep(3)
     words = [n.get("text") for n in nodes()]
     expect("A day is told in lanes (S3)", told and {"Sleep", "Places", "Moving", "People", "Phone", "Heart"} <= set(words), words[:40])
-    # Until the older weeks are worked out as well, the page is made anew all the time.
-    until(lambda: "scribe" not in sh(f"ps -T -p $(pidof {APP}) -o NAME"), 60)
-    time.sleep(20)
     picture("timeline-day")
     expect("A sleep is in it", seek(lambda n: is_it(n, "Asleep")))
     picture("timeline-hours")
@@ -970,9 +972,13 @@ def timeline() -> None:
     opened = seek(lambda n: is_it(n, "Home")) and tap("Home", 3) and tap("Home, all stays", 5)
     expect("A place has a page (S12)", opened and until(lambda: shows("The last stays") and shows("Usually"), 10), [n.get("text") for n in nodes()][:20])
     picture("timeline-place")
-    sh("input keyevent KEYCODE_BACK")
-    sh("input keyevent KEYCODE_BACK")
-    time.sleep(1)
+    seek(says("Apps you used there"))
+    picture("timeline-place-with-whom")
+    launch(3)
+    tap("Timeline")
+    find_somebody()
+    launch(3)
+    tap("Timeline")
     top()
     for name in ("Week", "Month", "Year"):
         wide = tap(name, 5) and until(lambda: shows("On average"), 20)
@@ -992,6 +998,37 @@ def timeline() -> None:
     picture("timeline-dark-month")
     sh("cmd uimode night no")
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
+
+
+def find_somebody() -> None:
+    """Any moment is found by who, where, what or when (S4), and each of them has a page (S12)."""
+    opened = tap("Find", 10) and until(lambda: shows("came up most"), 15)
+    expect("The search offers what came up most (S4)", opened and shows("People"), [n.get("text") for n in nodes()][:30])
+    picture("find")
+    for words, wanted in (("friend%s1", "Friend 1"), ("sleep", "Sleep"), ("home", "Home"), ("hikers", "The hikers")):
+        field = next((n for n in nodes() if n.get("class") == "android.widget.EditText"), None)
+        if field is None:
+            expect("There is a field to type in", False)
+            break
+        x, y = centre(field)
+        sh(f"input tap {x} {y}")
+        sh("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * 12)
+        sh(f"input text {words}")
+        expect(f"\"{words.replace('%s', ' ')}\" finds {wanted} (S4)", until(lambda: any(n.get("text") == wanted for n in nodes()), 10), [n.get("text") for n in nodes()][:30])
+        if words == "friend%s1":
+            picture("find-a-person")
+            tap("Friend 1", 5)
+            expect("A person has a page (S12)", until(lambda: shows("From whom") and shows("Mostly between"), 10), [n.get("text") for n in nodes()][:30])
+            sh("input keyevent KEYCODE_BACK")  # the keyboard, if it is still there
+            time.sleep(1)
+            if not shows("From whom"):
+                tap("Friend 1", 5)
+            picture("a-person")
+            seek(says("Day by day"))
+            picture("a-person-day-by-day")
+            launch(2)
+            tap("Find", 10)
+            time.sleep(1)
 
 
 def without_secrets() -> None:

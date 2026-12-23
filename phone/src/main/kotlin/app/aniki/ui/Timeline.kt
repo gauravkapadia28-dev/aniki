@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,11 +21,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +54,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -56,10 +66,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import app.aniki.R
 import app.aniki.engine.Span
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 import kotlin.math.max
 
 private enum class Reach(val title: String, val days: Int) { DAY("Day", 1), WEEK("Week", 7), MONTH("Month", 30), YEAR("Year", 365) }
@@ -91,6 +103,7 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
     var stamp by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(true) }
+    var picking by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         coroutineScope {
             val work = async { model.story.refresh() }
@@ -109,10 +122,22 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     val day by produceState<DayStory?>(null, number, stamp, reach) { if (reach == Reach.DAY && number != null) value = model.story.day(number) }
     val spread by produceState<Spread?>(null, number, stamp, reach) { value = if (reach != Reach.DAY && number != null) model.story.spread(number, reach.days) else null }
     val go = { to: Long -> chosen = to }
+    dates?.takeIf { picking }?.let { all ->
+        DayPicker(all, number ?: all.last) { picked ->
+            picking = false
+            if (picked != null) {
+                chosen = picked
+                reach = Reach.DAY
+            }
+        }
+    }
     ListPage(inset) {
         item {
-            Row(Modifier.padding(horizontal = EDGE, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (one in Reach.entries) FilterChip(selected = one == reach, onClick = { reach = one }, label = { Text(one.title) })
+            Row(Modifier.padding(start = EDGE, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (one in Reach.entries) FilterChip(selected = one == reach, onClick = { reach = one }, label = { Text(one.title) })
+                }
+                IconButton(onClick = { actions.open(Page.FIND) }) { Icon(painterResource(R.drawable.ic_find), "Find") }
             }
         }
         val shown = day
@@ -124,8 +149,8 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
                     Modifier.padding(horizontal = EDGE, vertical = 12.dp),
                 )
             }
-            reach == Reach.DAY -> if (shown != null) dayOf(shown, go, actions)
-            wide != null -> spreadOf(wide, go) { picked ->
+            reach == Reach.DAY -> if (shown != null) dayOf(shown, go, actions) { picking = true }
+            wide != null -> spreadOf(wide, go, { picking = true }) { picked ->
                 chosen = picked
                 reach = Reach.DAY
             }
@@ -133,8 +158,29 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     }
 }
 
-private fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: Actions) {
-    item { Stepper(story.title, "The day before", story.earlier, "The day after", story.later, go) }
+/** Asks for a date among [all] of them. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayPicker(all: LongRange, shown: Long, done: (Long?) -> Unit) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = shown * DAY,
+        yearRange = LocalDate.ofEpochDay(all.first).year..LocalDate.ofEpochDay(all.last).year,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = Math.floorDiv(utcTimeMillis, DAY) in all
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = { done(null) },
+        confirmButton = { TextButton(onClick = { done(state.selectedDateMillis?.let { Math.floorDiv(it, DAY) }) }) { Text("Open this day") } },
+        dismissButton = { TextButton(onClick = { done(null) }) { Text("Back") } },
+    ) { DatePicker(state) }
+}
+
+private const val DAY = 24 * 60 * 60_000L
+
+/** A day in full. [pick] asks for another one by its date, where that is offered. */
+internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: Actions, pick: (() -> Unit)? = null) {
+    item { Stepper(story.title, "The day before", story.earlier, "The day after", story.later, go, pick) }
     item { Quiet(story.summary, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
     items(story.lanes) { LaneRow(it, story, actions) }
     if (story.heart.size > 6) item { HeartRow(story) }
@@ -142,13 +188,57 @@ private fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: Ac
     item { Title("Hour by hour") }
     if (story.moments.isEmpty()) item { Quiet("Nothing was recorded on this day.", Modifier.padding(horizontal = EDGE)) }
     items(story.moments) { MomentLine(it, actions) }
+    hitsOf(story.others, actions)
+}
+
+/** What was found or what belongs together, under its titles. */
+internal fun LazyListScope.hitsOf(all: List<Hits>, actions: Actions) {
+    for (hits in all) {
+        item { Title(hits.title) }
+        items(hits.some) { HitLine(it, actions) }
+    }
 }
 
 @Composable
-private fun Stepper(title: String, before: String, earlier: Long?, after: String, later: Long?, go: (Long) -> Unit) = Row(
+internal fun HitLine(hit: Hit, actions: Actions) = Column(Modifier.fillMaxWidth().clickable { actions.open(hit.page) }.padding(horizontal = EDGE, vertical = 7.dp)) {
+    Text(hit.title, style = MaterialTheme.typography.bodyLarge)
+    Quiet(hit.about)
+}
+
+/** Columns of one colour. Where nothing is known there is no ground to stand on either. */
+@Composable
+internal fun ColumnsOf(columns: Columns) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 10.dp)) {
+    Text(columns.title, style = MaterialTheme.typography.labelLarge)
+    Quiet(columns.says)
+    val fill = MaterialTheme.colorScheme.primary
+    val ground = MaterialTheme.colorScheme.outline
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Canvas(Modifier.fillMaxWidth().height(96.dp).padding(top = 8.dp).semantics { contentDescription = "${columns.title}. ${columns.says}" }) {
+        val wide = size.width / columns.all.size
+        val gap = 2.dp.toPx().coerceAtMost(wide / 4)
+        val foot = size.height - 18.dp.toPx()
+        for ((i, share) in columns.all.withIndex()) {
+            if (share == null) continue
+            val high = (share * foot).toFloat()
+            if (high > 0) drawRoundRect(fill, Offset(i * wide, foot - max(high, 1.dp.toPx())), Size(wide - gap, max(high, 1.dp.toPx())), CornerRadius(2.dp.toPx()))
+            drawLine(ground, Offset(i * wide, foot), Offset((i + 1) * wide, foot), 1.dp.toPx())
+        }
+        for ((i, name) in columns.names) {
+            val text = measurer.measure(name, style, softWrap = false, maxLines = 1)
+            if (i * wide + text.size.width <= size.width) drawText(text, topLeft = Offset(i * wide, foot + 3.dp.toPx()))
+        }
+    }
+}
+
+@Composable
+private fun Stepper(title: String, before: String, earlier: Long?, after: String, later: Long?, go: (Long) -> Unit, pick: (() -> Unit)?) = Row(
     Modifier.fillMaxWidth().padding(start = EDGE, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
+    Text(
+        title, style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.weight(1f).then(if (pick == null) Modifier else Modifier.clickable(onClickLabel = "Pick a day", onClick = pick)).padding(vertical = 12.dp).semantics { heading() },
+    )
     TextButton(onClick = { earlier?.let(go) }, enabled = earlier != null, modifier = Modifier.semantics { contentDescription = before }) { Text("‹", style = MaterialTheme.typography.headlineSmall) }
     TextButton(onClick = { later?.let(go) }, enabled = later != null, modifier = Modifier.semantics { contentDescription = after }) { Text("›", style = MaterialTheme.typography.headlineSmall) }
 }
@@ -259,8 +349,8 @@ internal fun MomentLine(moment: Moment, actions: Actions) = Row(
 private fun Mark(tone: Tone, modifier: Modifier = Modifier) = Box(modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(tints().getValue(tone).fill))
 
 @OptIn(ExperimentalLayoutApi::class)
-private fun LazyListScope.spreadOf(spread: Spread, go: (Long) -> Unit, pick: (Long) -> Unit) {
-    item { Stepper(spread.title, "Earlier", spread.earlier, "Later", spread.later, go) }
+private fun LazyListScope.spreadOf(spread: Spread, go: (Long) -> Unit, ask: () -> Unit, pick: (Long) -> Unit) {
+    item { Stepper(spread.title, "Earlier", spread.earlier, "Later", spread.later, go, ask) }
     item { Quiet(spread.summary, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
     item { Strips(spread, pick) }
     item {

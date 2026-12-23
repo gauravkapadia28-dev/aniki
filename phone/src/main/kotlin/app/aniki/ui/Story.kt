@@ -7,11 +7,13 @@ import app.aniki.core.Entry
 import app.aniki.core.Fix
 import app.aniki.core.Json
 import app.aniki.engine.Day
+import app.aniki.engine.Directory
 import app.aniki.engine.Episode
 import app.aniki.engine.Kind
 import app.aniki.engine.Role
 import app.aniki.engine.Span
 import app.aniki.engine.Steps
+import app.aniki.engine.Tie
 import app.aniki.engine.Zones
 import app.aniki.engine.merged
 import app.aniki.made.Kept
@@ -47,6 +49,8 @@ class DayStory(
     /** Where the hours stand that are written below the lanes. */
     val hours: List<Pair<Long, String>>,
     val moments: List<Moment>,
+    /** Whom and what there was to do with on this day. */
+    val others: List<Hits>,
     val earlier: Long?,
     val later: Long?,
 )
@@ -57,28 +61,37 @@ class Strip(val number: Long, val label: String?, val parts: List<Triple<Double,
 /** Some weeks at a glance. */
 class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?)
 
-/** An episode by itself, with the entries it rests on. [wrong] when its owner says so. */
-class EpisodeStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Told>, val more: Int, val place: Int?, val wrong: Boolean)
+/** An episode by itself, with the entries it rests on. [subject] leads on to all about the place or the person in it. [wrong] when its owner says so. */
+class EpisodeStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Told>, val more: Int, val subject: Hit?, val wrong: Boolean)
 
-/** A place, with how often, how long and when somebody was there. */
-class PlaceStory(val title: String, val given: String, val facts: List<Pair<String, String>>, val stays: List<Moment>)
+/** A place, with how often, how long and when somebody was there, and whom and what they had to do with meanwhile. */
+class PlaceStory(val title: String, val given: String, val facts: List<Pair<String, String>>, val stays: List<Moment>, val others: List<Hits>)
+
+/** One of the places, by its number, with how often somebody stayed there and when last. */
+class Spotted(val site: Int, val title: String, val stays: Int, val last: Long)
 
 /** Tells what the engine has made of the ledger, in words and in shapes that can be drawn. */
 class Story(private val app: Aniki, private val log: Log) {
     private val made get() = app.made
 
-    /** What the places are called. It is good for as long as the chapters are the same. */
-    private class Names(
+    /** What places and people are called. It is good for as long as the chapters are the same. */
+    internal class Names(
         val of: List<Long>, val sites: Map<Pair<Long, Int>, Int>, val roles: Map<Pair<Long, Int>, Role>, val known: Map<Int, Role>, val zones: Zones,
         /** What the owner calls some of the places, by their number. */
         val given: Map<Int, String>,
         /** What the owner has called wrong, by kind and beginning. */
         val wrong: Set<Pair<String, Long>>,
-    )
+        /** Tells which numbers belong to whom, and [people] by all the names that the chapters have for each. */
+        val directory: Directory,
+        private val people: Map<String, List<String>>, private val aliases: List<Map<String, String>>,
+    ) {
+        fun same(person: String): List<String> = people[person].orEmpty()
+        fun numbers(person: String): List<String> = aliases.flatMap { some -> some.filterValues { it == person }.keys }.distinct()
+    }
 
     @Volatile private var names: Names? = null
 
-    private fun names(): Names {
+    internal fun names(): Names {
         val now = made.chapters().map { it.through } + listOf("said.name", "said.wrong").map { app.ledger.newest(it)?.id ?: 0 }
         names?.takeIf { it.of == now }?.let { return it }
         val atlas = made.atlas()
@@ -93,8 +106,28 @@ class Story(private val app: Aniki, private val log: Log) {
         }
         val wrong = HashMap<Pair<String, Long>, Boolean>()
         for (o in said("said.wrong")) wrong["${o["kind"]}" to (o["from"] as Number).toLong()] = o["wrong"] == true
-        return Names(now, sites, roles.mapValues { it.value.first }, known, made.zones(), given.filterValues { it.isNotBlank() }, wrong.filterValues { it }.keys).also { names = it }
+        val people = made.known().filter { it.tie == Tie.PERSON }.map { it.name }
+        val aliases = made.aliases()
+        val directory = Directory(aliases, people)
+        return Names(
+            now, sites, roles.mapValues { it.value.first }, known, made.zones(), given.filterValues { it.isNotBlank() }, wrong.filterValues { it }.keys, directory, people.groupBy(directory::name), aliases,
+        ).also { names = it }
     }
+
+    /** What the screens call a person, an app or a device that the chapters know as [name]. */
+    internal fun called(tie: Tie, name: String, names: Names): String = when (tie) {
+        Tie.PERSON -> names.directory.name(name)
+        Tie.APP -> app.labels.of(name)
+        else -> name
+    }
+
+    /** All places, by what they are called now. */
+    internal fun places(names: Names): List<Spotted> = made.visits().groupBy { names.sites[it.chapter to it.place] }.mapNotNull { (site, some) ->
+        site?.let { Spotted(it, name(it, names.known[it], names), some.sumOf { v -> v.times }, some.maxOf { v -> v.last }) }
+    }
+
+    /** What a [place] of a [chapter] is called. */
+    internal fun placeOf(chapter: Long, place: Int, names: Names): String = names.sites[chapter to place].let { name(it, names.roles[chapter to place] ?: names.known[it], names) }
 
     /** What the owner has said, in the order in which it was. The last word holds. */
     private fun said(stream: String): List<Map<String, Any?>> =
@@ -147,9 +180,34 @@ class Story(private val app: Aniki, private val log: Log) {
         val dates = made.dates()
         DayStory(
             day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), summary(day, sleeps, stays, phone, names), lanes, heart(span), hours(span, names.zones),
-            told.map { k -> Moment(Page.episode(k.episode), time(k.episode.from, names.zones), title(k, names), if (wrong(k.episode, names)) "You called this wrong" else about(k.episode), tone(k, names)) },
+            told.map { moment(it, names, since = day.from) }, others(day.number, names),
             (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last },
         )
+    }
+
+    /** An episode as a line. What began before the time [since] says so, and [dated] puts the date in front instead of the hour. */
+    internal fun moment(k: Kept, names: Names, since: Long = Long.MIN_VALUE, dated: Boolean = false): Moment {
+        val e = k.episode
+        val hours = "${time(e.from, names.zones)} to ${time(e.to, names.zones)}"
+        val about = if (wrong(e, names)) "You called this wrong" else about(e)
+        return when {
+            dated -> Moment(Page.episode(e), date(names.zones.day(e.from), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL), if (e.kind == Kind.STAY || e.kind == Kind.SLEEP) hours else title(k, names), if (e.kind == Kind.STAY || e.kind == Kind.SLEEP) about else "$hours, $about", tone(k, names))
+            e.from < since -> Moment(Page.episode(e), "before", title(k, names), "Since ${time(e.from, names.zones)}, $about", tone(k, names))
+            else -> Moment(Page.episode(e), time(e.from, names.zones), title(k, names), about, tone(k, names))
+        }
+    }
+
+    /** Whom and what there was to do with on one day, those with the most first. */
+    private fun others(number: Long, names: Names): List<Hits> {
+        val all = made.on(number)
+        fun some(tie: Tie, many: Int, weight: (app.aniki.made.Known) -> Long, says: (Long, Long) -> String) = all.filter { it.tie == tie && weight(it) > 0 }.groupBy { called(tie, it.name, names) }
+            .map { (name, k) -> Triple(name, k, k.sumOf(weight)) }.sortedByDescending { it.third }.take(many).map { (name, k, _) -> Hit(Page.tie(tie, k[0].name), name, says(k.sumOf { it.often }, k.sumOf { it.long })) }
+        fun often(n: Long, long: Long) = (if (n == 1L) "once" else "${count(n)} times") + if (long > 0) ", ${Checks.span(long)} of talk" else ""
+        return listOf(
+            Hits("People", some(Tie.PERSON, 8, { it.often }, ::often) + some(Tie.GROUP, 4, { it.often }) { n, _ -> "${count(n)} messages in the group" }),
+            Hits("Apps", some(Tie.APP, 8, { it.long }) { n, long -> Checks.span(long) + if (n > 1) " in ${count(n)} times" else "" }),
+            Hits("Devices", some(Tie.DEVICE, 5, { it.long }) { _, long -> "connected ${Checks.span(long)}" }),
+        ).filter { it.some.isNotEmpty() }
     }
 
     /** [count] dates, of which [last] is the last one. */
@@ -185,7 +243,12 @@ class Story(private val app: Aniki, private val log: Log) {
         val shown = e.entries.take(ENTRIES).mapNotNull { log.entry(it) }
         val facts = listOf("When" to "${date(names.zones.day(e.from), DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)}, ${time(e.from, names.zones)} to ${time(e.to, names.zones)}", "How long" to Checks.span(e.length)) +
             details(e) + ("How sure" to "${percent(e.certainty)}, ${sure(e.certainty)}")
-        EpisodeStory(title(kept, names), facts, shown, (e.entries.size - shown.size).coerceAtLeast(0), if (kind == Kind.STAY) e.what?.let { names.sites[kept.chapter to it.toInt()] } else null, wrong(e, names))
+        val subject = when (kind) {
+            Kind.STAY -> e.what?.let { names.sites[kept.chapter to it.toInt()] }?.let { Hit(Page.place(it), "Place", "${title(kept, names)}, all stays") }
+            Kind.CALL -> e.what?.let { Hit(Page.tie(Tie.PERSON, it), "Person", "All about ${called(Tie.PERSON, it, names)}") }
+            else -> null
+        }
+        EpisodeStory(title(kept, names), facts, shown, (e.entries.size - shown.size).coerceAtLeast(0), subject, wrong(e, names))
     }
 
     suspend fun place(site: Int): PlaceStory? = withContext(Dispatchers.IO) {
@@ -206,8 +269,23 @@ class Story(private val app: Aniki, private val log: Log) {
                 "Last" to date(names.zones.day(stays.first().episode.from), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR),
                 "Where" to "%.4f, %.4f".format(spot.latitude, spot.longitude),
             ),
-            stays.take(60).map { k -> Moment(Page.episode(k.episode), date(names.zones.day(k.episode.from), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL), "${time(k.episode.from, names.zones)} to ${time(k.episode.to, names.zones)}", about(k.episode), tone(k, names)) },
+            stays.take(60).map { moment(it, names, dated = true) }, there(here, names),
         )
+    }
+
+    /** Whom and what there was to do with at a place, which is [here] in the chapters. */
+    private fun there(here: Set<Pair<Long, Int>>, names: Names): List<Hits> {
+        val at = here.groupBy({ it.first }, { "${it.second}" })
+        val by = HashMap<Pair<Tie, String>, Pair<String, Long>>()
+        for (b in made.bonds(at.keys)) {
+            val weight = at.getValue(b.chapter).sumOf { b.bond.places[it] ?: 0 }
+            if (weight > 0) by.merge(b.bond.tie to called(b.bond.tie, b.bond.name, names), b.bond.name to weight) { a, c -> a.first to a.second + c.second }
+        }
+        fun some(tie: Tie, says: (Long) -> String) = by.filterKeys { it.first == tie }.entries.sortedByDescending { it.value.second }.take(6).map { (key, v) -> Hit(Page.tie(tie, v.first), key.second, says(v.second)) }
+        return listOf(
+            Hits("People you were in touch with there", some(Tie.PERSON) { if (it == 1L) "once" else "${count(it)} times" }),
+            Hits("Apps you used there", some(Tie.APP) { Checks.span(it) }), Hits("Devices connected there", some(Tie.DEVICE) { Checks.span(it) }),
+        ).filter { it.some.isNotEmpty() }
     }
 
     // In words
@@ -259,7 +337,7 @@ class Story(private val app: Aniki, private val log: Log) {
             }
             Kind.WALK -> "Walk"
             Kind.WORKOUT -> e.detail["title"] as? String ?: WORKOUTS[e.what?.toIntOrNull()] ?: "Workout"
-            Kind.CALL -> e.what?.let { "Call with $it" } ?: "Call through an app"
+            Kind.CALL -> e.what?.let { "Call with ${called(Tie.PERSON, it, names)}" } ?: "Call through an app"
             Kind.MEETING -> e.what ?: "A plan"
             Kind.SESSION -> "On the phone"
         }
@@ -285,9 +363,9 @@ class Story(private val app: Aniki, private val log: Log) {
         }
         Kind.TRIP -> listOfNotNull(metres(e)?.let { "How far" to it }, (e.detail["steps"] as? Number)?.let { "Steps" to count(it.toLong()) })
         Kind.WALK -> listOfNotNull((e.detail["steps"] as? Number)?.let { "Steps" to count(it.toLong()) })
-        Kind.CALL -> listOfNotNull((e.detail["way"] as? String)?.let { "Who called" to if (it == "out") "you" else "they" }, (e.detail["number"] as? String)?.let { "Number" to it }, (e.detail["app"] as? String)?.let { "App in front" to it })
+        Kind.CALL -> listOfNotNull((e.detail["way"] as? String)?.let { "Who called" to if (it == "out") "you" else "they" }, (e.detail["number"] as? String)?.let { "Number" to it }, (e.detail["app"] as? String)?.let { "Through" to app.labels.of(it) })
         Kind.MEETING -> listOfNotNull((e.detail["place"] as? String)?.let { "Where" to it }, (e.detail["calendar"] as? String)?.let { "Calendar" to it })
-        Kind.SESSION -> (e.detail["seconds"] as? List<*>).orEmpty().mapNotNull { row -> (row as? List<*>)?.let { "${it[0]}" to Checks.span((it[1] as Number).toLong() * 1000) } }
+        Kind.SESSION -> (e.detail["seconds"] as? List<*>).orEmpty().mapNotNull { row -> (row as? List<*>)?.let { app.labels.of("${it[0]}") to Checks.span((it[1] as Number).toLong() * 1000) } }
         else -> emptyList()
     } + listOfNotNull((e.detail["unheard_min"] as? Number)?.toLong()?.takeIf { it > 10 }?.let { "Not recorded" to "${Checks.span(it * MIN)} of it" })
 
@@ -300,7 +378,7 @@ class Story(private val app: Aniki, private val log: Log) {
         val nights = sleeps.filter { it.episode.from >= day.from }.sumOf { slept(it.episode) }
         return listOfNotNull(
             if (day.woke) "Up at ${time(day.from, names.zones)}" else null, nights.takeIf { it > 0 }?.let { "asleep ${Checks.span(it)}" }, if (out > 0) "away from home ${Checks.span(out)}" else null,
-            steps?.let { "${count(Math.round(it))} steps" }, "${Checks.span(phone.map { it.episode.span() }.merged().sumOf { it.shared(span) })} on the phone",
+            steps?.let { "${count(Math.round(it))} steps" }, phone.map { it.episode.span() }.merged().sumOf { it.shared(span) }.takeIf { it > 0 }?.let { "${Checks.span(it)} on the phone" },
         ).joinToString(", ").replaceFirstChar { it.uppercase() }
     }
 
@@ -325,7 +403,7 @@ class Story(private val app: Aniki, private val log: Log) {
     }
 
     /** What the owner's phone would call an hour. */
-    private fun hour(hour: Int): String = if (android.text.format.DateFormat.is24HourFormat(app)) "%02d".format(hour) else "${(hour + 11) % 12 + 1} ${if (hour < 12) "AM" else "PM"}"
+    internal fun hour(hour: Int): String = if (android.text.format.DateFormat.is24HourFormat(app)) "%02d".format(hour) else "${(hour + 11) % 12 + 1} ${if (hour < 12) "AM" else "PM"}"
 
     /** What stands below a strip: each day of a week, each seventh of a month, each month of a year. */
     private fun label(number: Long, count: Int): String? {
@@ -342,7 +420,7 @@ class Story(private val app: Aniki, private val log: Log) {
     private fun time(t: Long, zones: Zones): String =
         android.text.format.DateFormat.getTimeFormat(app).apply { timeZone = SimpleTimeZone((zones.at(t) * MIN).toInt(), "there") }.format(Date(t))
 
-    private fun date(number: Long, how: Int): String = DateUtils.formatDateTime(app, number * 24 * HOUR, how or DateUtils.FORMAT_UTC or if (how and DateUtils.FORMAT_SHOW_YEAR == 0) DateUtils.FORMAT_NO_YEAR else 0)
+    internal fun date(number: Long, how: Int): String = DateUtils.formatDateTime(app, number * 24 * HOUR, how or DateUtils.FORMAT_UTC or if (how and DateUtils.FORMAT_SHOW_YEAR == 0) DateUtils.FORMAT_NO_YEAR else 0)
 
     private fun List<Kept>.of(vararg kinds: Kind) = filter { it.episode.kind in kinds }
     private fun Episode.span() = Span(from, to)

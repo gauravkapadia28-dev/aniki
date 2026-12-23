@@ -45,8 +45,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.aniki.core.Door
 import app.aniki.core.Words
-import app.aniki.engine.Episode
 import app.aniki.engine.Kind
+import app.aniki.engine.Tie
 import app.aniki.record.Board
 import app.aniki.record.Need
 import app.aniki.record.Part
@@ -56,20 +56,6 @@ import app.aniki.store.Read
 import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
-
-/** A page that lies on top of the tabs. It is a line of text, so that it survives when Android puts the app away. */
-object Page {
-    fun source(id: String) = "source:$id"
-    fun look(id: Long) = "look:$id"
-    fun entry(id: Long) = "entry:$id"
-    fun leave(part: Part) = "leave:${part.name}"
-    fun episode(e: Episode) = "episode:${e.kind.name}:${e.from}:${e.what.orEmpty()}"
-    fun place(site: Int) = "place:$site"
-    const val REPORT = "report:"
-    const val PASSPHRASE = "passphrase:"
-    const val TRY = "try:"
-    const val BACK = "back:"
-}
 
 /** What [load] says, asked again every few seconds for as long as someone is looking. Null until it has answered. */
 @Composable
@@ -97,6 +83,10 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "leave" -> LeavePage(Part.valueOf(id), model, actions, inset)
         "episode" -> id.split(':', limit = 3).let { (kind, from, what) -> EpisodePage(Kind.valueOf(kind), from.toLong(), what.ifEmpty { null }, model, actions, inset) }
         "place" -> PlacePage(id.toInt(), model, actions, inset)
+        "tie" -> TiePage(Tie.valueOf(id.substringBefore(':')), id.substringAfter(':'), model, actions, inset)
+        "kind" -> KindPage(Kind.valueOf(id.substringBefore(':')), id.substringAfter(':').ifEmpty { null }, model, actions, inset)
+        "day" -> DayPage(id.toLong(), model, actions, inset)
+        "find" -> FindPage(model, actions, inset)
         "passphrase" -> PassphrasePage(model, actions, inset)
         "try" -> TryPage(model, inset)
         "back" -> BackPage(model, actions, inset)
@@ -159,6 +149,7 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
     val source = standing.source
     val looks = fresh(source.id) { model.log.looks(source.id, 60) }
     val newest = fresh(source.id) { model.log.newest(source.id) }
+    val rests = fresh(source.id, 60_000) { model.finder.restsOn(source.doors.flatMap { it.brings }) }.orEmpty()
     ListPage(inset) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,6 +173,8 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
                 }
             }
         }
+        if (rests.isNotEmpty()) item { Title("What rests on it") }
+        items(rests, key = { "rests ${it.title}" }) { HitLine(it, actions) }
         item { Title("What it read last") }
         if (looks != null && looks.isEmpty()) item { Quiet("Nothing yet.", Modifier.padding(horizontal = EDGE)) }
         items(looks.orEmpty().take(12), key = { "look ${it.newest.id}" }) { LookLine(it, date(it.from), actions) }
@@ -283,7 +276,7 @@ private fun EpisodePage(kind: Kind, from: Long, what: String?, model: MainModel,
     ListPage(inset) {
         if (story == null) return@ListPage
         item { Heading(story.title, "Aniki worked this out. It isn't a reading.") }
-        item { Facts(story.facts, story.place?.let { "Place" to "${story.title}, all stays" }) { story.place?.let { actions.open(Page.place(it)) } } }
+        item { Facts(story.facts, story.subject?.let { it.title to it.about }) { story.subject?.let { actions.open(it.page) } } }
         item { Title("What it rests on") }
         if (story.entries.isEmpty()) item { Quiet("Only on what didn't happen: no sign of anything else in this time.", Modifier.padding(horizontal = EDGE)) }
         items(story.entries) { ToldLine(it, actions) }
@@ -315,7 +308,84 @@ private fun PlacePage(site: Int, model: MainModel, actions: Actions, inset: Padd
             }
         }
         item { Title("The last stays") }
-        items(story.stays) { MomentLine(it, actions) }
+        items(story.stays.take(12)) { MomentLine(it, actions) }
+        hitsOf(story.others, actions)
+        if (story.stays.size > 12) item { Title("Earlier stays") }
+        items(story.stays.drop(12)) { MomentLine(it, actions) }
+    }
+}
+
+/** All about a person, a group, an app or a device. */
+@Composable
+private fun TiePage(tie: Tie, name: String, model: MainModel, actions: Actions, inset: PaddingValues) {
+    var turn by remember { mutableIntStateOf(0) }
+    val story = fresh(listOf(tie, name, turn), 60_000) { model.finder.tie(tie, name) }
+    ListPage(inset) {
+        if (story == null) return@ListPage
+        item { Heading(story.title, story.about) }
+        item { Facts(story.facts, null) {} }
+        items(story.columns) { ColumnsOf(it) }
+        if (story.keys.isNotEmpty()) item {
+            Line("Record from now on", if (story.left) "Left out: nothing new is kept. What is here stays." else "Switched off, nothing new is kept. What is here stays.") {
+                Switch(
+                    checked = !story.left,
+                    onCheckedChange = {
+                        model.leave(story.part, story.keys, !it)
+                        turn++
+                    },
+                    modifier = Modifier.semantics { contentDescription = "Record ${story.title} from now on" },
+                )
+            }
+        }
+        item { Title("Day by day") }
+        items(story.days) { HitLine(it, actions) }
+    }
+}
+
+/** All sleeps, all flights, all calls. */
+@Composable
+private fun KindPage(kind: Kind, what: String?, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val story = fresh(listOf(kind, what), 60_000) { model.finder.kind(kind, what) }
+    ListPage(inset) {
+        if (story == null) return@ListPage
+        item { Heading(story.title, "Worked out from the ledger, the last ones first.") }
+        item { Facts(story.facts, null) {} }
+        item { Title("One by one") }
+        items(story.moments) { MomentLine(it, actions) }
+    }
+}
+
+@Composable
+private fun DayPage(number: Long, model: MainModel, actions: Actions, inset: PaddingValues) {
+    var at by rememberSaveable(number) { mutableStateOf(number) }
+    val story = fresh(at, 60_000) { model.story.day(at) }
+    ListPage(inset) { if (story != null) dayOf(story, { at = it }, actions) }
+}
+
+/** Finds any moment by who, where, what or when (S4). */
+@Composable
+private fun FindPage(model: MainModel, actions: Actions, inset: PaddingValues) {
+    var words by rememberSaveable { mutableStateOf("") }
+    var found by remember { mutableStateOf<List<Hits>?>(null) }
+    LaunchedEffect(words) {
+        if (found != null) delay(150)
+        found = model.finder.find(words)
+    }
+    ListPage(inset) {
+        item { Heading("Find", "A person, a place, an app, a device, a plan, a kind of time such as sleep or flight, or a date.") }
+        item {
+            OutlinedTextField(
+                words, { words = it }, label = { Text("Name or date") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = EDGE).padding(bottom = 6.dp),
+            )
+        }
+        val there = found ?: return@ListPage
+        val say = when {
+            there.isEmpty() -> if (words.isBlank()) "There is nothing to find yet." else "Nothing here is called that."
+            words.isBlank() -> "Until you type, this is what came up most in the last two months."
+            else -> null
+        }
+        if (say != null) item { Quiet(say, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
+        hitsOf(there, actions)
     }
 }
 

@@ -34,6 +34,35 @@ class ChronicleTest {
         assertEquals(Chronicle.READS.toSet(), asked)
     }
 
+    /** T8, from the other side: a source can say what rests on it. */
+    @Test
+    fun whatRestsOnAStreamIsKnown() {
+        val one = Invented(406, 20)
+        val asked = HashSet<String>()
+        val book = object : Book {
+            override fun read(stream: String, from: Long, to: Long) = one.read(stream, from, to).also { asked += stream }
+            override fun lives() = one.lives()
+        }
+        fun by(work: () -> Unit): Set<String> {
+            asked.clear()
+            work()
+            return asked - "recorder.source"
+        }
+        // Places only take the time of day from these.
+        fun places(work: () -> Unit) = by(work) - setOf("phone.screen", "phone.apps", "phone.light")
+        val a = one.start
+        val b = one.end
+        val zones = Zones.of(one, a, b)
+        val looks = Looks.of(one, a, b)
+        val finds = mapOf(
+            Kind.SLEEP to by { Sleeps.find(book, a, b, zones) }, Kind.STAY to places { Whereabouts.find(book, a, b) }, Kind.TRIP to places { Whereabouts.find(book, a, b) },
+            Kind.WALK to by { Doings.walks(book, a, b) }, Kind.WORKOUT to by { Doings.workouts(book, a, b) }, Kind.CALL to by { Doings.calls(book, a, b) },
+            Kind.MEETING to by { Doings.meetings(book, a, b, looks, emptyList(), emptyList()) }, Kind.SESSION to by { Doings.sessions(Looks.of(book, a, b)) },
+        )
+        assertEquals(finds, Chronicle.USES)
+        assertTrue(Chronicle.READS.containsAll((Chronicle.USES.values + Chronicle.TIES.values).flatten()))
+    }
+
     /** What an import brings later leads to the same as if it had been there from the beginning. */
     @Test
     fun onlyTheChaptersThatAnImportTouchesChange() {

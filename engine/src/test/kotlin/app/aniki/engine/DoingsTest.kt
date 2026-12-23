@@ -48,10 +48,10 @@ class DoingsTest {
     fun callsAndWorkouts() {
         for (one in people(303..303)) {
             val said = Doings.calls(one, one.start, one.end)
-            val listed = said.filter { it.what != null }
+            val listed = said.filter { it.detail["way"] != null }
             assertEquals("the phone's own list", one.calls.count { it.to < one.end }, listed.count { it.to < one.end })
             val real = one.spoken.filter { one.recording(it) }
-            val other = said.filter { it.what == null }
+            val other = said - listed.toSet()
             assertTrue("calls through apps", real.count { r -> other.any { it.span().shared(r) > r.length * 0.9 } } >= real.size - 1)
             assertTrue("${other.size} for ${one.spoken.size}", other.size <= one.spoken.size)
             assertEquals("told twice, it is one", one.workouts.size, Doings.workouts(one, one.start, one.end).size)

@@ -9,10 +9,13 @@ import app.aniki.engine.Episode
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
 import app.aniki.engine.Span
+import app.aniki.engine.Tie
 import app.aniki.made.Made
 import app.aniki.made.Scribe
 import app.aniki.store.Ledger
+import app.aniki.ui.Finder
 import app.aniki.ui.Log
+import app.aniki.ui.Page
 import app.aniki.ui.Story
 import app.aniki.ui.Tone
 import kotlinx.coroutines.runBlocking
@@ -39,6 +42,7 @@ class MadeTest {
     private fun Ledger.fill(one: Invented, ms: Long = 0, copy: String = "", streams: List<String> = Chronicle.READS) {
         for (life in one.lives()) alive(begin(life.started + ms, "test"), life.alive + ms)
         append(streams.flatMap { one.read(it, one.start, one.end) }.sortedBy { it.id }.map { it.entry.later(ms, copy) })
+        append(listOf("chat", "reader", "video", "mail", "maps", "texts", "shop").map { Entry("phone.installed", one.start, one.start, 120, 1, 0, Json.obj("app" to "com.example.$it", "name" to it.replaceFirstChar(Char::uppercase)).toByteArray(), "com.example.$it@1@0") })
     }
 
     private fun told(e: Episode) = "${e.kind} ${e.from} ${e.to} %.6f ${e.what} ${Json.fields(Json.obj(*e.detail.map { (k, v) -> k to v }.toTypedArray()))}".format(e.certainty)
@@ -133,6 +137,43 @@ class MadeTest {
         val night = timed("an episode", 1_000) { story.episode(Kind.valueOf(asleep[1]), asleep[2].toLong(), null) }!!
         assertTrue("${night.facts}", night.facts.map { it.first }.containsAll(listOf("When", "How long", "Asleep", "How sure")))
         assertEquals("nothing there", null, story.day(dates.first - 5))
+
+        // S4: found by person, place, app, device, kind of time, plan and date.
+        val finder = Finder(app, story, Log(app))
+        fun found(words: String) = runBlocking { finder.find(words) }.associate { h -> h.title to h.some.map { it.title } }
+        val most = timed("what came up most", 1_000) { finder.find("") }
+        assertEquals(listOf("People", "Places", "Groups", "Apps", "Devices"), most.map { it.title })
+        assertEquals("Friend 1", most[0].some[0].title)
+        timed("a search", 1_000) { finder.find("fri") }
+        assertTrue("${found("friend")}", found("friend").getValue("People").size == 12 && "Place" !in found("friend"))
+        assertEquals(listOf("Friend 11"), found("+99 5550111")["People"])
+        assertEquals(listOf("Home"), found("home")["Places"])
+        assertEquals(listOf("Chat"), found("chat")["Apps"])
+        assertEquals(listOf("Sleep"), found("nap")["Kinds of time"])
+        assertEquals(listOf("The hikers"), found("hikers")["Groups"])
+        assertTrue(found("plan 3").getValue("In the calendar").contains("Plan 3"))
+        val then = java.time.LocalDate.ofEpochDay(dates.last - 40)
+        for (words in listOf("$then", "${then.dayOfMonth} ${then.month}", "${then.month} ${then.dayOfMonth} ${then.year}")) {
+            assertEquals(words, listOf(Page.day(dates.last - 40)), runBlocking { finder.find(words) }.first { it.title == "Days" }.some.map { it.page })
+        }
+        assertTrue("nothing is called that", found("zzz").isEmpty())
+
+        // S12: all about each of them.
+        val friend = timed("a person", 1_000) { finder.tie(Tie.PERSON, "Friend 1") }!!
+        assertTrue("${friend.facts}", friend.facts.map { it.first }.containsAll(listOf("On", "In all", "From whom", "Through", "Mostly between", "Where you were", "Most often on", "First", "Last")))
+        assertTrue(friend.days.size == 60 && friend.columns.all { c -> c.all.filterNotNull().max() == 1.0 })
+        val chat = timed("an app", 1_000) { finder.tie(Tie.APP, "com.example.chat") }!!
+        assertEquals("Chat", chat.title)
+        assertTrue("a number leads to the same person", finder.tie(Tie.PERSON, "05550111")?.title == "Friend 11" || finder.tie(Tie.PERSON, "+995550111")?.title == "Friend 11")
+        assertTrue("${finder.tie(Tie.PERSON, "Friend 11")!!.keys}", finder.tie(Tie.PERSON, "Friend 11")!!.keys.containsAll(listOf("Friend 11", "+995550111")))
+        assertTrue(timed("all sleeps", 1_000) { finder.kind(Kind.SLEEP, null) }!!.moments.size == 200)
+        assertEquals(setOf("People", "Apps"), day.others.map { it.title }.toSet() - "Devices")
+        assertTrue("${place.others.map { it.title }}", place.others.map { it.title }.containsAll(listOf("People you were in touch with there", "Apps you used there")))
+        assertEquals(listOf("Calls", "People"), finder.restsOn(listOf("phone.calls")).map { it.title })
+
+        // T5: whoever is left out is so by all their names.
+        for (key in friend.keys) app.prefs.leave(friend.part, key, true)
+        assertTrue(finder.tie(Tie.PERSON, "Friend 1")!!.left && !finder.tie(Tie.PERSON, "Friend 2")!!.left)
 
         // L5: a word of the owner's is an entry of its own, and changes nothing that was worked out.
         val before = all(app.made)
