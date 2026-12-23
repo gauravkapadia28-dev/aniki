@@ -1,0 +1,35 @@
+21 of 21
+
+- Android 16 (API 36), sdk_gphone64_x86_64
+- Over versionName=0.1.21: 299 entries before, 335 after
+- Everything allowed: {'working': ['apps', 'audio', 'battery', 'bluetooth', 'calendar', 'calls', 'cells', 'clock', 'device', 'diary', 'health', 'hold', 'humidity', 'installed', 'light', 'near', 'network', 'places', 'pressure', 'screen', 'sensors', 'settings', 'temperature'], 'waiting': ['export'], 'missing': ['guna', 'notices', 'playing', 'steps', 'texts', 'walk']}
+-   export: waiting, export
+-   steps: missing, This device has no such sensor
+-   walk: missing, This device counts no steps, so a walk goes unnoticed
+-   notices: missing, Aniki's companion isn't on this phone. The install script brings it along
+-   playing: missing, Aniki's companion isn't on this phone. The install script brings it along
+-   texts: missing, Aniki's companion isn't on this phone. The install script brings it along
+-   guna: missing, Guna isn't on this phone
+- Lines of the app in Android's log: 830
+
+- passed: Installed over the version that is out, it goes on by itself with the same ledger (Q2)
+- passed: What that version recorded, this one can show (Q2)
+- passed: The installer does its part (Q4)
+- passed: Android won't stop it for not being opened (R17)
+- passed: There is a button for a round at once
+- passed: No source breaks with everything allowed
+- passed: Nothing waits but for the folder of the export
+- passed: No crash with everything allowed
+- passed: The ledger has phone.location
+- passed: The ledger has phone.apps
+- passed: The ledger has phone.screen
+- passed: The ledger has phone.battery
+- passed: The ledger has phone.network
+- passed: The ledger has phone.installed
+- passed: The ledger has phone.sensors
+- passed: The ledger has phone.device
+- passed: The ledger has phone.light
+- passed: Without the companion its sources say that it is missing, and the rest goes on (R14)
+- passed: The installer brings the companion along, and gives it its two rights (R14)
+- passed: Then its sources work, and Android has it listen
+- passed: Android's own log holds nothing of what was recorded (G9)
