@@ -1,0 +1,1098 @@
+12-24 10:40:44.239   340   340 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-24 10:40:44.243   340   340 I AndroidRuntime: Using default boot image
+12-24 10:40:44.243   340   340 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:40:49.746   544   568 I SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package app.aniki.companion changed
+12-24 10:40:49.747   544   622 I SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package app.aniki changed
+12-24 10:40:49.747   544   622 D SystemServerInitThreadPool: Started executing Update app-ops uidState in case package app.aniki changed
+12-24 10:40:49.750   544   568 D SystemServerInitThreadPool: Started executing Update app-ops uidState in case package app.aniki.companion changed
+12-24 10:40:49.750   544   568 D SystemServerInitThreadPool: Finished executing Update app-ops uidState in case package app.aniki.companion changed
+12-24 10:40:49.750   544   568 D SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package app.aniki.companion changed took to complete: 4ms
+12-24 10:40:49.751   544   622 D SystemServerInitThreadPool: Finished executing Update app-ops uidState in case package app.aniki changed
+12-24 10:40:49.751   544   622 D SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package app.aniki changed took to complete: 4ms
+12-24 10:40:50.091   742   742 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 10:40:50.121   544   544 V StorageManagerService: Package app.aniki.companion does not have legacy storage
+12-24 10:40:50.128   544   544 V StorageManagerService: Package app.aniki.neighbour does not have legacy storage
+12-24 10:40:50.129   544   544 V StorageManagerService: Package app.aniki does not have legacy storage
+12-24 10:40:51.606   544   544 V NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:40:51.606   544   544 V NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-24 10:40:51.606   544   544 W ActivityManager: Unable to start service Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears } U=0: not found
+12-24 10:40:51.606   544   544 W NotificationListeners: Unable to bind notification listener service: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) } in user 0
+12-24 10:40:54.483   544   544 V NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:40:54.483   544   544 V NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-24 10:40:54.595   544   573 I ActivityManager: Start proc 1358:app.aniki.companion/u0a146 for service {app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:40:54.697  1358  1358 V GraphicsEnvironment: ANGLE Developer option for 'app.aniki.companion' set to: 'default'
+12-24 10:40:55.176   544   544 V NotificationListeners: 0 notification listener service connected: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:41:00.622   544   946 I ActivityManager: Killing 1510:com.google.android.deskclock/u0a121 (adj 985): empty #17
+12-24 10:41:00.896   544   777 I ActivityManager: Killing 1406:com.android.keychain/1000 (adj 975): empty #17
+12-24 10:41:00.937   544   777 I ActivityManager: Killing 1386:com.android.printspooler/u0a76 (adj 975): empty #17
+12-24 10:41:01.194   544  2054 I ActivityManager: Killing 1962:com.android.traceur/u0a70 (adj 975): empty #17
+12-24 10:41:01.447   544  1342 I ActivityManager: Killing 2037:com.android.localtransport/1000 (adj 975): empty #17
+12-24 10:41:01.488  2751  2767 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 10:41:01.490   544  1342 I ActivityManager: Killing 1725:com.google.android.apps.youtube.music/u0a109 (adj 985): empty #17
+12-24 10:41:02.306   544  1342 I ActivityManager: Killing 1731:com.google.android.youtube/u0a124 (adj 925): empty #17
+12-24 10:41:02.554   544  1342 I ActivityManager: Killing 2417:com.google.android.settings.intelligence/u0a90 (adj 985): empty #17
+12-24 10:41:02.601   544  1581 I ActivityManager: Killing 2462:com.android.camera2/u0a117 (adj 975): empty #17
+12-24 10:41:02.678   544  1629 I ActivityManager: Killing 2493:com.android.contacts/u0a93 (adj 975): empty #17
+12-24 10:41:02.924   544   774 I ActivityManager: Killing 2514:com.android.dynsystem/1000 (adj 975): empty #17
+12-24 10:41:03.132   544   946 I ActivityManager: Killing 2532:com.android.dynsystem:dynsystem/1000 (adj 975): empty #17
+12-24 10:41:03.165   544  2072 I ActivityManager: Killing 2545:com.android.managedprovisioning/u0a66 (adj 975): empty #17
+12-24 10:41:03.213   544  2077 I ActivityManager: Killing 1407:com.android.imsserviceentitlement/u0a92 (adj 975): empty #17
+12-24 10:41:03.329   544  3005 I ActivityManager: Killing 1217:com.android.dialer/u0a98 (adj 985): empty #17
+12-24 10:41:03.458   544  2072 I ActivityManager: Killing 852:com.android.settings/1000 (adj 975): empty #17
+12-24 10:41:03.695   544   613 I ActivityManager: Killing 2603:com.android.shell/2000 (adj 975): empty #17
+12-24 10:41:03.769   544   573 I ActivityManager: Start proc 3546:app.aniki/u0a145 for broadcast {app.aniki/app.aniki.record.BootReceiver}
+12-24 10:41:03.781  3546  3546 W app.aniki: Unexpected CPU variant for X86 using defaults: x86_64
+12-24 10:41:03.815  3546  3546 V GraphicsEnvironment: ANGLE Developer option for 'app.aniki' set to: 'default'
+12-24 10:41:03.854   544  1602 I ActivityManager: Background started FGS: Allowed [callingPackage: app.aniki; callingUid: 10145; uidState: RCVR; intent: Intent { cmp=app.aniki/.record.PhoneService (has extras) }; code:SYSTEM_ALLOW_LISTED; tempAllowListReason:<,reasonCode:SYSTEM_ALLOW_LISTED,duration:9223372036854775807,callingUid:-1>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null]
+12-24 10:41:03.887   544  1870 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service app.aniki/.record.PhoneService
+12-24 10:41:03.895   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10145
+12-24 10:41:03.895   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10145
+12-24 10:41:03.896   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:41:04.047   544   613 D ConnectivityService: requestNetwork for uid/pid:10145/3546 activeRequest: null callbackRequest: 104 [NetworkRequest [ REQUEST id=105, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ]] callback flags: 0 priority: 2147483647
+12-24 10:41:04.051   544   649 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=105, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ]
+12-24 10:41:04.051   544   649 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=105, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ]
+12-24 10:41:04.051   544   649 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=105, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ]
+12-24 10:41:04.056   544   564 I ActivityManager: Killing 2621:com.google.android.apps.docs/u0a112 (adj 955): empty #17
+12-24 10:41:04.096   544  2073 D ConnectivityService: requestNetwork for uid/pid:10145/3546 activeRequest: null callbackRequest: 106 [NetworkRequest [ REQUEST id=107, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ]] callback flags: 1 priority: 2147483647
+12-24 10:41:04.111   544   649 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=107, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ]
+12-24 10:41:04.111   544   649 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=107, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ]
+12-24 10:41:04.111   544   649 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=107, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ]
+12-24 10:41:04.131   544  2073 I ActivityManager: Killing 2694:com.google.android.apps.maps/u0a111 (adj 945): empty #17
+12-24 10:41:04.311   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10145
+12-24 10:41:04.312   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10145
+12-24 10:41:04.318   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:41:04.349  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:05.295   544  2774 I ActivityManager: Killing 2838:com.google.android.apps.wallpaper/u0a126 (adj 975): empty #17
+12-24 10:41:05.312   544  1870 I ActivityManager: Killing 2867:com.google.android.apps.youtube.music/u0a109 (adj 945): empty #17
+12-24 10:41:09.443  3546  3940 D ProfileInstaller: Skipping profile installation for app.aniki
+12-24 10:41:11.884   544  3620 I ActivityManager: Killing 3070:com.google.android.configupdater/u0a96 (adj 975): empty #17
+12-24 10:41:15.167  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:19.316   544  1581 I ActivityTaskManager: START u0 {flg=0x14000000 cmp=app.aniki/.MainActivity} from uid 0
+12-24 10:41:19.323   720   847 D StartingSurfaceDrawer: addSplashScreen app.aniki theme=7f0a0000 task=21 suggestType=1
+12-24 10:41:19.685  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:19.861  3546  3546 W app.aniki: Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-24 10:41:19.861  3546  3546 W app.aniki: Common causes for lock verification issues are non-optimized dex code
+12-24 10:41:19.861  3546  3546 W app.aniki: and incorrect proguard optimizations.
+12-24 10:41:20.513   544   561 I ActivityTaskManager: Displayed app.aniki/.MainActivity: +1s191ms
+12-24 10:41:20.535   544  2076 W InputManager-JNI: Input channel object '6827319 Splash Screen app.aniki (client)' was disposed without first being removed with the input manager!
+12-24 10:41:20.543  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:23.574  4066  4066 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:41:23.577  4066  4066 I AndroidRuntime: Using default boot image
+12-24 10:41:23.577  4066  4066 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:41:23.655  4066  4066 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:41:24.625   544  2058 I ActivityManager: Killing 3111:com.google.android.deskclock/u0a121 (adj 975): empty #17
+12-24 10:41:24.630   544  2058 I ActivityManager: Killing 3258:com.google.android.onetimeinitializer/u0a89 (adj 985): empty #17
+12-24 10:41:24.753  4066  4066 D AndroidRuntime: Shutting down VM
+12-24 10:41:25.511  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:26.684   544  1629 I ActivityManager: Killing 3283:com.google.android.packageinstaller/u0a58 (adj 975): empty #17
+12-24 10:41:27.637  4089  4089 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:41:27.639  4089  4089 I AndroidRuntime: Using default boot image
+12-24 10:41:27.639  4089  4089 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:41:27.706  4089  4089 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:41:28.747  4089  4089 D AndroidRuntime: Shutting down VM
+12-24 10:41:30.513  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:31.633  4109  4109 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:41:31.635  4109  4109 I AndroidRuntime: Using default boot image
+12-24 10:41:31.635  4109  4109 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:41:31.705  4109  4109 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:41:32.742  4109  4109 D AndroidRuntime: Shutting down VM
+12-24 10:41:35.514  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:35.627  4130  4130 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:41:35.629  4130  4130 I AndroidRuntime: Using default boot image
+12-24 10:41:35.629  4130  4130 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:41:35.697  4130  4130 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:41:36.750  4130  4130 D AndroidRuntime: Shutting down VM
+12-24 10:41:39.678  4156  4156 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:41:39.680  4156  4156 I AndroidRuntime: Using default boot image
+12-24 10:41:39.680  4156  4156 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:41:39.748  4156  4156 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:41:40.516  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:40.784  4156  4156 D AndroidRuntime: Shutting down VM
+12-24 10:41:43.690  4180  4180 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:41:43.692  4180  4180 I AndroidRuntime: Using default boot image
+12-24 10:41:43.692  4180  4180 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:41:43.760  4180  4180 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:41:44.801  4180  4180 D AndroidRuntime: Shutting down VM
+12-24 10:41:45.516  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:45.781  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:47.731  4206  4206 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:41:47.733  4206  4206 I AndroidRuntime: Using default boot image
+12-24 10:41:47.733  4206  4206 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:41:47.801  4206  4206 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:41:48.843  4206  4206 D AndroidRuntime: Shutting down VM
+12-24 10:41:50.774  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:51.731  4226  4226 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:41:51.733  4226  4226 I AndroidRuntime: Using default boot image
+12-24 10:41:51.734  4226  4226 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:41:51.805  4226  4226 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:41:52.841  4226  4226 D AndroidRuntime: Shutting down VM
+12-24 10:41:55.798  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:41:59.673  4294  4294 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:41:59.676  4294  4294 I AndroidRuntime: Using default boot image
+12-24 10:41:59.676  4294  4294 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:41:59.745  4294  4294 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:00.777  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:00.794  4294  4294 D AndroidRuntime: Shutting down VM
+12-24 10:42:03.681  4315  4315 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:03.684  4315  4315 I AndroidRuntime: Using default boot image
+12-24 10:42:03.684  4315  4315 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:03.759  4315  4315 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:04.795  4315  4315 D AndroidRuntime: Shutting down VM
+12-24 10:42:05.779  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:07.678  4359  4359 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:07.680  4359  4359 I AndroidRuntime: Using default boot image
+12-24 10:42:07.680  4359  4359 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:07.749  4359  4359 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:08.787  4359  4359 D AndroidRuntime: Shutting down VM
+12-24 10:42:10.779  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:11.381   544  2075 I ActivityManager: Killing 3224:com.android.chrome/u0a119 (adj 975): empty #17
+12-24 10:42:11.388   544  2075 I ActivityManager: Killing 3384:com.google.android.youtube/u0a124 (adj 985): empty #17
+12-24 10:42:11.388   544  2075 I ActivityManager: Killing 3345:com.google.android.projection.gearhead:shared/u0a99 (adj 985): empty #18
+12-24 10:42:11.714  4508  4508 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:11.717  4508  4508 I AndroidRuntime: Using default boot image
+12-24 10:42:11.717  4508  4508 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:11.789  4508  4508 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:12.821  4508  4508 D AndroidRuntime: Shutting down VM
+12-24 10:42:13.335   544  2058 I ActivityManager: Killing 1185:com.google.android.cellbroadcastreceiver/u0a142 (adj 975): empty #17
+12-24 10:42:15.704  4540  4540 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:15.707  4540  4540 I AndroidRuntime: Using default boot image
+12-24 10:42:15.707  4540  4540 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:15.782  4540  4540 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:15.784  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:16.856  4540  4540 D AndroidRuntime: Shutting down VM
+12-24 10:42:19.738  4561  4561 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:19.741  4561  4561 I AndroidRuntime: Using default boot image
+12-24 10:42:19.741  4561  4561 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:19.813  4561  4561 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:20.781  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:20.852  4561  4561 D AndroidRuntime: Shutting down VM
+12-24 10:42:22.021  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:22.027  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:25.782  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:30.784  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:32.068  4658  4658 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:32.071  4658  4658 I AndroidRuntime: Using default boot image
+12-24 10:42:32.071  4658  4658 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:32.142  4658  4658 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:33.167  4658  4658 D AndroidRuntime: Shutting down VM
+12-24 10:42:35.787  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:36.075  4678  4678 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:36.077  4678  4678 I AndroidRuntime: Using default boot image
+12-24 10:42:36.077  4678  4678 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:36.148  4678  4678 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:37.193  4678  4678 D AndroidRuntime: Shutting down VM
+12-24 10:42:40.096  4698  4698 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:40.099  4698  4698 I AndroidRuntime: Using default boot image
+12-24 10:42:40.099  4698  4698 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:40.171  4698  4698 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:40.787  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:41.199  4698  4698 D AndroidRuntime: Shutting down VM
+12-24 10:42:44.109  4719  4719 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:44.111  4719  4719 I AndroidRuntime: Using default boot image
+12-24 10:42:44.111  4719  4719 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:44.184  4719  4719 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:45.214  4719  4719 D AndroidRuntime: Shutting down VM
+12-24 10:42:45.787  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:48.120  4744  4744 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:48.122  4744  4744 I AndroidRuntime: Using default boot image
+12-24 10:42:48.122  4744  4744 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:48.192  4744  4744 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:49.221  4744  4744 D AndroidRuntime: Shutting down VM
+12-24 10:42:50.791  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:52.104  4764  4764 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:42:52.107  4764  4764 I AndroidRuntime: Using default boot image
+12-24 10:42:52.107  4764  4764 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:42:52.176  4764  4764 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:42:53.202  4764  4764 D AndroidRuntime: Shutting down VM
+12-24 10:42:54.341  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:54.348  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:42:55.789  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:00.793  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:04.294  4821  4821 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:04.296  4821  4821 I AndroidRuntime: Using default boot image
+12-24 10:43:04.296  4821  4821 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:04.369  4821  4821 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-24 10:43:04.378   544   573 I ActivityManager: Start proc 4835:app.aniki.neighbour/u0a147 for content provider {app.aniki.neighbour/app.aniki.neighbour.Neighbour}
+12-24 10:43:04.395  4835  4835 V GraphicsEnvironment: ANGLE Developer option for 'app.aniki.neighbour' set to: 'default'
+12-24 10:43:04.404  4821  4821 D AndroidRuntime: Shutting down VM
+12-24 10:43:04.412   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki.neighbour|9|null|10147
+12-24 10:43:04.413   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki.neighbour|9|null|10147
+12-24 10:43:04.413   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki.neighbour
+12-24 10:43:05.795  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:06.347   544  1342 I ActivityManager: Killing 971:com.google.android.apps.wellbeing/u0a97 (adj 975): empty #17
+12-24 10:43:06.354   544  1580 I ActivityManager: Killing 3574:com.android.settings/1000 (adj 985): empty #17
+12-24 10:43:07.270   544  1580 I ActivityTaskManager: START u0 {flg=0x14000000 cmp=app.aniki/.MainActivity} from uid 0
+12-24 10:43:07.280  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:07.285  3598  3612 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:10.332  4870  4870 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:10.335  4870  4870 I AndroidRuntime: Using default boot image
+12-24 10:43:10.335  4870  4870 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:10.413  4870  4870 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:11.453  4870  4870 D AndroidRuntime: Shutting down VM
+12-24 10:43:12.280  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:14.396  4895  4895 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:14.399  4895  4895 I AndroidRuntime: Using default boot image
+12-24 10:43:14.399  4895  4895 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:14.469  4895  4895 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:15.493  4895  4895 D AndroidRuntime: Shutting down VM
+12-24 10:43:17.282  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:18.387  4915  4915 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:18.390  4915  4915 I AndroidRuntime: Using default boot image
+12-24 10:43:18.390  4915  4915 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:18.461  4915  4915 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:19.485  4915  4915 D AndroidRuntime: Shutting down VM
+12-24 10:43:22.282  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:22.285   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10145
+12-24 10:43:22.285   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10145
+12-24 10:43:22.287   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:43:22.388  4935  4935 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:22.390  4935  4935 I AndroidRuntime: Using default boot image
+12-24 10:43:22.390  4935  4935 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:22.466  4935  4935 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:23.493  4935  4935 D AndroidRuntime: Shutting down VM
+12-24 10:43:26.402  4955  4955 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:26.405  4955  4955 I AndroidRuntime: Using default boot image
+12-24 10:43:26.405  4955  4955 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:26.476  4955  4955 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:27.288  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:27.514  4955  4955 D AndroidRuntime: Shutting down VM
+12-24 10:43:30.399  4975  4975 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:30.401  4975  4975 I AndroidRuntime: Using default boot image
+12-24 10:43:30.401  4975  4975 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:30.473  4975  4975 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:31.502  4975  4975 D AndroidRuntime: Shutting down VM
+12-24 10:43:32.283  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:34.418  5000  5000 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:34.421  5000  5000 I AndroidRuntime: Using default boot image
+12-24 10:43:34.421  5000  5000 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:34.494  5000  5000 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:35.519  5000  5000 D AndroidRuntime: Shutting down VM
+12-24 10:43:37.286  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:38.437  5020  5020 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:38.440  5020  5020 I AndroidRuntime: Using default boot image
+12-24 10:43:38.440  5020  5020 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:38.508  5020  5020 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:39.532  5020  5020 D AndroidRuntime: Shutting down VM
+12-24 10:43:42.286  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:46.224  5076  5076 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:46.227  5076  5076 I AndroidRuntime: Using default boot image
+12-24 10:43:46.227  5076  5076 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:46.295  5076  5076 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:47.286  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:47.322  5076  5076 D AndroidRuntime: Shutting down VM
+12-24 10:43:50.209  5096  5096 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:50.212  5096  5096 I AndroidRuntime: Using default boot image
+12-24 10:43:50.212  5096  5096 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:50.283  5096  5096 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:51.311  5096  5096 D AndroidRuntime: Shutting down VM
+12-24 10:43:52.289  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:54.191  5117  5117 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:54.193  5117  5117 I AndroidRuntime: Using default boot image
+12-24 10:43:54.193  5117  5117 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:54.262  5117  5117 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:55.290  5117  5117 D AndroidRuntime: Shutting down VM
+12-24 10:43:57.290  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:43:58.174  5137  5137 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:43:58.176  5137  5137 I AndroidRuntime: Using default boot image
+12-24 10:43:58.176  5137  5137 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:43:58.245  5137  5137 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:43:59.270  5137  5137 D AndroidRuntime: Shutting down VM
+12-24 10:44:02.170  5157  5157 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:02.172  5157  5157 I AndroidRuntime: Using default boot image
+12-24 10:44:02.172  5157  5157 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:02.242  5157  5157 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:02.293  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:44:03.267  5157  5157 D AndroidRuntime: Shutting down VM
+12-24 10:44:06.171  5178  5178 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:06.173  5178  5178 I AndroidRuntime: Using default boot image
+12-24 10:44:06.173  5178  5178 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:06.244  5178  5178 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:07.271  5178  5178 D AndroidRuntime: Shutting down VM
+12-24 10:44:07.302  3598  3611 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:44:08.378  3598  4892 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:44:08.385  3598  4892 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:44:12.291  3598  4892 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:44:17.293  3598  4892 W DocumentsProvider: java.io.FileNotFoundException: Missing file for primary:Documents/Aniki at /storage/emulated/0/Documents/Aniki
+12-24 10:44:18.578   544   572 I ActivityManager: Force stopping app.aniki appid=10145 user=-1: deletePackageX
+12-24 10:44:18.578   544   572 I ActivityManager: Killing 3546:app.aniki/u0a145 (adj 0): stop app.aniki due to deletePackageX
+12-24 10:44:18.580   544   572 W ActivityTaskManager: Force removing ActivityRecord{c7d7c92 u0 app.aniki/.MainActivity t21 f}}: app died, no saved state
+12-24 10:44:18.582   544   593 I PackageManager: Removing permission app.aniki.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION that used to be declared by app.aniki
+12-24 10:44:18.582   544   572 W InputManager-JNI: Input channel object 'df2243 app.aniki/app.aniki.MainActivity (client)' was disposed without first being removed with the input manager!
+12-24 10:44:18.599   544   656 D ConnectivityService: releasing NetworkRequest [ REQUEST id=105, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ] (release request)
+12-24 10:44:18.599   544   656 D ConnectivityService: releasing NetworkRequest [ REQUEST id=107, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: app.aniki] ] (release request)
+12-24 10:44:18.629   544   572 W ActivityManager: java.lang.SecurityException: Caller app.aniki:10145 cannot post for pkg app.aniki in user 0
+12-24 10:44:18.635   544  1602 V ActivityManager: Got obituary of 3546:app.aniki
+12-24 10:44:18.690   720   720 E TargetSdkResolver: Failed looking up ApplicationInfo for app.aniki
+12-24 10:44:18.690   720   720 E TargetSdkResolver: android.content.pm.PackageManager$NameNotFoundException: app.aniki
+12-24 10:44:18.691   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10145
+12-24 10:44:18.691   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10145
+12-24 10:44:18.701   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:44:18.763   544   593 I ActivityManager: Force stopping app.aniki appid=10145 user=0: pkg removed
+12-24 10:44:18.825   544   561 D CompanionDeviceManagerService: onPackageRemoved(packageName = app.aniki, uid = 10145)
+12-24 10:44:18.828  1349  1349 I MediaProvider: Invalidating LocalCallingIdentity cache for package app.aniki. Reason: package android.intent.action.PACKAGE_REMOVED
+12-24 10:44:18.834   544   643 V StorageManagerService: Package app.aniki does not have legacy storage
+12-24 10:44:18.836   544   620 I RollbackManager: broadcast=ACTION_PACKAGE_FULLY_REMOVED pkg=app.aniki
+12-24 10:44:18.838  1303  1303 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) }
+12-24 10:44:18.842   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.apps.maps/com.google.android.libraries.social.peoplekit.thirdparty.viewcontrollers.ThirdPartyReceiver
+12-24 10:44:18.864   544   544 W WifiService: Couldn't get PackageInfo for package:app.aniki
+12-24 10:44:18.864   544   544 D WifiService: Remove settings for package:app.aniki
+12-24 10:44:18.864   544   544 I GameManagerService: Disabling downscale for app.aniki
+12-24 10:44:18.867   544   649 D WifiConfigManager: Remove all networks for app ApplicationInfo{32498d app.aniki}
+12-24 10:44:18.880   544   544 I Telecom : CarModeTracker: Package app.aniki is not tracked.: SSH.oR@AG0
+12-24 10:44:18.880   544   544 W WifiService: Couldn't get PackageInfo for package:app.aniki
+12-24 10:44:18.880   544   544 D WifiService: Remove settings for package:app.aniki
+12-24 10:44:18.881   544   649 I PasspointManager: No app ops listener found for app.aniki
+12-24 10:44:18.881   544   649 D WifiConfigManager: Remove all networks for app ApplicationInfo{13199cb app.aniki}
+12-24 10:44:18.890   544   544 I ConditionProviders: Disallowing condition provider app.aniki (userSet: true)
+12-24 10:44:18.902   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.apps.photos/com.google.android.libraries.social.peoplekit.thirdparty.viewcontrollers.ThirdPartyReceiver
+12-24 10:44:18.902   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 10:44:18.902   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 10:44:18.902   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 10:44:18.968   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:44:19.012  1003  1003 D Launcher.Model: package removed received app.aniki
+12-24 10:44:19.036   544   649 I PasspointManager: No app ops listener found for app.aniki
+12-24 10:44:19.042  1003  1071 D PackageUpdatedTask: Removing app iconapp.aniki
+12-24 10:44:19.063  1538  2154 E WorkSourceUtil: Could not find package: app.aniki
+12-24 10:44:19.067  1538  5291 W SQLiteLog: (28) double-quoted string literal: "app.aniki"
+12-24 10:44:19.067  1538  1906 I Icing   : doRemovePackageData app.aniki
+12-24 10:44:19.470   544   593 I PackageDexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA==/base.apk pkg=app.aniki isa=x86_64 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir=/data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA==/oat classLoaderContext=PCL[]{}
+12-24 10:44:19.472   475   485 V installd: DexInv: --- BEGIN '/data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA==/base.apk' ---
+12-24 10:44:19.472   475   485 V installd: Running /apex/com.android.art/bin/dex2oat64 in=base.apk out=/data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA==/oat/x86_64/base.odex
+12-24 10:44:19.486  1349  1458 I MediaProvider: Invalidating LocalCallingIdentity cache for package app.aniki. Reason: op android:read_external_storage
+12-24 10:44:19.486  1349  1458 I MediaProvider: Invalidating LocalCallingIdentity cache for package app.aniki. Reason: op android:read_external_storage
+12-24 10:44:19.486  1349  1458 I MediaProvider: Invalidating LocalCallingIdentity cache for package app.aniki. Reason: op android:read_external_storage
+12-24 10:44:19.501  5376  5376 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=8 --zip-location=base.apk --oat-fd=9 --oat-location=/data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA==/oat/x86_64/base.odex --input-vdex-fd=-1 --output-vdex-fd=10 --swap-fd=11 --classpath-dir=/data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA== --class-loader-context=PCL[]{} --compact-dex-level=none --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=speed-profile --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m
+12-24 10:44:19.501  5376  5376 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --input-vdex-fd=-1 --output-vdex-fd=10 --classpath-dir=/data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA== --class-loader-context=PCL[]{} --compact-dex-level=none --compiler-filter=speed-profile --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info
+12-24 10:44:19.550   544   559 I ActivityManager: Killing 2976:com.google.android.calendar/u0a116 (adj 955): empty #17
+12-24 10:44:19.579   544  3620 I ActivityManager: Killing 3313:com.google.android.partnersetup/u0a95 (adj 985): empty #17
+12-24 10:44:19.585  1349  1888 I MediaProvider: Begin Intent { act=android.intent.action.PACKAGE_FULLY_REMOVED dat=package:app.aniki flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-24 10:44:19.586  1349  1888 D MediaProvider: Deleted 0 Android/media items belonging to app.aniki on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-24 10:44:19.586  1349  1888 I MediaProvider: End Intent { act=android.intent.action.PACKAGE_FULLY_REMOVED dat=package:app.aniki flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-24 10:44:19.977   475   485 V installd: DexInv: --- END '/data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA==/base.apk' (success) ---
+12-24 10:44:19.980   544   593 V BackupManagerService: [UserID:0] restoreAtInstall pkg=app.aniki token=1 restoreSet=0
+12-24 10:44:19.987  1349  1349 I MediaProvider: Invalidating LocalCallingIdentity cache for package app.aniki. Reason: package android.intent.action.PACKAGE_ADDED
+12-24 10:44:20.000   544  2058 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-24 10:44:20.002   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 10:44:20.002   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 10:44:20.002   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 10:44:20.002   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 10:44:20.003  1303  1303 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) }
+12-24 10:44:20.006   705   705 D MediaPlayerList: Name of package changed: app.aniki
+12-24 10:44:20.009   848   848 D ImsResolver: maybeAddedImsService, packageName: app.aniki
+12-24 10:44:20.042  1084  5305 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 10:44:20.043  1084  5477 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 10:44:20.050  1084  5302 I FontLog : Package app.aniki has no metadata [CONTEXT service_id=132 ]
+12-24 10:44:20.108   544   590 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA==/base.apk
+12-24 10:44:20.373   544   572 I ActivityManager: Force stopping app.aniki appid=10148 user=-1: installPackageLI
+12-24 10:44:20.373   544   593 I PackageManager: Update package app.aniki code path from /data/app/~~QGhm9r5uIVaCNP9g-NHXQg==/app.aniki-TAym-b-v7TZW9Yp7X28PhA== to /data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ==; Retain data and using new
+12-24 10:44:20.397   544   593 I PackageDexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ==/base.apk pkg=app.aniki isa=x86_64 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir=/data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ==/oat classLoaderContext=PCL[]{}
+12-24 10:44:20.398   475   485 V installd: DexInv: --- BEGIN '/data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ==/base.apk' ---
+12-24 10:44:20.398   475   485 V installd: Running /apex/com.android.art/bin/dex2oat64 in=base.apk out=/data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ==/oat/x86_64/base.odex
+12-24 10:44:20.409  5491  5491 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=8 --zip-location=base.apk --oat-fd=9 --oat-location=/data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ==/oat/x86_64/base.odex --input-vdex-fd=-1 --output-vdex-fd=10 --swap-fd=11 --classpath-dir=/data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ== --class-loader-context=PCL[]{} --compact-dex-level=none --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=speed-profile --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m
+12-24 10:44:20.409  5491  5491 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --input-vdex-fd=-1 --output-vdex-fd=10 --classpath-dir=/data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ== --class-loader-context=PCL[]{} --compact-dex-level=none --compiler-filter=speed-profile --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info
+12-24 10:44:20.796   475   485 V installd: DexInv: --- END '/data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ==/base.apk' (success) ---
+12-24 10:44:20.803   544   593 I ActivityManager: Force stopping app.aniki appid=10148 user=0: pkg removed
+12-24 10:44:20.818  1349  1349 I MediaProvider: Invalidating LocalCallingIdentity cache for package app.aniki. Reason: package android.intent.action.PACKAGE_REMOVED
+12-24 10:44:20.823   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.apps.maps/com.google.android.libraries.social.peoplekit.thirdparty.viewcontrollers.ThirdPartyReceiver
+12-24 10:44:20.823   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.apps.photos/com.google.android.libraries.social.peoplekit.thirdparty.viewcontrollers.ThirdPartyReceiver
+12-24 10:44:20.823   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 10:44:20.823   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 10:44:20.823   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 10:44:20.824  1303  1303 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki flg=0x4000010 (has extras) }
+12-24 10:44:20.833   544   544 I Telecom : CarModeTracker: Package app.aniki is not tracked.: SSH.oR@AHo
+12-24 10:44:20.871  1349  1349 I MediaProvider: Invalidating LocalCallingIdentity cache for package app.aniki. Reason: package android.intent.action.PACKAGE_ADDED
+12-24 10:44:20.874  1303  1303 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) }
+12-24 10:44:20.877   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-24 10:44:20.877   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 10:44:20.878   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 10:44:20.879   705   705 D MediaPlayerList: Name of package changed: app.aniki
+12-24 10:44:20.880   544   561 D CompanionDeviceManagerService: onPackageModified(packageName = app.aniki)
+12-24 10:44:20.897  1303  1303 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki flg=0x4000010 (has extras) }
+12-24 10:44:20.903   848   848 D ImsResolver: maybeAddedImsService, packageName: app.aniki
+12-24 10:44:20.903   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 10:44:20.903   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 10:44:20.903   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.apps.photos/.account.full.FetchAccountPropertiesAppUpgradeBroadcastReceiver
+12-24 10:44:20.903   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.apps.photos/.account.full.SyncAccountsForLoginBroadcastReceiver
+12-24 10:44:20.903   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.apps.photos/.notificationchannels.AppUpdateBroadcastReceiver
+12-24 10:44:20.903   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 10:44:20.903   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 10:44:20.903   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 10:44:20.906  1538  5294 W SQLiteLog: (28) double-quoted string literal: "app.aniki"
+12-24 10:44:20.923   544   593 I PackageManager: Update package app.aniki.companion code path from /data/app/~~4BytqUywpiquZsW-w8tQSg==/app.aniki.companion-Aig0j_SM4_d0izAqFlxZaA== to /data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w==; Retain data and using new
+12-24 10:44:20.938   544   593 I PackageDexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w==/base.apk pkg=app.aniki.companion isa=x86_64 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir=/data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w==/oat classLoaderContext=PCL[]{}
+12-24 10:44:20.939   475   485 V installd: DexInv: --- BEGIN '/data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w==/base.apk' ---
+12-24 10:44:20.939   475   485 V installd: Running /apex/com.android.art/bin/dex2oat64 in=base.apk out=/data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w==/oat/x86_64/base.odex
+12-24 10:44:20.939   544   572 I ActivityManager: Force stopping app.aniki.companion appid=10146 user=-1: installPackageLI
+12-24 10:44:20.939   544   572 I ActivityManager: Killing 1358:app.aniki.companion/u0a146 (adj 250): stop app.aniki.companion due to installPackageLI
+12-24 10:44:20.942   544   544 V NotificationListeners: 0 notification listener connection lost: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:44:20.942   544   544 W NotificationListeners: 0 notification listener binding died: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:44:20.949   544  1581 D NotificationListeners: Removing active service ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:44:20.949   544   777 V ActivityManager: Got obituary of 1358:app.aniki.companion
+12-24 10:44:20.950  1084  5478 I FontLog : Package app.aniki has no metadata [CONTEXT service_id=132 ]
+12-24 10:44:20.955  5518  5518 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=8 --zip-location=base.apk --oat-fd=9 --oat-location=/data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w==/oat/x86_64/base.odex --input-vdex-fd=-1 --output-vdex-fd=10 --swap-fd=11 --classpath-dir=/data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w== --class-loader-context=PCL[]{} --compact-dex-level=none --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=speed-profile --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m
+12-24 10:44:20.955  5518  5518 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --input-vdex-fd=-1 --output-vdex-fd=10 --classpath-dir=/data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w== --class-loader-context=PCL[]{} --compact-dex-level=none --compiler-filter=speed-profile --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info
+12-24 10:44:20.963   544   590 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ==/base.apk
+12-24 10:44:21.104   475   485 V installd: DexInv: --- END '/data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w==/base.apk' (success) ---
+12-24 10:44:21.117   544   593 I ActivityManager: Force stopping app.aniki.companion appid=10146 user=0: pkg removed
+12-24 10:44:21.155   544   561 D CompanionDeviceManagerService: onPackageModified(packageName = app.aniki.companion)
+12-24 10:44:21.159  1349  1349 I MediaProvider: Invalidating LocalCallingIdentity cache for package app.aniki.companion. Reason: package android.intent.action.PACKAGE_REMOVED
+12-24 10:44:21.160  1303  1303 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki.companion flg=0x4000010 (has extras) }
+12-24 10:44:21.163   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 10:44:21.163   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 10:44:21.163   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 10:44:21.163   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-24 10:44:21.163   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 10:44:21.163   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 10:44:21.163   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 10:44:21.163   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 10:44:21.167   705   705 D MediaPlayerList: Name of package changed: app.aniki.companion
+12-24 10:44:21.168  1303  1303 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.aniki.companion flg=0x4000010 (has extras) }
+12-24 10:44:21.170  1349  1349 I MediaProvider: Invalidating LocalCallingIdentity cache for package app.aniki.companion. Reason: package android.intent.action.PACKAGE_ADDED
+12-24 10:44:21.181   544   590 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~ZwFdylTIw4dpI3na1Yu1jQ==/app.aniki-ewZIFQ-BwqthLUajunhGIQ==/base.apk
+12-24 10:44:21.194   544   544 I Telecom : CarModeTracker: Package app.aniki.companion is not tracked.: SSH.oR@AH8
+12-24 10:44:21.202  1303  1303 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki.companion flg=0x4000010 (has extras) }
+12-24 10:44:21.202   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 10:44:21.202   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 10:44:21.202   544   572 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:app.aniki.companion flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 10:44:21.202   544   544 V NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:44:21.202   544   544 V NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-24 10:44:21.224   544   544 V NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:44:21.224   544   544 V NotificationListeners: Not registering ComponentInfo{app.aniki.companion/app.aniki.companion.Ears} is already bound
+12-24 10:44:21.233   848   848 D ImsResolver: maybeAddedImsService, packageName: app.aniki.companion
+12-24 10:44:21.235   544   573 I ActivityManager: Start proc 5553:app.aniki.companion/u0a146 for service {app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:44:21.266  1538  5309 W SQLiteLog: (28) double-quoted string literal: "app.aniki.companion"
+12-24 10:44:21.284  5553  5553 V GraphicsEnvironment: ANGLE Developer option for 'app.aniki.companion' set to: 'default'
+12-24 10:44:21.303   544   544 V NotificationListeners: 0 notification listener service connected: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:44:21.304  1084  5305 I FontLog : Package app.aniki.companion has no metadata [CONTEXT service_id=132 ]
+12-24 10:44:21.356   544   590 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w==/base.apk
+12-24 10:44:21.373   544   590 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~_bv-YHeXrhxuIDO3DgpIkQ==/app.aniki.companion-MZBN722CFChVaUA919lJ0w==/base.apk
+12-24 10:44:21.521   544   774 I ConditionProviders:  Allowing condition provider app.aniki.companion/app.aniki.companion.Ears (userSet: true)
+12-24 10:44:21.522   544   774 I NotificationListeners:  Allowing notification listener app.aniki.companion/app.aniki.companion.Ears (userSet: true)
+12-24 10:44:21.522   544   774 V NotificationListeners: enabling notification listener for 0: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:44:21.522   544   774 V NotificationListeners: Not registering ComponentInfo{app.aniki.companion/app.aniki.companion.Ears} is already bound
+12-24 10:44:21.554   544   774 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.aniki/.MainActivity} from uid 0
+12-24 10:44:21.563   720   847 D StartingSurfaceDrawer: addSplashScreen app.aniki theme=7f0a0000 task=22 suggestType=1
+12-24 10:44:21.578   544   573 I ActivityManager: Start proc 5652:app.aniki/u0a148 for pre-top-activity {app.aniki/app.aniki.MainActivity}
+12-24 10:44:21.615  5652  5652 W app.aniki: Unexpected CPU variant for X86 using defaults: x86_64
+12-24 10:44:21.766  5652  5652 V GraphicsEnvironment: ANGLE Developer option for 'app.aniki' set to: 'default'
+12-24 10:44:22.063   544   774 I ActivityTaskManager: START u0 {flg=0x14000000 cmp=app.aniki/.MainActivity} from uid 0
+12-24 10:44:22.065  5652  5652 W app.aniki: Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-24 10:44:22.065  5652  5652 W app.aniki: Common causes for lock verification issues are non-optimized dex code
+12-24 10:44:22.065  5652  5652 W app.aniki: and incorrect proguard optimizations.
+12-24 10:44:22.544   544   561 I ActivityTaskManager: Displayed app.aniki/.MainActivity: +988ms
+12-24 10:44:22.550   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10148
+12-24 10:44:22.550   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10148
+12-24 10:44:22.550   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:44:22.568   544  1580 W InputManager-JNI: Input channel object '120efc7 Splash Screen app.aniki (client)' was disposed without first being removed with the input manager!
+12-24 10:44:22.690   544   774 D ConnectivityService: requestNetwork for uid/pid:10148/5652 activeRequest: null callbackRequest: 127 [NetworkRequest [ REQUEST id=128, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]] callback flags: 0 priority: 2147483647
+12-24 10:44:22.696   544   649 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=128, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:44:22.696   544   649 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=128, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:44:22.696   544   649 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=128, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:44:22.734   544  3786 D ConnectivityService: requestNetwork for uid/pid:10148/5652 activeRequest: null callbackRequest: 129 [NetworkRequest [ REQUEST id=130, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]] callback flags: 1 priority: 2147483647
+12-24 10:44:22.763   544   649 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=130, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:44:22.763   544   649 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=130, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:44:22.763   544   649 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=130, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:44:22.809   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10148
+12-24 10:44:22.810   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10148
+12-24 10:44:22.814   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:44:27.193  5652  5726 D ProfileInstaller: Installing profile for app.aniki
+12-24 10:44:27.676   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10148
+12-24 10:44:27.676   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10148
+12-24 10:44:27.678   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:44:30.118  5733  5733 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:30.120  5733  5733 I AndroidRuntime: Using default boot image
+12-24 10:44:30.120  5733  5733 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:30.188  5733  5733 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:30.943   544   544 V NotificationListeners: Not registering ComponentInfo{app.aniki.companion/app.aniki.companion.Ears} is already bound
+12-24 10:44:31.288  5733  5733 D AndroidRuntime: Shutting down VM
+12-24 10:44:34.169  5762  5762 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:34.172  5762  5762 I AndroidRuntime: Using default boot image
+12-24 10:44:34.172  5762  5762 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:34.240  5762  5762 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:35.087   544  3786 I ActivityManager: Killing 3363:com.google.android.settings.intelligence/u0a90 (adj 975): empty #17
+12-24 10:44:35.094   544  3786 I ActivityManager: Killing 3138:com.google.android.gm/u0a122 (adj 985): empty #17
+12-24 10:44:35.095   544  3786 I ActivityManager: Killing 1626:com.google.process.gapps/u0a101 (adj 985): empty #18
+12-24 10:44:35.279  5762  5762 D AndroidRuntime: Shutting down VM
+12-24 10:44:38.165  5782  5782 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:38.167  5782  5782 I AndroidRuntime: Using default boot image
+12-24 10:44:38.167  5782  5782 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:38.238  5782  5782 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:39.277  5782  5782 D AndroidRuntime: Shutting down VM
+12-24 10:44:41.390   544  1580 I ActivityManager: Killing 4379:com.google.android.apps.youtube.music/u0a109 (adj 975): empty #17
+12-24 10:44:42.163  5802  5802 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:42.165  5802  5802 I AndroidRuntime: Using default boot image
+12-24 10:44:42.165  5802  5802 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:42.238  5802  5802 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:43.272  5802  5802 D AndroidRuntime: Shutting down VM
+12-24 10:44:46.155  5823  5823 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:46.158  5823  5823 I AndroidRuntime: Using default boot image
+12-24 10:44:46.158  5823  5823 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:46.227  5823  5823 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:47.260  5823  5823 D AndroidRuntime: Shutting down VM
+12-24 10:44:50.142  5843  5843 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:50.145  5843  5843 I AndroidRuntime: Using default boot image
+12-24 10:44:50.145  5843  5843 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:50.215  5843  5843 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:51.170   544   617 I ActivityManager: Killing 1818:com.google.android.apps.messaging/u0a100 (adj 985): empty #17
+12-24 10:44:51.170   544   617 I ActivityManager: Killing 4835:app.aniki.neighbour/u0a147 (adj 985): empty #18
+12-24 10:44:51.171   544   617 I ActivityManager: Killing 3515:com.google.pixel.exo/u0a135 (adj 995): empty #19
+12-24 10:44:51.253  5843  5843 D AndroidRuntime: Shutting down VM
+12-24 10:44:54.166  5868  5868 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:54.169  5868  5868 I AndroidRuntime: Using default boot image
+12-24 10:44:54.169  5868  5868 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:54.240  5868  5868 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:55.284  5868  5868 D AndroidRuntime: Shutting down VM
+12-24 10:44:58.205  5888  5888 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:44:58.207  5888  5888 I AndroidRuntime: Using default boot image
+12-24 10:44:58.208  5888  5888 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:44:58.277  5888  5888 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:44:59.317  5888  5888 D AndroidRuntime: Shutting down VM
+12-24 10:45:02.228  5908  5908 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:02.230  5908  5908 I AndroidRuntime: Using default boot image
+12-24 10:45:02.231  5908  5908 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:02.301  5908  5908 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:03.334  5908  5908 D AndroidRuntime: Shutting down VM
+12-24 10:45:06.239  5933  5933 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:06.241  5933  5933 I AndroidRuntime: Using default boot image
+12-24 10:45:06.241  5933  5933 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:06.311  5933  5933 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:07.347  5933  5933 D AndroidRuntime: Shutting down VM
+12-24 10:45:10.233  5954  5954 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:10.236  5954  5954 I AndroidRuntime: Using default boot image
+12-24 10:45:10.236  5954  5954 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:10.309  5954  5954 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:11.339  5954  5954 D AndroidRuntime: Shutting down VM
+12-24 10:45:14.221  5974  5974 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:14.224  5974  5974 I AndroidRuntime: Using default boot image
+12-24 10:45:14.224  5974  5974 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:14.293  5974  5974 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:15.327  5974  5974 D AndroidRuntime: Shutting down VM
+12-24 10:45:21.245  6019  6019 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:21.248  6019  6019 I AndroidRuntime: Using default boot image
+12-24 10:45:21.248  6019  6019 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:21.320  6019  6019 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:22.354  6019  6019 D AndroidRuntime: Shutting down VM
+12-24 10:45:22.671  5652  5714 W app.aniki: No such thread id for suspend: 21
+12-24 10:45:23.236  6039  6039 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:23.238  6039  6039 I AndroidRuntime: Using default boot image
+12-24 10:45:23.239  6039  6039 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:23.309  6039  6039 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:24.336  6039  6039 D AndroidRuntime: Shutting down VM
+12-24 10:45:27.255  6059  6059 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:27.258  6059  6059 I AndroidRuntime: Using default boot image
+12-24 10:45:27.258  6059  6059 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:27.329  6059  6059 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:28.353  6059  6059 D AndroidRuntime: Shutting down VM
+12-24 10:45:31.274  6079  6079 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:31.277  6079  6079 I AndroidRuntime: Using default boot image
+12-24 10:45:31.277  6079  6079 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:31.351  6079  6079 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:32.373  6079  6079 D AndroidRuntime: Shutting down VM
+12-24 10:45:35.257  6099  6099 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:35.260  6099  6099 I AndroidRuntime: Using default boot image
+12-24 10:45:35.260  6099  6099 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:35.328  6099  6099 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:36.353  6099  6099 D AndroidRuntime: Shutting down VM
+12-24 10:45:39.245  6121  6121 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:39.248  6121  6121 I AndroidRuntime: Using default boot image
+12-24 10:45:39.248  6121  6121 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:39.314  6121  6121 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:40.336  6121  6121 D AndroidRuntime: Shutting down VM
+12-24 10:45:43.231  6141  6141 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:43.233  6141  6141 I AndroidRuntime: Using default boot image
+12-24 10:45:43.233  6141  6141 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:43.300  6141  6141 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:44.323  6141  6141 D AndroidRuntime: Shutting down VM
+12-24 10:45:49.231  6166  6166 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:49.234  6166  6166 I AndroidRuntime: Using default boot image
+12-24 10:45:49.234  6166  6166 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:49.304  6166  6166 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:50.332  6166  6166 D AndroidRuntime: Shutting down VM
+12-24 10:45:53.233  6192  6192 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:53.235  6192  6192 I AndroidRuntime: Using default boot image
+12-24 10:45:53.236  6192  6192 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:53.307  6192  6192 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:54.331  6192  6192 D AndroidRuntime: Shutting down VM
+12-24 10:45:57.214  6214  6214 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:45:57.217  6214  6214 I AndroidRuntime: Using default boot image
+12-24 10:45:57.217  6214  6214 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:45:57.288  6214  6214 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:45:58.312  6214  6214 D AndroidRuntime: Shutting down VM
+12-24 10:46:01.197  6235  6235 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:01.200  6235  6235 I AndroidRuntime: Using default boot image
+12-24 10:46:01.200  6235  6235 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:01.273  6235  6235 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:02.300  6235  6235 D AndroidRuntime: Shutting down VM
+12-24 10:46:05.198  6255  6255 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:05.201  6255  6255 I AndroidRuntime: Using default boot image
+12-24 10:46:05.201  6255  6255 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:05.271  6255  6255 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:06.296  6255  6255 D AndroidRuntime: Shutting down VM
+12-24 10:46:09.179  6276  6276 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:09.181  6276  6276 I AndroidRuntime: Using default boot image
+12-24 10:46:09.181  6276  6276 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:09.252  6276  6276 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:10.276  6276  6276 D AndroidRuntime: Shutting down VM
+12-24 10:46:13.178  6301  6301 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:13.181  6301  6301 I AndroidRuntime: Using default boot image
+12-24 10:46:13.181  6301  6301 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:13.250  6301  6301 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:14.274  6301  6301 D AndroidRuntime: Shutting down VM
+12-24 10:46:15.268  1255  1255 I AndroidIME: AbstractIme.onActivate():86 PasswordIme.onActivate() : EditorInfo = inputType=Password imeActionName=UNSPECIFIED dump=[inputType=0x20081 imeOptions=0x42000000 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=app.aniki autofillId=1073741824 fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=8, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=false, android.support.text.emoji.emojiCompat_replaceAll=false}] hintLocales=null contentMimeTypes=null ], IncognitoMode = false, DeviceLocked = false
+12-24 10:46:19.491  6360  6360 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:19.494  6360  6360 I AndroidRuntime: Using default boot image
+12-24 10:46:19.494  6360  6360 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:19.563  6360  6360 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:20.603  6360  6360 D AndroidRuntime: Shutting down VM
+12-24 10:46:21.505  6380  6380 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:21.508  6380  6380 I AndroidRuntime: Using default boot image
+12-24 10:46:21.508  6380  6380 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:21.582  6380  6380 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:22.607  6380  6380 D AndroidRuntime: Shutting down VM
+12-24 10:46:23.495  6402  6402 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:23.497  6402  6402 I AndroidRuntime: Using default boot image
+12-24 10:46:23.497  6402  6402 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:23.570  6402  6402 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:24.596  6402  6402 D AndroidRuntime: Shutting down VM
+12-24 10:46:25.483  6422  6422 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:25.486  6422  6422 I AndroidRuntime: Using default boot image
+12-24 10:46:25.486  6422  6422 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:25.558  6422  6422 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:26.579  6422  6422 D AndroidRuntime: Shutting down VM
+12-24 10:46:27.523  1255  1255 I AndroidIME: AbstractIme.onActivate():86 PasswordIme.onActivate() : EditorInfo = inputType=Password imeActionName=UNSPECIFIED dump=[inputType=0x20081 imeOptions=0x42000000 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=app.aniki autofillId=1073741824 fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=8, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=false, android.support.text.emoji.emojiCompat_replaceAll=false}] hintLocales=null contentMimeTypes=null ], IncognitoMode = false, DeviceLocked = false
+12-24 10:46:32.168  6469  6469 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:32.171  6469  6469 I AndroidRuntime: Using default boot image
+12-24 10:46:32.171  6469  6469 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:32.239  6469  6469 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:33.269  6469  6469 D AndroidRuntime: Shutting down VM
+12-24 10:46:34.167  6489  6489 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:34.169  6489  6489 I AndroidRuntime: Using default boot image
+12-24 10:46:34.169  6489  6489 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:34.244  6489  6489 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:35.270  6489  6489 D AndroidRuntime: Shutting down VM
+12-24 10:46:36.169  6509  6509 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:36.171  6509  6509 I AndroidRuntime: Using default boot image
+12-24 10:46:36.171  6509  6509 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:36.242  6509  6509 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:37.265  6509  6509 D AndroidRuntime: Shutting down VM
+12-24 10:46:38.154  6532  6532 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:38.157  6532  6532 I AndroidRuntime: Using default boot image
+12-24 10:46:38.157  6532  6532 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:38.230  6532  6532 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:39.288  6532  6532 D AndroidRuntime: Shutting down VM
+12-24 10:46:40.223  6552  6552 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:40.225  6552  6552 I AndroidRuntime: Using default boot image
+12-24 10:46:40.225  6552  6552 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:40.299  6552  6552 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:41.322  6552  6552 D AndroidRuntime: Shutting down VM
+12-24 10:46:44.206  6572  6572 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:44.209  6572  6572 I AndroidRuntime: Using default boot image
+12-24 10:46:44.209  6572  6572 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:44.276  6572  6572 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:45.297  6572  6572 D AndroidRuntime: Shutting down VM
+12-24 10:46:48.192  6592  6592 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:48.195  6592  6592 I AndroidRuntime: Using default boot image
+12-24 10:46:48.195  6592  6592 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:48.266  6592  6592 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:49.292  6592  6592 D AndroidRuntime: Shutting down VM
+12-24 10:46:52.174  6612  6612 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:52.176  6612  6612 I AndroidRuntime: Using default boot image
+12-24 10:46:52.176  6612  6612 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:52.246  6612  6612 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:53.285  6612  6612 D AndroidRuntime: Shutting down VM
+12-24 10:46:56.178  6632  6632 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:46:56.180  6632  6632 I AndroidRuntime: Using default boot image
+12-24 10:46:56.180  6632  6632 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:46:56.247  6632  6632 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:46:57.274  6632  6632 D AndroidRuntime: Shutting down VM
+12-24 10:47:00.163  6653  6653 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:00.165  6653  6653 I AndroidRuntime: Using default boot image
+12-24 10:47:00.165  6653  6653 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:00.233  6653  6653 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:01.255  6653  6653 D AndroidRuntime: Shutting down VM
+12-24 10:47:02.648  5652  5711 I app.aniki: Waiting for a blocking GC Alloc
+12-24 10:47:02.653  5652  5711 I app.aniki: Starting a blocking GC Alloc
+12-24 10:47:02.653  5652  5711 I app.aniki: Forcing collection of SoftReferences for 1024KB allocation
+12-24 10:47:02.653  5652  5711 I app.aniki: Starting a blocking GC Alloc
+12-24 10:47:02.673  5652  5711 I app.aniki: Alloc concurrent copying GC freed 8728(341KB) AllocSpace objects, 128(128MB) LOS objects, 27% free, 62MB/86MB, paused 50us,7us total 19.793ms
+12-24 10:47:02.673  5652  5667 I app.aniki: WaitForGcToComplete blocked Background on Alloc for 19.346ms
+12-24 10:47:04.190  6695  6695 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:04.193  6695  6695 I AndroidRuntime: Using default boot image
+12-24 10:47:04.193  6695  6695 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:04.346  6695  6695 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:05.426  6695  6695 D AndroidRuntime: Shutting down VM
+12-24 10:47:08.302  6716  6716 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:08.304  6716  6716 I AndroidRuntime: Using default boot image
+12-24 10:47:08.304  6716  6716 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:08.369  6716  6716 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:09.393  6716  6716 D AndroidRuntime: Shutting down VM
+12-24 10:47:12.275  6736  6736 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:12.278  6736  6736 I AndroidRuntime: Using default boot image
+12-24 10:47:12.278  6736  6736 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:12.345  6736  6736 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:13.372  6736  6736 D AndroidRuntime: Shutting down VM
+12-24 10:47:16.255  6755  6755 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:16.258  6755  6755 I AndroidRuntime: Using default boot image
+12-24 10:47:16.258  6755  6755 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:16.328  6755  6755 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:17.346  6755  6755 D AndroidRuntime: Shutting down VM
+12-24 10:47:22.460  6784  6784 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:22.463  6784  6784 I AndroidRuntime: Using default boot image
+12-24 10:47:22.463  6784  6784 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:22.529  6784  6784 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:23.574  6784  6784 D AndroidRuntime: Shutting down VM
+12-24 10:47:26.461  6805  6805 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:26.463  6805  6805 I AndroidRuntime: Using default boot image
+12-24 10:47:26.463  6805  6805 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:26.532  6805  6805 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:27.559  6805  6805 D AndroidRuntime: Shutting down VM
+12-24 10:47:30.447  6825  6825 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:30.449  6825  6825 I AndroidRuntime: Using default boot image
+12-24 10:47:30.449  6825  6825 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:30.523  6825  6825 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:31.556  6825  6825 D AndroidRuntime: Shutting down VM
+12-24 10:47:34.444  6845  6845 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:34.447  6845  6845 I AndroidRuntime: Using default boot image
+12-24 10:47:34.447  6845  6845 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:34.513  6845  6845 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:35.557  6845  6845 D AndroidRuntime: Shutting down VM
+12-24 10:47:38.479  6876  6876 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:38.484  6876  6876 I AndroidRuntime: Using default boot image
+12-24 10:47:38.486  6876  6876 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:38.596  6876  6876 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:39.624  6876  6876 D AndroidRuntime: Shutting down VM
+12-24 10:47:42.511  6895  6895 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:42.514  6895  6895 I AndroidRuntime: Using default boot image
+12-24 10:47:42.514  6895  6895 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:42.581  6895  6895 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:43.599  6895  6895 D AndroidRuntime: Shutting down VM
+12-24 10:47:46.480  6914  6914 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:46.483  6914  6914 I AndroidRuntime: Using default boot image
+12-24 10:47:46.483  6914  6914 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:46.554  6914  6914 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:47.571  6914  6914 D AndroidRuntime: Shutting down VM
+12-24 10:47:50.455  6934  6934 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:47:50.458  6934  6934 I AndroidRuntime: Using default boot image
+12-24 10:47:50.458  6934  6934 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:47:50.528  6934  6934 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:47:51.542  6934  6934 D AndroidRuntime: Shutting down VM
+12-24 10:48:04.463  6981  6981 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:04.465  6981  6981 I AndroidRuntime: Using default boot image
+12-24 10:48:04.465  6981  6981 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:04.538  6981  6981 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:05.578  6981  6981 D AndroidRuntime: Shutting down VM
+12-24 10:48:06.461  7001  7001 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:06.463  7001  7001 I AndroidRuntime: Using default boot image
+12-24 10:48:06.463  7001  7001 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:06.532  7001  7001 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:07.561  7001  7001 D AndroidRuntime: Shutting down VM
+12-24 10:48:10.448  7041  7041 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:10.451  7041  7041 I AndroidRuntime: Using default boot image
+12-24 10:48:10.451  7041  7041 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:10.520  7041  7041 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:11.543  7041  7041 D AndroidRuntime: Shutting down VM
+12-24 10:48:14.433  7066  7066 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:14.437  7066  7066 I AndroidRuntime: Using default boot image
+12-24 10:48:14.437  7066  7066 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:14.507  7066  7066 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:15.533  7066  7066 D AndroidRuntime: Shutting down VM
+12-24 10:48:18.429  7087  7087 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:18.433  7087  7087 I AndroidRuntime: Using default boot image
+12-24 10:48:18.433  7087  7087 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:18.512  7087  7087 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:19.543  7087  7087 D AndroidRuntime: Shutting down VM
+12-24 10:48:22.431  7111  7111 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:22.433  7111  7111 I AndroidRuntime: Using default boot image
+12-24 10:48:22.433  7111  7111 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:22.507  7111  7111 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:23.545  7111  7111 D AndroidRuntime: Shutting down VM
+12-24 10:48:26.432  7133  7133 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:26.435  7133  7133 I AndroidRuntime: Using default boot image
+12-24 10:48:26.435  7133  7133 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:26.510  7133  7133 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:27.537  7133  7133 D AndroidRuntime: Shutting down VM
+12-24 10:48:30.447  7159  7159 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:30.449  7159  7159 I AndroidRuntime: Using default boot image
+12-24 10:48:30.449  7159  7159 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:30.524  7159  7159 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:31.550  7159  7159 D AndroidRuntime: Shutting down VM
+12-24 10:48:32.439  7179  7179 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:32.441  7179  7179 I AndroidRuntime: Using default boot image
+12-24 10:48:32.441  7179  7179 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:32.513  7179  7179 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:33.549  7179  7179 D AndroidRuntime: Shutting down VM
+12-24 10:48:34.445  7200  7200 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:34.447  7200  7200 I AndroidRuntime: Using default boot image
+12-24 10:48:34.447  7200  7200 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:34.518  7200  7200 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:35.544  7200  7200 D AndroidRuntime: Shutting down VM
+12-24 10:48:38.472  7220  7220 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:38.475  7220  7220 I AndroidRuntime: Using default boot image
+12-24 10:48:38.475  7220  7220 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:38.547  7220  7220 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:39.586  7220  7220 D AndroidRuntime: Shutting down VM
+12-24 10:48:42.505  7240  7240 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:42.508  7240  7240 I AndroidRuntime: Using default boot image
+12-24 10:48:42.508  7240  7240 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:42.577  7240  7240 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:43.598  7240  7240 D AndroidRuntime: Shutting down VM
+12-24 10:48:44.504  1255  1255 I AndroidIME: AbstractIme.onActivate():86 PasswordIme.onActivate() : EditorInfo = inputType=Password imeActionName=UNSPECIFIED dump=[inputType=0x20081 imeOptions=0x42000000 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=app.aniki autofillId=1073741824 fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=8, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=false, android.support.text.emoji.emojiCompat_replaceAll=false}] hintLocales=null contentMimeTypes=null ], IncognitoMode = false, DeviceLocked = false
+12-24 10:48:49.522  7289  7289 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:49.525  7289  7289 I AndroidRuntime: Using default boot image
+12-24 10:48:49.525  7289  7289 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:49.597  7289  7289 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:50.638  7289  7289 D AndroidRuntime: Shutting down VM
+12-24 10:48:53.531  7326  7326 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:53.534  7326  7326 I AndroidRuntime: Using default boot image
+12-24 10:48:53.534  7326  7326 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:53.609  7326  7326 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:54.628  7326  7326 D AndroidRuntime: Shutting down VM
+12-24 10:48:57.514  7346  7346 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:48:57.517  7346  7346 I AndroidRuntime: Using default boot image
+12-24 10:48:57.517  7346  7346 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:48:57.588  7346  7346 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:48:58.606  7346  7346 D AndroidRuntime: Shutting down VM
+12-24 10:49:01.492  7367  7367 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:01.495  7367  7367 I AndroidRuntime: Using default boot image
+12-24 10:49:01.495  7367  7367 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:01.567  7367  7367 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:02.587  7367  7367 D AndroidRuntime: Shutting down VM
+12-24 10:49:05.516  7388  7388 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:05.519  7388  7388 I AndroidRuntime: Using default boot image
+12-24 10:49:05.519  7388  7388 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:05.591  7388  7388 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:06.611  7388  7388 D AndroidRuntime: Shutting down VM
+12-24 10:49:09.499  7408  7408 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:09.502  7408  7408 I AndroidRuntime: Using default boot image
+12-24 10:49:09.502  7408  7408 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:09.579  7408  7408 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:10.618  7408  7408 D AndroidRuntime: Shutting down VM
+12-24 10:49:11.508   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:49:11.560   544  2072 D NotificationListeners: Disabling component app.aniki.companion/.Ears
+12-24 10:49:13.024  5652  5711 I app.aniki: Waiting for a blocking GC Alloc
+12-24 10:49:13.037  5652  5711 I app.aniki: WaitForGcToComplete blocked Alloc on Background for 13.028ms
+12-24 10:49:13.037  5652  5711 I app.aniki: Starting a blocking GC Alloc
+12-24 10:49:13.038  5652  5711 I app.aniki: Waiting for a blocking GC Alloc
+12-24 10:49:13.063  5652  5711 I app.aniki: WaitForGcToComplete blocked Alloc on Background for 25.747ms
+12-24 10:49:13.063  5652  5711 I app.aniki: Starting a blocking GC Alloc
+12-24 10:49:13.511   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10148
+12-24 10:49:13.511   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10148
+12-24 10:49:13.511   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:49:13.528   544   893 D ConnectivityService: requestNetwork for uid/pid:10148/5652 activeRequest: null callbackRequest: 132 [NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]] callback flags: 0 priority: 2147483647
+12-24 10:49:13.530   544   649 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:49:13.530   544   649 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:49:13.530   544   649 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:49:13.531   544   893 D ConnectivityService: requestNetwork for uid/pid:10148/5652 activeRequest: null callbackRequest: 134 [NetworkRequest [ REQUEST id=135, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]] callback flags: 1 priority: 2147483647
+12-24 10:49:13.551   544   649 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=135, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:49:13.551   544   649 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=135, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:49:13.551   544   649 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=135, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:49:13.587   544  3786 D NotificationListeners: Enabling component app.aniki.companion/.Ears
+12-24 10:49:13.587   544  3786 V NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-24 10:49:13.590   544   544 V NotificationListeners: 0 notification listener service connected: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:49:13.638  7439  7439 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:13.641  7439  7439 I AndroidRuntime: Using default boot image
+12-24 10:49:13.641  7439  7439 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:13.723  7439  7439 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:13.779   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10148
+12-24 10:49:13.779   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10148
+12-24 10:49:13.783   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:49:13.810   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10148
+12-24 10:49:13.811   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10148
+12-24 10:49:13.814   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:49:14.747  7439  7439 D AndroidRuntime: Shutting down VM
+12-24 10:49:15.642  7466  7466 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:15.645  7466  7466 I AndroidRuntime: Using default boot image
+12-24 10:49:15.645  7466  7466 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:15.717  7466  7466 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:16.736  7466  7466 D AndroidRuntime: Shutting down VM
+12-24 10:49:17.697  7496  7496 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:17.700  7496  7496 I AndroidRuntime: Using default boot image
+12-24 10:49:17.700  7496  7496 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:17.800  7496  7496 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:18.839  7496  7496 D AndroidRuntime: Shutting down VM
+12-24 10:49:19.725  7517  7517 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:19.728  7517  7517 I AndroidRuntime: Using default boot image
+12-24 10:49:19.728  7517  7517 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:19.798  7517  7517 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:20.832  7517  7517 D AndroidRuntime: Shutting down VM
+12-24 10:49:23.730  7552  7552 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:23.733  7552  7552 I AndroidRuntime: Using default boot image
+12-24 10:49:23.733  7552  7552 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:23.804  7552  7552 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:24.831  7552  7552 D AndroidRuntime: Shutting down VM
+12-24 10:49:27.720  7580  7580 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:27.722  7580  7580 I AndroidRuntime: Using default boot image
+12-24 10:49:27.722  7580  7580 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:27.792  7580  7580 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:28.821  7580  7580 D AndroidRuntime: Shutting down VM
+12-24 10:49:31.709  7600  7600 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:31.712  7600  7600 I AndroidRuntime: Using default boot image
+12-24 10:49:31.712  7600  7600 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:31.784  7600  7600 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:32.812  7600  7600 D AndroidRuntime: Shutting down VM
+12-24 10:49:35.701  7621  7621 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:35.704  7621  7621 I AndroidRuntime: Using default boot image
+12-24 10:49:35.704  7621  7621 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:35.775  7621  7621 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:36.799  7621  7621 D AndroidRuntime: Shutting down VM
+12-24 10:49:39.699  7641  7641 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:39.702  7641  7641 I AndroidRuntime: Using default boot image
+12-24 10:49:39.702  7641  7641 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:39.774  7641  7641 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:40.799  7641  7641 D AndroidRuntime: Shutting down VM
+12-24 10:49:43.739  7668  7668 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:43.741  7668  7668 I AndroidRuntime: Using default boot image
+12-24 10:49:43.741  7668  7668 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:43.812  7668  7668 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:44.849  7668  7668 D AndroidRuntime: Shutting down VM
+12-24 10:49:45.746  7688  7688 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:45.748  7688  7688 I AndroidRuntime: Using default boot image
+12-24 10:49:45.748  7688  7688 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:45.821  7688  7688 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:46.838  7688  7688 D AndroidRuntime: Shutting down VM
+12-24 10:49:49.725  7707  7707 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:49.728  7707  7707 I AndroidRuntime: Using default boot image
+12-24 10:49:49.728  7707  7707 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:49.802  7707  7707 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:50.819  7707  7707 D AndroidRuntime: Shutting down VM
+12-24 10:49:53.747  7727  7727 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:49:53.750  7727  7727 I AndroidRuntime: Using default boot image
+12-24 10:49:53.750  7727  7727 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:49:53.824  7727  7727 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:49:54.859  7727  7727 D AndroidRuntime: Shutting down VM
+12-24 10:49:55.777  1255  1255 I AndroidIME: AbstractIme.onActivate():86 PasswordIme.onActivate() : EditorInfo = inputType=Password imeActionName=UNSPECIFIED dump=[inputType=0x20081 imeOptions=0x42000000 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=app.aniki autofillId=1073741824 fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=8, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=false, android.support.text.emoji.emojiCompat_replaceAll=false}] hintLocales=null contentMimeTypes=null ], IncognitoMode = false, DeviceLocked = false
+12-24 10:50:01.021  7781  7781 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:01.023  7781  7781 I AndroidRuntime: Using default boot image
+12-24 10:50:01.023  7781  7781 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:01.115  7781  7781 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:02.141  7781  7781 D AndroidRuntime: Shutting down VM
+12-24 10:50:05.033  7801  7801 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:05.036  7801  7801 I AndroidRuntime: Using default boot image
+12-24 10:50:05.036  7801  7801 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:05.105  7801  7801 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:06.125  7801  7801 D AndroidRuntime: Shutting down VM
+12-24 10:50:09.009  7821  7821 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:09.012  7821  7821 I AndroidRuntime: Using default boot image
+12-24 10:50:09.012  7821  7821 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:09.087  7821  7821 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:10.109  7821  7821 D AndroidRuntime: Shutting down VM
+12-24 10:50:10.993  1255  1255 I AndroidIME: AbstractIme.onActivate():86 PasswordIme.onActivate() : EditorInfo = inputType=Password imeActionName=UNSPECIFIED dump=[inputType=0x20081 imeOptions=0x42000000 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=app.aniki autofillId=1073741824 fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=8, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=false, android.support.text.emoji.emojiCompat_replaceAll=false}] hintLocales=null contentMimeTypes=null ], IncognitoMode = false, DeviceLocked = false
+12-24 10:50:15.533  7867  7867 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:15.536  7867  7867 I AndroidRuntime: Using default boot image
+12-24 10:50:15.536  7867  7867 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:15.606  7867  7867 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:16.628  7867  7867 D AndroidRuntime: Shutting down VM
+12-24 10:50:19.513  7887  7887 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:19.516  7887  7887 I AndroidRuntime: Using default boot image
+12-24 10:50:19.516  7887  7887 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:19.586  7887  7887 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:20.606  7887  7887 D AndroidRuntime: Shutting down VM
+12-24 10:50:23.502  7908  7908 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:23.504  7908  7908 I AndroidRuntime: Using default boot image
+12-24 10:50:23.504  7908  7908 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:23.574  7908  7908 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:24.594  7908  7908 D AndroidRuntime: Shutting down VM
+12-24 10:50:27.495  7928  7928 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:27.498  7928  7928 I AndroidRuntime: Using default boot image
+12-24 10:50:27.498  7928  7928 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:27.568  7928  7928 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:28.586  7928  7928 D AndroidRuntime: Shutting down VM
+12-24 10:50:31.491  7950  7950 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:31.493  7950  7950 I AndroidRuntime: Using default boot image
+12-24 10:50:31.493  7950  7950 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:31.566  7950  7950 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:32.585  7950  7950 D AndroidRuntime: Shutting down VM
+12-24 10:50:35.487  7970  7970 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:35.489  7970  7970 I AndroidRuntime: Using default boot image
+12-24 10:50:35.489  7970  7970 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:35.559  7970  7970 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:36.579  7970  7970 D AndroidRuntime: Shutting down VM
+12-24 10:50:37.456   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:50:37.471   544   777 D NotificationListeners: Disabling component app.aniki.companion/.Ears
+12-24 10:50:38.964  5652  5689 I app.aniki: Waiting for a blocking GC Alloc
+12-24 10:50:38.976  5652  5689 I app.aniki: WaitForGcToComplete blocked Alloc on Background for 11.672ms
+12-24 10:50:38.976  5652  5689 I app.aniki: Starting a blocking GC Alloc
+12-24 10:50:38.977  5652  5689 I app.aniki: Waiting for a blocking GC Alloc
+12-24 10:50:39.006  5652  5689 I app.aniki: WaitForGcToComplete blocked Alloc on Background for 29.916ms
+12-24 10:50:39.007  5652  5689 I app.aniki: Starting a blocking GC Alloc
+12-24 10:50:39.576  7995  7995 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:39.579  7995  7995 I AndroidRuntime: Using default boot image
+12-24 10:50:39.580  7995  7995 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:39.684  7995  7995 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:40.727  7995  7995 D AndroidRuntime: Shutting down VM
+12-24 10:50:41.615  8022  8022 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:41.618  8022  8022 I AndroidRuntime: Using default boot image
+12-24 10:50:41.618  8022  8022 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:41.690  8022  8022 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:42.707  8022  8022 D AndroidRuntime: Shutting down VM
+12-24 10:50:43.600  8041  8041 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:43.603  8041  8041 I AndroidRuntime: Using default boot image
+12-24 10:50:43.603  8041  8041 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:43.691  8041  8041 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:44.706  8041  8041 D AndroidRuntime: Shutting down VM
+12-24 10:50:45.828  8067  8067 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:45.831  8067  8067 I AndroidRuntime: Using default boot image
+12-24 10:50:45.831  8067  8067 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:45.901  8067  8067 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:46.928  8067  8067 D AndroidRuntime: Shutting down VM
+12-24 10:50:49.844  8088  8088 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:49.847  8088  8088 I AndroidRuntime: Using default boot image
+12-24 10:50:49.847  8088  8088 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:49.918  8088  8088 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:50.933  8088  8088 D AndroidRuntime: Shutting down VM
+12-24 10:50:53.842  8108  8108 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:53.845  8108  8108 I AndroidRuntime: Using default boot image
+12-24 10:50:53.845  8108  8108 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:53.917  8108  8108 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:54.934  8108  8108 D AndroidRuntime: Shutting down VM
+12-24 10:50:57.835  8128  8128 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:50:57.837  8128  8128 I AndroidRuntime: Using default boot image
+12-24 10:50:57.837  8128  8128 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:50:57.907  8128  8128 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:50:58.924  8128  8128 D AndroidRuntime: Shutting down VM
+12-24 10:51:01.814  8147  8147 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:51:01.817  8147  8147 I AndroidRuntime: Using default boot image
+12-24 10:51:01.817  8147  8147 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:51:01.891  8147  8147 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:51:02.912  8147  8147 D AndroidRuntime: Shutting down VM
+12-24 10:51:05.616   544  2074 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.icing.service.IndexService in 1000ms for connection
+12-24 10:51:05.806  8168  8168 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 10:51:05.808  8168  8168 I AndroidRuntime: Using default boot image
+12-24 10:51:05.808  8168  8168 I AndroidRuntime: Leaving lock profiling enabled
+12-24 10:51:05.881  8168  8168 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 10:51:06.905  8168  8168 D AndroidRuntime: Shutting down VM
+12-24 10:51:07.759   544   613 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10008000 cmp=app.aniki/.MainActivity} from uid 10148
+12-24 10:51:07.781   720   847 D StartingSurfaceDrawer: addSplashScreen app.aniki theme=7f0a0000 task=22 suggestType=3
+12-24 10:51:07.782  5652  5652 I app.aniki: System.exit called, status: 0
+12-24 10:51:07.782  5652  5652 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 10:51:07.824   544  2054 I WindowManager: WIN DEATH: Window{266dc3e u0 app.aniki/app.aniki.MainActivity}
+12-24 10:51:07.824   544  2054 W InputManager-JNI: Input channel object '266dc3e app.aniki/app.aniki.MainActivity (client)' was disposed without first being removed with the input manager!
+12-24 10:51:07.833   544   774 I ActivityManager: Process app.aniki (pid 5652) has died: fg  TOP 
+12-24 10:51:07.845   544   573 I ActivityManager: Start proc 8247:app.aniki/u0a148 for top-activity {app.aniki/app.aniki.MainActivity}
+12-24 10:51:07.862  8247  8247 W app.aniki: Unexpected CPU variant for X86 using defaults: x86_64
+12-24 10:51:07.893  8247  8247 V GraphicsEnvironment: ANGLE Developer option for 'app.aniki' set to: 'default'
+12-24 10:51:08.139  8247  8247 W app.aniki: Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-24 10:51:08.139  8247  8247 W app.aniki: Common causes for lock verification issues are non-optimized dex code
+12-24 10:51:08.139  8247  8247 W app.aniki: and incorrect proguard optimizations.
+12-24 10:51:08.272   544   564 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{190973a u0 app.aniki/.MainActivity t-1 f}}
+12-24 10:51:08.805   544   561 I ActivityTaskManager: Displayed app.aniki/.MainActivity: +1s34ms
+12-24 10:51:08.837   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10148
+12-24 10:51:08.837   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10148
+12-24 10:51:08.837   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:51:08.846   544  2774 W InputManager-JNI: Input channel object '98a03cc Splash Screen app.aniki (client)' was disposed without first being removed with the input manager!
+12-24 10:51:09.120   544  2774 D ConnectivityService: requestNetwork for uid/pid:10148/8247 activeRequest: null callbackRequest: 137 [NetworkRequest [ REQUEST id=138, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]] callback flags: 0 priority: 2147483647
+12-24 10:51:09.137   544   649 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=138, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:51:09.137   544   649 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=138, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:51:09.137   544   649 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=138, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:51:09.139   544  2774 D ConnectivityService: requestNetwork for uid/pid:10148/8247 activeRequest: null callbackRequest: 139 [NetworkRequest [ REQUEST id=140, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]] callback flags: 1 priority: 2147483647
+12-24 10:51:09.144   544   649 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=140, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:51:09.144   544   649 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=140, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:51:09.144   544   649 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=140, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10148 RequestorUid: 10148 RequestorPkg: app.aniki] ]
+12-24 10:51:09.262   544  2774 D NotificationListeners: Enabling component app.aniki.companion/.Ears
+12-24 10:51:09.262   544  2774 V NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=app.aniki.companion/.Ears (has extras) }
+12-24 10:51:09.269   544   544 V NotificationListeners: 0 notification listener service connected: ComponentInfo{app.aniki.companion/app.aniki.companion.Ears}
+12-24 10:51:09.906   720   720 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|app.aniki|1|null|10148
+12-24 10:51:09.906   720   720 D InterruptionStateProvider: No heads up: unimportant notification: 0|app.aniki|1|null|10148
+12-24 10:51:09.919   720   937 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/app.aniki
+12-24 10:51:10.072  8247  8257 I app.aniki: Background young concurrent copying GC freed 478324(19MB) AllocSpace objects, 43(1776KB) LOS objects, 67% free, 11MB/35MB, paused 208us,2.516ms total 210.622ms
+12-24 10:51:13.356  8247  8306 D ProfileInstaller: Skipping profile installation for app.aniki
