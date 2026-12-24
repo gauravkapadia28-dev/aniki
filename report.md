@@ -1,0 +1,116 @@
+# Simulated phone: 92 of 92 passed
+
+- Android 17 (API 37), sdk_gphone64_x86_64
+- Everything allowed: {'working': ['apps', 'audio', 'battery', 'bluetooth', 'calendar', 'calls', 'cells', 'clock', 'device', 'diary', 'files', 'health', 'hold', 'humidity', 'installed', 'light', 'near', 'network', 'places', 'pressure', 'screen', 'sensors', 'settings', 'temperature', 'weather'], 'waiting': ['export', 'photos'], 'missing': ['guna', 'notices', 'playing', 'steps', 'texts', 'walk']}
+-   export: waiting, export
+-   steps: missing, This device has no such sensor
+-   walk: missing, This device counts no steps, so a walk goes unnoticed
+-   notices: missing, Aniki's companion isn't on this phone. The install script brings it along
+-   playing: missing, Aniki's companion isn't on this phone. The install script brings it along
+-   texts: missing, Aniki's companion isn't on this phone. The install script brings it along
+-   photos: waiting, photos
+-   guna: missing, Guna isn't on this phone
+- A round at rest: 1.1 s awake, 0.02 s of processor time; 0.00 s in the 90 s before it
+- On the way it asks: ['10237/app.aniki/09372566 Request[@+4m0s0ms BALANCED, minUpdateInterval=+2m0s0ms, WorkSource{10237 app.aniki}]']
+- Minutes between the positions of the trip: [], and 1 on arriving
+- What it took by its own count: {'capacity_mAh': 1000, 'mAh': {'installed': 0.006952315222222223, 'screen': 4.589777777777778e-06, 'battery': 0.00013864372222222222, 'photos': 7.144444444444444e-08, 'hold': 0.19478704711111114, 'network': 6.548611111111112e-06, 'guna': 6.455555555555556e-08, 'temperature': 0.00216200411112065, 'weather': 0.0016411651666666668, 'humidity': 0.006138960222222222, 'audio': 1.4439722222222223e-05, 'near': 0.006599923666666666, 'export': 4.8333333333333336e-08, 'apps': 0.0002413478888888889, 'calendar': 0.0002553613888888889, 'settings': 6.778294444444444e-05, 'rest': 0.6013204445555556, 'health': 0.0009071541111111112, 'pressure': 0.2004536958888889, 'clock': 3.2976111111111114e-06, 'steps': 4.927777777777778e-08, 'notices': 0.006611481777777777, 'diary': 0.004889539055555555, 'places': 0.45032238361111104, 'cells': 0.00014199755555555554, 'sensors': 4.784816666666667e-05, 'bluetooth': 3.931222222222222e-06, 'texts': 0.00022696866666666664, 'light': 1.300650498222222, 'calls': 0.00010978466666666667, 'files': 1.7097222222222225e-06, 'playing': 0.003502904555555556, 'device': 1.9484611111111112e-05, 'rounds': 0.21125, 'walk': 4.7e-08}, 'android': {'busy_s': 3.43, 'awake_s': 4.248, 'satellites_s': 0, 'sensors_s': 348.387}}
+- Lines of the app in Android's log: 198
+- It took 2 s to come back after the kill
+- After the kills: [('brought back by Android', 'killed by the system (signal 9)'), ('brought back by Android', 'killed by the system (signal 9)'), ('brought back by Android', 'killed by the system (signal 9)'), ('brought back by Android', None)]
+- Killed without battery rights: came back by itself, said nothing
+- After the update: [('brought back by Android', 'the app was updated: stop app.aniki due to killDueToPackageUpdate'), ('opened', None)]
+- After the restart: [('brought back by Android', 'the app was updated: stop app.aniki due to killDueToPackageUpdate'), ('opened', 'the device restarted'), ('the device restarted', None)]
+- After the restart, what was tried and failed: {}
+
+- passed: The installer does its part (Q4)
+- passed: Android won't stop it for not being opened (R17)
+- passed: There is a button for a round at once
+- passed: No source breaks with everything allowed
+- passed: Nothing waits but for the folder of the export and for the photos
+- passed: No crash with everything allowed
+- passed: The ledger has phone.location
+- passed: The ledger has phone.apps
+- passed: The ledger has phone.screen
+- passed: The ledger has phone.battery
+- passed: The ledger has phone.network
+- passed: The ledger has phone.installed
+- passed: The ledger has phone.sensors
+- passed: The ledger has phone.device
+- passed: The ledger has phone.light
+- passed: Without the companion its sources say that it is missing, and the rest goes on (R14)
+- passed: The installer brings the companion along, and gives it its two rights (R14)
+- passed: Then its sources work, and Android has it listen
+- passed: It has seen that the phone stays where it is (R15)
+- passed: At rest it asks for no position (R15)
+- passed: At rest it listens to no sensor but those that count by themselves (B3)
+- passed: At rest nothing of it keeps the phone awake (B2)
+- passed: The next look is an hour off (B2)
+- passed: In a minute and a half of rest it does next to nothing (B2)
+- passed: A round is over in seconds (B2)
+- passed: Leaving the Wi-Fi is a sign that the phone has moved (R15)
+- passed: Then it asks, once in four minutes (R15)
+- passed: It sees where the phone goes (R15)
+- passed: Back on a Wi-Fi one more position is enough (R15)
+- passed: The positions lie minutes apart (R15)
+- passed: At 15% it slows down and writes it down (B4)
+- passed: At 15% the screen says so (B4)
+- passed: At 8% it slows down and writes it down (B4)
+- passed: At 8% the screen says so (B4)
+- passed: With a low battery it asks for no position, even on the way (B4)
+- passed: With enough in it, it goes on as before (B4)
+- passed: Paused, it stops
+- passed: And nothing wakes it
+- passed: It has counted what each source took (B5)
+- passed: One tap, and it goes on
+- passed: Without a passphrase there is no backup (L12)
+- passed: Two that differ aren't taken
+- passed: A passphrase can be chosen
+- passed: A folder can be picked
+- passed: The first backup file is there (L10)
+- passed: The key file lies beside it, and nothing else does
+- passed: Neither can be read as it is (L12)
+- passed: The program age opens it with the passphrase (L3)
+- passed: A computer can read the backup, entry for entry (L3, L11)
+- passed: Off the charger it adds no file (B7)
+- passed: Nor while the battery is hot (B7)
+- passed: Charging and cool, it adds one for the day (L10)
+- passed: One a day is enough (L10)
+- passed: The first file stays as it was (L10)
+- passed: Both files together make the ledger again (L11)
+- passed: A run ends where the clock was moved (L4)
+- passed: The wrong passphrase opens nothing (L12)
+- passed: The right one opens it (L12)
+- passed: A backup that fails is told on the first screen
+- passed: Android's own log holds nothing of what was recorded (G9)
+- passed: Without ACTIVITY_RECOGNITION the rest goes on (G4)
+- passed: Without BLUETOOTH_CONNECT the rest goes on (G4)
+- passed: Without READ_CALL_LOG the rest goes on (G4)
+- passed: Without READ_CALENDAR the rest goes on (G4)
+- passed: What was taken back in Android is not asked for again (T4)
+- passed: Without ACCESS_BACKGROUND_LOCATION the rest goes on (G4)
+- passed: Killed, it comes back by itself (R2)
+- passed: The gap has a cause (R1)
+- passed: Killed again, it is back within a minute, by the alarm or by Android itself (R2)
+- passed: Killed again, it is back within a minute, by the timer or by Android itself (R2)
+- passed: Nothing stored was lost
+- passed: While it records, it says nothing (S2)
+- passed: Without battery rights it comes back or says that it can't (S2)
+- passed: Once it records again, the notice is gone (S2)
+- passed: Updated, it goes on by itself (Q2)
+- passed: The update kept the ledger (Q2)
+- passed: After a restart it starts by itself (R2)
+- passed: The restart is the known cause of the gap (R1)
+- passed: The restart lost nothing
+- passed: With developer options off everything goes on (Q3)
+- passed: What is kept elsewhere waits until the phone has started up
+- passed: Asked for, everything is read again
+- passed: The restart has set the clock back by days
+- passed: With the clock set back, places and app use go on (L4)
+- passed: The companion listens again after a restart (R11)
+- passed: No crash in all of this
+- passed: The files of the other ledger are found (L11)
+- passed: The wrong passphrase brings nothing back (L12)
+- passed: The right one puts them together (L7)
+- passed: Entry for entry, the old ledger is there again (L11)
+- passed: And it goes on behind it
+- passed: No crash on the way
