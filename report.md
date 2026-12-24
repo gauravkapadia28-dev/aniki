@@ -1,0 +1,68 @@
+# Simulated phone: 58 of 58 passed
+
+- Android 12 (API 31), sdk_gphone64_x86_64
+- Over versionName=0.4.125: 230 entries before, 269 after
+- The weather of 11 days, the first: [{'city': 'London', 'country': 'United Kingdom', 'low': 8.5, 'high': 13, 'night': 11.5, 'dew_point': 4.5, 'rain': 0.09, 'rain_hours': 1, 'pressure': 1001, 'pressure_range': 22.4, 'gust': 20.8, 'sun': 9.15, 'cloud': 4, 'pm2_5': 7.22, 'pm10': 11.25, 'ozone': 78, 'no2': 4.81, 'uv': 1.5}]
+- The first day of a hundred was told after 26 s
+- Handing over WhatsApp Chat with Robin.txt: ent.action.VIEW dat=content://media/external/file/63 typ=text/csv flg=0x1 cmp=app.aniki/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+- The methods of both versions took 86 s with the waiting: {'RUNS': 126, 'LACKS': 32, 'WAITS': 32}
+
+- passed: Installed over the version that is out, it goes on by itself with the same ledger (Q2)
+- passed: What that version recorded, this one can show (Q2)
+- passed: Photos wait to be allowed (G3)
+- passed: The camera's folder is read, and nothing that others sent (Y2)
+- passed: A photo says where it was taken (Y2)
+- passed: And when, by the camera's own clock (Y2)
+- passed: A second look brings nothing twice (R9)
+- passed: A day of long ago has the weather of the nearest city (Y4)
+- passed: It comes once (R9)
+- passed: Its page names whom the numbers come from
+- passed: That day tells its weather (Y4)
+- passed: A day is told in lanes (S3)
+- passed: A sleep is in it
+- passed: It opens down to what it rests on (T8)
+- passed: A place has a page (S12)
+- passed: The search offers what came up most (S4)
+- passed: "sleep" finds Sleep (S4)
+- passed: "home" finds Home (S4)
+- passed: "hikers" finds The hikers (S4)
+- passed: "friend 1" finds Friend 1 (S4)
+- passed: A person has a page (S12)
+- passed: It goes day by day (S12)
+- passed: Erasing says first how much it is (L6)
+- passed: It asks once more, and then it is gone (L6)
+- passed: The ledger has fewer entries, and a note (L6)
+- passed: The recorder goes on afterwards (L6)
+- passed: Nobody finds them any more (L6)
+- passed: A week is told in strips (S3)
+- passed: A month is told in strips (S3)
+- passed: A year is told in strips (S3)
+- passed: A strip opens its day (S3)
+- passed: A moment is marked, and gets a word (Y1)
+- passed: A table is read before it is added (Y3)
+- passed: Its rows go into the ledger (Y3)
+- passed: A conversation is told from a table (Y2)
+- passed: It goes in without its secrets, and the owner is known by who else is there (Y2)
+- passed: The day has what the file says (Y3)
+- passed: Whoever is only in a file is found as well (Y2)
+- passed: A day says that the two versions differ, and then in what (V6)
+- passed: The devices alone know nobody who is only in a file (V4)
+- passed: What is being recorded now is told (S5)
+- passed: A question is answered from the ledger (S7)
+- passed: What isn't understood is said (S7)
+- passed: The page of what Aniki understands has something from the first days (S6)
+- passed: Both versions stand side by side in one place (V6)
+- passed: Every method is listed with how it stands (E6)
+- passed: A method names its yardstick (E8)
+- passed: The day can be narrowed to one kind (S3)
+- passed: And one moment tells everything at once (S3)
+- passed: It opens with what is being recorded now (S5)
+- passed: And says whether anything is unusual (S5)
+- passed: On the charger the methods are worked out (E7)
+- passed: None of them breaks (E18)
+- passed: Portrait says something, and how sure it is (S6)
+- passed: A method shows what came of it (E7)
+- passed: What is behind a sentence is one tap away (S6)
+- passed: And it can be called wrong (B4)
+- passed: No crash in the timeline
