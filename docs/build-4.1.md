@@ -25,3 +25,7 @@ The words of messages stay behind the message, one tap deeper than the timeline.
 ## What waits
 
 Sections of their own for people, for listening and watching, and for what gives somebody away come after this. The release needs the owner's yes.
+
+## What was checked
+
+A test stores one entry of every stream and fails when one can't be seen on the timeline. The simulated phones open each new screen, compare the two versions, narrow a day, open a moment and call a sentence wrong. Whether *Now* stays within the battery's 2% a day can only be judged on the real phone.
