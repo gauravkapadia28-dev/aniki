@@ -173,7 +173,10 @@ fun NowScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingVa
     // Its times go on, so it is asked again also when nothing has come in.
     val here = fresh(board.recording to board.since, 5_000) { System.currentTimeMillis().let { it to model.noticed.story(board, it) } }
     val now = both?.here
-    val (loud, quiet) = here?.second?.lacks.orEmpty().partition { it.loud }
+    val lacks = here?.second?.lacks.orEmpty()
+    // More than two would push away what is there.
+    val loud = lacks.filter { it.loud }.take(2)
+    val (more, quiet) = (lacks - loud.toSet()).partition { it.loud || "because" in it.title }
     ListPage(inset) {
         item { Recording(board, actions) }
         items(board.troubles, key = { "trouble $it" }) { Notice(it) }
@@ -183,6 +186,8 @@ fun NowScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingVa
             Quiet(if (board.recording) "Nothing has come in yet. The first things appear here within a minute or two." else "Nothing has been recorded yet.", Modifier.padding(horizontal = EDGE, vertical = 8.dp))
         }
         items(here?.second?.things.orEmpty(), key = { it.title }) { ThingLine(it, here!!.first, actions) }
+        if (more.isNotEmpty()) item { Title("Missing as well") }
+        items(more, key = { "more ${it.title}" }) { LackCard(it, actions) }
         if (quiet.isNotEmpty()) item { Title("Not today") }
         items(quiet, key = { "quiet ${it.title}" }) { HitLine(Hit(it.page, "${it.title}.", it.why), actions) }
         here?.second?.off?.takeIf { it.isNotEmpty() }?.let { off ->

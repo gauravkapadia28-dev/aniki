@@ -94,7 +94,7 @@ class ShowingTest {
         val nine = midnight + 9 * HOUR
         fun message(t: Long, who: String, place: String) = entry("phone.notices", t, "id" to "$place@$t", "app" to "com.example.chat", "kind" to "msg", "from" to who, key = "$place@$t")
         app.ledger.append(
-            listOf(message(nine, "Robin", "a"), message(nine + MIN, "Robin", "a"), message(nine + 5 * MIN, "Kim", "b"), message(nine + 6 * MIN, "Sam", "c"), message(nine + 3 * HOUR, "Kim", "b")) +
+            listOf(message(nine + 4 * HOUR, "555 0100", "t"), entry("phone.texts", nine + 4 * HOUR + 5_000, "number" to "555 0100", "way" to "in")) + listOf(message(nine, "Robin", "a"), message(nine + MIN, "Robin", "a"), message(nine + 5 * MIN, "Kim", "b"), message(nine + 6 * MIN, "Sam", "c"), message(nine + 3 * HOUR, "Kim", "b")) +
                 entry("phone.notice_words", nine + 3 * HOUR, "of" to "b@${nine + 3 * HOUR}", "text" to "See you there") +
                 entry("phone.notices_gone", nine + 2 * MIN, "id" to "a", "app" to "com.example.chat", "how" to "opened", "after_s" to 60) +
                 (0..5).map { entry("phone.notices", nine + it * MIN, "id" to "n$it@$nine", "app" to "com.example.app${it % 2}", "kind" to "status", key = "n$it") } +
@@ -104,7 +104,8 @@ class ShowingTest {
         )
         val day = day()
         fun of(sort: Sort) = day.moments.filter { it.sort == sort }
-        val (four, one) = of(Sort.PEOPLE)
+        val (four, one, text) = of(Sort.PEOPLE)
+        assertEquals("one that also rang is one", "A text message from 555 0100", text.title)
         assertEquals("Four messages from three people" to "A message from Kim", four.title to one.title)
         assertTrue(four.about, "2 opened" in four.about && four.about.startsWith("Robin, Kim and Sam") || "Robin, Sam" in four.about)
         assertTrue(four.names.containsAll(listOf("Robin", "Kim", "Sam")))
@@ -123,7 +124,7 @@ class ShowingTest {
         assertTrue(day.moments.none { "See you" in it.title + it.about })
         val told = runBlocking { Log(app).entry(one.page.substringAfter(':').toLong()) }!!
         assertEquals("See you there", told.words)
-        assertTrue(runBlocking { Log(app).between("phone.notices,phone.notices_gone", nine, now) }.let { some -> some.size == 12 && some.all { it.words == null } })
+        assertTrue(runBlocking { Log(app).between("phone.notices,phone.notices_gone", nine, now) }.let { some -> some.size == 13 && some.all { it.words == null } })
         // And one moment holds everything at once.
         val at = runBlocking { story.at(nine + 10 * MIN, now) }!!
         assertTrue("${at.on.map { it.title }}", at.on.map { it.title }.containsAll(listOf("A Song, by A Band", "Speaker One connected, 1 h")) && at.near.any { "messages" in it.title })
@@ -141,7 +142,7 @@ class ShowingTest {
         assertTrue("${lacks.keys}", "No app use, because you haven't allowed it" in lacks && "No notifications, because the companion app isn't installed" in lacks)
         assertTrue("what can be allowed has its button", lacks.getValue("No app use, because you haven't allowed it").need != null)
         assertTrue(told.lacks.none { "null" in it.title + it.why })
-        assertTrue("what needs no permission is there from the first minute: ${told.things.map { it.title }}", told.things.any { it.title == "Connected devices" })
+        assertTrue("what needs no permission is there from the first minute: ${told.things.map { it.title }}", told.things.isNotEmpty() && told.things.none { it.title == "Connected devices" })
         // Even now the page of what Aniki understands isn't empty.
         val all = understood(System.currentTimeMillis())
         assertTrue(all.areas.map { it.area.title }.containsAll(listOf("Home and places", "Sleep", "People", "The phone", "Body", "Habits")))
@@ -201,7 +202,7 @@ class ShowingTest {
         }
         val early = understood(until(4))
         val facts = early.areas.flatMap { it.some }.filter { it.ground == Ground.SEEN }
-        assertTrue("${facts.map { it.says }}", facts.any { Regex("You slept at this place on \\w+ nights? out of \\w+, so Aniki calls it home\\.").matches(it.says) } && facts.size >= 8)
+        assertTrue("${facts.map { it.says }}", facts.any { Regex("You slept at the same place on \\w+ nights? out of \\w+, so Aniki calls it home\\.").matches(it.says) } && facts.size >= 8)
         assertTrue(facts.all { it.by != null && "null" !in it.says + it.about })
         assertTrue("nothing is new the first time", early.news.isEmpty())
         assertTrue(early.areas.all { a -> a.some.map { it.ground } == a.some.map { it.ground }.sorted() })
@@ -209,7 +210,7 @@ class ShowingTest {
         val t = until(50)
         val later = understood(t)
         val thinks = later.areas.flatMap { it.some }.filter { it.ground == Ground.THINKS }
-        assertTrue("${thinks.map { it.says to it.about }}", thinks.any { it.said != null && "sure" in it.about && "to change that" in it.about } && thinks.all { it.by != null })
+        assertTrue("${thinks.map { it.says to it.about }}", thinks.any { it.said != null && "sure" in it.about && "change that" in it.about } && thinks.all { it.by != null })
         assertTrue("${later.news.size}", later.news.isNotEmpty() && later.news.any { it.one.ground == Ground.THINKS } && later.news.none { it.one.id == "seen:home" })
         assertTrue("it stays for as long as they look", understood(t + MIN).news.size == later.news.size)
 

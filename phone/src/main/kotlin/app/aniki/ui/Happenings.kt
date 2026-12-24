@@ -20,6 +20,7 @@ import app.aniki.engine.Steps
 import app.aniki.engine.Zones
 import app.aniki.made.LedgerBook
 import app.aniki.store.Stored
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -130,7 +131,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         val glances = lit.groupBy { part(it.from) }.values.map { some ->
             Moment(
                 Page.entries(both.joinToString(","), some.first().from, some.last().to), time(some.first().from), if (some.size == 1) "The screen lit up, and you didn't use it" else "The screen lit up ${count(some.size)} times without being used",
-                until(some.last().to), Tone.INK, Sort.PHONE, some.first().from, some.last().to, streams = both,
+                if (time(some.first().from) == time(some.last().to)) "" else until(some.last().to), Tone.INK, Sort.PHONE, some.first().from, some.last().to, streams = both,
             )
         }
         return used + glances
@@ -145,7 +146,10 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         class Said(val r: Raw, val who: String, val own: Boolean, val by: String, val stream: String)
         val all = (raw("phone.notices").filter(::personal).map { Said(it, if (it.o["own"] == true) it.text("chat") ?: it.text("from") ?: "somebody" else it.text("from") ?: it.text("chat")!!, it.o["own"] == true, app.labels.of("${it.text("app")}"), "phone.notices") } +
             raw("phone.texts").map { Said(it, it.text("number")?.let(named) ?: "a hidden number", it.text("way") == "out", "text messages", "phone.texts") }).sortedBy { it.r.t0 }
-        return folded(all, { it.r.t0 }, { it.r.t0 }, HALF).map { some ->
+        // A text message rings as well, and is still one message.
+        val texts = all.filter { it.stream == "phone.texts" && !it.own }
+        val single = all.filter { a -> a.stream == "phone.texts" || a.own || texts.none { it.who == a.who && abs(it.r.t0 - a.r.t0) < 5 * MIN } }
+        return folded(single, { it.r.t0 }, { it.r.t0 }, HALF).map { some ->
             val came = some.filter { !it.own }
             val people = some.groupingBy { it.who }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
             val title = when {
@@ -158,7 +162,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
             val opened = opened(some.map { it.r })
             line(
                 some.first().r.t0, some.last().r.t0, title,
-                listOfNotNull(if (people.size > 1) Plain.some(people, 3) else null, "in ${Plain.some(some.map { it.by }.distinct())}", until(some.last().r.t0).takeIf { some.size > 1 && some.last().r.t0 - some[0].r.t0 > MIN }, opened).joinToString(", ").replaceFirstChar { it.uppercase() },
+                listOfNotNull(if (people.size > 1) Plain.some(people, 3) else null, "in ${Plain.some(some.map { it.by }.distinct())}", until(some.last().r.t0).replaceFirstChar { it.lowercase() }.takeIf { some.size > 1 && some.last().r.t0 - some[0].r.t0 > MIN }, opened).joinToString(", ").replaceFirstChar { it.uppercase() },
                 Sort.PEOPLE, some.map { it.r }, some.first().stream, people, (some.map { it.stream } + if (opened != null) listOf("phone.notices_gone") else emptyList()).toSet(),
             )
         }
@@ -180,7 +184,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
             val opened = opened(some)
             line(
                 some.first().t0, some.last().t0, if (some.size == 1) plain.of(some[0].s.entry).title else "${count(some.size)} notifications: ${Plain.some(apps.map { it.key })}",
-                listOfNotNull(if (some.size > 1 && apps.size > 1) apps.take(4).joinToString(", ") { "${it.key} ${it.value}" } else null, opened, until(some.last().t0).takeIf { some.size > 1 }).joinToString(", ").replaceFirstChar { it.uppercase() },
+                listOfNotNull(if (some.size > 1 && apps.size > 1) apps.take(4).joinToString(", ") { "${it.key} ${it.value}" } else null, opened, until(some.last().t0).replaceFirstChar { it.lowercase() }.takeIf { some.size > 1 && time(some[0].t0) != time(some.last().t0) }).joinToString(", ").replaceFirstChar { it.uppercase() },
                 Sort.NOTICES, some, "phone.notices", apps.map { it.key }, if (opened == null) setOf("phone.notices") else setOf("phone.notices", "phone.notices_gone"),
             )
         }

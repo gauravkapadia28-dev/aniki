@@ -103,12 +103,12 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         val part = Area.entries.firstOrNull { m.chapter in it.chapters } ?: part(measure)
         val page = Page.method(m.id)
         val streams = result?.used.orEmpty().flatMap { (id, ways) -> ways.keys.flatMap { register.measure(id)?.way(it)?.reads.orEmpty() } }.toSet()
-        if (said != null) return Learned(m.id, Ground.THINKS, part, "${said.says}.", said.about + said.facts.firstOrNull { it.first == "What would change it" }?.let { ". It would take ${it.second.replaceFirstChar(Char::lowercase)} to change that" }.orEmpty(), by(streams), page, said, result?.let(Statement::of)?.says ?: said.says)
+        if (said != null) return Learned(m.id, Ground.THINKS, part, "${said.says}.", said.about + said.facts.firstOrNull { it.first == "What would change it" }?.let { if (it.second.startsWith("Only")) ". ${it.second} would change that" else ". It would take ${it.second} to change that" }.orEmpty(), by(streams), page, said, result?.let(Statement::of)?.says ?: said.says)
         val sentence = worked.sentence(m, result)
         if (sentence != null) {
             val nights = result?.used.orEmpty().values.maxOfOrNull { it.values.sum() }
             val thinks = "sure" in result!!.says
-            return Learned(m.id, if (thinks) Ground.THINKS else Ground.SEEN, part, sentence, listOfNotNull(m.title, nights?.let { "from ${days(it.toLong())}" }).joinToString(", "), by(streams), page)
+            return Learned(m.id, if (thinks) Ground.THINKS else Ground.SEEN, part, "${m.title}: ${sentence.replaceFirstChar(Char::lowercase)}", nights?.let { "From ${days(it.toLong())}" }.orEmpty(), by(streams), page)
         }
         return Learned(m.id, Ground.OPEN, part, m.question, waits(m, result, known), null, page)
     }
@@ -153,14 +153,14 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         for ((site, some) in spots) {
             val role = names.known[site] ?: continue
             val called = story.called(site, names)
-            val by = names.given[site]?.let { "\"$it\"" } ?: "this place"
+            val by = names.given[site]?.let { "at \"$it\"" } ?: "at the same place"
             if (role == Role.HOME) {
                 val here = nights.count { n -> some.any { Span(it.episode.from, it.episode.to).shared(Span(n.from, n.to)) > n.length / 2 } }
                 val dates = some.map { names.zones.day(it.episode.from) }.distinct().size
-                seen("home", Area.PLACES, if (nights.isEmpty()) "You were at $by on ${days(dates.toLong())}, longer than anywhere else, so Aniki calls it home." else "You slept at $by on ${nights(here)} out of ${Plain.few(nights.size)}, so Aniki calls it home.", "$called, ${Checks.span(some.sumOf { it.episode.length })} in all", Chronicle.USES.getValue(Kind.STAY), Page.place(site))
+                seen("home", Area.PLACES, if (nights.isEmpty()) "You were $by on ${days(dates.toLong())}, longer than anywhere else, so Aniki calls it home." else "You slept $by on ${nights(here)} out of ${Plain.few(nights.size)}, so Aniki calls it home.", "$called, ${Checks.span(some.sumOf { it.episode.length })} in all", Chronicle.USES.getValue(Kind.STAY), Page.place(site))
             } else {
                 val dates = some.map { names.zones.day(it.episode.from) }.distinct().size
-                seen("work", Area.PLACES, "You were at $by on ${days(dates.toLong())}, mostly in working hours, so Aniki calls it work.", "$called, ${Checks.span(some.sumOf { it.episode.length })} in all", Chronicle.USES.getValue(Kind.STAY), Page.place(site))
+                seen("work", Area.PLACES, "You were $by on ${days(dates.toLong())}, mostly in working hours, so Aniki calls it work.", "$called, ${Checks.span(some.sumOf { it.episode.length })} in all", Chronicle.USES.getValue(Kind.STAY), Page.place(site))
             }
         }
         if (spots.isNotEmpty()) {
@@ -200,8 +200,8 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         usually("screen_hours", Area.PHONE, Page.measure("screen_hours")) { "On a typical day you were at the screen for $it." }
         usually("notifications", Area.PHONE, Page.measure("notifications")) { "On a typical day you got $it." }
         usually("steps", Area.BODY, Page.measure("steps")) { "On a typical day you walked $it." }
-        usually("day_pulse", Area.BODY, Page.measure("day_pulse")) { "By day your heart usually beat $it." }
-        usually("night_pulse", Area.BODY, Page.measure("night_pulse")) { "At night your heart usually beat $it." }
+        usually("day_pulse", Area.BODY, Page.measure("day_pulse")) { "By day your pulse is usually $it." }
+        usually("night_pulse", Area.BODY, Page.measure("night_pulse")) { "At night your pulse is usually $it." }
         made.sum(Kind.WORKOUT).takeIf { it.first > 0 }?.let { (times, long) -> seen("workouts", Area.BODY, "You worked out ${Plain.times(times)}, ${Checks.span(long)} in all.", "By your watch or a health app", setOf("health.exercise"), Page.kind(Kind.WORKOUT)) }
         // Habits
         ledger.read("phone.playing", now - MONTH, now, Int.MAX_VALUE).takeIf { it.isNotEmpty() }?.let { some ->

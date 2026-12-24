@@ -1,10 +1,11 @@
 package app.aniki.ui
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
@@ -85,7 +86,6 @@ class Offer(val questions: List<String>) {
  * Where a question can be typed (S7), with the answer below it. What is asked is stored nowhere. Some of the questions of
  * an [offer] stand below it, and only such that can be answered already.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AskBar(model: MainModel, actions: Actions, offer: Offer = Offer.ANY) = Column(Modifier.fillMaxWidth()) {
     var words by rememberSaveable { mutableStateOf("") }
@@ -109,7 +109,7 @@ fun AskBar(model: MainModel, actions: Actions, offer: Offer = Offer.ANY) = Colum
     )
     val ready = fresh("offer" to offer.questions, 10 * 60_000) { Asker(model.getApplication(), model.story, model.worked(Side.WITH)).ready(offer.questions) }
     if (asked.isEmpty()) {
-        if (!ready.isNullOrEmpty()) FlowRow(Modifier.padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!ready.isNullOrEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (one in ready) SuggestionChip(onClick = {
                 words = one
                 ask()

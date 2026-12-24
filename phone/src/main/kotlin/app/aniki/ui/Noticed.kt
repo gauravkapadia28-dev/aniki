@@ -30,8 +30,8 @@ import java.util.TimeZone
 /** One thing that is being recorded, as somebody would know it: what it is, how it stands, and [at] what time that was heard. [now] when it still holds. */
 class Thing(val title: String, val value: String, val at: Long, val page: String, val now: Boolean = false, val by: String? = null)
 
-/** What should have come in and didn't, and why. [need] is what would mend it, and one that is [loud] deserves a look. */
-class Lack(val title: String, val why: String, val need: PhoneNeed?, val loud: Boolean, val page: String)
+/** What should have come in and didn't, and why. [need] is what would mend it, and one that is [loud] deserves a look. It has [stopped] when it came before. */
+class Lack(val title: String, val why: String, val need: PhoneNeed?, val loud: Boolean, val page: String, val stopped: Boolean = false)
 
 class NoticedStory(val things: List<Thing>, val lacks: List<Lack>, /** What the owner has switched off, by name. */ val off: List<String>)
 
@@ -95,6 +95,8 @@ class Noticed(private val app: Aniki, private val story: Story? = null) {
         val there = some.filter { it.second["connected"] == true }
         val sound = last("phone.audio")
         val heard = sound?.second?.let(plain::outputs).orEmpty()
+        // Without the right to hear of devices, that none is there would be a guess.
+        if (heard.isEmpty() && ledger.newest("phone.bluetooth") == null) return null
         val names = (there.map { "${it.second["name"] ?: "A device"}" } + heard).distinct()
         val newest = (some.map { it.first } + listOfNotNull(sound?.first)).maxByOrNull { it.entry.t0 } ?: return null
         return Thing("Connected devices", if (names.isEmpty()) "None" else Plain.some(names, 3), (there.map { it.first }.maxByOrNull { it.entry.t0 } ?: newest).entry.t0, Page.entry(newest.id), now = names.isNotEmpty())
@@ -132,7 +134,7 @@ class Noticed(private val app: Aniki, private val story: Story? = null) {
     private fun steps(book: LedgerBook, midnight: Long, now: Long): Thing? {
         val last = listOf("phone.steps", "health.steps").mapNotNull { ledger.newest(it) }.maxByOrNull { it.entry.t1 } ?: return null
         val count = Steps.of(book, midnight, now).count(midnight, now)
-        return Thing("Steps today", count?.let { Plain.count(Math.round(it)) } ?: "None counted yet", last.entry.t1, Page.entries("phone.steps,health.steps", midnight, now))
+        return Thing("Steps today", count?.takeIf { last.entry.t1 >= midnight }?.let { Plain.count(Math.round(it)) } ?: "None counted yet", last.entry.t1, Page.entries("phone.steps,health.steps", midnight, now))
     }
 
     private fun pulse(): Thing? = last("health.heart_rate")?.let { (s, o) ->
@@ -218,9 +220,9 @@ class Noticed(private val app: Aniki, private val story: Story? = null) {
         val shared = if (by["health"]?.state != State.WORKING || now - midnight < 9 * HOUR) emptyList() else SHARED.mapNotNull { (stream, none, from) ->
             val since = midnight - from
             if (ledger.touched(listOf(stream), since, now) || usual(listOf(stream), midnight) < 4) null
-            else Lack("$none.", "It usually comes. Health Connect ${read("health", now)}. If your watch hasn't shared it, open its app once.", null, true, Page.source("health"))
+            else Lack("$none.", "It usually comes. Health Connect ${read("health", now)}. If your watch hasn't shared it, open its app once.", null, true, Page.source("health"), stopped = true)
         }
-        return (sources + shared).sortedByDescending { it.loud }
+        return (sources + shared).sortedWith(compareByDescending<Lack> { it.loud }.thenByDescending { it.stopped })
     }
 
     private fun lack(standing: Standing, none: String, midnight: Long, now: Long): Lack? {
@@ -232,21 +234,21 @@ class Noticed(private val app: Aniki, private val story: Story? = null) {
             State.WAITING -> (standing.need as? PhoneNeed)?.let { need -> app.prefs.asks(need).let { asks -> Lack("$none, because you haven't allowed it", need.why, need.takeIf { asks }, asks, page) } }
             State.MISSING -> when {
                 id in setOf(Doors.NOTICES.source, Doors.PLAYERS.source, Doors.TEXTS.source) && Mate.missing(app) != null -> Lack("$none, because the companion app isn't installed", "It is a small app without a screen that hears this for Aniki. The install script puts it on the phone.", null, id == Doors.NOTICES.source, page)
-                id == "health" || names.isNotEmpty() && ledger.newest(names.first()) != null -> Lack("$none", "${standing.detail}.", null, true, page)
+                id == "health" || names.isNotEmpty() && ledger.newest(names.first()) != null -> Lack("$none", "${standing.detail}.", null, id == "health", page)
                 else -> null
             }
-            State.FAILING -> Lack("$none for the moment", "It didn't work: ${standing.detail}. Aniki tries again by itself.", null, true, page)
+            State.FAILING -> Lack("$none for the moment", "It didn't work: ${standing.detail}. Aniki tries again by itself.", null, true, page, stopped = true)
             State.IDLE -> standing.detail?.let { Lack("$none", "$it.", null, true, page) }
             State.WORKING -> {
                 val word = standing.source.word
                 val trouble = standing.detail
                 when {
                     word != null -> Lack("$none", "$word.", null, true, page)
-                    trouble != null -> Lack("$none for the moment", "The last try didn't work: $trouble. Aniki tries again by itself.", null, true, page)
+                    trouble != null -> Lack("$none for the moment", "The last try didn't work: $trouble. Aniki tries again by itself.", null, true, page, stopped = true)
                     names.isNotEmpty() && ledger.touched(names, midnight, now) -> null
                     // A quiet day and a broken source look alike from outside. What came on most days before tells them apart.
                     names.isNotEmpty() && usual(names, midnight) >= 6 && !ledger.touched(names, midnight - DAY, now) ->
-                        Lack("$none since ${since(names, now)}", "It came on most days before. ${title(id)} ${read(id, now)}.", null, true, page)
+                        Lack("$none since ${since(names, now)}", "It came on most days before. ${title(id)} ${read(id, now)}.", null, true, page, stopped = true)
                     else -> Lack("$none yet today", "${title(id)} ${read(id, now)}.", null, false, page)
                 }
             }
@@ -258,7 +260,7 @@ class Noticed(private val app: Aniki, private val story: Story? = null) {
     private fun usual(streams: List<String>, midnight: Long): Int = (2..8).count { ledger.touched(streams, midnight - it * DAY, midnight - (it - 1) * DAY - 1) }
     private fun since(streams: List<String>, now: Long) = streams.mapNotNull { ledger.newest(it)?.entry?.t1 }.maxOrNull()?.let { clock(it, now) } ?: "the start"
     private fun title(id: String) = READ[id] ?: "It"
-    private fun read(id: String, now: Long): String = ledger.reads(id, limit = 1).firstOrNull()?.let { "was last looked at ${clock(it.to, now).let { t -> if (t[0].isDigit()) "at $t" else t }}" } ?: "hasn't been looked at yet"
+    private fun read(id: String, now: Long): String = ledger.reads(id, limit = 1).firstOrNull()?.let { "was last read ${clock(it.to, now).let { t -> if (t[0].isDigit()) "at $t" else t }}" } ?: "hasn't been read yet"
 
     /** The time alone for today, and otherwise with its day. */
     private fun clock(t: Long, now: Long): String {
@@ -300,12 +302,12 @@ class Noticed(private val app: Aniki, private val story: Story? = null) {
 
         /** What somebody would miss, by the source that brings it, in the order of the screen. */
         private val EXPECTED = linkedMapOf(
-            "places" to "No places", "playing" to "No music, podcasts or videos heard", "bluetooth" to "No device connected", "notices" to "No notifications", "texts" to "No text messages", "calls" to "No calls", "apps" to "No app use",
+            "places" to "No places", "playing" to "No music, podcasts or videos heard", "bluetooth" to "No devices", "notices" to "No notifications", "texts" to "No text messages", "calls" to "No calls", "apps" to "No app use",
             "steps" to "No steps", "health" to "Nothing from Health Connect", "calendar" to "Nothing in the calendar", "photos" to "No photos", "guna" to "No entries from Guna",
         )
         private val READ = mapOf(
             "calls" to "The call list", "texts" to "The list of text messages", "calendar" to "The calendar", "photos" to "The list of photos", "apps" to "Android's list of app use", "health" to "Health Connect", "guna" to "Guna",
-            "notices" to "The companion app", "playing" to "The companion app", "bluetooth" to "Bluetooth", "steps" to "The step counter", "places" to "The place",
+            "notices" to "The companion app", "playing" to "The companion app", "bluetooth" to "Bluetooth", "steps" to "The step counter", "places" to "Your position",
         )
         private val SHARED = listOf(Triple("health.sleep", "No sleep from your watch last night", 10 * HOUR), Triple("health.heart_rate", "No pulse from your watch today", 0L))
     }

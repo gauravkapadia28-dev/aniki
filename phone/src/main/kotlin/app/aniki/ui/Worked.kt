@@ -78,7 +78,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
 
     fun state(result: Result?): String = when (result?.standing) {
         null -> "Not worked out yet. That happens while the phone is on the charger."
-        Standing.RUNS -> "Runs"
+        Standing.RUNS -> "Worked out"
         Standing.WAITS -> if (result.more == 1) "Waits for one more day" else if (result.more < LONG) "Waits for ${result.more} more days" else "Waits for about ${(result.more / 365.25).roundToInt()} more years"
         Standing.LACKS -> "Waits for a source. Nothing tells ${result.lacks.joinToString(" or ") { "\"${register.measure(it)?.title ?: it}\"" }} yet"
         Standing.BROKE -> "It didn't work: ${result.trouble}"

@@ -114,7 +114,10 @@ class Log(private val app: Aniki) {
 
     private fun apps(content: JSONObject, t0: Long): List<String> {
         val names = content.getJSONArray("names")
-        return content.getJSONArray("rows").rows().map { row -> "${clock(t0 + row.getLong(0))}  ${names.getString(row.getInt(2))} ${USED[row.getInt(1)] ?: "event ${row.getInt(1)}"}" }
+        return content.getJSONArray("rows").rows().map { row -> 
+            val name = app.labels.of(names.getString(row.getInt(2)).substringBefore('/'))
+            "${clock(t0 + row.getLong(0))}  ${SEEN[row.getInt(1)] ?: "$name ${USED[row.getInt(1)] ?: "did something that Android calls event ${row.getInt(1)}"}"}"
+        }
     }
 
     private fun diary(content: JSONObject, t0: Long): List<String>? {
@@ -169,11 +172,14 @@ class Log(private val app: Aniki) {
         private const val TOGETHER = 2 * 60_000L
         private const val MONTHS = 90 * 24 * 60 * 60_000L
 
-        /** The words for Android's numbers in its log of app use. */
+        /** The words for Android's numbers in its log of app use, first those that are about the whole phone. */
+        private val SEEN = mapOf(
+            5 to "The settings of the screen changed", 15 to "The screen went on", 16 to "The screen went off", 17 to "The phone was locked", 18 to "The phone was unlocked", 26 to "The phone was switched off", 27 to "The phone started",
+        )
         private val USED = mapOf(
-            1 to "came to the front", 2 to "left the front", 5 to "saw the settings of the screen change", 7 to "was touched", 8 to "was opened by a shortcut",
-            11 to "was put into another class of use", 15 to "saw the screen go on", 16 to "saw the screen go off", 17 to "saw the phone lock", 18 to "saw the phone unlock",
-            19 to "began to work in the background", 20 to "stopped working in the background", 23 to "was closed", 26 to "saw the phone shut down", 27 to "saw the phone start",
+            1 to "came to the front", 2 to "left the front", 7 to "was touched", 8 to "was opened by a shortcut",
+            11 to "was put into another class of use",
+            19 to "began to work in the background", 20 to "stopped working in the background", 23 to "was closed",
         )
 
         /** Where the words of a message are kept, by where the rest of it is. */

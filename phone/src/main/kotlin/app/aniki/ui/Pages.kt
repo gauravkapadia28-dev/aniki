@@ -656,13 +656,13 @@ private fun FindPage(model: MainModel, actions: Actions, inset: PaddingValues) {
 internal fun Facts(facts: List<Pair<String, String>>, more: Pair<String, String>?, follow: () -> Unit) = Column(Modifier.padding(horizontal = EDGE)) {
     for ((name, value) in facts) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-            Quiet(name, Modifier.weight(0.4f))
+            Quiet(name, Modifier.weight(0.4f).padding(end = 10.dp))
             Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.6f))
         }
     }
     if (more != null) {
         Row(Modifier.fillMaxWidth().clickable(onClick = follow).padding(vertical = 8.dp)) {
-            Quiet(more.first, Modifier.weight(0.4f))
+            Quiet(more.first, Modifier.weight(0.4f).padding(end = 10.dp))
             Text(more.second, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(0.6f))
         }
     }

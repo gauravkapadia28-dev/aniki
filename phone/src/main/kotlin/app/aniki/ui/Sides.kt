@@ -28,7 +28,7 @@ internal fun <T> besides(key: Any?, model: MainModel, every: Long = 60_000, load
     return fresh(key to both, every) {
         val here = load(Side.WITH)
         val there = if (model.parted.value) load(Side.ALONE) else null
-        Beside(here, there.takeIf { both || here == null }, there != null && said(here) != said(there))
+        Beside(here, there.takeIf { both || here == null }, model.parted.value && said(here) != said(there))
     }
 }
 
@@ -51,8 +51,11 @@ private fun said(it: Any?): Any? = when (it) {
 
 /** The small mark on a screen where the two versions differ. It leads to both of them. */
 @Composable
-internal fun Apart(page: String, actions: Actions) =
-    TextButton(onClick = { actions.open(page) }, Modifier.padding(horizontal = 8.dp)) { Text("≠ Your entries change something here") }
+internal fun Apart(page: String, actions: Actions) {
+    // Where both are shown already, the other one has nothing to show.
+    if (LocalBoth.current) Quiet("${Side.ALONE.title}: nothing of this is known.", Modifier.padding(horizontal = EDGE, vertical = 6.dp))
+    else TextButton(onClick = { actions.open(page) }, Modifier.padding(horizontal = 8.dp)) { Text("≠ Your entries change something here") }
+}
 
 /** The one place where the two versions stand beside each other (V6): what they conclude, and on which days they differ. */
 @Composable
