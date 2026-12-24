@@ -38,13 +38,14 @@ class PlainTest {
     /** Whatever comes, nothing breaks and no field is shown as it is stored. */
     @Test
     fun nothingIsWithoutWords() {
-        for (spec in Streams.all) {
+        val bad = Streams.all.mapNotNull { spec ->
             val empty = if (spec.columns.isEmpty()) Entry.packed(spec.name, 0, 0, 0, 1, "{}") else {
                 val s = Series(longArrayOf(0, 1000), Array(spec.columns.size) { doubleArrayOf(1.0, 2.0) })
                 Entry(spec.name, 0, 1000, 0, 2, Enc.SERIES, SeriesCodec.encode(s, IntArray(spec.columns.size) { 2 }))
             }
-            assertTrue(spec.name, plain.of(empty).run { title.isNotBlank() && "null" !in title && '{' !in title })
+            plain.of(empty).title.takeIf { it.isBlank() || "null" in it || '{' in it }?.let { "${spec.name}: $it" }
         }
+        assertEquals(emptyList<String>(), bad)
         for (stream in listOf("health.something_new", "samsung.health.something_new", "guna.something_new", "file.my_bank")) {
             val said = of(stream, "a_field" to 3, "payload" to mapOf("what_for" to "tea_time"), "columns" to mapOf("x.y" to "3"))
             assertTrue("$stream: ${said.title} ${said.lines}", said.title.isNotBlank() && said.lines.none { "_" in it })

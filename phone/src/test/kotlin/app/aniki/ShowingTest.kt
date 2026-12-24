@@ -18,7 +18,10 @@ import app.aniki.engine.Invented
 import app.aniki.engine.Side
 import app.aniki.made.Scribe
 import app.aniki.made.Verdict
+import app.aniki.record.Board
 import app.aniki.record.Notices
+import app.aniki.record.Standing
+import app.aniki.record.State
 import app.aniki.ui.Ground
 import app.aniki.ui.Learner
 import app.aniki.ui.Log
@@ -65,12 +68,12 @@ class ShowingTest {
         val streams = Streams.all.map { it.name } + listOf("health.weight", "health.something_new", "samsung.health.something_new", "guna.food", "guna.something_new", "file.my_bank") - "said.name" - "said.wrong"
         streams.distinct().forEachIndexed { i, stream ->
             val t = midnight + 9 * HOUR + i * MIN
-            app.ledger.append(listOf(if (Streams.describe(stream).columns.isNotEmpty()) series(stream, t) else entry(stream, t, key = "$stream#1")))
+            app.ledger.append(listOf(if (Streams.describe(stream).columns.isNotEmpty()) series(stream, t) else if (stream == "phone.apps") entry(stream, t, "names" to listOf("com.example.reader"), "rows" to listOf(listOf(0, 1, 0), listOf(9000, 2, 0)), long = 9000) else entry(stream, t, "app" to "com.example.some", "kind" to "photo", key = "$stream#1")))
         }
         val day = day()
         val shown = day.moments.flatMap { it.streams }.toSet() + day.files.map { it.page.substringAfter(':') } + if (day.weather != null) setOf("world.weather") else emptySet()
         assertEquals("all but the words of messages, which stand behind the message", emptySet<String>(), streams.toSet() - words - shown - "world.weather" - "said.mark")
-        assertTrue(day.moments.none { it.title.isBlank() || "null" in it.title || '{' in it.title + it.about })
+        assertEquals(emptyList<String>(), day.moments.filter { it.title.isBlank() || "null" in it.title || '{' in it.title + it.about }.map { "${it.streams}: ${it.title}, ${it.about}" })
         // Each line opens on something.
         for (m in day.moments) runBlocking {
             val (what, id) = m.page.split(':', limit = 2)
@@ -135,11 +138,10 @@ class ShowingTest {
         val board = app.recorder.state.value
         val told = runBlocking { Noticed(app, story).story(board) }
         val lacks = told.lacks.associate { it.title to it }
-        assertTrue("${lacks.keys}", "No calls, because you haven't allowed it" in lacks && "No notifications, because the companion app isn't installed" in lacks)
-        assertTrue("what can be allowed has its button", lacks.getValue("No calls, because you haven't allowed it").need != null)
+        assertTrue("${lacks.keys}", "No app use, because you haven't allowed it" in lacks && "No notifications, because the companion app isn't installed" in lacks)
+        assertTrue("what can be allowed has its button", lacks.getValue("No app use, because you haven't allowed it").need != null)
         assertTrue(told.lacks.none { "null" in it.title + it.why })
-        // Not asked for again once it was taken back.
-        assertTrue("what needs no permission is there from the first minute: ${told.things.map { it.title }}", told.things.any { it.title == "Connection" } || told.things.isNotEmpty())
+        assertTrue("what needs no permission is there from the first minute: ${told.things.map { it.title }}", told.things.any { it.title == "Connected devices" })
         // Even now the page of what Aniki understands isn't empty.
         val all = understood(System.currentTimeMillis())
         assertTrue(all.areas.map { it.area.title }.containsAll(listOf("Home and places", "Sleep", "People", "The phone", "Body", "Habits")))
@@ -148,13 +150,18 @@ class ShowingTest {
 
     @Test
     fun aDayWithNothingInItIsNotABrokenSource() {
-        app.recorder.start("test")
-        shadowOf(app.recorder.handler.looper).idle()
-        val board = app.recorder.state.value
-        val today = Noticed.midnight(System.currentTimeMillis())
-        fun audio(): List<String> = Noticed(app).lacks(board, today + 12 * HOUR).filter { it.page == Page.source("bluetooth") }.map { "${it.title}${if (it.loud) "!" else ""}" }
-        val first = audio()
-        assertTrue("$first", first.size == 1)
+        val calls = app.recorder.state.value.sources.first { it.source.id == "calls" }.source
+        fun lack(state: State = State.WORKING, detail: String? = null) = Noticed(app).lacks(Board(true, 0, now, listOf(Standing(calls, state, null, detail))), now)
+        assertTrue("nothing has ever come", lack().single().let { !it.loud && it.title == "No calls yet today" })
+        fun call(day: Int) = app.ledger.append(listOf(entry("phone.calls", midnight - day * DAY + 10 * HOUR, "type" to 1)))
+        for (day in 8 downTo 2) call(day)
+        assertTrue("it came every day, and then it stopped", lack().single().let { it.loud && it.title.startsWith("No calls since ") && "most days before" in it.why })
+        call(1)
+        assertTrue("one quiet day says nothing", !lack().single().loud)
+        assertTrue(lack(detail = "it broke").single().let { it.loud && "it broke" in it.why })
+        assertTrue(lack(State.FAILING, "it broke").single().let { it.loud && it.title == "No calls for the moment" })
+        call(0)
+        assertTrue("it came", lack().isEmpty() && lack(State.OFF).isEmpty())
     }
 
     /** What stands on a locked phone can be read by anybody. */

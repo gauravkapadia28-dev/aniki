@@ -92,7 +92,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                 },
             )
             "phone.installed" -> Worded(
-                "${text("name") ?: text("app")} ${if (long("installed")?.let { abs(it - e.t0) < 60_000 } == true) "was installed" else "was updated"}",
+                "${text("name") ?: text("app") ?: "An app"} ${if (long("installed")?.let { abs(it - e.t0) < 60_000 } == true) "was installed" else "was updated"}",
                 listOfNotNull(text("version")?.let { "Version $it" }, text("app")?.let { "In Android it is called $it" }),
             )
             "phone.device" -> Worded("This phone", listOfNotNull(listOfNotNull(text("maker"), text("model")).joinToString(" ").ifEmpty { null }, text("android")?.let { "Android $it" }))
@@ -130,7 +130,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             )
             "file.chat" -> Worded(if (yes("own")) "You wrote${text("with")?.let { " to $it" } ?: ""}" else "A message from ${text("from") ?: text("with") ?: "somebody"}", listOfNotNull(text("chat")?.let { "In the group $it" }))
             "recorder.start" -> Worded("Aniki started recording", listOfNotNull(text("reason")?.let { "Because ${told(it)}" }, text("last_end")?.let { "Before that it had stopped: ${told(it)}" }))
-            "recorder.source" -> Worded("${words(text("source") ?: "a source").replaceFirstChar { it.uppercase() }}: ${STATES[text("state")] ?: text("state")}", listOfNotNull(text("detail")))
+            "recorder.source" -> Worded("${words(text("source") ?: "a source").replaceFirstChar { it.uppercase() }}: ${STATES[text("state")] ?: "changed"}", listOfNotNull(text("detail")))
             "recorder.pace" -> Worded(
                 when (text("pace")) {
                     "sparing" -> "Aniki slowed down to spare the battery"

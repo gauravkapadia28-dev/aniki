@@ -1,8 +1,18 @@
 The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
 
+## New in build 4.1
+
+- *Now* begins with what is being recorded: where you are, what plays, who wrote last, your steps, your pulse, each with its own time. It is kept fresh while you look. What should have come in and didn't stands above it, with the reason. The notification names what was noticed last, but only while the phone is unlocked.
+- *Timeline* holds everything that is stored, at the minute it happened: messages, calls, songs, apps, devices, readings, photos, plans. What comes often is folded, and each fold says how much it holds. Narrow a day to one kind or one person, or open one moment to see everything that was going on then. Hours that weren't recorded are drawn as such, with the cause. The day runs up to this minute, and the calendar's next two weeks can be opened too.
+- *Portrait* is now *What Aniki understands so far*, and has something to say from the first day. It tells apart what was seen, what Aniki thinks, and what it can't tell yet. What is new since your last look comes first. You can say that a sentence is right or wrong, or that Aniki shouldn't look into it. Nobody asks you to.
+- Every entry is written in words. How it is stored is one tap further.
+- With and without your entries: both versions stand side by side on a page of their own, under *Portrait*. The switch at the top of the screens is gone. A small mark shows where your entries change something.
+- Backup and the app's lock have a page of their own: *Recorder, Backup and lock*.
+- The line for questions offers some that can be answered with what is there.
+
 ## New in 0.4
 
-- Four tabs at the bottom: *Now*, *Timeline*, *Portrait* and *Recorder*. What had a tab of its own before, *Reads*, *Sources* and *Checks*, stands at the top of *Recorder*. Once a whole day has been worked out, Aniki opens with *Now*. A dot on *Recorder* means that something there needs you.
+- Four tabs at the bottom: *Now*, *Timeline*, *Portrait* and *Recorder*. What had a tab of its own before, the reads, the sources and the checks, stands at the top of *Recorder*. Once a whole day has been worked out, Aniki opens with *Now*. A dot on *Recorder* means that something there needs you.
 - *Now* says in one sentence whether anything is unusual for you, and in what. Below it, each figure of today or yesterday stands against your usual range, which comes from up to 60 of your own days and is there after 14. A reading of your body that stays far out for some days comes with the advice to show it to a doctor.
 - Aniki works out numbers for each day, such as how long you slept, when you woke and how far you walked. Each says which source it comes from and how much of the day that source saw, and stays blank when it was too little. A source's page lists what rests on it.
 - *Portrait* says what your days say about you, chapter by chapter. Each statement is about the next 28 days, and says how sure it is. Tap one to see how that has moved, what it rests on, what else it could be, what would change it, and what would be left without each source. The days that follow keep the score. Below the statements, each chapter says in a sentence what else was worked out: what is usual, how your week is shaped, and where you stand beside a study.
@@ -18,7 +28,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 - *Places and surroundings*: whether you go out on most days, how regular the hours are at which you are at each place, how many places you keep going back to, how far they lie apart, how evenly your time is spread over them, and whether there are phases at home. Three studies of how people move stand beside it. Of the city nearest to you it says whether most nights are too warm for sleep, and whether the air has more fine dust than the WHO advises.
 - What tells of this week or of last night waits when the watch has been put away, and speaks again once there are new nights. Until there are, nothing old is told as new, and no old advice stays.
 - When one source stands in for another, such as the phone for a watch that was put away, a statement counts its days for as much as that source was right while both were there. What rests on a night, a week or a phase is no surer than the days below it, and a weekly pattern has to be clearer than chance before Aniki is sure of it.
-- Everything there is in two versions: one from the devices alone, and one with your entries. As soon as you have entered something, a switch at the top goes from one to the other, and the pages say where they differ.
+- Everything there is in two versions: one from the devices alone, and one with your entries. As soon as you have entered something, the pages say where they differ.
 - Every screen has a line for questions. It knows when something last happened, how much or how often it does, and how some days differ from others: *When did I last work out? How often did I sleep less than 6 hours last month? How do weekends differ from weekdays?* Each answer opens down to the days it rests on. Aniki says how many days are missing, and names the words it doesn't understand. Nothing you ask is stored.
 
 ## New in 0.3
@@ -30,13 +40,13 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 - Your own files can be added: a table with times in it, or a conversation that a chat app has written out. Share them with Aniki, or choose them under *Recorder, Sources, Your own files*.
 - Weather and air of the nearest large city come inside each version, for 400 cities at once, so the phone still fetches nothing.
 - A stretch of a day, a source, a place or a person can be erased for good, also from the backups.
-- The screens ask for the phone's own lock after a minute away. *Recorder, Checks* has a switch for that.
-- A ledger can be brought back from its backups, on a new phone or after a damage: *Recorder, Checks, Backup, Bring back a ledger*.
+- The screens ask for the phone's own lock after a minute away. *Recorder, Backup and lock* has a switch for that.
+- A ledger can be brought back from its backups, on a new phone or after a damage: *Recorder, Backup and lock, Bring back a ledger*.
 
 ## New in 0.2
 
 - Notifications, what plays, and text messages, by way of a companion: a second app without a screen, which hands what it hears to Aniki and to no other app. One-time codes, passwords and card numbers are taken out before anything is stored. You can leave out single apps and people.
-- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either. If you had picked a folder before, the backups wait until you have chosen one: *Recorder, Checks*. The next backup then holds everything, and the older files, which aren't locked, can be removed there.
+- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either. If you had picked a folder before, the backups wait until you have chosen one: *Recorder, Backup and lock*. The next backup then holds everything, and the older files, which aren't locked, can be removed there.
 - What you enter in Guna, once Guna offers it.
 
 ## Install
@@ -52,15 +62,15 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
    The phone asks whether it may trust the computer. The script asks whether to install the companion as well, and whether to allow the apps everything they can use. The companion hears notifications and reads text messages; leave it out if you don't want that.
 5. Open Aniki and go through what stands under *To record more*. Health Connect always does, because Android has its own page for it.
 6. In Samsung Health, make an export: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
-7. In Aniki, under *Recorder, Checks*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
+7. In Aniki, under *Recorder, Backup and lock*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
 8. Switch *Developer options* off again and *Auto Blocker* on. Then open your bank and payment apps and see that they work as before.
 
 You can refuse anything. The rest goes on without it.
 
 ## See and switch
 
-- *Reads* shows every look Aniki takes, through which door, and what came of it.
-- *Sources* has a page for each source: what it reads through, what it read last, what that brought word for word, and what to leave out.
+- *Recorder, What was read* shows every look Aniki takes, where, and what came of it.
+- *Sources* has a page for each source: where it reads, what it read last, what that brought, and what to leave out.
 - The tile *Aniki* in the quick settings pauses everything, and so does the button on the notification.
 - Over the cable, `install.sh sources` lists the sources, `install.sh off places` switches one off and `install.sh on places` on again. On Windows it is `install.ps1`.
 - What you take back in Android's settings stays off, and Aniki doesn't ask for it again.

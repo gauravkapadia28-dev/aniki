@@ -79,3 +79,13 @@ What was decided, why, and what would change it. The requirements themselves are
 38. **A statement is about days to come.** "Most of your nights are short" means that most of the next 28 will be. So the days that follow can show it wrong, and how often such statements were right can be counted. Nights that hang together count for fewer than they are; without that, the certainties came out too high.
 
 39. **What a source is worth is seen by leaving it out.** On the charger, each finished chapter of the last year is worked out again without each source that a measure reads. Only the figures that come out differently are kept, beside the others, and they go when their chapter is written anew. That takes several nights the first time and one chapter a month from then on.
+
+40. **Fresh while somebody looks.** Reading everything every minute would cost the battery of a day, and nobody looks all day. So each source says how old it may be while the app is open, and only then is it read more often. When the app is closed or the screen is off, nothing changes.
+
+41. **The timeline reads the ledger, and not only the engine.** What the engine makes comes later and leaves things out. So the lines of a day are made from the entries themselves, folded where they come often, and a stream that nobody thought of gets a line of its own at the end. A test goes through all streams and fails when one can't be seen.
+
+42. **Quiet or broken.** A day without calls and a call list that can't be read look the same from outside. Aniki tells them apart by what came before: what came on six of the seven days before yesterday and then on neither yesterday nor today is called missing, with the time of the last look beside it. Otherwise it only says that there was nothing yet.
+
+43. **What the notification says.** On a locked phone it says that it records and nothing else, because anybody can read it there. On an unlocked one it names the kind of thing that was noticed last, never a person, a place or a word.
+
+44. **A word on a sentence is an entry.** That's right, That's wrong and Don't look into this are written to the ledger like a mark, so they are in the backup and can be taken back. A method that is left alone isn't run any more, and its result goes.

@@ -27,12 +27,16 @@ object Notices {
      * unlocked: a locked one, and whoever looks at it, sees that it records and nothing else.
      */
     fun running(context: Context): Notification {
-        val plain = quiet(context, R.string.record_running, R.string.record_pause, Turn.PAUSE).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).setOnlyAlertOnce(true)
         val said = context.host.noticed.takeIf { open(context) }
         words = said
+        val plain = records(context)
         if (said == null) return plain.build()
-        return plain.setPublicVersion(plain.build()).setVisibility(Notification.VISIBILITY_PRIVATE).setContentText(said).build()
+        // A builder hands out the same notice again and again, so the one for the locked phone needs a builder of its own.
+        return plain.setPublicVersion(records(context).build()).setVisibility(Notification.VISIBILITY_PRIVATE).setContentText(said).build()
     }
+
+    private fun records(context: Context) =
+        quiet(context, R.string.record_running, R.string.record_pause, Turn.PAUSE).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).setOnlyAlertOnce(true)
 
     /** Brings it up to date, if there is anything else to say. Once the screen is [dark] it says nothing. */
     fun refresh(context: Context, dark: Boolean) {
@@ -45,7 +49,7 @@ object Notices {
 
     private fun bare(context: Context): Notification {
         words = null
-        return quiet(context, R.string.record_running, R.string.record_pause, Turn.PAUSE).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).setOnlyAlertOnce(true).build()
+        return records(context).build()
     }
 
     private fun open(context: Context) = context.getSystemService(PowerManager::class.java).isInteractive && !context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
