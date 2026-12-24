@@ -197,11 +197,11 @@ class Learner(private val app: Aniki, private val story: Story, private val work
             val top = some.maxBy { it.value!! }
             seen(measure, part, says(worked.value(sorted[sorted.size / 2], m.unit)), if (some.size == 1) "One day so far" else "Most on ${story.date(top.day, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)}: ${worked.value(top.value!!, m.unit)}. From ${days(some.size.toLong())}", some.mapNotNull { m.way(it.way) }.distinct().flatMap { it.reads }.toSet(), page)
         }
-        usually("screen_hours", Area.PHONE, Page.measure("screen_hours")) { "On a day in the middle you were at the screen for $it." }
-        usually("notifications", Area.PHONE, Page.measure("notifications")) { "On a day in the middle you got $it." }
-        usually("steps", Area.BODY, Page.measure("steps")) { "On a day in the middle you walked $it." }
-        usually("day_pulse", Area.BODY, Page.measure("day_pulse")) { "By day your heart beat $it, in the middle." }
-        usually("night_pulse", Area.BODY, Page.measure("night_pulse")) { "At night your heart beat $it, in the middle." }
+        usually("screen_hours", Area.PHONE, Page.measure("screen_hours")) { "On a typical day you were at the screen for $it." }
+        usually("notifications", Area.PHONE, Page.measure("notifications")) { "On a typical day you got $it." }
+        usually("steps", Area.BODY, Page.measure("steps")) { "On a typical day you walked $it." }
+        usually("day_pulse", Area.BODY, Page.measure("day_pulse")) { "By day your heart usually beat $it." }
+        usually("night_pulse", Area.BODY, Page.measure("night_pulse")) { "At night your heart usually beat $it." }
         made.sum(Kind.WORKOUT).takeIf { it.first > 0 }?.let { (times, long) -> seen("workouts", Area.BODY, "You worked out ${Plain.times(times)}, ${Checks.span(long)} in all.", "By your watch or a health app", setOf("health.exercise"), Page.kind(Kind.WORKOUT)) }
         // Habits
         ledger.read("phone.playing", now - MONTH, now, Int.MAX_VALUE).takeIf { it.isNotEmpty() }?.let { some ->

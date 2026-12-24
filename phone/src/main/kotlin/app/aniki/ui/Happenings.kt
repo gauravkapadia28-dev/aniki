@@ -240,7 +240,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         var since: Raw? = null
         for (r in all) {
             val there = plain.outputs(r.o)
-            for (name in open.keys - there.toSet()) open.remove(name)!!.let { a -> out += line(max(a.t0, span.from), r.t0, "Listening through $name was possible", "Connected for ${Checks.span(r.t0 - max(a.t0, span.from))}", Sort.SOUND, listOf(r), "phone.audio", listOf(name)) }
+            for (name in open.keys - there.toSet()) open.remove(name)!!.let { a -> out += line(max(a.t0, span.from), r.t0, "$name was connected for sound", "For ${Checks.span(r.t0 - max(a.t0, span.from))}", Sort.SOUND, listOf(r), "phone.audio", listOf(name)) }
             for (name in there) open.putIfAbsent(name, r)
             val on = (r.o["playing"] as? List<*>).orEmpty().isNotEmpty()
             if (on && since == null) since = r
@@ -254,7 +254,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
             last = r
         }
         since?.let { heard(it, end)?.let(out::add) }
-        for ((name, a) in open) if (a.t0 >= span.from) out += line(a.t0, end, "Listening through $name was possible", if (end >= now - FRESH) "Still connected" else "Connected until the day ended", Sort.SOUND, listOf(a), "phone.audio", listOf(name))
+        for ((name, a) in open) if (a.t0 >= span.from) out += line(a.t0, end, "$name was connected for sound", if (end >= now - FRESH) "Still connected" else "Connected until the day ended", Sort.SOUND, listOf(a), "phone.audio", listOf(name))
         for (some in changes.groupBy { it.kind }.values.flatMap { folded(it, { c -> c.r.t0 }, { c -> c.r.t0 }, HOUR) }) {
             out += line(
                 some[0].r.t0, some.last().r.t0, if (some.size == 1) some[0].says else if (some[0].kind == "volume") "The volume changed ${Plain.times(some.size)}" else "Ringing was changed ${Plain.times(some.size)}", if (some.size == 1) "" else "In the end: ${some.last().says}",
