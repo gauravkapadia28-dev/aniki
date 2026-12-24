@@ -18,6 +18,7 @@ import app.aniki.record.Way
  */
 abstract class Heard(private val door: Door, title: String, about: String, group: Group) : Source(door.source, title, about, group, Way.ARRIVES) {
     override val needs get() = listOf(PhoneNeed.NOTICES)
+    override val watched get() = 10_000L
     private val mark = "companion.${door.id}"
 
     override fun missing(context: Context): String? = Mate.missing(context)
@@ -70,6 +71,7 @@ class TextsKept : Errand(
     "texts", "Text messages", "With whom, when and what. Chats of other apps, and newer kinds of chat in the messages app, only come as notifications.", Group.PEOPLE, Way.KEPT,
 ) {
     override val needs get() = listOf(PhoneNeed.TEXTS)
+    override val watched get() = 2 * 60_000L
     override val parts get() = listOf(Part.PERSON)
     override val patience get() = 3 * 60_000L
 

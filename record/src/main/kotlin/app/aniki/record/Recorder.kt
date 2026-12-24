@@ -64,6 +64,8 @@ class Recorder(
     private val afterRounds: (Power) -> Unit = {},
     /** What the owner has left out of the sources, by the names they give it. */
     private val leftOut: (Part) -> Set<String> = { emptySet() },
+    /** Called when something new has been stored, and with true when the screen went off. */
+    private val stored: (Boolean) -> Unit = {},
 ) : Recording {
     private class Failure(val message: String, val times: Int, val again: Long)
 
@@ -118,6 +120,9 @@ class Recorder(
     private var connected = 0L
     private var held = emptyMap<String, Long>()
     private var heldFor = Long.MIN_VALUE
+
+    /** When the numbers in memory were last written down for somebody who is looking. */
+    private var shown = Long.MIN_VALUE / 2
 
     @Volatile override var interactive = false
         private set
@@ -276,6 +281,34 @@ class Recorder(
         }
     }
 
+    /**
+     * Somebody is looking at the screens: brings up to date what can be had for little. What is kept elsewhere is read as
+     * often as each source allows for this, and what has arrived is written down. It costs nothing once nobody looks.
+     */
+    fun look() = handler.post {
+        if (life == null || !interactive) return@post
+        val up = time.up()
+        for (source in sources.filter { it in working }) if (soon(source, up)) {
+            calls[source] = up
+            guard(source) { source.visit(this) }
+        }
+        // Each time it is written down, a series of numbers is cut in two, so that isn't done every few seconds.
+        if (up - shown >= MINUTE) {
+            shown = up
+            for (source in working.keys.toList()) guard(source) { source.flush(this) }
+        }
+        commit()
+        publish()
+    }
+
+    private fun soon(source: Source, up: Long): Boolean {
+        val least = source.watched ?: return false
+        if (pace == Pace.BARE && source.way != Way.ARRIVES || source.way == Way.KEPT && up < STARTED_UP) return false
+        if (up - (calls[source] ?: 0) < least) return false
+        // The first time is the long one, and that still waits for the charger.
+        return !source.heavy || ledger.reads(source.id, limit = 1).any { it.trouble == null }
+    }
+
     /** After a permission or a switch has changed: only looks at the sources. */
     fun review() = handler.post {
         if (life != null) {
@@ -303,7 +336,7 @@ class Recorder(
         costs.open(t)
         countedFrom = t
         val filter = IntentFilter()
-        for (action in listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)) filter.addAction(action)
+        for (action in listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED, Intent.ACTION_USER_PRESENT)) filter.addAction(action)
         context.registerReceiver(ears, filter, null, handler)
         handler.postDelayed(tick, FLUSH)
     }
@@ -506,6 +539,7 @@ class Recorder(
 
     /** Brings what is waiting to disk. When the disk refuses, it stays in memory for the next try, up to a limit. */
     private fun commit() {
+        val new = waiting.any { it.door != null }
         try {
             signIn()
             if (waiting.isNotEmpty() || counted.isNotEmpty()) ledger.together(::book)
@@ -513,12 +547,15 @@ class Recorder(
             counted.clear()
             hours.keys.retainAll(working.keys.flatMapTo(HashSet()) { it.doors })
             trouble = null
+            if (new && interactive) tell(false)
         } catch (e: Exception) {
             trouble = "Can't write: ${e.message ?: e.javaClass.simpleName}"
             hours.clear() // their lines may have been taken back
             if (waiting.size > LIMIT) waiting.subList(0, waiting.size - LIMIT).clear()
         }
     }
+
+    private fun tell(dark: Boolean) = runCatching { stored(dark) }
 
     /** Writes down what came in, door by door, each with its line in the log of reads. */
     private fun book() {
@@ -564,7 +601,7 @@ class Recorder(
     private fun publish() {
         val running = life != null
         val troubles = listOfNotNull(trouble, space) +
-            if (ledger.damaged.isEmpty()) emptyList() else listOf("A damaged ledger was set aside. Recording goes on in a new one, and nothing was deleted. What its backups hold can be brought back under Checks.")
+            if (ledger.damaged.isEmpty()) emptyList() else listOf("A damaged ledger was set aside. Recording goes on in a new one, and nothing was deleted. What its backups hold can be brought back under Recorder, Backup and lock.")
         board.value = Board(running, since, visited, sources.map { if (running) standing(it, false) else Standing(it, State.IDLE) }, troubles, pace, held)
     }
 
@@ -594,10 +631,12 @@ class Recorder(
             when (intent.action) {
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF -> {
                     interactive = intent.action == Intent.ACTION_SCREEN_ON
+                    if (!interactive) tell(true)
                     for (source in working.keys.toList()) guard(source) { source.screen(this@Recorder, interactive) }
                     // The phone may sleep for an hour now, and what is only in memory would be lost if it were ended.
                     if (interactive) stir() else store()
                 }
+                Intent.ACTION_USER_PRESENT -> tell(false)
                 Intent.ACTION_POWER_CONNECTED -> {
                     // Long work waits for the charger. A phone that is only moved from one to another is left in peace.
                     hold(CHARGER, SETTLED + MINUTE)

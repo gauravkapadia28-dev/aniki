@@ -11,7 +11,8 @@ object Page {
     fun look(id: Long) = "look:$id"
     fun entry(id: Long) = "entry:$id"
     fun leave(part: Part) = "leave:${part.name}"
-    fun episode(e: Episode) = "episode:${e.kind.name}:${e.from}:${e.what.orEmpty()}"
+    fun episode(e: Episode) = episode(e.kind, e.from, e.what)
+    fun episode(kind: Kind, from: Long, what: String?) = "episode:${kind.name}:$from:${what.orEmpty()}"
     fun place(site: Int) = "place:$site"
 
     /** By the name under which the screens know them. */
@@ -29,8 +30,18 @@ object Page {
     fun add(uri: String) = "add:$uri"
     fun table(stream: String) = "table:$stream"
 
-    /** The entries of one stream that lie between two moments. */
+    /** The entries of one stream, or of several with commas between them, that lie between two moments. */
     fun entries(stream: String, from: Long, to: Long) = "entries:$from:$to:$stream"
+
+    /** Some entries by their numbers. */
+    fun these(ids: List<Long>) = "these:${ids.joinToString(",")}"
+
+    /** All that is known of one moment. */
+    fun moment(at: Long) = "moment:$at"
+
+    /** What one version has for a [page], beside what the other one has. */
+    fun both(page: String) = "both:$page"
+    const val VERSIONS = "versions:"
 
     /** Erases what [what] stands for: the text of another page, such as `place:3` or `day:20000`. */
     fun erase(what: String) = "erase:$what"
@@ -45,7 +56,4 @@ object Page {
     const val PASSPHRASE = "passphrase:"
     const val TRY = "try:"
     const val BACK = "back:"
-
-    /** Whether a [page] shows what was worked out, which there is in two versions. */
-    fun isWorkedOut(page: String) = page.substringBefore(':') in setOf("episode", "place", "tie", "kind", "day", "find", "methods", "method", "measure", "figure")
 }

@@ -2,7 +2,6 @@ package app.aniki.record
 
 import android.content.Context
 import android.net.Uri
-import app.aniki.engine.Side
 import app.aniki.record.sources.Reading
 import java.util.Base64
 
@@ -29,16 +28,6 @@ class Prefs(context: Context) {
     var guarded: Boolean
         get() = store.getBoolean("guarded", true)
         set(value) = store.edit().putBoolean("guarded", value).apply()
-
-    /** Whether a whole day has ever been worked out. From then on the app opens with it, and not with the recorder. */
-    var told: Boolean
-        get() = store.getBoolean("told", false)
-        set(value) = store.edit().putBoolean("told", value).apply()
-
-    /** Which version of what was worked out the screens show. */
-    var side: Side
-        get() = if (store.getBoolean("alone", false)) Side.ALONE else Side.WITH
-        set(value) = store.edit().putBoolean("alone", value == Side.ALONE).apply()
 
     /** The folder for backups, if one was picked. */
     var backupFolder: Uri?

@@ -16,6 +16,7 @@ import app.aniki.engine.Register
 import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
+import app.aniki.engine.Statement
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Date
@@ -156,6 +157,12 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
 
     /** What came of the methods that make no statement, for *Portrait*: by the method, in a sentence and with the advice that goes with it. */
     fun sentence(method: Method, result: Result?): String? = told.sentence(method, result)?.let { listOfNotNull(it, told.advice(result)).joinToString(" ") }
+
+    /** What each method concludes, for the place where the versions are compared. How sure a statement is moves a little with every entry, and that alone is no other conclusion. */
+    suspend fun sentences(): Map<String, String> = withContext(Dispatchers.IO) {
+        val results = made.results()
+        register.methods.mapNotNull { m -> results[m.id]?.let { r -> Statement.of(r)?.let { "${it.says}, ${(it.sure * 20).roundToInt() * 5}% sure" } ?: sentence(m, r) }?.let { m.id to it } }.toMap()
+    }
 
     companion object {
         /** What comes in whole numbers. */

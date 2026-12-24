@@ -212,6 +212,26 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         for (gone in (stamps().keys + begun().keys) - methods) for (table in listOf("result", "begun")) writableDatabase.execSQL("DELETE FROM $table WHERE method = ?", arrayOf(gone))
     }
 
+    /**
+     * Notes what the owner is looking at: some sentences by their names. Returns those that are new since the last time they
+     * looked, or that said something else then. The first time nothing is new, because everything is.
+     */
+    fun looked(here: Map<String, String>, now: Long): List<Pair<String, String?>> = writableDatabase.atomically {
+        fun note(name: String): Long = rawQuery("SELECT value FROM note WHERE name = ?", arrayOf(name)).map { getLong(0) }.firstOrNull() ?: 0
+        fun note(name: String, value: Long) = execSQL("INSERT OR REPLACE INTO note(name, value) VALUES(?,?)", arrayOf(name, value))
+        val last = note("looked")
+        // Going away for a moment isn't another look.
+        if (now - last > AWAY) note("looked_before", last)
+        note("looked", now)
+        val since = note("looked_before")
+        val before = rawQuery("SELECT id, says FROM seen", null).map { getString(0) to getString(1) }.toMap()
+        for ((id, says) in here) {
+            if (id !in before) execSQL("INSERT INTO seen(id, says, before, at) VALUES(?,?,NULL,?)", arrayOf(id, says, now))
+            else if (before[id] != says) execSQL("UPDATE seen SET says = ?, before = ?, at = ? WHERE id = ?", arrayOf(says, before[id], now, id))
+        }
+        if (since == 0L) emptyList() else rawQuery("SELECT id, before FROM seen WHERE at > ? ORDER BY at DESC, id", arrayOf("$since")).map { getString(0) to if (isNull(1)) null else getString(1) }.filter { it.first in here }
+    }
+
     /** What the clock on the wall said, through all chapters. */
     fun zones(): Zones = Zones(readableDatabase.rawQuery("SELECT t0, minutes FROM zone ORDER BY t0", null).map { getLong(0) to getInt(1) }.toMap(TreeMap()))
 
@@ -341,8 +361,11 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     private companion object {
         val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "removed", "lesser")
-        val ALL = BY_CHAPTER + listOf("result", "begun", "note")
-        const val SHAPE = 4
+        val ALL = BY_CHAPTER + listOf("result", "begun", "note", "seen")
+        const val SHAPE = 5
+
+        /** Somebody who comes back after this long looks anew. */
+        const val AWAY = 30 * 60_000L
         const val FIGURE = "measure, day, value, way, share, seen, marks, sure"
         const val EPISODE = "id, chapter, kind, t0, t1, certainty, what, detail, entries"
 
@@ -350,6 +373,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         const val LONGEST = 32L * 24 * 60 * 60_000
 
         val TABLES = listOf(
+            "CREATE TABLE seen(id TEXT PRIMARY KEY, says TEXT NOT NULL, before TEXT, at INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE chapter(chapter INTEGER PRIMARY KEY, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, settled INTEGER NOT NULL, through INTEGER NOT NULL, measures TEXT NOT NULL)",
             """CREATE TABLE episode(id INTEGER PRIMARY KEY, chapter INTEGER NOT NULL, kind INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL,
                 certainty REAL NOT NULL, what TEXT, detail TEXT, entries TEXT NOT NULL, wrong INTEGER NOT NULL)""",

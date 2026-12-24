@@ -1,19 +1,25 @@
 package app.aniki.ui
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +31,7 @@ import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.engine.Statement
 import app.aniki.engine.Statements
+import app.aniki.made.Verdict
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -118,57 +125,96 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
     }
 }
 
-/** What the days say about their owner, by chapter, with how sure that is and how it has kept (S6). */
+/** Everything that Aniki understands so far (S6), and never an empty page: what it has seen, what it thinks, and what it can't tell yet. */
 @Composable
 fun PortraitScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
-    val both = besides("portrait", model) { model.worked(it).results() } ?: return
-    val side = LocalSide.current
-    val story = model.story(side)
-    val portrait = Portrait.of(both.here.orEmpty(), both.there, side, Register.own, { story.date(it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) }, actions.nameOf, model.worked(side)::sentence)
-    PortraitPage(portrait, actions, inset) { AskBar(model, actions) }
+    var turn by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { if (model.story.refresh()) turn++ }
+    // The page keeps standing while it is asked again.
+    val all by produceState<Understood?>(null, turn) { value = model.understood() }
+    PortraitPage(all, actions, inset, { one, word -> model.verdict(one, word) { turn++ } }) { AskBar(model, actions, Offer.LONG) }
 }
 
 @Composable
-internal fun PortraitPage(portrait: Portrait, actions: Actions, inset: PaddingValues, ask: @Composable () -> Unit = {}) {
+internal fun PortraitPage(all: Understood?, actions: Actions, inset: PaddingValues, judge: (Learned, String?) -> Unit = { _, _ -> }, ask: @Composable () -> Unit = {}) {
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var whole by rememberSaveable { mutableStateOf("") }
     ListPage(inset) {
-        item { Heading("Portrait", "What your days say about you. The days that follow show whether it is true, and you never have to answer anything.") }
-        item { ask() }
-        if (portrait.chapters.isEmpty()) {
-            item { Quiet("Nothing yet. It is worked out while the phone charges, and most of it needs some weeks of days.", Modifier.padding(horizontal = EDGE)) }
-        } else {
-            item { Quiet(portrait.score, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
-            if (portrait.scores.size > 1) item { Facts(portrait.scores, null) {} }
+        item { Heading("What Aniki understands so far", all?.about ?: "Reading…") }
+        if (all == null) return@ListPage
+        fun toggle(id: String) = { open = if (open == id) null else id }
+        if (all.news.isNotEmpty()) {
+            item { Title("New since you last looked") }
+            items(all.news.take(NEW), key = { "new ${it.one.id}" }) { news ->
+                val key = "new ${news.one.id}"
+                LearnedLine(news.one, news.before, open == key, actions, judge, toggle(key))
+            }
+            if (all.news.size > NEW) item { Quiet("And ${all.news.size - NEW} more, below.", Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
         }
-        for (chapter in portrait.chapters) {
-            item { Title(chapter.title) }
-            items(chapter.said, key = { it.method }) { SaidCard(it, actions) }
-            items(chapter.also, key = { it.page }) { HitLine(it, actions) }
+        item { ask() }
+        for (story in all.areas) {
+            val name = story.area.name
+            item(key = name) { Title(story.area.title) }
+            val best = Ground.entries.flatMap { g -> story.some.filter { it.ground == g }.take(if (g == Ground.OPEN) 1 else BEST) }
+            val shown = if (name in whole.split(' ')) story.some else best
+            items(shown, key = { it.id }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }
+            if (story.some.size > best.size) item(key = "all $name") {
+                TextButton(onClick = { whole = if (name in whole.split(' ')) whole.split(' ').minus(name).joinToString(" ") else "$whole $name" }, Modifier.padding(horizontal = 8.dp)) {
+                    Text(if (shown.size > best.size) "Show less" else "${story.area.title}: show all ${story.some.size}")
+                }
+            }
+        }
+        if (all.score != null) {
+            item { Title("How often Aniki was right") }
+            item { Quiet(all.score, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
+            if (all.scores.size > 1) item { Facts(all.scores, null) {} }
+        }
+        if (all.left.isNotEmpty()) item { Title("Not looked into, because you asked") }
+        items(all.left, key = { "left ${it.id}" }) { one ->
+            Line(one.says, "") { TextButton(onClick = { judge(one, null) }) { Text("Look into it again") } }
         }
         item { Title("More") }
-        item {
-            val more = when (portrait.waiting) {
-                0 -> ""
-                1 -> ". 1 more statement waits for days or for a source"
-                else -> ". ${portrait.waiting} more statements wait for days or for a source"
-            }
-            HitLine(Hit(Page.METHODS, "How it is worked out", "Every method, and what it still waits for$more"), actions)
-        }
+        item { HitLine(Hit(Page.VERSIONS, "With and without your entries", "Everything is worked out twice. Here both stand side by side."), actions) }
+        item { HitLine(Hit(Page.METHODS, "How it is worked out", "Every method, and what it still waits for"), actions) }
     }
 }
 
+/** One sentence. What was seen stands as it is, what Aniki thinks stands on a card of its own colour, and what it can't tell yet is pale. */
 @Composable
-private fun SaidCard(said: Said, actions: Actions) {
-    var open by rememberSaveable(said.method) { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 6.dp)) {
-        Column(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Show less" else "Show what it rests on") { open = !open }.padding(16.dp)) {
-            Text(said.says, style = MaterialTheme.typography.titleMedium)
-            Quiet(said.about, Modifier.padding(top = 4.dp))
-            said.doubt?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
+private fun LearnedLine(one: Learned, before: String?, open: Boolean, actions: Actions, judge: (Learned, String?) -> Unit, toggle: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val inside: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Show less" else "Show what is behind it", onClick = toggle).padding(horizontal = if (one.ground == Ground.THINKS) 14.dp else EDGE, vertical = if (one.ground == Ground.THINKS) 12.dp else 7.dp)) {
+            if (one.ground != Ground.SEEN) Text(one.ground.title, style = MaterialTheme.typography.labelMedium, color = if (one.ground == Ground.THINKS) scheme.primary else scheme.onSurfaceVariant)
+            Text(one.says, style = if (one.ground == Ground.OPEN) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = if (one.ground == Ground.OPEN) scheme.onSurfaceVariant else scheme.onSurface)
+            before?.let { Quiet("Aniki changed its mind. Before, it was: $it.", Modifier.padding(top = 2.dp)) }
+            if (one.about.isNotEmpty()) Quiet(one.about, Modifier.padding(top = 2.dp))
+            one.said?.doubt?.let { Quiet(it, Modifier.padding(top = 2.dp)) }
+            when (one.verdict) {
+                Verdict.RIGHT -> Quiet("You said that's right.", Modifier.padding(top = 2.dp))
+                Verdict.WRONG -> Quiet("You said that's wrong.", Modifier.padding(top = 2.dp))
+            }
         }
-        if (open) {
-            said.moved?.let { ColumnsOf(it) }
-            if (said.facts.isNotEmpty()) Facts(said.facts, null) {}
-            TextButton(onClick = { actions.open(Page.method(said.method)) }, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { Text("The method and the days behind it") }
+        if (open) Behind(one, actions, judge)
+    }
+    if (one.ground == Ground.THINKS) Card(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 5.dp)) { inside() } else Column(Modifier.fillMaxWidth()) { inside() }
+}
+
+/** What is behind a sentence, and where its owner can say what they think of it. Nobody has to. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Behind(one: Learned, actions: Actions, judge: (Learned, String?) -> Unit) = Column(Modifier.padding(bottom = 8.dp)) {
+    one.said?.moved?.let { ColumnsOf(it) }
+    Facts(listOfNotNull(one.by?.let { "How it knows" to it }) + one.said?.facts.orEmpty(), null) {}
+    FlowRow(Modifier.padding(horizontal = 8.dp)) {
+        if (one.ground != Ground.OPEN) for ((word, name) in listOf(Verdict.RIGHT to "That's right", Verdict.WRONG to "That's wrong")) {
+            FilterChip(selected = one.verdict == word, onClick = { judge(one, if (one.verdict == word) null else word) }, label = { Text(name) }, modifier = Modifier.padding(horizontal = 4.dp))
         }
+        TextButton(onClick = { judge(one, Verdict.LEAVE) }) { Text("Don't look into this") }
+        one.page?.let { page -> TextButton(onClick = { actions.open(page) }) { Text("What is behind it") } }
     }
 }
+
+/** So many of a kind stand in front in each part, and so many news. */
+private const val BEST = 2
+private const val NEW = 6

@@ -35,6 +35,7 @@ class Health : Errand(
 ) {
     override val needs get() = listOf(PhoneNeed.HEALTH)
     override val patience get() = 60_000L
+    override val watched get() = 5 * 60_000L
 
     override fun missing(context: Context): String? = when (HealthConnectClient.getSdkStatus(context)) {
         HealthConnectClient.SDK_AVAILABLE -> null

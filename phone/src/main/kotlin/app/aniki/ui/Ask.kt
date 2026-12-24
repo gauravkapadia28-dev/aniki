@@ -1,13 +1,17 @@
 package app.aniki.ui
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,9 +40,14 @@ import app.aniki.engine.Named
 import app.aniki.engine.Once
 import app.aniki.engine.Questions
 import app.aniki.engine.Register
+import app.aniki.engine.Side
 import app.aniki.engine.Stretch
 import app.aniki.engine.Tie
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -46,9 +55,39 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToLong
 
-/** Where a question can be typed (S7), with the answer below it. What is asked is stored nowhere. */
+/** What the questions are about that a screen offers. */
+class Offer(val questions: List<String>) {
+    companion object {
+        /** For any screen without a day of its own. */
+        val ANY = Offer(
+            listOf(
+                "How long was I on my phone today?", "When did I last call somebody?", "How long did I sleep last week?", "How many steps did I walk today?", "When do I usually wake up?", "When was I last at work?",
+                "How long am I on my phone?", "How many steps do I walk?", "When did I last work out?",
+            ),
+        )
+
+        /** What only many days can tell. */
+        val LONG = Offer(listOf("How do weekends differ from weekdays?", "When do I usually wake up?", "How often did I sleep less than 7 hours?", "How long am I on my phone?") + ANY.questions)
+
+        fun day(number: Long, today: Long = LocalDate.now().toEpochDay()): Offer {
+            val date = LocalDate.ofEpochDay(number)
+            val on = when (number) {
+                today -> "today"
+                today - 1 -> "yesterday"
+                else -> "on ${date.dayOfMonth} ${date.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}${if (date.year == LocalDate.now().year) "" else " ${date.year}"}"
+            }
+            return Offer(listOf("How long did I sleep $on?", "How long was I on my phone $on?", "When did I wake up $on?", "How many steps did I walk $on?") + ANY.questions)
+        }
+    }
+}
+
+/**
+ * Where a question can be typed (S7), with the answer below it. What is asked is stored nowhere. Some of the questions of
+ * an [offer] stand below it, and only such that can be answered already.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AskBar(model: MainModel, actions: Actions) = Column(Modifier.fillMaxWidth()) {
+fun AskBar(model: MainModel, actions: Actions, offer: Offer = Offer.ANY) = Column(Modifier.fillMaxWidth()) {
     var words by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
@@ -68,11 +107,22 @@ fun AskBar(model: MainModel, actions: Actions) = Column(Modifier.fillMaxWidth())
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { ask() }),
         modifier = Modifier.fillMaxWidth().padding(horizontal = EDGE).padding(bottom = 6.dp),
     )
-    if (asked.isEmpty()) return@Column
-    val side = LocalSide.current
+    val ready = fresh("offer" to offer.questions, 10 * 60_000) { Asker(model.getApplication(), model.story, model.worked(Side.WITH)).ready(offer.questions) }
+    if (asked.isEmpty()) {
+        if (!ready.isNullOrEmpty()) FlowRow(Modifier.padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (one in ready) SuggestionChip(onClick = {
+                words = one
+                ask()
+            }, label = { Text(one) })
+        }
+        return@Column
+    }
     val both = besides(asked, model) { Asker(model.getApplication(), model.story(it), model.worked(it)).ask(asked) }
     val reply = both?.here
-    if (reply == null) Quiet("Looking…", Modifier.padding(horizontal = EDGE)) else ReplyOf(asked, reply, both.there?.takeIf { it.title != reply.title || it.about != reply.about }?.let { "${side.other.title}: ${it.title}\n${it.about}" }, reply.rests.besideHits(both.there?.rests, side), actions)
+    if (reply == null) Quiet("Looking…", Modifier.padding(horizontal = EDGE)) else {
+        ReplyOf(asked, reply, both.there?.takeIf { it.title != reply.title || it.about != reply.about }?.let { "${Side.ALONE.title}: ${it.title}\n${it.about}" }, reply.rests.besideHits(both.there?.rests), actions)
+        if (both.apart && both.there == null) Apart(Page.VERSIONS, actions)
+    }
 }
 
 @Composable
@@ -94,16 +144,19 @@ private const val FEW = 4
 private const val MANY = 60
 
 /** An answer in words, and what it rests on. */
-class Reply(val title: String, val about: String, val rests: List<Hits> = emptyList())
+class Reply(val title: String, val about: String, val rests: List<Hits> = emptyList(), /** Whether that is an answer, and not a word on why there is none. */ val well: Boolean = true)
 
 /** Asks one version, and puts into words what comes back. */
 class Asker(private val app: Aniki, private val story: Story, private val worked: Worked, private val register: Register = Register.own) {
     private val made get() = app.made.of(story.side)
 
+    /** The first few of some [questions] that there is an answer to. */
+    suspend fun ready(questions: List<String>, many: Int = 3): List<String> = questions.distinct().asFlow().filter { runCatching { ask(it).well }.getOrDefault(false) }.take(many).toList()
+
     suspend fun ask(question: String): Reply = withContext(Dispatchers.IO) {
-        if (made.dates() == null) return@withContext Reply("Nothing to answer from yet", "Aniki first has to work out the days that it has recorded. That happens by itself.")
+        if (made.dates() == null) return@withContext Reply("Nothing to answer from yet", "Aniki first has to work out the days that it has recorded. That happens by itself.", well = false)
         when (val a = Questions(register, worked.known, ::named).ask(question)) {
-            is Answer.Unknown -> Reply("Aniki doesn't understand that", (if (a.words.isEmpty()) "" else "It can't make anything of ${a.words.distinct().joinToString(", ") { "\"$it\"" }}. ") + EXAMPLES)
+            is Answer.Unknown -> Reply("Aniki doesn't understand that", (if (a.words.isEmpty()) "" else "It can't make anything of ${a.words.distinct().joinToString(", ") { "\"$it\"" }}. ") + EXAMPLES, well = false)
             is Answer.Which -> Reply("Which one?", "Several are called that. Ask again with the whole name, or open one.", listOf(Hits("Called that", a.some.map { Hit(it.page, it.name, KINDS.getValue(it.tie)) })))
             is Answer.Much -> much(a)
             is Answer.Times -> times(a)
@@ -148,10 +201,10 @@ class Asker(private val app: Aniki, private val story: Story, private val worked
 
     private fun lacking(m: Measure, over: Stretch, used: List<Figure>, missing: Int, closed: Boolean): Reply {
         val rests = listOf(if (used.isEmpty()) Hits("What it would rest on", listOf(Hit(Page.measure(m.id), m.title, "Where this number comes from"))) else rests(m, used.reversed()))
-        if (over.single) return Reply("That day is blank", "${m.title}, ${date(over.from)}: nothing saw enough of it.", rests)
+        if (over.single) return Reply("That day is blank", "${m.title}, ${date(over.from)}: nothing saw enough of it.", rests, false)
         val has = if (used.isEmpty()) "no day that can be used" else "only ${days(used.size)} that can be used"
-        return if (closed) Reply("Too few days", "${m.title}, ${over(over)}: there ${if (used.size == 1) "is" else "are"} $has, and it takes ${Questions.LEAST}.", rests)
-        else Reply("It needs ${missing} more ${if (missing == 1) "day" else "days"}", "${m.title}, ${over(over)}: so far there ${if (used.size == 1) "is" else "are"} $has.", rests)
+        return if (closed) Reply("Too few days", "${m.title}, ${over(over)}: there ${if (used.size == 1) "is" else "are"} $has, and it takes ${Questions.LEAST}.", rests, false)
+        else Reply("It needs ${missing} more ${if (missing == 1) "day" else "days"}", "${m.title}, ${over(over)}: so far there ${if (used.size == 1) "is" else "are"} $has.", rests, false)
     }
 
     private fun rests(m: Measure, some: List<Figure>) = Hits("What it rests on", some.map { Hit(Page.figure(m.id, it.day), date(it.day), worked.value(it, m)) } + Hit(Page.measure(m.id), m.title, "Where this number comes from"))
@@ -167,7 +220,7 @@ class Asker(private val app: Aniki, private val story: Story, private val worked
             }
         }
         val more = a.theme.named?.let { listOf(Hit(it.page, it.name, "All about it")) }.orEmpty()
-        if (a.times.isEmpty()) return Reply("None that Aniki knows of", "$name, ${over(a.over)}." + if (a.ever) " There were some at other times." else " Nothing of that kind has been recorded so far.", if (more.isEmpty()) emptyList() else listOf(Hits("What it rests on", more)))
+        if (a.times.isEmpty()) return Reply("None that Aniki knows of", "$name, ${over(a.over)}." + if (a.ever) " There were some at other times." else " Nothing of that kind has been recorded so far.", if (more.isEmpty()) emptyList() else listOf(Hits("What it rests on", more)), false)
         val rests = listOf(Hits("What it rests on", a.times.map { t -> Hit(t.episode?.let(Page::episode) ?: Page.day(t.day), moment(t), held(t)) } + more))
         if (a.last) return a.times[0].let { t -> Reply(moment(t), "$name: the last that Aniki knows of, ${ago(t.day)}. ${if (t.episode == null) held(t) else "It took ${Checks.span(t.long)}"}.", rests) }
         val often = a.times.sumOf { it.often }
@@ -216,6 +269,7 @@ class Asker(private val app: Aniki, private val story: Story, private val worked
                     Hit(Page.measure(d.measure.id), d.measure.title, "${d.one.size} and ${d.other.size} days recorded alike. It takes ${Questions.LEAST} on each side" + if (open) ", so ${days(d.missing)} more" else "")
                 }),
             ).filter { it.some.isNotEmpty() },
+            clear.isNotEmpty() || others.isNotEmpty(),
         )
     }
 

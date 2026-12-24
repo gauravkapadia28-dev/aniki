@@ -12,6 +12,9 @@ interface Host {
     /** False while the owner has paused recording. */
     val recording: Boolean
 
+    /** What was noticed last and when, in a few words, or null. Only a phone that is unlocked shows it. */
+    val noticed: String? get() = null
+
     /** Stops all reading until [go]. A pause holds through restarts. */
     fun pause()
 

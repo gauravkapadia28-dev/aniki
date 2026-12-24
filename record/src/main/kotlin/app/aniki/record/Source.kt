@@ -25,13 +25,13 @@ enum class Group(val title: String) {
 /** How a source comes by what it stores, the cheapest way first. */
 enum class Way(val title: String) {
     /** The phone or another app keeps it anyway. It is read afterwards, a few times a day. */
-    KEPT("Read from what is kept anyway"),
+    KEPT("Read a few times a day"),
 
     /** The phone announces it. */
-    ARRIVES("Arrives by itself"),
+    ARRIVES("Noted the moment it happens"),
 
     /** Asked for, in small amounts, and not at all when the battery is low. */
-    ASKED("Asked for, sparingly"),
+    ASKED("Measured now and then"),
 }
 
 /** What the owner can leave out of a source, one by one. */
@@ -71,6 +71,12 @@ abstract class Source(val id: String, val title: String, val about: String, val 
 
     /** The least time between two visits. What is kept anyway can wait. */
     open val every: Long get() = if (way == Way.KEPT) SEVERAL_TIMES_A_DAY else 0
+
+    /**
+     * The least time between two visits while somebody is looking at the screens, or null when it needs none for that. What
+     * arrives by itself is only written down sooner.
+     */
+    open val watched: Long? get() = null
 
     /** Whether a visit is long work. It then waits for the charger, and for a battery that isn't warm. */
     open val heavy: Boolean get() = false

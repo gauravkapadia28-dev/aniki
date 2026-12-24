@@ -53,6 +53,7 @@ import app.aniki.record.sources.TextsKept
 import app.aniki.record.sources.Walk
 import app.aniki.store.Joined
 import app.aniki.store.Ledger
+import app.aniki.ui.Noticed
 
 class Aniki : Application(), Host {
     val prefs by lazy { Prefs(this) }
@@ -78,6 +79,7 @@ class Aniki : Application(), Host {
                 scribe.onTheCharger(battery)
             },
             leftOut = prefs::without,
+            stored = { dark -> Notices.refresh(this, dark) },
         )
     }
 
@@ -85,6 +87,7 @@ class Aniki : Application(), Host {
     @Volatile var still = false
     override val recording get() = prefs.recording && !still
     override val service = PhoneService::class.java
+    override val noticed get() = Noticed(this).last()
     override val screen = MainActivity::class.java
     override val icon = R.drawable.ic_eye
 

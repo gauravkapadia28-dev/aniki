@@ -64,6 +64,7 @@ class RecorderTest {
         way: Way = Way.ARRIVES,
         override val heavy: Boolean = false,
         override val dear: Boolean = false,
+        override val watched: Long? = null,
     ) : Source(id, id, "", Group.DEVICE, way) {
         private val door = Door("door of $id", id, "A door", brings = listOf("recorder.note"))
         override val doors = listOf(door)
@@ -123,6 +124,29 @@ class RecorderTest {
 
     @After
     fun close() = ledger.close()
+
+    /** What is only read on a round is read at once while somebody looks, but not more often than it needs, and never while the screen is off. */
+    @Test
+    fun whileSomebodyLooksItReadsMoreOften() {
+        val list = Clerk("list", way = Way.KEPT, watched = minute)
+        val other = Clerk("other", way = Way.KEPT)
+        val long = Clerk("long", way = Way.KEPT, heavy = true, watched = minute)
+        val r = recorder(list, other, long)
+        r.start("test")
+        r.settle()
+        r.round()
+        val before = lines("list") to lines("other")
+        fun look(ms: Long) = time.move(ms).also { r.look() }.also { r.settle() }
+        look(2 * minute)
+        assertEquals("nobody can look at a dark screen", before, lines("list") to lines("other"))
+        shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(true)
+        look(0)
+        for (i in 1..11) look(5_000)
+        assertEquals("one look a minute", before.first + 1 to before.second, lines("list") to lines("other"))
+        look(10_000)
+        assertEquals(before.first + 2 to before.second, lines("list") to lines("other"))
+        assertEquals("the first long read waits for the charger", 0, lines("long"))
+    }
 
     @Test
     fun aSourceThatBreaksIsTriedAgainLessAndLessOften() {

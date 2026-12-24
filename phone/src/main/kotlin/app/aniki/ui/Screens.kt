@@ -121,15 +121,6 @@ fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: Padd
     }
     item { Title("Samsung Health's export") }
     item { Export(numbers) }
-    if (numbers.backupAt != null) {
-        item { Title("A copy on your computer") }
-        item {
-            Line(
-                if (numbers.copiedAt == null) "None yet" else "From ${moment(numbers.copiedAt)}, ${ago(numbers.copiedAt)}",
-                "The backups are on this phone only, until you copy their folder to a computer: with a cable, by ordinary file transfer.",
-            ) { if (numbers.copiedAt != numbers.backupAt) FilledTonalButton(onClick = actions.copied) { Text("Copied now") } }
-        }
-    }
     item { Title("Today") }
     item {
         Quiet(
@@ -204,7 +195,7 @@ private fun Export(numbers: Numbers) {
 
 @Composable
 fun SourcesScreen(board: Board, actions: Actions, inset: PaddingValues) = ListPage(inset) {
-    item { Heading("Sources", "Each one works on its own, and one that is off isn't read. Tap one for what it reads, what it brought and what to leave out.") }
+    item { Heading("Sources", "Where things come from. One that is off isn't read. Tap one for what it reads, what it brought and what to leave out.") }
     for (group in Group.entries) {
         val here = board.sources.filter { it.source.group == group }
         if (here.isEmpty()) continue
@@ -245,8 +236,8 @@ private fun SourceLine(standing: Standing, actions: Actions) = Row(
 }
 
 @Composable
-fun ChecksScreen(checks: List<Check>, numbers: Numbers, guarded: Boolean, actions: Actions, inset: PaddingValues) = ListPage(inset) {
-    item { Heading("Checks", "What this build has to find out about your phone.") }
+fun ChecksScreen(checks: List<Check>, actions: Actions, inset: PaddingValues) = ListPage(inset) {
+    item { Heading("Checks", "How well Aniki records on this phone, and what it costs.") }
     if (checks.isEmpty()) item { Quiet("Working it out…", Modifier.padding(horizontal = EDGE)) }
     items(checks, key = { it.question }) { CheckCard(it) }
     item {
@@ -255,7 +246,12 @@ fun ChecksScreen(checks: List<Check>, numbers: Numbers, guarded: Boolean, action
             Quiet("You see all of it before you share it.", Modifier.padding(top = 6.dp))
         }
     }
-    item { Title("Backup") }
+}
+
+/** The backups, and who may look into the app. */
+@Composable
+fun SafeScreen(numbers: Numbers, guarded: Boolean, actions: Actions, inset: PaddingValues) = ListPage(inset) {
+    item { Heading("Backup and lock", "A copy for when this phone is lost, and a lock against others.") }
     item {
         Column(Modifier.padding(horizontal = EDGE)) {
             Text(
@@ -270,7 +266,7 @@ fun ChecksScreen(checks: List<Check>, numbers: Numbers, guarded: Boolean, action
                 style = MaterialTheme.typography.bodyLarge,
             )
             Quiet(
-                "The ledger takes ${Checks.size(numbers.bytes.toDouble())}." + if (numbers.backupLocked) " The files open with your passphrase and the key file that lies beside them." else "",
+                "Everything together takes ${Checks.size(numbers.bytes.toDouble())}." + if (numbers.backupLocked) " The files open with your passphrase and the key file that lies beside them." else "",
                 Modifier.padding(top = 2.dp),
             )
             if (numbers.backupLocked) {
@@ -286,6 +282,15 @@ fun ChecksScreen(checks: List<Check>, numbers: Numbers, guarded: Boolean, action
             } else {
                 Button(onClick = { actions.open(Page.PASSPHRASE) }, Modifier.padding(top = 10.dp)) { Text("Choose a passphrase") }
             }
+        }
+    }
+    if (numbers.backupAt != null) {
+        item { Title("A copy on your computer") }
+        item {
+            Line(
+                if (numbers.copiedAt == null) "None yet" else "From ${moment(numbers.copiedAt)}, ${ago(numbers.copiedAt)}",
+                "The backups are on this phone only, until you copy their folder to a computer: with a cable, by ordinary file transfer.",
+            ) { if (numbers.copiedAt != numbers.backupAt) FilledTonalButton(onClick = actions.copied) { Text("Copied now") } }
         }
     }
     item { Title("Who may look") }
@@ -411,7 +416,7 @@ internal fun Quiet(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun Dot(color: Color) = Box(Modifier.size(14.dp).clip(CircleShape).background(color))
+internal fun Dot(color: Color) = Box(Modifier.size(14.dp).clip(CircleShape).background(color))
 
 @Composable
 private fun moment(t: Long): String = DateUtils.formatDateTime(

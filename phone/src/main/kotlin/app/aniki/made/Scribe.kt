@@ -93,7 +93,7 @@ class Scribe(
         try {
             // Only this counts as a time on the charger. A screen that brings the days up to date doesn't put the methods off.
             if (may()) last = now()
-            return Night(register, made).work(may)
+            return Night(register, made, without = Verdict.left(ledger)).work(may)
         } catch (e: Exception) {
             failed(e)
             return 0

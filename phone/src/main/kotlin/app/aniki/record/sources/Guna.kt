@@ -28,6 +28,7 @@ class Guna : Errand(
     @Volatile override var word: String? = null
         private set
     override val heavy get() = true
+    override val watched get() = 5 * 60_000L
     override val every get() = ONCE_A_DAY
     override val patience get() = 3 * 60_000L
 

@@ -1,14 +1,20 @@
 package app.aniki.ui
 
+import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,10 +23,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.aniki.Aniki
 import app.aniki.engine.Against
@@ -29,9 +41,11 @@ import app.aniki.engine.Measure
 import app.aniki.engine.Newest
 import app.aniki.engine.Register
 import app.aniki.engine.Usual
+import app.aniki.record.Board
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.util.Date
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -149,32 +163,95 @@ class Nows(private val app: Aniki, private val story: Story, private val worked:
     }
 }
 
-/** What is unusual today, in one sentence, and each figure against its range (S5). */
+/** What is being recorded at this moment, what should have come in and didn't, and then whether anything is unusual (S5). */
 @Composable
-fun NowScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
+fun NowScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingValues) {
     var stamp by remember { mutableIntStateOf(0) }
     // What is there already can be read while the newest hours are being worked out.
     LaunchedEffect(Unit) { if (model.story.refresh()) stamp++ }
     val both = besides("now" to stamp, model) { Nows(model.getApplication(), model.story(it), model.worked(it)).now() }
-    val side = LocalSide.current
+    // Its times go on, so it is asked again also when nothing has come in.
+    val here = fresh(board.recording to board.since, 5_000) { System.currentTimeMillis().let { it to model.noticed.story(board, it) } }
     val now = both?.here
-    val there = both?.there
-    val others = there?.lines?.associateBy { it.page }.orEmpty()
-    fun beside(hit: Hit) = others[hit.page]?.takeIf { it.about != hit.about }?.let { Hit(hit.page, hit.title, "${hit.about}\n${side.other.title}: ${it.about}") } ?: hit
+    val (loud, quiet) = here?.second?.lacks.orEmpty().partition { it.loud }
     ListPage(inset) {
-        item { Heading("Now", "Whether anything is unusual for you.") }
-        if (now != null) item { Text(now.says, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
-        if (now != null && there != null && there.says != now.says) item { Quiet("${side.other.title}: ${there.says}", Modifier.padding(horizontal = EDGE)) }
+        item { Recording(board, actions) }
+        items(board.troubles, key = { "trouble $it" }) { Notice(it) }
+        // One thing that should be there and isn't deserves more room than twenty that are.
+        items(loud, key = { "loud ${it.title}" }) { LackCard(it, actions) }
+        if (here != null && here.second.things.isEmpty()) item {
+            Quiet(if (board.recording) "Nothing has come in yet. The first things appear here within a minute or two." else "Nothing has been recorded yet.", Modifier.padding(horizontal = EDGE, vertical = 8.dp))
+        }
+        items(here?.second?.things.orEmpty(), key = { it.title }) { ThingLine(it, here!!.first, actions) }
+        if (quiet.isNotEmpty()) item { Title("Not today") }
+        items(quiet, key = { "quiet ${it.title}" }) { HitLine(Hit(it.page, "${it.title}.", it.why), actions) }
+        here?.second?.off?.takeIf { it.isNotEmpty() }?.let { off ->
+            item { Quiet("Switched off by you, and not read: ${off.joinToString(", ")}.", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+        }
+        item { Title("Anything unusual?") }
+        if (now != null) item { Text(now.says, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
+        if (both?.apart == true) item { Apart(Page.VERSIONS, actions) }
         if (now?.lasted != null) item { Text(now.lasted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
         item { AskBar(model, actions) }
         if (now != null) item { Quiet(now.about, Modifier.padding(horizontal = EDGE)) }
         for ((title, some) in now?.days.orEmpty()) {
             item { Title(title) }
-            items(some) { GaugeLine(NowLine(beside(it.hit), it.gauge, it.far), actions) }
+            items(some) { GaugeLine(it, actions) }
         }
         val waiting = now?.waiting.orEmpty()
         if (waiting.isNotEmpty()) item { Title("Not compared yet") }
-        items(waiting) { HitLine(beside(it), actions) }
+        items(waiting) { HitLine(it, actions) }
+    }
+}
+
+@Composable
+private fun Recording(board: Board, actions: Actions) = Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Dot(if (board.recording) Color(0xFF2E9E5B) else MaterialTheme.colorScheme.outline)
+    Text(if (board.recording) "Recording now" else "Paused, nothing is read", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() })
+    if (!board.recording) Button(onClick = actions.go) { Text("Record") }
+}
+
+@Composable
+private fun ThingLine(thing: Thing, now: Long, actions: Actions) = Row(Modifier.fillMaxWidth().clickable { actions.open(thing.page) }.padding(horizontal = EDGE, vertical = 7.dp)) {
+    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        Quiet(thing.title)
+        Text(thing.value, style = MaterialTheme.typography.bodyLarge)
+    }
+    Column(Modifier.widthIn(max = 132.dp), horizontalAlignment = Alignment.End) {
+        Text(since(thing, now), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+        thing.by?.let { Text("from $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End) }
+    }
+}
+
+/** How long ago something was, or since when it has been so. */
+@Composable
+private fun since(thing: Thing, now: Long): String {
+    val context = LocalContext.current
+    val clock = DateFormat.getTimeFormat(context).format(Date(thing.at))
+    val today = Noticed.midnight(now)
+    val at = when {
+        thing.at >= today -> clock
+        thing.at >= Noticed.midnight(today - 1) -> "yesterday, $clock"
+        else -> "${DateUtils.formatDateTime(context, thing.at, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}, $clock"
+    }
+    val minutes = (now - thing.at) / 60_000
+    return when {
+        thing.now -> if (minutes < 1) "now" else "since $at"
+        minutes < 1 -> "just now"
+        minutes == 1L -> "1 minute ago"
+        minutes < 60 -> "$minutes minutes ago"
+        else -> if (thing.at >= today) "at $at" else at
+    }
+}
+
+@Composable
+private fun LackCard(lack: Lack, actions: Actions) = Card(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 5.dp)) {
+    Row(Modifier.clickable { actions.open(lack.page) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 10.dp)) {
+            Text("${lack.title}.", style = MaterialTheme.typography.titleMedium)
+            Quiet(lack.why, Modifier.padding(top = 2.dp))
+        }
+        lack.need?.let { need -> need.action?.let { FilledTonalButton(onClick = { actions.allow(need) }) { Text(it) } } }
     }
 }
 

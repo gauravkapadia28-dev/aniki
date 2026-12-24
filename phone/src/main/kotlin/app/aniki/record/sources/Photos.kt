@@ -36,6 +36,7 @@ class Photos : Errand(
     override val needs get() = listOf(PhoneNeed.PHOTOS)
     override val parts get() = listOf(Part.PLACE)
     override val heavy get() = true
+    override val watched get() = 5 * 60_000L
     override val patience get() = 10 * 60_000L
 
     override fun run(r: Recording) {

@@ -32,6 +32,7 @@ private const val DAY = 24 * HOUR
  */
 class Apps : Source("apps", "App use", "Which app came to the front and for how long, to the millisecond.", Group.PHONE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.USAGE)
+    override val watched get() = MINUTE
     override val parts get() = listOf(Part.APP)
 
     override fun visit(r: Recording) = r.look(Doors.APPS) { look ->
@@ -82,6 +83,7 @@ class Apps : Source("apps", "App use", "Which app came to the front and for how 
 
 class Calls : Source("calls", "Calls", "Who called or was called, when and for how long.", Group.PEOPLE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.CALLS)
+    override val watched get() = 2 * MINUTE
     override val parts get() = listOf(Part.PERSON)
 
     override fun missing(context: Context): String? =
@@ -125,6 +127,7 @@ class Calls : Source("calls", "Calls", "Who called or was called, when and for h
 /** The calendar from yesterday to two weeks ahead. An event that is moved or renamed is stored again; the earlier version stays. */
 class CalendarEvents : Source("calendar", "Calendar", "Meetings and plans, and how they change.", Group.PEOPLE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.CALENDAR)
+    override val watched get() = 5 * MINUTE
     override val parts get() = listOf(Part.CALENDAR)
 
     override fun visit(r: Recording) = r.look(Doors.CALENDAR) { look ->

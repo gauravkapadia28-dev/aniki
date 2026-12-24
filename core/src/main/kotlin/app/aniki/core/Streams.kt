@@ -46,6 +46,7 @@ object Streams {
         event("said.mark", "Moments you marked", "A moment, with a word if there is one. Said again for the same moment, the last word holds. `gone` takes it back"),
         event("said.name", "Names you gave", "A name for a place, with where it is. It is a label and changes nothing that is worked out"),
         event("said.wrong", "What you called wrong", "A stretch of time that Aniki got wrong, by its kind and its beginning. `wrong` is false when that is taken back"),
+        event("said.verdict", "What you said about a sentence", "The owner's word on a sentence of Aniki's. `of` names what it rests on, `says` is the sentence. `verdict` is `right`, `wrong`, `leave` for not looking into it any more, or missing when that is taken back"),
 
         // Phone: about the instrument.
         snapshot("phone.device", "This phone", "Model, Android version, vendor version, security patch"),

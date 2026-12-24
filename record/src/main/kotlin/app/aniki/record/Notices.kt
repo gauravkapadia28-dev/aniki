@@ -1,5 +1,6 @@
 package app.aniki.record
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 
 /** What the app shows outside itself: that it records, that it is paused, and that it can't go on. */
 object Notices {
@@ -17,8 +19,36 @@ object Notices {
     private const val QUIET = "recording"
     private const val LOUD = "stopped"
 
-    /** Shown for as long as it records. Android asks for it. */
-    fun running(context: Context): Notification = quiet(context, R.string.record_running, R.string.record_pause, Turn.PAUSE).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build()
+    /** What the first one says at present below its title. */
+    @Volatile private var words: String? = null
+
+    /**
+     * Shown for as long as it records. Android asks for it. What was noticed last stands in it only while the phone is
+     * unlocked: a locked one, and whoever looks at it, sees that it records and nothing else.
+     */
+    fun running(context: Context): Notification {
+        val plain = quiet(context, R.string.record_running, R.string.record_pause, Turn.PAUSE).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).setOnlyAlertOnce(true)
+        val said = context.host.noticed.takeIf { open(context) }
+        words = said
+        if (said == null) return plain.build()
+        return plain.setPublicVersion(plain.build()).setVisibility(Notification.VISIBILITY_PRIVATE).setContentText(said).build()
+    }
+
+    /** Brings it up to date, if there is anything else to say. Once the screen is [dark] it says nothing. */
+    fun refresh(context: Context, dark: Boolean) {
+        val said = if (dark) null else context.host.noticed.takeIf { open(context) }
+        if (said == words) return
+        // Someone may have paused it or swiped it away, and then it stays away.
+        if (context.notices.activeNotifications.none { it.id == RUNNING }) return
+        context.notices.notify(RUNNING, if (dark) bare(context) else running(context))
+    }
+
+    private fun bare(context: Context): Notification {
+        words = null
+        return quiet(context, R.string.record_running, R.string.record_pause, Turn.PAUSE).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).setOnlyAlertOnce(true).build()
+    }
+
+    private fun open(context: Context) = context.getSystemService(PowerManager::class.java).isInteractive && !context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     /** Shown after a pause, in place of the first, so that recording can go on from there as well. */
     fun paused(context: Context) = context.notices.notify(PAUSED, quiet(context, R.string.record_paused, R.string.record_go, Turn.GO).build())

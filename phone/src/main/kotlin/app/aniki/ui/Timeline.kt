@@ -2,6 +2,7 @@ package app.aniki.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -53,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -66,6 +68,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.aniki.R
 import app.aniki.engine.Span
 import kotlinx.coroutines.async
@@ -105,26 +110,38 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     var stamp by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(true) }
     var picking by remember { mutableStateOf(false) }
+    var sort by rememberSaveable { mutableStateOf<Sort?>(null) }
+    var name by rememberSaveable { mutableStateOf<String?>(null) }
+    val owner = LocalLifecycleOwner.current
     LaunchedEffect(Unit) {
-        coroutineScope {
-            val work = async { model.story.refresh() }
-            // The newest weeks come first, and can be looked at while the others are being worked out.
-            while (work.isActive) {
-                delay(700)
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var fresh = 0L
+            while (true) {
+                if (System.currentTimeMillis() - fresh > ANEW) {
+                    coroutineScope {
+                        val work = async { model.story.refresh(maxAge = 60_000) }
+                        // The newest weeks come first, and can be looked at while the others are being worked out.
+                        while (work.isActive) {
+                            delay(700)
+                            if (busy) stamp++
+                        }
+                        work.await()
+                    }
+                    busy = false
+                    fresh = System.currentTimeMillis()
+                }
                 stamp++
+                // What the ledger has got meanwhile is read again while somebody looks.
+                delay(15_000)
             }
-            work.await()
         }
-        stamp++
-        busy = false
     }
-    val side = LocalSide.current
-    val dates by produceState<LongRange?>(null, stamp, side) { value = model.story(side).dates() }
-    val number = (chosen ?: dates?.last)?.let { n -> dates?.let { n.coerceIn(it) } }
-    val day by produceState<DayStory?>(null, number, stamp, reach, side) { if (reach == Reach.DAY && number != null) value = model.story(side).day(number) }
-    val spread by produceState<Spread?>(null, number, stamp, reach, side) { value = if (reach != Reach.DAY && number != null) model.story(side).spread(number, reach.days) else null }
+    val dates by produceState<Pair<LongRange, Long>?>(null, stamp) { value = model.story.let { s -> s.range()?.let { it to (s.today() ?: it.last) } } }
+    val number = dates?.let { (all, today) -> (chosen ?: today).coerceIn(all) }
+    val day by produceState<DayStory?>(null, number, stamp, reach) { if (reach == Reach.DAY && number != null) value = model.story.day(number) }
+    val spread by produceState<Spread?>(null, number, stamp, reach) { value = if (reach != Reach.DAY && number != null) model.story.spread(number, reach.days) else null }
     val go = { to: Long -> chosen = to }
-    dates?.takeIf { picking }?.let { all ->
+    dates?.first?.takeIf { picking }?.let { all ->
         DayPicker(all, number ?: all.last) { picked ->
             picking = false
             if (picked != null) {
@@ -148,17 +165,20 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
         when {
             number == null -> item {
                 Quiet(
-                    model.story.trouble?.let { "It didn't work: $it" } ?: if (busy) "Working it out. The first time takes a minute." else "Nothing to show yet. A day appears here once it has been recorded for some hours.",
+                    model.story.trouble?.let { "It didn't work: $it" } ?: if (busy) "Working it out. The first time takes a minute." else "Nothing to show yet. Whatever Aniki records appears here at the minute it happened.",
                     Modifier.padding(horizontal = EDGE, vertical = 12.dp),
                 )
             }
-            reach == Reach.DAY -> if (shown != null) dayOf(shown, go, actions, { item { AskBar(model, actions) } }) { picking = true }
+            reach == Reach.DAY -> if (shown != null) dayOf(
+                shown, { to -> chosen = to.takeIf { it != dates?.second } }, actions, { item { AskBar(model, actions, Offer.day(shown.number)) } },
+                { wide -> Narrow(shown, sort, name, wide) { s, n -> sort = s; name = n } }, sort, name,
+            ) { picking = true }
             wide != null -> {
                 spreadOf(wide, go, { picking = true }) { picked ->
                     chosen = picked
                     reach = Reach.DAY
                 }
-                item { AskBar(model, actions) }
+                item { AskBar(model, actions, Offer.LONG) }
             }
         }
     }
@@ -185,19 +205,25 @@ private fun DayPicker(all: LongRange, shown: Long, done: (Long?) -> Unit) {
 private const val DAY = 24 * 60 * 60_000L
 
 /** A day in full. [pick] asks for another one by its date, where that is offered, and [below] stands under the lanes. */
-internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: Actions, below: LazyListScope.() -> Unit = {}, pick: (() -> Unit)? = null) {
+internal fun LazyListScope.dayOf(
+    story: DayStory, go: (Long) -> Unit, actions: Actions, below: LazyListScope.() -> Unit = {}, narrow: (@Composable (Boolean) -> Unit)? = null, sort: Sort? = null, name: String? = null, pick: (() -> Unit)? = null,
+) {
+    fun holds(m: Moment) = m.sort == Sort.GAP || (sort == null || m.sort == sort) && (name == null || name in m.names)
     item { Stepper(story.title, "The day before", story.earlier, "The day after", story.later, go, pick) }
     if (story.summary.isNotEmpty()) item { Quiet(story.summary, Modifier.padding(horizontal = EDGE).padding(bottom = if (story.weather == null) 10.dp else 2.dp)) }
     story.weather?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) } }
-    story.differs?.let { item { Quiet("The two versions differ here in: $it.", Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) } }
-    items(story.lanes) { LaneRow(it, story, actions) }
-    if (story.heart.size > 6) item { HeartRow(story) }
-    // Lanes without a bar in them would say that nobody slept or went anywhere.
-    if (story.lanes.isNotEmpty()) item { Hours(story) }
+    story.differs?.let { item { Apart(Page.both(Page.day(story.number)), actions) } }
+    lanesOf(story, actions)
     below()
     item { Title("Hour by hour") }
-    if (story.moments.isEmpty()) item { Quiet("Nothing was recorded on this day.", Modifier.padding(horizontal = EDGE)) }
-    items(story.moments) { MomentLine(it, actions) }
+    item { Quiet(story.about, Modifier.padding(horizontal = EDGE).padding(bottom = 6.dp)) }
+    if (narrow != null && (story.moments.isNotEmpty() || story.ahead.isNotEmpty())) item { narrow(sort != null) }
+    val moments = story.moments.filter(::holds)
+    val ahead = story.ahead.filter(::holds)
+    if (moments.isEmpty() && ahead.isEmpty()) item { Quiet(if (sort != null) "Nothing of this on this day." else if (story.open || story.lanes.isNotEmpty()) "Nothing yet." else "Nothing was recorded on this day.", Modifier.padding(horizontal = EDGE)) }
+    items(moments) { MomentLine(it, actions) }
+    if (ahead.isNotEmpty()) item { Title("Still to come") }
+    items(ahead) { MomentLine(it, actions) }
     for (filed in story.files) {
         item { Title("From your files: ${filed.title}") }
         items(filed.some) { MomentLine(it, actions) }
@@ -206,6 +232,33 @@ internal fun LazyListScope.dayOf(story: DayStory, go: (Long) -> Unit, actions: A
     hitsOf(story.others, actions)
     item { TextButton(onClick = { actions.open(Page.erase(Page.day(story.number))) }, Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) { Text("Erase some of this day…") } }
 }
+
+internal fun LazyListScope.lanesOf(story: DayStory, actions: Actions) {
+    items(story.lanes) { LaneRow(it, story, actions) }
+    if (story.heart.size > 6) item { HeartRow(story) }
+    // Lanes without a bar in them would say that nobody slept or went anywhere.
+    if (story.lanes.isNotEmpty()) item { Hours(story) }
+}
+
+/** Chips for the kinds of thing that there are on this day, and for those that go by one of its names. */
+@Composable
+private fun Narrow(story: DayStory, sort: Sort?, name: String?, wide: Boolean, choose: (Sort?, String?) -> Unit) = Column {
+    val all = story.moments + story.ahead
+    val sorts = Sort.entries.filter { s -> s != Sort.GAP && (s == sort || all.any { it.sort == s }) }
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = sort == null, onClick = { choose(null, null) }, label = { Text("Everything") })
+        for (one in sorts) FilterChip(selected = one == sort, onClick = { choose(if (one == sort) null else one, null) }, label = { Text(one.title) })
+    }
+    val names = if (!wide) emptyList() else all.filter { it.sort == sort }.flatMap { it.names }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.take(NAMES)
+    if (names.size > 1 || name != null) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (one in (listOfNotNull(name) + names).distinct()) FilterChip(selected = one == name, onClick = { choose(sort, if (one == name) null else one) }, label = { Text(one) })
+    }
+}
+
+private const val NAMES = 15
+
+/** How often the hours are worked out anew while somebody watches them. */
+private const val ANEW = 5 * 60_000L
 
 /** What was found or what belongs together, under its titles. */
 internal fun LazyListScope.hitsOf(all: List<Hits>, actions: Actions) {
@@ -272,12 +325,15 @@ private fun LaneRow(lane: Lane, story: DayStory, actions: Actions) = Row(Modifie
             detectTapGestures { at ->
                 val scale = size.width / span.length.toFloat()
                 fun off(bar: Bar): Float = max(0f, max((bar.from - span.from) * scale - at.x, at.x - (bar.to - span.from) * scale))
-                lane.bars.minByOrNull(::off)?.takeIf { off(it) < 16.dp.toPx() }?.page?.let(actions.open)
+                val near = lane.bars.minByOrNull(::off)?.takeIf { off(it) < 16.dp.toPx() }?.page
+                actions.open(near ?: Page.moment(span.from + (at.x / scale).toLong()))
             }
         },
     ) {
         lines(story, grid)
         val scale = size.width / span.length.toFloat()
+        // Hours that nobody recorded are hatched, or they would look like quiet ones.
+        for (gap in story.missed) hatch((gap.from - span.from) * scale, (gap.to - span.from) * scale, grid)
         for (bar in lane.bars) {
             val a = ((bar.from - span.from) * scale).coerceIn(0f, size.width)
             val b = ((bar.to - span.from) * scale).coerceIn(0f, size.width)
@@ -295,6 +351,15 @@ private fun DrawScope.onBar(measurer: TextMeasurer, label: String, style: TextSt
     val text = measurer.measure(label, style, overflow = TextOverflow.Clip, softWrap = false, maxLines = 1)
     // Half a word says less than none.
     if (text.size.width <= room) drawText(text, topLeft = Offset(a + 4.dp.toPx(), (size.height - text.size.height) / 2))
+}
+
+private fun DrawScope.hatch(from: Float, to: Float, colour: Color) = clipRect(from, 4.dp.toPx(), max(to, from + 1), size.height - 4.dp.toPx()) {
+    val high = size.height
+    var x = from - high
+    while (x < to) {
+        drawLine(colour, Offset(x, high), Offset(x + high, 0f), 1.5.dp.toPx())
+        x += 6.dp.toPx()
+    }
 }
 
 /** A faint line at each of the hours that are written below. */
@@ -354,10 +419,10 @@ internal fun MomentLine(moment: Moment, actions: Actions) = Row(
     Modifier.fillMaxWidth().clickable { actions.open(moment.page) }.padding(horizontal = EDGE, vertical = 7.dp),
 ) {
     Text(moment.time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(76.dp).padding(top = 2.dp), textAlign = TextAlign.Start)
-    Mark(moment.tone, Modifier.padding(top = 7.dp, end = 12.dp))
+    if (moment.sort == Sort.GAP) Box(Modifier.padding(top = 7.dp, end = 12.dp).size(10.dp).border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(3.dp))) else Mark(moment.tone, Modifier.padding(top = 7.dp, end = 12.dp))
     Column(Modifier.weight(1f)) {
         Text(moment.title, style = MaterialTheme.typography.bodyLarge)
-        Quiet(moment.about)
+        if (moment.about.isNotEmpty()) Quiet(moment.about)
     }
 }
 
@@ -368,7 +433,7 @@ private fun Mark(tone: Tone, modifier: Modifier = Modifier) = Box(modifier.size(
 private fun LazyListScope.spreadOf(spread: Spread, go: (Long) -> Unit, ask: () -> Unit, pick: (Long) -> Unit) {
     item { Stepper(spread.title, "Earlier", spread.earlier, "Later", spread.later, go, ask) }
     item { Quiet(spread.summary, Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
-    if (spread.differing > 0) item { Quiet("The two versions differ on ${if (spread.differing == 1) "one of these days" else "${spread.differing} of these days"}.", Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
+    item { Quiet("Here a day goes from midnight to midnight. By itself it goes from one waking to the next.", Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
     item { Strips(spread, pick) }
     item {
         FlowRow(Modifier.padding(start = EDGE + HOURS, end = EDGE, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

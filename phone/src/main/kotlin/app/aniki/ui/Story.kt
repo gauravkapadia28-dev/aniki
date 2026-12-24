@@ -6,6 +6,7 @@ import app.aniki.core.Checks
 import app.aniki.core.Entry
 import app.aniki.core.Fix
 import app.aniki.core.Json
+import app.aniki.core.Plain
 import app.aniki.core.Streams
 import app.aniki.engine.Day
 import app.aniki.engine.Directory
@@ -23,6 +24,7 @@ import app.aniki.engine.Wrong
 import app.aniki.made.Kept
 import app.aniki.made.LedgerBook
 import app.aniki.made.Made
+import app.aniki.made.Verdict
 import app.aniki.record.Hidden
 import app.aniki.record.Marked
 import app.aniki.record.Part
@@ -32,6 +34,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.Date
 import java.util.SimpleTimeZone
+import java.util.TreeMap
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -45,8 +48,13 @@ class Bar(val page: String?, val from: Long, val to: Long, val label: String, va
 /** [says] is the lane in words, for whoever can't see it. */
 class Lane(val title: String, val bars: List<Bar>, val says: String)
 
-/** One line of the day, hour by hour. */
-class Moment(val page: String, val time: String, val title: String, val about: String, val tone: Tone)
+/** One line of the day, hour by hour. It lasts [from] one time [to] another, is about one [sort] of thing, and [names] those in it. [streams] are where it comes from. */
+class Moment(
+    val page: String, val time: String, val title: String, val about: String, val tone: Tone, val sort: Sort? = null, val from: Long = 0, val to: Long = from, val names: List<String> = emptyList(), val streams: Set<String> = emptySet(),
+)
+
+/** One moment across everything: what went [on] then, what came shortly before and after it, and the last readings until then. */
+class AtStory(val title: String, val on: List<Moment>, val near: List<Moment>, val readings: List<Pair<String, String>>, val day: Long)
 
 /** The rows of one kind of file that fall on a day. There are [more] than these [some], and [page] has them all. */
 class Filed(val title: String, val page: String, val some: List<Moment>, val more: Int)
@@ -64,6 +72,14 @@ class DayStory(
     /** Where the hours stand that are written below the lanes. */
     val hours: List<Pair<Long, String>>,
     val moments: List<Moment>,
+    /** What the calendar has for later. */
+    val ahead: List<Moment>,
+    /** When nothing was recorded. */
+    val missed: List<Span>,
+    /** From when to when this day goes, and why. */
+    val about: String,
+    /** Whether it is still going on. */
+    val open: Boolean,
     /** What the owner's own files say about this day. */
     val files: List<Filed>,
     /** Whom and what there was to do with on this day. */
@@ -134,7 +150,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val aliases = made.aliases()
         val directory = Directory(aliases, people)
         return Names(
-            now, sites, roles.mapValues { it.value.first }, known, made.zones(), given.filterValues { it.isNotBlank() }, wrong, if (side == Side.WITH) app.marks.all() else emptyList(), directory, people.groupBy(directory::name), aliases,
+            now, sites, roles.mapValues { it.value.first }, known, if (made.dates() != null) made.zones() else Zones(TreeMap(mapOf(0L to app.recorder.zone(System.currentTimeMillis())))), given.filterValues { it.isNotBlank() }, wrong, if (side == Side.WITH) app.marks.all() else emptyList(), directory, people.groupBy(directory::name), aliases,
         ).also { names = it }
     }
 
@@ -144,6 +160,9 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         Tie.APP -> app.labels.of(name)
         else -> name
     }
+
+    /** What a place is called, by its number across all chapters. */
+    internal fun called(site: Int, names: Names): String = name(site, names.known[site], names)
 
     /** All places, by what they are called now. */
     internal fun places(names: Names): List<Spotted> = made.visits().groupBy { names.sites[it.chapter to it.place] }.mapNotNull { (site, some) ->
@@ -190,8 +209,14 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         app.ledger.append(listOf(Entry.json("said.wrong", now, app.recorder.zone(now), "kind" to kind.name, "from" to from, "what" to what, "wrong" to wrong)))
     }
 
+    /** Notes what the owner says about a sentence of the portrait. */
+    suspend fun verdict(one: Learned, word: String?) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        app.ledger.append(listOf(Entry.json(Verdict.STREAM, now, app.recorder.zone(now), "of" to one.id, "says" to if (one.core == one.id) one.says else one.core, "verdict" to word)))
+    }
+
     /** Brings the results up to date. Returns whether something changed. */
-    suspend fun refresh(): Boolean = withContext(Dispatchers.Default) { app.scribe.write(maxAge = 10 * MIN) }
+    suspend fun refresh(maxAge: Long = 10 * MIN): Boolean = withContext(Dispatchers.Default) { app.scribe.write(maxAge) }
 
     val trouble: String? get() = app.scribe.trouble
 
@@ -206,11 +231,15 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
 
     internal fun moment(m: Marked, names: Names, dated: Boolean = false): Moment {
         val hour = time(m.at, names.zones)
+        val sort = Sort.YOURS
         val word = m.word ?: "A moment you marked"
-        return if (dated) Moment(Page.mark(m.at), date(names.zones.day(m.at), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL), hour, "", Tone.INK) else Moment(Page.mark(m.at), hour, word, "Your mark", Tone.INK)
+        return if (dated) Moment(Page.mark(m.at), date(names.zones.day(m.at), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL), hour, "", Tone.INK, sort, m.at) else Moment(Page.mark(m.at), hour, word, "Your mark", Tone.INK, sort, m.at, streams = MARKS)
     }
 
-    /** The dates there are, or null when nothing has been worked out yet. */
+    /** The dates that can be opened, or null when there is nothing in the ledger yet. */
+    suspend fun range(): LongRange? = withContext(Dispatchers.IO) { open() }
+
+    /** The dates that were worked out, or null when there are none yet. */
     suspend fun dates(): LongRange? = withContext(Dispatchers.IO) { reach() }
 
     /** From the first date to the last. Files and photos can tell of times before there was a recorder. */
@@ -220,9 +249,43 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         return min(dates.first, Math.floorDiv(first + Adding.zone(first) * MIN, 24 * HOUR))..dates.last
     }
 
-    /** The day of a date. One of which nothing was recorded begins at four in the morning, like any without a waking. */
-    private fun dayAt(number: Long, names: Names): Day? =
-        made.day(number)?.takeIf { it.number == number } ?: reach()?.takeIf { number in it }?.let { Day(number, names.zones.time(number, 4.0), names.zones.time(number + 1, 4.0), false) }
+    /**
+     * All dates that can be opened: from the first that anything is known of, whether or not it was worked out, to today,
+     * and on for as long as the calendar has something in the next two weeks.
+     */
+    internal fun open(names: Names = names(), now: Long = System.currentTimeMillis()): LongRange? {
+        // The weather goes back further than anybody's use of the phone, and so does the last update of some apps.
+        val some = app.ledger.names().filter { mine(it) && !it.startsWith("world.") && it != "phone.installed" }
+        val first = app.ledger.earliest(some, OLDEST)?.let(names.zones::day) ?: return null
+        val reach = reach()
+        val today = names.zones.day(now)
+        val ahead = Noticed.plans(app.ledger.read("phone.calendar", now, now + AHEAD * 24 * HOUR)).maxOfOrNull { names.zones.day(it.entry.t0) } ?: today
+        return min(min(first, today), reach?.first ?: today)..max(max(today, reach?.last ?: today), min(ahead, today + AHEAD))
+    }
+
+    /** The day that is going on: the last one that was worked out, unless a new one has begun since. */
+    suspend fun today(now: Long = System.currentTimeMillis()): Long? = withContext(Dispatchers.IO) {
+        val names = names()
+        open(names, now)?.let {
+            val today = names.zones.day(now)
+            made.dates()?.last?.takeIf { it == today || it == today - 1 && now < names.zones.time(today, 4.0) } ?: today
+        }
+    }
+
+    private fun mine(stream: String) = side == Side.WITH || !Streams.entered(stream)
+
+    /** The day of a date. One of which nothing was recorded begins at four in the morning, like any without a waking, and the last one goes on until now. */
+    private fun dayAt(number: Long, names: Names, now: Long = System.currentTimeMillis()): Day? {
+        val last = made.dates()?.last
+        val kept = made.day(number)?.takeIf { it.number == number }
+        if (kept != null && number != last) return kept
+        if (open(names, now)?.contains(number) != true) return null
+        fun end(day: Day) = max(day.to, min(now, names.zones.time(day.number + 1, 4.0)))
+        if (kept != null) return Day(number, kept.from, end(kept), kept.woke)
+        val before = if (last == number - 1) made.day(last)?.let(::end) else null
+        val from = max(names.zones.time(number, 4.0), before ?: 0)
+        return Day(number, from, max(names.zones.time(number + 1, 4.0), from + HOUR), false)
+    }
 
     /** The kinds of file that were added, apart from conversations, which are told as people. */
     private fun files(): List<String> = if (side == Side.ALONE) emptyList() else app.ledger.names().filter { it.startsWith(Streams.FILE) && it != "file.chat" && it != Adding.WORDS }.sorted()
@@ -263,7 +326,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
             val title = some.groupingBy { it.kind }.eachCount().entries.joinToString(" and ") { (kind, n) -> if (n == 1) "a $kind" else "$n ${kind}s" }
             val where = some.mapNotNull { it.where }.let { it.getOrNull(it.size / 2) }?.let { here -> sites.minByOrNull { it.place.metresTo(here) }?.takeIf { it.place.metresTo(here) < NEAR } }?.let { name(it.id, names.known[it.id], names) }
             val until = some.last().at.takeIf { it - some[0].at >= MIN }?.let { "until ${time(it, names.zones)}" }
-            some[0].at to Moment(Page.entries(PHOTOS, some[0].at, some.last().at), time(some[0].at, names.zones), title.replaceFirstChar { it.uppercase() }, listOfNotNull(until, where).joinToString(", ").replaceFirstChar { it.uppercase() }, Tone.INK)
+            some[0].at to Moment(Page.entries(PHOTOS, some[0].at, some.last().at), time(some[0].at, names.zones), title.replaceFirstChar { it.uppercase() }, listOfNotNull(until, where).joinToString(", ").replaceFirstChar { it.uppercase() }, Tone.INK, Sort.PHOTOS, some[0].at, some.last().at, listOfNotNull(where), setOf(PHOTOS))
         }
     }
 
@@ -278,9 +341,10 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         return Moment(Page.entry(s.id), hour, title.take(LONG), rest.take(LONG), Tone.INK)
     }
 
-    suspend fun day(number: Long): DayStory? = withContext(Dispatchers.IO) {
+    suspend fun day(number: Long, now: Long = System.currentTimeMillis()): DayStory? = withContext(Dispatchers.IO) {
         val names = names()
-        val day = dayAt(number, names) ?: return@withContext null
+        val day = dayAt(number, names, now) ?: return@withContext null
+        val some = Happenings(app, side, number, Span(day.from, day.to), names.zones, now, { t -> time(t, names.zones) }) { who -> names.directory.name(who) }
         val span = Span(day.from, day.to)
         val all = made.episodes(day.from, day.to)
         val sleeps = all.of(Kind.SLEEP)
@@ -293,9 +357,10 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val lanes = listOfNotNull(
             lane("Sleep", sleeps, names, span), lane("Places", stays, names, span), lane("Moving", (ways + walks).sortedBy { it.episode.from }, names, span), lane("People", people, names, span),
             Lane("Phone", phone.map { bar(it, names) }, "${phone.size} times, ${Checks.span(phone.sumOf { it.episode.span().shared(span) })} in all"),
+            some.music.takeIf { it.isNotEmpty() }?.let { m -> Lane("Sound", m, m.joinToString(", ") { "${it.label} from ${time(it.from, names.zones)} to ${time(it.to, names.zones)}" }) },
             Lane("Marks", marks.map { Bar(Page.mark(it.at), it.at, it.at, "", Tone.INK, 1.0) }, marks.joinToString(", ") { "${it.word ?: "a mark"} at ${time(it.at, names.zones)}" }).takeIf { marks.isNotEmpty() },
         )
-        // A walk that is part of a way on foot is told once.
+        // A walk that is part of a way on foot is told once. The times at the phone are read off what the phone noted.
         val told = all.filter { k ->
             when (k.episode.kind) {
                 Kind.SESSION -> false
@@ -303,17 +368,38 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
                 else -> true
             }
         }
-        val moments = (told.map { it.episode.from to moment(it, names, since = day.from) } + marks.map { it.at to moment(it, names) } + photos(day, names)).sortedBy { it.first }.map { it.second }
+        val moments = (told.map { moment(it, names, since = day.from) } + marks.map { moment(it, names) } + photos(day, names).map { it.second } +
+            some.all(all.filter { it.episode.kind != Kind.SESSION }.flatMapTo(HashSet()) { it.episode.entries }, setOf(PHOTOS, "said.mark", "world.weather") + files())).sortedBy { it.from }
         val files = filed(day)
         val summary = summary(day, sleeps, stays, phone, names)
         val silent = all.isEmpty() && marks.isEmpty() && summary.isEmpty()
         val early = made.dates()?.let { day.number < it.first } != false
-        val dates = reach()
+        val dates = open(names, now)
         DayStory(
             day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE),
             if (silent && early && (moments.isNotEmpty() || files.isNotEmpty())) "From before Aniki. What is here comes from your photos and files." else summary,
-            weather(day), if (silent) emptyList() else lanes, heart(span), hours(span, names.zones), moments, files, others(day.number, names),
+            weather(day), if (silent) emptyList() else lanes, heart(span), hours(span, names.zones), moments, some.ahead(), some.missed.map { Span(it.from, it.to) }, goes(day, names, now), now in day.from..day.to, files, others(day.number, names),
             (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last }, differs(day),
+        )
+    }
+
+    /** Weeks go from midnight to midnight, and a day doesn't. That needs a word. */
+    private fun goes(day: Day, names: Names, now: Long): String {
+        if (day.from > now) return "Not here yet. This is what your calendar has for it."
+        val from = if (day.woke) "This day begins when you got up, at ${time(day.from, names.zones)}" else "This day begins at ${time(day.from, names.zones)}, because no waking was found"
+        return "$from, and ${if (now in day.from..day.to) "goes on until now" else "ends at ${time(day.to, names.zones)}"}."
+    }
+
+    /** One moment, across all there is (from what went on to the last reading of each kind). */
+    suspend fun at(t: Long, now: Long = System.currentTimeMillis()): AtStory? = withContext(Dispatchers.IO) {
+        val names = names()
+        val date = names.zones.day(t)
+        val number = listOf(date, date - 1, date + 1).firstOrNull { n -> dayAt(n, names, now)?.let { t in it.from until it.to || t == now && t == it.to } == true } ?: return@withContext null
+        val all = day(number, now)?.moments.orEmpty()
+        val (on, others) = all.partition { it.from <= t && it.to >= t }
+        AtStory(
+            "${date(date, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)}, ${time(t, names.zones)}", on.sortedByDescending { it.from }, others.filter { it.from - t in 0..QUARTER || t - it.to in 0..QUARTER },
+            Noticed(app).readings(t) { time(it, names.zones) }, number,
         )
     }
 
@@ -336,6 +422,13 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         return said.takeIf { it.isNotEmpty() }?.joinToString(", ")
     }
 
+    /** The last days on which the versions differ, and in what. */
+    suspend fun apart(): List<Hit> = withContext(Dispatchers.IO) {
+        val names = names()
+        val last = made.dates()?.last ?: return@withContext emptyList()
+        (last downTo last - COMPARED + 1).mapNotNull { n -> dayAt(n, names)?.let(::differs)?.let { Hit(Page.both(Page.day(n)), date(n, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE), "Differs in: $it") } }
+    }
+
     /** On which dates between two moments the versions have other sleeps, stays or ways. */
     private fun differing(from: Long, to: Long, zones: Zones): Int {
         val kinds = listOf(Kind.SLEEP, Kind.STAY, Kind.TRIP)
@@ -349,11 +442,21 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
     internal fun moment(k: Kept, names: Names, since: Long = Long.MIN_VALUE, dated: Boolean = false): Moment {
         val e = k.episode
         val hours = "${time(e.from, names.zones)} to ${time(e.to, names.zones)}"
+        val sort = when (e.kind) {
+            Kind.SLEEP -> Sort.SLEEP
+            Kind.STAY, Kind.TRIP, Kind.WALK -> Sort.PLACES
+            Kind.WORKOUT -> Sort.BODY
+            Kind.CALL -> Sort.PEOPLE
+            Kind.MEETING -> Sort.PLANS
+            Kind.SESSION -> Sort.PHONE
+        }
+        val called = title(k, names)
+        val who = listOf(if (e.kind == Kind.CALL && e.what != null) called(Tie.PERSON, e.what!!, names) else called)
         val about = if (wrong(e, names)) "You called this wrong" else about(e)
         return when {
-            dated -> Moment(Page.episode(e), date(names.zones.day(e.from), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL), if (e.kind == Kind.STAY || e.kind == Kind.SLEEP) hours else title(k, names), if (e.kind == Kind.STAY || e.kind == Kind.SLEEP) about else "$hours, $about", tone(k, names))
-            e.from < since -> Moment(Page.episode(e), "before", title(k, names), "Since ${time(e.from, names.zones)}, $about", tone(k, names))
-            else -> Moment(Page.episode(e), time(e.from, names.zones), title(k, names), about, tone(k, names))
+            dated -> Moment(Page.episode(e), date(names.zones.day(e.from), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL), if (e.kind == Kind.STAY || e.kind == Kind.SLEEP) hours else title(k, names), if (e.kind == Kind.STAY || e.kind == Kind.SLEEP) about else "$hours, $about", tone(k, names), sort, e.from, e.to, who)
+            e.from < since -> Moment(Page.episode(e), "before", called, "Since ${time(e.from, names.zones)}, $about", tone(k, names), sort, e.from, e.to, who)
+            else -> Moment(Page.episode(e), time(e.from, names.zones), called, about, tone(k, names), sort, e.from, e.to, who)
         }
     }
 
@@ -372,8 +475,8 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
 
     /** [count] dates, of which [last] is the last one. */
     suspend fun spread(last: Long, count: Int): Spread? = withContext(Dispatchers.IO) {
-        val dates = reach() ?: return@withContext null
         val names = names()
+        val dates = reach()?.let { it.first..max(it.last, names.zones.day(System.currentTimeMillis())) } ?: return@withContext null
         val numbers = last - count + 1..last
         val from = names.zones.time(numbers.first, 0.0)
         val to = names.zones.time(numbers.last + 1, 0.0)
@@ -391,7 +494,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val some = strips.count { it.parts.isNotEmpty() }.coerceAtLeast(1)
         val said = listOfNotNull(nights.takeIf { it.isNotEmpty() }?.let { "asleep ${Checks.span(it.sum() / it.size)} a day" }, "away from home ${Checks.span(out / some)} a day")
         Spread(
-            if (count > 60) "The year to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}" else dates(numbers.first, numbers.last), strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}",
+            if (count > 60) "The year to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}" else dates(numbers.first, numbers.last), strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}.",
             (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last }, differing(from, to, names.zones),
         )
     }
@@ -501,7 +604,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
                 if (there == null) how else if (there == "Home") "$how home" else "$how to ${if (there == "Work") "work" else there}"
             }
             Kind.WALK -> "Walk"
-            Kind.WORKOUT -> e.detail["title"] as? String ?: WORKOUTS[e.what?.toIntOrNull()] ?: "Workout"
+            Kind.WORKOUT -> e.detail["title"] as? String ?: Plain.WORKOUTS[e.what?.toIntOrNull()] ?: "Workout"
             Kind.CALL -> e.what?.let { "Call with ${called(Tie.PERSON, it, names)}" } ?: "Call through an app"
             Kind.MEETING -> e.what ?: "A plan"
             Kind.SESSION -> "On the phone"
@@ -612,7 +715,9 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         else -> "a guess"
     }
 
-    private companion object {
+    internal companion object {
+        /** So many days are compared where the two versions stand beside each other. */
+        const val COMPARED = 30
         const val MIN = 60_000L
         const val HOUR = 60 * MIN
         const val ENTRIES = 40
@@ -625,6 +730,13 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         const val OLDEST = 1_199_145_600_000L
 
         const val PHOTOS = "phone.photos"
+        val MARKS = setOf("said.mark")
+
+        /** So many days of the calendar are shown before they come. */
+        const val AHEAD = 14L
+
+        /** What is this close to a moment stands beside it. */
+        const val QUARTER = 15 * MIN
 
         /** So close to its middle, a photo was taken at a place. */
         const val NEAR = 250.0
@@ -636,7 +748,5 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         )
         val DAYS = listOf("Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays")
 
-        /** Health Connect's numbers for the commonest kinds. */
-        val WORKOUTS = mapOf(8 to "Cycling", 9 to "Indoor cycling", 37 to "Hike", 56 to "Run", 57 to "Run on a treadmill", 70 to "Strength training", 73 to "Swim", 74 to "Swim", 79 to "Walk", 83 to "Yoga")
     }
 }

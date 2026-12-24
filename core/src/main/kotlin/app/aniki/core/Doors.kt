@@ -187,6 +187,7 @@ object Doors {
     val own = listOf(
         Use("How full the battery is, whether it charges, how warm it is and what it holds", listOf("android.os.BatteryManager", "android.os.PowerManager.isPowerSaveMode", "android.content.Context.registerReceiver", "java.lang.Class.forName", "java.lang.Class.getConstructor", "java.lang.Class.getMethod", "java.lang.reflect"), listOf("Power", "Capacity")),
         Use("Whether the screen is on and the charger connected", listOf("android.os.PowerManager.isInteractive", "android.content.Context.registerReceiver", "android.content.Context.unregisterReceiver"), listOf("Recorder")),
+        Use("Whether the phone is unlocked, so that its notification says no more than \"Recording\" on a locked one", listOf("android.app.KeyguardManager.isKeyguardLocked", "android.os.PowerManager.isInteractive"), listOf("Notices")),
         Use("How its last run ended", listOf("android.app.ActivityManager", "android.app.ApplicationExitInfo"), listOf("Recorder")),
         Use("How often the phone was started", listOf("android.provider.Settings.Global"), listOf("Time")),
         Use("What it took from the battery itself", listOf("android.os.health"), listOf("CostBook")),

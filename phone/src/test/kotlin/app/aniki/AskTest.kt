@@ -10,7 +10,7 @@ import app.aniki.engine.Side
 import app.aniki.made.Scribe
 import app.aniki.ui.Asker
 import app.aniki.ui.Log
-import app.aniki.ui.Page
+import app.aniki.ui.Offer
 import app.aniki.ui.Reply
 import app.aniki.ui.Story
 import app.aniki.ui.Worked
@@ -63,6 +63,8 @@ class AskTest {
         // V4: whoever is only in a file isn't known to the version from the devices alone.
         assertTrue(ask("when did I last hear from Robin").opens("tie:PERSON:Robin Invented"))
         assertTrue("\"robin\"" in asker(Side.ALONE).ask("when did I last hear from Robin").about)
-        assertTrue(Page.isWorkedOut(Page.figure("steps", 1)))
+        // Only such questions are offered as have an answer.
+        val offered = asker.ready(Offer.LONG.questions + "how much cheese did I eat")
+        assertTrue("$offered", offered.size == 3 && offered.all { asker.ask(it).well } && asker.ready(listOf("how much cheese did I eat", "how long did I sleep in the last 3 days")).isEmpty())
     }
 }

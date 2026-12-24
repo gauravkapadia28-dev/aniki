@@ -36,7 +36,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,7 +52,6 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import app.aniki.engine.Side
 import app.aniki.record.Board
 import app.aniki.record.BackupFolder
 import app.aniki.record.Need
@@ -65,7 +63,6 @@ import app.aniki.ui.Actions
 import app.aniki.ui.AskBar
 import app.aniki.ui.AnikiTheme
 import app.aniki.ui.ChecksScreen
-import app.aniki.ui.LocalSide
 import app.aniki.ui.LockedScreen
 import app.aniki.ui.MainModel
 import app.aniki.ui.Page
@@ -75,7 +72,7 @@ import app.aniki.ui.PageOf
 import app.aniki.ui.PortraitScreen
 import app.aniki.ui.ReadsScreen
 import app.aniki.ui.RecorderScreen
-import app.aniki.ui.SideBar
+import app.aniki.ui.SafeScreen
 import app.aniki.ui.SourcesScreen
 import app.aniki.ui.TimelineScreen
 import kotlinx.coroutines.delay
@@ -146,11 +143,8 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Screens() {
-        // Before the first day has been worked out there is nothing to look at but the recorder and what it asks for.
-        var tab by rememberSaveable { mutableIntStateOf(if (model.told) NOW else RECORDER) }
+        var tab by rememberSaveable { mutableIntStateOf(NOW) }
         var part by rememberSaveable { mutableIntStateOf(OVERVIEW) }
-        val side by model.side.collectAsState()
-        val parted by model.parted.collectAsState()
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val board by model.board.collectAsState()
         val numbers by model.numbers.collectAsState()
@@ -190,6 +184,7 @@ class MainActivity : ComponentActivity() {
             val checking = tab == RECORDER && part == CHECKS
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
+                    model.look()
                     model.refresh()
                     if (checking) model.loadChecks()
                     delay(if (checking) 30_000 else 5_000)
@@ -270,22 +265,19 @@ class MainActivity : ComponentActivity() {
             val page = pages.lastOrNull()
             val chips: (@Composable () -> Unit)? = when {
                 page == null && tab == RECORDER -> { { Parts(part) { part = it } } }
-                // Pages of the recorder tell of the ledger, and there is only one.
-                parted && (if (page == null) tab != RECORDER else Page.isWorkedOut(page)) -> { { SideBar(side, model::turn) } }
                 else -> null
             }
             Under(chips, all) { inset ->
-                CompositionLocalProvider(LocalSide provides if (parted) side else Side.WITH) {
-                    when {
-                        page != null -> PageOf(page, board, model, actions, inset)
-                        tab == NOW -> NowScreen(model, actions, inset)
-                        tab == TIMELINE -> TimelineScreen(model, actions, inset)
-                        tab == PORTRAIT -> PortraitScreen(model, actions, inset)
-                        part == READS -> ReadsScreen(model, actions, inset)
-                        part == SOURCES -> SourcesScreen(board, actions, inset)
-                        part == CHECKS -> ChecksScreen(checks, numbers, guarded, actions, inset)
-                        else -> RecorderScreen(board, numbers, actions, inset) { AskBar(model, actions) }
-                    }
+                when {
+                    page != null -> PageOf(page, board, model, actions, inset)
+                    tab == NOW -> NowScreen(board, model, actions, inset)
+                    tab == TIMELINE -> TimelineScreen(model, actions, inset)
+                    tab == PORTRAIT -> PortraitScreen(model, actions, inset)
+                    part == READS -> ReadsScreen(model, actions, inset)
+                    part == SOURCES -> SourcesScreen(board, actions, inset)
+                    part == SAFE -> SafeScreen(numbers, guarded, actions, inset)
+                    part == CHECKS -> ChecksScreen(checks, actions, inset)
+                    else -> RecorderScreen(board, numbers, actions, inset) { AskBar(model, actions) }
                 }
             }
         }
@@ -309,7 +301,7 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun Parts(part: Int, go: (Int) -> Unit) = FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("Overview", "Reads", "Sources", "Checks").forEachIndexed { i, name -> FilterChip(selected = part == i, onClick = { go(i) }, label = { Text(name) }) }
+        listOf("Overview", "Sources", "What was read", "Backup and lock", "Checks").forEachIndexed { i, name -> FilterChip(selected = part == i, onClick = { go(i) }, label = { Text(name) }) }
     }
 
     /** Android shows a permission dialog only so often; after that, only the settings page helps. */
@@ -351,8 +343,9 @@ class MainActivity : ComponentActivity() {
 
         // Within the recorder.
         const val OVERVIEW = 0
-        const val READS = 1
-        const val SOURCES = 2
-        const val CHECKS = 3
+        const val SOURCES = 1
+        const val READS = 2
+        const val SAFE = 3
+        const val CHECKS = 4
     }
 }

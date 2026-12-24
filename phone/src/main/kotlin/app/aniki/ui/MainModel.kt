@@ -20,6 +20,7 @@ import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
 import app.aniki.engine.Kind
 import app.aniki.engine.Side
+import app.aniki.made.Verdict
 import app.aniki.record.BackupFolder
 import app.aniki.record.Capacity
 import app.aniki.record.CostBook
@@ -101,11 +102,10 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     val story: Story = story(Side.WITH)
     val finder: Finder = finder(Side.WITH)
 
-    /** Which version the screens show. */
-    val side = MutableStateFlow(app.prefs.side)
-
     /** Whether anything was entered at all, so that the two versions can differ. */
     val parted = MutableStateFlow(false)
+    /** What is being recorded at this moment. */
+    val noticed = Noticed(app, story)
     val erasing = Erasing(app, story, finder)
     val adding = Adding(app, log)
 
@@ -133,20 +133,14 @@ class MainModel(application: Application) : AndroidViewModel(application) {
 
     fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {
-            // A name for a place is only a label.
-            parted.value = ledger.names().any { Streams.entered(it) && it != "said.name" }
+            // A name for a place is only a label, and a word on a sentence changes no numbers.
+            parted.value = ledger.names().any { Streams.entered(it) && it != "said.name" && it != Verdict.STREAM }
             shown.value = numbers()
-            if (!told && app.made.told()) app.prefs.told = true
         }
     }
 
-    fun turn(to: Side) {
-        app.prefs.side = to
-        side.value = to
-    }
-
-    /** Whether a whole day has been worked out, so that there is something to see. It is asked before the first picture, when the days themselves can't be. */
-    val told: Boolean get() = app.prefs.told
+    /** Called every few seconds while somebody looks: reads now what would otherwise be read on the next round. */
+    fun look() = app.recorder.look()
 
     /** Whether the screens ask for the phone's lock. */
     val guarded = MutableStateFlow(app.prefs.guarded)
@@ -435,6 +429,16 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** The owner has just copied the backup folder to a computer (L13). */
+    /** What the owner says about a sentence, or takes back when [word] is null. */
+    fun verdict(one: Learned, word: String?, then: () -> Unit) {
+        viewModelScope.launch {
+            story.verdict(one, word)
+            then()
+        }
+    }
+
+    suspend fun understood(): Understood = Learner(app, story, worked(Side.WITH), ::sourceName).tell()
+
     fun copied() {
         app.prefs.copied = app.backup.last?.at ?: return say("There is no backup to copy yet")
         refresh()

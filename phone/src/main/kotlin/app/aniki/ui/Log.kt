@@ -5,6 +5,7 @@ import app.aniki.core.Door
 import app.aniki.core.Doors
 import app.aniki.core.Enc
 import app.aniki.core.Entry
+import app.aniki.core.Plain
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Shown
 import app.aniki.core.Streams
@@ -31,7 +32,9 @@ class Looked(val reads: List<Read>) {
 }
 
 /** An entry, written out. [lines] says it in plain words where the stored form is numbers; [raw] is what is stored. */
-class Told(val stored: Stored, val title: String, val lines: List<String>, val raw: List<String>, val writer: String?, val read: Read?, val backedUp: Boolean)
+class Told(val stored: Stored, val title: String, val lines: List<String>, val raw: List<String>, val writer: String?, val read: Read?, val backedUp: Boolean, /** What the message said, where it is known. */ val words: String? = null) {
+    val kind: String get() = Streams.describe(stored.entry.stream).title
+}
 
 /** Something that can be left out. [key] is how the sources name it. */
 class Choice(val key: String, val title: String, val about: String?, val out: Boolean)
@@ -39,6 +42,7 @@ class Choice(val key: String, val title: String, val about: String?, val out: Bo
 /** Answers what was read, through which door, and what came of it. Everything here comes from the ledger's own log. */
 class Log(private val app: Aniki) {
     private val ledger get() = app.ledger
+    private val plain = Plain(::clock, app.labels::of)
 
     /** The newest looks first: all of them, or those of one source. */
     suspend fun looks(source: String?, limit: Int): List<Looked> = withContext(Dispatchers.IO) {
@@ -66,20 +70,30 @@ class Log(private val app: Aniki) {
         out
     }
 
-    /** The entries of [stream] between two moments, the first ones first. */
-    suspend fun between(stream: String, from: Long, to: Long, limit: Int = 300): List<Told> = withContext(Dispatchers.IO) {
-        ledger.read(stream, from, to, limit).map { told(it, it.read?.let(ledger::look)) }
+    /** The entries of [streams], with commas between them, from one moment to another, the first ones first. */
+    suspend fun between(streams: String, from: Long, to: Long, limit: Int = 300): List<Told> = withContext(Dispatchers.IO) {
+        val all = streams.split(',')
+        all.flatMap { ledger.read(it, from, to, limit) }.let { some -> if (all.size > 1) some.filter { it.entry.t0 >= from }.sortedBy { it.entry.t0 } else some }.take(limit).map { told(it, it.read?.let(ledger::look)) }
     }
 
-    suspend fun entry(id: Long): Told? = withContext(Dispatchers.IO) { ledger.record(id)?.let { told(it, it.read?.let(ledger::look)) } }
+    suspend fun these(ids: List<Long>): List<Told> = withContext(Dispatchers.IO) { ids.mapNotNull(ledger::record).map { told(it, it.read?.let(ledger::look)) } }
+
+    /** One entry. The words of a message come with it only here, so that nobody meets them in passing. */
+    suspend fun entry(id: Long): Told? = withContext(Dispatchers.IO) { ledger.record(id)?.let { s -> told(s, s.read?.let(ledger::look)).let { Told(it.stored, it.title, it.lines, it.raw, it.writer, it.read, it.backedUp, words(s)) } } }
+
+    private fun words(s: Stored): String? {
+        val stream = SAID[s.entry.stream] ?: return null
+        val names = setOfNotNull(s.entry.key, runCatching { JSONObject(Entry.text(s.entry.enc, s.entry.body)).text("id") }.getOrNull())
+        return ledger.read(stream, s.entry.t0, s.entry.t0, Int.MAX_VALUE).map { JSONObject(Entry.text(it.entry.enc, it.entry.body)) }.lastOrNull { it.text("of") in names }?.let { o -> listOfNotNull(o.optString("title").ifBlank { null }, o.optString("text").ifBlank { null }).joinToString("\n") }?.ifEmpty { null }
+    }
 
     private fun told(stored: Stored, read: Read?): Told {
         val e = stored.entry
-        val title = Streams.describe(e.stream).title
+        val said = plain.of(e)
         val inBackup = (app.backup.last?.through?.records ?: 0) >= stored.id
         if (e.enc == Enc.SERIES) {
             val rows = Shown.series(e.stream, SeriesCodec.decode(e.body, e.t0), ::clock)
-            return Told(stored, title, rows, rows, null, read, inBackup)
+            return Told(stored, said.title, rows, rows, null, read, inBackup)
         }
         val text = Entry.text(e.enc, e.body)
         val raw = Shown.json(text)
@@ -95,7 +109,7 @@ class Log(private val app: Aniki) {
             e.stream.startsWith(Streams.FILE) -> "a file that you added"
             else -> null
         }
-        return Told(stored, title, lines ?: raw, raw, writer?.ifEmpty { null }, read, inBackup)
+        return Told(stored, said.title, lines ?: said.lines, raw, writer?.ifEmpty { null }, read, inBackup)
     }
 
     private fun apps(content: JSONObject, t0: Long): List<String> {
@@ -161,6 +175,9 @@ class Log(private val app: Aniki) {
             11 to "was put into another class of use", 15 to "saw the screen go on", 16 to "saw the screen go off", 17 to "saw the phone lock", 18 to "saw the phone unlock",
             19 to "began to work in the background", 20 to "stopped working in the background", 23 to "was closed", 26 to "saw the phone shut down", 27 to "saw the phone start",
         )
+
+        /** Where the words of a message are kept, by where the rest of it is. */
+        private val SAID = mapOf("phone.notices" to "phone.notice_words", "phone.texts" to "phone.text_words", "file.chat" to "file.chat_words")
 
         /** Which source fills [stream]. */
         fun sourceOf(stream: String): String? =
