@@ -1,0 +1,230 @@
+package app.aniki
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import app.aniki.core.Entry
+import app.aniki.core.Json
+import app.aniki.engine.Chronicle
+import app.aniki.engine.Invented
+import app.aniki.engine.Result
+import app.aniki.engine.Side
+import app.aniki.engine.Standing
+import app.aniki.made.Scribe
+import app.aniki.ui.Aheads
+import app.aniki.ui.Log
+import app.aniki.ui.Page
+import app.aniki.ui.Story
+import app.aniki.ui.Worked
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+private const val MIN = 60_000L
+private const val HOUR = 60 * MIN
+private const val DAY = 24 * HOUR
+
+/** S13: what the rest of today, tomorrow and the next week hold. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class AheadTest {
+    private val app = ApplicationProvider.getApplicationContext<Context>() as Aniki
+    private val story by lazy { Story(app, Log(app)) }
+    private val march = LocalDate.of(2026, 3, 2).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+    private val day = LocalDate.of(2026, 3, 2).toEpochDay()
+
+    private fun ahead() = Aheads(app, story, Worked(app, story))
+
+    private fun entry(t0: Long, t1: Long, title: String, allDay: Boolean = false, key: String? = null) =
+        Entry.packed("phone.calendar", t0, t1, 0, 1, Json.obj("title" to title, "all_day" to allDay), key ?: "$title@$t0")
+
+    private fun readCalendar(at: Long) { app.ledger.opened("calendar", "calendar", null, null, at) }
+
+    @Test
+    fun aPlanOfTodayStaysOnlyUntilItEnds() = runBlocking {
+        val start = march + 16 * HOUR
+        app.ledger.append(listOf(entry(start, start + HOUR, "Plan at four")))
+        readCalendar(march)
+        val a = ahead()
+        val early = a.today(march + 14 * HOUR + 30 * MIN)
+        assertEquals("Plan at four", early.plans.single().title)
+        assertFalse(early.plans.single().value.startsWith("until"))
+        val going = a.today(march + 16 * HOUR + 30 * MIN)
+        assertTrue(going.plans.single().value.startsWith("until "))
+        assertTrue(a.today(march + 17 * HOUR + 30 * MIN).plans.isEmpty())
+    }
+
+    @Test
+    fun tomorrowChangesAtMidnight() = runBlocking {
+        val a = ahead()
+        val late = a.tomorrow(march + 23 * HOUR + 50 * MIN)
+        assertEquals(day + 1..day + 1, late.dates)
+        val early = a.tomorrow(march + DAY + 10 * MIN)
+        assertEquals(day + 2..day + 2, early.dates)
+        assertEquals("Tomorrow", late.title)
+    }
+
+    @Test
+    fun anAllDayPlanOfTomorrowIsInTomorrowAndInNextWeek() = runBlocking {
+        val start = (day + 1) * DAY
+        app.ledger.append(listOf(entry(start, start + DAY, "All tomorrow", allDay = true)))
+        readCalendar(march)
+        val a = ahead()
+        val now = march + 14 * HOUR
+        val tomorrow = a.tomorrow(now)
+        assertEquals("All tomorrow", tomorrow.plans.single().title)
+        assertEquals("all day", tomorrow.plans.single().value)
+        val week = a.week(now)
+        assertTrue(week.plans.any { it.title == "All tomorrow" && it.value.contains("all day") })
+    }
+
+    @Test
+    fun nextWeekNeverHoldsToday() = runBlocking {
+        val start = march + 16 * HOUR
+        app.ledger.append(listOf(entry(start, start + HOUR, "Today's plan"), entry(day * DAY, (day + 1) * DAY, "Today all day", allDay = true)))
+        readCalendar(march)
+        val week = ahead().week(march + 10 * HOUR)
+        assertTrue(week.plans.none { it.title == "Today's plan" || it.title == "Today all day" })
+        assertEquals(day + 1..day + 7, week.dates)
+    }
+
+    @Test
+    fun nextWeekHasSevenDatesWhenTheClocksChange() = runBlocking {
+        val one = Invented(722, 40, clocks = mapOf(20 to 60))
+        val (a, now) = aheadAfter(one, 22)
+        val week = a.week(now)
+        assertEquals(7, week.dates.count())
+        assertEquals(6, week.dates.last - week.dates.first)
+    }
+
+    @Test
+    fun afterEightDaysThereIsNoRangeYet() = runBlocking {
+        val (a, now) = aheadAfter(Invented(720, 40), 8)
+        val before = a.tomorrow(now)
+        assertTrue(before.usual.isEmpty())
+        assertTrue(before.line, "comes after 14 days" in before.line)
+    }
+
+    @Test
+    fun afterThirtyFiveDaysThereIsARange() = runBlocking {
+        val (a, now) = aheadAfter(Invented(721, 40, gaps = 0.0), 35)
+        val after = a.tomorrow(now)
+        assertTrue(after.usual.isNotEmpty())
+        assertTrue(after.line, after.line.startsWith("Asleep "))
+    }
+
+    @Test
+    fun anEmptyLedgerKnowsNothingThreeTimes() = runBlocking {
+        val a = ahead()
+        val now = march + 12 * HOUR
+        assertEquals("Nothing is known of it yet.", a.today(now).line)
+        assertEquals("Nothing is known of it yet.", a.tomorrow(now).line)
+        assertEquals("Nothing is known of it yet.", a.week(now).line)
+        assertEquals("The rest of today", a.today(now).title)
+        assertEquals(7, a.week(now).dates.count())
+    }
+
+    @Test
+    fun oftenSaysHowManyOfTenAndLeavesOutWeekdaysAtTheWeekend() = runBlocking {
+        val made = app.made.with
+        fun ran(id: String, share: Double) = made.put(Result(id, 1, Side.WITH, Standing.RUNS, mapOf("share" to share, "says" to "yes")), "test")
+        ran("going_out", 0.8)
+        ran("long_workdays", 0.6)
+        ran("short_nights", 0.0)
+        ran("after_midnight", 1.0)
+        val a = ahead()
+        val tuesday = a.tomorrow(march + 12 * HOUR)
+        assertEquals(listOf("You go out", "You are at work for more than eight hours", "You sleep less than seven hours", "You fall asleep after midnight"), tuesday.often.map { it.title })
+        assertEquals(listOf("on 8 of 10 days", "on 6 of 10 days", "almost never", "almost every day"), tuesday.often.map { it.value })
+        // The day before Saturday is Friday, so tomorrow is a Saturday.
+        val saturday = a.tomorrow(march + 4 * DAY + 12 * HOUR)
+        assertTrue(saturday.often.none { it.title == "You are at work for more than eight hours" })
+        val week = a.week(march + 12 * HOUR)
+        assertEquals("on 6 of 10 weekdays", week.often.single { it.title == "You are at work for more than eight hours" }.value)
+        assertTrue(week.often.all { it.page.startsWith("method:") })
+    }
+
+    @Test
+    fun aRangeIsWrittenInWords() {
+        val worked = Worked(app, story)
+        assertEquals("1,200 to 5,700 steps", worked.range(1234.2, 5678.9, "steps"))
+        assertEquals("7 to 8 h", worked.range(7.0, 8.0, "hours"))
+        assertEquals("5 to 7 h", worked.range(5.0, 7.0, "hours"))
+        assertEquals("6 h 40 min to 8 h 5 min", worked.range(6.0 + 40.0 / 60, 8.0 + 5.0 / 60, "hours"))
+        assertEquals("101 steps", worked.range(100.2, 100.8, "steps"))
+    }
+
+    @Test
+    fun severalPlansOfTomorrowWhoseFirstIsAllDaySayOnlyHowMany() = runBlocking {
+        val start = (day + 1) * DAY
+        app.ledger.append(listOf(entry(start, start + DAY, "All day first", allDay = true), entry(start + 15 * HOUR, start + 16 * HOUR, "Later")))
+        readCalendar(march)
+        val line = ahead().tomorrow(march + 10 * HOUR).line
+        assertTrue(line, line.startsWith("2 plans. "))
+        assertFalse(line, "the first" in line)
+    }
+
+    @Test
+    fun severalPlansOfNextWeekPutDayBeforeTimeForTheFirst() = runBlocking {
+        val friday = day + 4
+        val start = friday * DAY + 9 * HOUR + 30 * MIN
+        app.ledger.append(listOf(entry(start, start + HOUR, "One"), entry(start + 2 * HOUR, start + 3 * HOUR, "Two"), entry(start + 4 * HOUR, start + 5 * HOUR, "Three")))
+        readCalendar(march)
+        val time = android.text.format.DateFormat.getTimeFormat(app).apply { timeZone = java.util.SimpleTimeZone(0, "there") }.format(java.util.Date(start))
+        val line = ahead().week(march + 10 * HOUR).line
+        assertTrue(line, "3 plans, the first on Friday at $time" in line)
+    }
+
+    @Test
+    fun aPlanFromBeforeTodayThatIsStillGoingOnIsInToday() = runBlocking {
+        val timed = (day - 1) * DAY + 23 * HOUR
+        app.ledger.append(
+            listOf(
+                entry(timed, day * DAY + 18 * HOUR, "Started yesterday"),
+                entry(day * DAY, day * DAY + HOUR, "All day ended early", allDay = true),
+            ),
+        )
+        readCalendar(march)
+        val today = ahead().today(march + 10 * HOUR)
+        val going = today.plans.single { it.title == "Started yesterday" }
+        assertTrue(going.value.startsWith("until "))
+        assertEquals("all day", today.plans.single { it.title == "All day ended early" }.value)
+    }
+
+    @Test
+    fun aLongPlanThatBeganLastWeekIsFoundInNextWeek() = runBlocking {
+        val start = (day - 10) * DAY
+        app.ledger.append(listOf(entry(start, (day + 3) * DAY, "Long plan", allDay = true)))
+        readCalendar(march)
+        val week = ahead().week(march + 10 * HOUR)
+        assertEquals(2, week.plans.count { it.title == "Long plan" })
+        assertTrue(week.plans.filter { it.title == "Long plan" }.all { "all day" in it.value })
+    }
+
+    @Test
+    fun anAllDayPlanThatBeganLongAgoIsStillFound() = runBlocking {
+        val start = (day - 40) * DAY
+        app.ledger.append(listOf(entry(start, (day + 3) * DAY, "Very long plan", allDay = true)))
+        readCalendar(march)
+        val week = ahead().week(march + 10 * HOUR)
+        assertEquals(2, week.plans.count { it.title == "Very long plan" })
+        assertTrue(week.line, "One plan, on " in week.line)
+    }
+
+    private fun aheadAfter(one: Invented, after: Int): Pair<Aheads, Long> {
+        val now = one.start + after * DAY - HOUR
+        for (life in one.lives().filter { it.started < now }) app.ledger.alive(app.ledger.begin(life.started, "test"), minOf(life.alive, now))
+        val entries = Chronicle.READS.flatMap { one.read(it, one.start, now) }.filter { it.t1 <= now }.sortedBy { it.id }.map { it.entry }
+        app.ledger.append(entries)
+        val scribe = Scribe(app, app.ledger, app.made) { now }
+        assertTrue("${scribe.trouble}", scribe.write())
+        readCalendar(now)
+        return Aheads(app, story, Worked(app, story)) to now
+    }
+}
