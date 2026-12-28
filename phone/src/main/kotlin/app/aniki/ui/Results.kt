@@ -138,7 +138,7 @@ internal class Results(private val register: Register, private val value: (Doubl
         private val DAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
         /** They stand in the sentence, or they are for the score that the portrait shows. */
-        private val INNER = setOf("in_words", "lasts", "side", "nearest", "fullest_from", "emptiest_from", "index", "highest", "lowest", "apart", "swing", "drift", "score", "scored", "rests", "phases", "now", "now_for_days", "now_usually_lasts", "spreads_from_chance")
+        private val INNER = setOf("in_words", "lasts", "side", "nearest", "fullest_from", "emptiest_from", "index", "highest", "lowest", "apart", "swing", "drift", "score", "scored", "rests", "phases", "now", "now_for_days", "now_usually_lasts", "spreads_from_chance", "of_days")
         private val SHARES = setOf("sure", "share")
 
         /** A method that only tells what was seen shows no certainty, score or rival (E29). */

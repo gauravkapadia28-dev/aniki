@@ -66,6 +66,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     /** T8 and E7: which method, in which version, over which days, by which yardstick. */
     private fun about(method: Method, result: Result?): List<Pair<String, String>> = listOfNotNull(
         result?.from?.let { from -> "Days" to story.dates(from, checkNotNull(result.to)) },
+        (result?.says?.get("of_days") as? String)?.let { "Which days" to it },
         "Needs" to "${method.days} days", "Comes from" to method.origin,
         method.yardstick?.let { "Compared with" to "${it.people} (${it.year})" }, method.yardstick?.let { "Read in" to "${it.source}. There: ${it.stands}" },
         "What it expects" to Results.expects(method), "Version" to "${result?.version ?: method.version}",

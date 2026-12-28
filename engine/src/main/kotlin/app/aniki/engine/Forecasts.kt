@@ -56,7 +56,11 @@ class NightForecasts private constructor(private val fields: Map<String, Any?>) 
 }
 
 /** How one forecast fared, and how the usual one did on the same days. Less is better. [from] is its first date. */
-class Scored(val side: Side, val view: String, val from: Long, val method: String, val version: Int, val choice: String, val score: Double, val base: Double)
+class Scored(
+    val side: Side, val view: String, val from: Long, val method: String, val version: Int, val choice: String, val score: Double, val base: Double,
+    /** What the forecast was about. Two scores can only be held against each other where this is the same. */
+    val asked: String = "",
+)
 
 /** How much [better] than the usual day, on average over [days] forecasts, with its standard [error], which needs two. */
 class Compared(val better: Double, val error: Double?, val days: Int)
@@ -67,7 +71,16 @@ object Forecasts {
     const val DAY = "day"
     const val WEEK = "week"
     const val ALL = "all"
-    val CHOICES = setOf(ALL, "phase", "like")
+    const val PHASE = "phase"
+    const val LIKE = "like"
+    val CHOICES = setOf(ALL, PHASE, LIKE)
+
+    /** The computations whose results have a form that can be scored. */
+    val FORMS = setOf("tendency", "trend", "usual")
+
+    /** So many scored forecasts for a day, or for a week, before another choice of days can take the lead (E17). */
+    private const val DAYS_TO_LEAD = 28
+    private const val WEEKS_TO_LEAD = 12
 
     private const val DATES = 7
 
@@ -83,7 +96,7 @@ object Forecasts {
      */
     fun row(method: Method, result: Result, view: String, figures: (String) -> List<Figure>, choice: String = ALL): Forecast? {
         if (result.standing != Standing.RUNS || result.method != method.id || view != DAY && view != WEEK) return null
-        if (method.compute !in setOf("tendency", "trend", "usual")) return null
+        if (method.compute !in FORMS) return null
         val measure = method.reads.first().firstOrNull { it in result.used } ?: return null
         val days = rested(method, result, figures(measure))
         if (days.isEmpty()) return null
@@ -172,12 +185,16 @@ object Forecasts {
      * is scored once all its dates lie in [finished] chapters, on the days that came. Of two rows for the same date the
      * first counts.
      */
-    fun score(entries: List<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean): List<Scored> {
-        val seen = HashSet<List<Any?>>()
+    fun score(entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean): List<Scored> {
+        val seen = HashMap<String, HashSet<String>>()
         val byDay = HashMap<Pair<Side, String>, Map<Long, Figure>>()
+        // Years of rows say the same few things, which are kept once.
+        val texts = HashMap<String, String>()
+        fun once(text: String) = texts.getOrPut(text) { text }
         return entries.flatMap { entry ->
             val side = Side.entries.firstOrNull { it.name.lowercase() == entry.side }
-            val rows = entry.all.filter { seen.add(listOf(entry.side, entry.view, entry.from, it.method, it.choice)) }
+            val there = seen.getOrPut(once("${entry.side} ${entry.view} ${entry.from}")) { HashSet() }
+            val rows = entry.all.filter { there.add(once("${it.method} ${it.choice}")) }
             if (side == null || entry.view != DAY && entry.view != WEEK || entry.to - entry.from !in 0 until DATES || !(entry.from..entry.to).all { finished(side, it) }) return@flatMap emptyList()
             rows.mapNotNull { row ->
                 val method = row.method?.let(register::method) ?: return@mapNotNull null
@@ -187,9 +204,37 @@ object Forecasts {
                 val came = (entry.from..entry.to).filter { counts(method, it) }.mapNotNull { all[it]?.value }
                 if (came.isEmpty()) return@mapNotNull null
                 val (score, base) = fared(row, method.compute == "trend", came) ?: return@mapNotNull null
-                Scored(side, entry.view, entry.from, method.id, row.version ?: return@mapNotNull null, row.choice!!, score, base)
+                val view = if (entry.view == DAY) DAY else WEEK
+                // A trend asks about what was usual on its own days, so two choices of days can ask different things.
+                Scored(side, view, entry.from, method.id, row.version ?: return@mapNotNull null, once(row.choice!!), score, base, once("$measure ${row.below} ${row.above}"))
             }
         }
+    }
+
+    /**
+     * Which choice of days leads for each method of each side, where it isn't all of them. All days lead until another
+     * choice has scored better on at least 28 dates (12 weeks) on which both were written, by more than two standard
+     * errors of the difference, and the same holds for every later change. [scored] are replayed date by date from the
+     * first, so the same forecasts always give the same lead.
+     */
+    fun leads(scored: List<Scored>, register: Register): Map<Pair<Side, String>, String> {
+        val others = scored.filter { it.choice != ALL }.mapTo(HashSet()) { it.side to it.method }
+        val own = scored.filter { (it.side to it.method) in others }.groupBy { it.side to it.method }
+        return own.mapNotNull { (key, some) ->
+            val method = register.method(key.second) ?: return@mapNotNull null
+            val week = method.view == View.WEEK
+            val least = if (week) WEEKS_TO_LEAD else DAYS_TO_LEAD
+            val dates = some.filter { it.view == (if (week) WEEK else DAY) && it.version == method.version }.groupBy { it.from }.toSortedMap()
+            /** By how much the second scored better than the first. */
+            val between = HashMap<Pair<String, String>, Running>()
+            var lead = ALL
+            for (rows in dates.values) {
+                for (a in rows) for (b in rows) if (a.choice != b.choice && a.asked == b.asked) between.getOrPut(a.choice to b.choice) { Running() }.add(a.score - b.score)
+                CHOICES.filter { it != lead }.mapNotNull { c -> between[lead to c]?.takeIf { it.days >= least && it.mean > 2 * checkNotNull(it.error) }?.let { c to it.mean } }
+                    .maxByOrNull { it.second }?.let { lead = it.first }
+            }
+            if (lead == ALL) null else key to lead
+        }.toMap()
     }
 
     /** The score of the row and that of its base, or null where the row has neither form. */
@@ -225,14 +270,44 @@ object Forecasts {
      * Neighbouring days resemble each other, so for the error they count for fewer than they are.
      */
     fun compare(scored: List<Scored>): Compared? {
-        val all = scored.sortedBy { it.from }.map { it.base - it.score }
-        if (all.isEmpty()) return null
-        val mean = all.average()
-        if (all.size < 2) return Compared(mean, null, 1)
-        val squares = all.sumOf { (it - mean) * (it - mean) }
-        // As in Statements.weight, and never above 1, so that the error is never below the plain one.
-        val r = if (squares > 0) all.zipWithNext().sumOf { (a, b) -> (a - mean) * (b - mean) } / squares else 0.0
-        val weight = ((1 - r) / (1 + r)).coerceIn(0.1, 1.0)
-        return Compared(mean, sqrt(squares / (all.size - 1) / (all.size * weight)), all.size)
+        val all = Running()
+        for (one in scored.sortedBy { it.from }) all.add(one.base - one.score)
+        return if (all.days == 0) null else Compared(all.mean, all.error, all.days)
+    }
+
+    /** The mean of differences that come one after the other, and its standard error, without keeping them. */
+    private class Running {
+        var days = 0
+            private set
+        private var first = 0.0
+        private var last = 0.0
+        private var sum = 0.0
+        private var squares = 0.0
+        private var pairs = 0.0
+
+        // Taken from the first one on, so that differences that are all alike leave no rounding behind.
+        private var from = 0.0
+
+        fun add(difference: Double) {
+            if (days == 0) from = difference
+            val x = difference - from
+            if (days == 0) first = x else pairs += last * x
+            last = x
+            sum += x
+            squares += x * x
+            days++
+        }
+
+        val mean get() = from + sum / days
+
+        val error: Double? get() {
+            if (days < 2) return null
+            val m = sum / days
+            val spread = (squares - days * m * m).coerceAtLeast(0.0)
+            // As in Statements.weight, and never above 1, so that the error is never below the plain one.
+            val r = if (spread > 0) (pairs - m * (2 * sum - first - last) + (days - 1) * m * m) / spread else 0.0
+            val weight = ((1 - r) / (1 + r)).coerceIn(0.1, 1.0)
+            return sqrt(spread / (days - 1) / (days * weight))
+        }
     }
 }
