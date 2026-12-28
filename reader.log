@@ -1,0 +1,58 @@
+......................../usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46f9e7a0>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46f9c8b0>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e856c0>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e857b0>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e858a0>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85a80>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85990>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85b70>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85c60>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85d50>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/re/_parser.py:261: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85f30>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+........./usr/lib/python3.14/typing.py:529: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46f9ec50>
+  def __init__(self, getitem):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/typing.py:529: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85d50>
+  def __init__(self, getitem):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/typing.py:529: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85c60>
+  def __init__(self, getitem):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/typing.py:529: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85f30>
+  def __init__(self, getitem):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/typing.py:529: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f5b46e85e40>
+  def __init__(self, getitem):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+......
+----------------------------------------------------------------------
+Ran 39 tests in 4.577s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
