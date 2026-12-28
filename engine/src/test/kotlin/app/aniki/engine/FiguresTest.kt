@@ -258,4 +258,87 @@ class FiguresTest {
             }
         }
     }
+
+    private fun entered(one: Invented, book: Book, stream: String, take: Take, field: String? = null, unless: Map<String, String> = emptyMap(), where: Map<String, String> = emptyMap()): Map<Long, Double> {
+        val way = Way("guna", "what you entered", From.ENTRIES, take, listOf(Seen.Value), 0.0, stream = stream, field = field, where = where, unless = unless)
+        return Chronicle(book, one.start, listOf(Measure("told", "Told", "times", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }
+            .filter { it.value != null }.associate { it.day to it.value!! }
+    }
+
+    /** When the clock on the wall showed [hour] on date [day]. */
+    private fun wall(one: Invented, day: Long, hour: Int) = (day * DAY + hour * HOUR).let { it - one.zone(it - one.zone(it) * MIN) * MIN }
+
+    private fun told(stream: String, from: Long, to: Long, precision: String, vararg payload: Pair<String, Any?>) =
+        Invented.Said(stream, from, to, "precision" to precision, "payload" to mapOf(*payload), key = "$stream $from@1")
+
+    /** V8: by its beginning a sleep would belong to the day before. */
+    @Test
+    fun anEnteredSleepCountsOnTheDateOnWhichItEnds() {
+        val one = Invented(605, 30)
+        val d = Math.floorDiv(one.start, DAY) + 10
+        val night = wall(one, d, 23) to wall(one, d + 1, 7)
+        fun said(stream: String, to: Long) = entered(one, one.with(told(stream, night.first, to, "exact", "quality" to 4)), stream, Take.MEAN, "quality")
+        assertEquals(mapOf(d + 1 to 4.0), said("guna.sleep", night.second))
+        assertEquals(mapOf(d to 4.0), said("guna.mood_moment", night.second))
+        assertEquals("one without an end counts on the date of its only time", mapOf(d to 4.0), said("guna.sleep", night.first))
+    }
+
+    @Test
+    fun aSummaryOfSeveralDaysIsNotReadAndThatOfOneDateCountsOnIt() {
+        val one = Invented(605, 30)
+        val d = Math.floorDiv(one.start, DAY) + 10
+        fun dates(first: Long, many: Int) = told("guna.exercise", wall(one, first, 0), wall(one, first + many, 0), "day_span", "minutes" to 30)
+        assertEquals(mapOf(d + 9 to 30.0), entered(one, one.with(dates(d, 2), dates(d + 4, 5), dates(d + 9, 1)), "guna.exercise", Take.SUM, "minutes"))
+        // A meal for which only the date is known reaches from the hour at which the days of Guna begin.
+        assertEquals(mapOf(d to 1.0), entered(one, one.with(told("guna.food", wall(one, d, 4), wall(one, d + 1, 4), "part_of_day")), "guna.food", Take.COUNT))
+    }
+
+    @Test
+    fun whatFitsUnlessIsLeftOut() {
+        val one = Invented(605, 30)
+        val d = Math.floorDiv(one.start, DAY) + 10
+        fun dose(hour: Int, vararg payload: Pair<String, Any?>) = told("guna.medicine_dose", wall(one, d, hour), wall(one, d, hour), "exact", *payload)
+        val book = one.with(dose(10, "taken" to true), dose(11, "taken" to false), dose(12))
+        fun doses(where: Map<String, String> = emptyMap(), unless: Map<String, String> = emptyMap()) = entered(one, book, "guna.medicine_dose", Take.COUNT, where = where, unless = unless)[d]
+        assertEquals(2.0, doses(unless = mapOf("taken" to "false")))
+        assertEquals(1.0, doses(where = mapOf("taken" to "true")))
+        assertEquals(1.0, doses(where = mapOf("taken" to "false")))
+        assertEquals("only what fits all of it", 3.0, doses(unless = mapOf("taken" to "false", "unit" to "drops")))
+
+        fun meetings(unless: Map<String, String>): Pair<List<Episode>, Double> {
+            val way = Way("plans", "the calendar", From.EPISODES, Take.COUNT, listOf(Seen.Phone), 0.0, kind = Kind.MEETING, unless = unless, none = 0.0)
+            val all = Chronicle(one, one.start, listOf(Measure("met", "Met", "times", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).map { c.write(it, one.end) } }
+            return all.flatMap { it.episodes }.filter { it.kind == Kind.MEETING && it.certainty >= 0.5 } to figures(all, "met").sumOf { it.value ?: 0.0 }
+        }
+        val (met, every) = meetings(emptyMap())
+        val title = met.first().what!!
+        assertTrue(met.any { it.what != title })
+        assertEquals(every - met.count { it.what == title }, meetings(mapOf("what" to title)).second, 2.0)
+        assertTrue(meetings(mapOf("what" to title)).second < every)
+        assertEquals("a field that isn't there leaves nothing out", every, meetings(mapOf("kind_of_nothing" to "null")).second, 0.0)
+    }
+
+    @Test
+    fun unlessIsReadFromTheRegisterLikeWhere() {
+        val way = """"id": "guna", "title": "Guna", "from": "entries", "stream": "guna.medicine_dose", "take": "count", "seen": ["value"]"""
+        fun read(inWay: String = "", inMeasure: String = "") = Register.of(mapOf("body" to """{ "measures": [ { "id": "doses", "title": "Doses", "unit": "times", $inMeasure "ways": [ { $way $inWay } ] } ], "methods": [] }"""))
+        val with = read(""", "unless": { "taken": false }""")
+        assertEquals(mapOf("taken" to "false"), with.measures.single().ways.single().unless)
+        assertTrue(with.print != read().print)
+        assertTrue(read(inMeasure = """"unless": { "taken": "false" },""").refused.single().why.contains("unless"))
+    }
+
+    /** A date on which the clocks are moved has 23 or 25 hours, and is still one date. */
+    @Test
+    fun enteredDatesHoldWhenTheClocksAreMoved() {
+        for (by in listOf(60, -60)) {
+            val one = Invented(631, 50, clocks = mapOf(27 to by))
+            val base = Math.floorDiv(one.start, DAY)
+            val moved = (base + 20..base + 35).first { wall(one, it + 1, 0) - wall(one, it, 0) != DAY }
+            fun dates(first: Long, many: Int) = told("guna.exercise", wall(one, first, 0), wall(one, first + many, 0), "day_span", "minutes" to many)
+            assertEquals("$by", mapOf(moved to 1.0), entered(one, one.with(dates(moved, 1), dates(moved - 1, 2)), "guna.exercise", Take.SUM, "minutes"))
+            val night = told("guna.sleep", wall(one, moved - 1, 23), wall(one, moved, 7), "exact", "quality" to 3)
+            assertEquals("$by", mapOf(moved to 3.0), entered(one, one.with(night), "guna.sleep", Take.MEAN, "quality"))
+        }
+    }
 }
