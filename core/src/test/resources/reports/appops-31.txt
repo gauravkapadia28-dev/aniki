@@ -1,0 +1,82 @@
+Current AppOps Service state:
+
+  All op active watchers:
+    74b22a ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{66c3ca8 watchinguid=-1 from uid=1000 pid=553}
+    612d4aa ->
+        [COARSE_LOCATION, FINE_LOCATION, SYSTEM_ALERT_WINDOW, CAMERA, RECORD_AUDIO, MONITOR_HIGH_POWER_LOCATION, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA]
+        ActiveCallback{58193ea watchinguid=-1 from uid=u0a134 pid=829}
+  All op started watchers:
+    11d895a ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{8dbaf24 watchinguid=u0a101 from uid=u0a101 pid=5784}
+    2bc0a6f ->
+        [CAMERA, RECORD_AUDIO, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA]
+        StartedCallback{26333f2 watchinguid=-1 from uid=1000 pid=553}
+  All op noted watchers:
+    38ca264 ->
+        [COARSE_LOCATION, FINE_LOCATION, CAMERA, RECORD_AUDIO]
+        NotedCallback{1643a50 watchinguid=-1 from uid=1000 pid=553}
+    84c889b ->
+        [COARSE_LOCATION, FINE_LOCATION, SYSTEM_ALERT_WINDOW, CAMERA, RECORD_AUDIO, MONITOR_HIGH_POWER_LOCATION, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA]
+        NotedCallback{70eef7d watchinguid=-1 from uid=u0a134 pid=829}
+
+
+Discrete accesses: 
+  Largest chain id: 0
+  Uid: 1000
+    Package: android
+      FINE_LOCATION
+        Attribution: SensorNotificationService
+          Access [pers-s] at 2026-12-28 17:11:00.000
+  Uid: 1001
+    Package: com.android.phone
+      FINE_LOCATION
+        Attribution: null
+          Access [pers-s] at 2026-12-28 17:10:00.000
+          Access [pers-s] at 2026-12-28 17:10:00.000
+  Uid: 10101
+    Package: com.google.android.gms
+      FINE_LOCATION
+        Attribution: location_nlp_network
+          Access [fg-s] at 2026-12-28 17:10:00.000
+          Access [fg-s] at 2026-12-28 17:10:00.000
+        Attribution: com.google.android.gms.gcm
+          Access [fgsvc-s] at 2026-12-28 17:10:00.000
+          Access [fg-s] at 2026-12-28 17:10:00.000
+        Attribution: fused_location_provider
+          Access [fg-s] at 2026-12-28 17:10:00.000
+          Access [fgsvc-s] at 2026-12-28 17:10:00.000
+        Attribution: geofencer_provider
+          Access [fgsvc-s] at 2026-12-28 17:10:00.000
+  Uid: 10102
+    Package: com.google.android.googlequicksearchbox
+      FINE_LOCATION
+        Attribution: search.lo
+          Access [fg-s] at 2026-12-28 17:11:00.000
+  Uid: 10117
+    Package: com.android.camera2
+      FINE_LOCATION
+        Attribution: null
+          Access [top-s] at 2026-12-28 17:11:00.000
+      CAMERA
+        Attribution: null
+          Access [top-s] at 2026-12-28 17:10:00.000
+          Access [top-s] at 2026-12-28 17:10:00.000 for 60000 milliseconds 
+          Access [cch-s] at 2026-12-28 17:11:00.000
+          Access [cch-s] at 2026-12-28 17:11:00.000 for 60000 milliseconds 
+          Access [top-s] at 2026-12-28 17:11:00.000
+          Access [top-s] at 2026-12-28 17:11:00.000 for 60000 milliseconds 
+      RECORD_AUDIO
+        Attribution: null
+          Access [top-s] at 2026-12-28 17:11:00.000
+          Access [top-s] at 2026-12-28 17:11:00.000 for 60000 milliseconds 
+  Uid: 10145
+    Package: app.aniki
+      FINE_LOCATION
+        Attribution: null
+          Access [top-s] at 2026-12-28 17:10:00.000
+          Access [fgsvc-s] at 2026-12-28 17:11:00.000
+          Access [top-s] at 2026-12-28 17:13:00.000
+          Access [fgsvc-s] at 2026-12-28 17:14:00.000
