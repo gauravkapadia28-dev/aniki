@@ -218,7 +218,7 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         charges(names, now)?.let { (says, about) -> seen("charging", Area.HABITS, says, about, setOf("phone.power"), Page.source("battery")) }
         // In the first hours there are no days yet, and still there is something to say.
         if (days < 2) {
-            val counted = ledger.totals("phone").filter { !it.stream.startsWith("recorder.") && it.stream != "phone.installed" }
+            val counted = ledger.totals("phone").filter { !it.stream.startsWith("recorder.") && !it.stream.startsWith(Streams.MADE) && it.stream != "phone.installed" }
             ledger.newest("phone.network")?.let { s -> seen("network", Area.PLACES, "Now you are ${Plain({ "" }).of(s.entry).title.replaceFirstChar(Char::lowercase)}.", "The names of networks help to tell your places apart", setOf("phone.network"), Page.entry(s.id)) }
             counted.sumOf { it.samples }.takeIf { it > 0 }?.let { seen("readings", Area.PHONE, "Aniki has noted ${Plain.count(it)} things so far.", "Of ${counted.size} kinds", setOf("phone."), Page.day(names.zones.day(now))) }
             ledger.names().filter { it == "phone.installed" }.firstOrNull()?.let { ledger.numbers(it).size }?.takeIf { it > 0 }?.let { seen("installed", Area.PHONE, "${Plain.count(it.toLong())} apps are on your phone.", "Those of Android itself among them", setOf("phone.installed"), Page.source("installed")) }

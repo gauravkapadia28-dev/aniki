@@ -143,6 +143,16 @@ class Night(private val register: Register, private val results: Results, privat
         return left
     }
 
+    /**
+     * The methods whose result for [side] was worked out from the chapters as they are now. One that had no time, or
+     * hasn't had its turn, still has an older one, or none.
+     */
+    fun current(side: Side): List<Method> {
+        val stamps = results.stamps()
+        val chapters = results.stamp(side)
+        return methods.filter { stamps[it.id to side] == stamp(it, chapters) }
+    }
+
     private fun stamp(method: Method, chapters: String) = "${method.print} $chapters"
 
     private fun one(method: Method, side: Side, known: () -> Known, may: () -> Boolean): Result? = try {
