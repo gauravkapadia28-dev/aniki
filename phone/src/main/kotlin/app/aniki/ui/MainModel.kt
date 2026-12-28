@@ -202,7 +202,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         val today = ledger.totals("phone", CostBook.day(now))
             .filterNot { it.stream.startsWith("recorder.") || it.stream.startsWith(SamsungExport.PREFIX) || it.stream in QUIET }
         return Numbers(
-            coverage(now), today.map { it.tally() }.sortedByDescending { it.last }, PhoneNeed.entries.filter { !it.met(app) && !hidden(it) && app.prefs.asks(it) },
+            coverage(now), today.map { it.tally() }.sortedByDescending { it.last }, toRecordMore(),
             cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, app.backup.trouble, app.prefs.lock != null, app.prefs.copied.takeIf { it > 0 }, openFiles(), ledger.sizeOnDisk(),
         )
     }
@@ -225,6 +225,10 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         val o = JSONObject(Entry.text(stored.entry.enc, stored.entry.body))
         return Exported(o.getLong("made"), o.optLong("from").takeIf { it > 0 }, o.optLong("to").takeIf { it > 0 })
     }
+
+    /** What the Recorder screen lists under "To record more". The export folder is chosen on its source's page. */
+    internal fun toRecordMore(): List<Need> =
+        PhoneNeed.entries.filter { it != PhoneNeed.EXPORT && !it.met(app) && !hidden(it) && app.prefs.asks(it) }
 
     /** Asking for location all the time only makes sense once location is allowed; Android won't show it otherwise. */
     private fun hidden(need: Need) = when (need) {

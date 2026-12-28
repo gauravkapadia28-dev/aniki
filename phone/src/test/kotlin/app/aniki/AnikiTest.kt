@@ -7,6 +7,7 @@ import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.location.Location
@@ -30,6 +31,7 @@ import app.aniki.record.Turn
 import app.aniki.record.Way
 import app.aniki.record.sources.HEALTH_TYPES
 import app.aniki.record.sources.Health
+import app.aniki.record.sources.SamsungExports
 import app.aniki.ui.MainModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -187,6 +189,16 @@ class AnikiTest {
         assertFalse(PhoneNeed.CALLS.met(app))
         assertFalse("taken back", prefs.asks(PhoneNeed.CALLS))
         assertFalse("no tap can give this one", prefs.asks(PhoneNeed.DUMP))
+    }
+
+    /** H2: the export folder is chosen on the source's page, and the Recorder screen never asks for one. */
+    @Test
+    fun theExportFolderIsNotAskedForOnTheRecorderScreen() {
+        shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.sec.android.app.shealth" })
+        assertFalse(PhoneNeed.EXPORT.met(app))
+        assertTrue(app.prefs.asks(PhoneNeed.EXPORT))
+        assertFalse(PhoneNeed.EXPORT in MainModel(app).toRecordMore())
+        assertTrue("still offered on the source's page", PhoneNeed.EXPORT in SamsungExports().needs)
     }
 
     /** T5: an app that is left out is looked past, and nothing about it is kept. */
