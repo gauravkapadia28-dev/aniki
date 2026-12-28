@@ -11,6 +11,7 @@ import app.aniki.engine.NightForecasts
 import app.aniki.engine.Side
 import app.aniki.made.Both
 import app.aniki.made.Leads
+import app.aniki.made.Looked
 import app.aniki.made.Scribe
 import app.aniki.store.Ledger
 import org.junit.Assert.assertEquals
@@ -93,7 +94,7 @@ class LeadsTest {
             ledger.append(listOf(Entry.packed(Forecasts.STREAM, one.end, one.end, 0, 1, entry.json(), "with/day/$date/1")))
         }
 
-        val leads = Leads(ledger, both)
+        val leads = Leads(ledger, both, Looked(ledger) { one.zone(it) })
         write(next, 1.0, 2.0)
         for (f in came.drop(1)) write(f.day, f.value!! - 1, f.value!! + 1)
         assertNull("one date is missing", leads.lead(Side.WITH, "steps", "day", next))
