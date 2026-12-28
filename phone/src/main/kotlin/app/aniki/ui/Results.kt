@@ -16,11 +16,13 @@ import kotlin.math.roundToInt
  * writes a number in a unit.
  */
 internal class Results(private val register: Register, private val value: (Double, String) -> String) {
-    private fun measure(method: Method): Measure? = method.reads.first().firstNotNullOfOrNull { register.measure(it) }
+    private fun measure(method: Method): Measure? = method.reads.firstOrNull()?.firstNotNullOfOrNull { register.measure(it) }
 
     /** What came out, or null when there is nothing yet. */
     fun sentence(method: Method, result: Result?): String? {
         val says = result?.takeIf { it.standing == Standing.RUNS }?.says ?: return null
+        ((says["says"] as? String)?.let(method.sentences::get) ?: method.says)?.let { return filled(method, it, says) }
+        if (method.sentences.isNotEmpty()) return null
         val unit = measure(method)?.unit.orEmpty()
         // Those that lay all days beside a study speak as if it were about today.
         (says["in_words"] as? String)?.let { return if (method.compute in BESIDE && (it.startsWith("You") || it.startsWith("At night"))) "Over all your days, ${it.replaceFirstChar(Char::lowercase)}." else "$it." }
@@ -33,6 +35,20 @@ internal class Results(private val register: Register, private val value: (Doubl
             in PHASES -> phases(method, says, unit)
             else -> (says["says"] as? String)?.let { "$it." }
         }
+    }
+
+    /** The sentence of an entry, with its values in the places of their names, or null when one is missing. */
+    private fun filled(method: Method, sentence: String, says: Map<String, Any?>): String? {
+        var whole = true
+        val out = NAMED.replace(sentence) { found ->
+            val name = found.groupValues[1]
+            when (val value = says[name]) {
+                is Number -> value(value.toDouble(), method.units[name].orEmpty()).trim()
+                is String -> value
+                else -> "".also { whole = false }
+            }
+        }
+        return out.takeIf { whole }
     }
 
     /** What lasted far out, if anything did (P3). */
@@ -120,7 +136,7 @@ internal class Results(private val register: Register, private val value: (Doubl
     /** The numbers behind the sentence, by names that can be read. What only the engine needs is left out. */
     fun numbers(method: Method, result: Result?, plain: (Any?) -> String?): List<Pair<String, String>> {
         val unit = measure(method)?.unit.orEmpty()
-        return result?.says.orEmpty().entries.filter { it.key !in INNER && !(method.view == View.NONE && (it.key in STATED || it.key.endsWith("_sure"))) }.mapNotNull { (name, value) ->
+        return result?.says.orEmpty().entries.filter { it.key !in INNER && !(it.key == "says" && method.sentences.isNotEmpty()) && !(method.view == View.NONE && (it.key in STATED || it.key.endsWith("_sure"))) }.mapNotNull { (name, value) ->
             val said = when {
                 value !is Number -> plain(value)
                 name == "middle" -> value(value.toDouble(), unit)
@@ -144,6 +160,7 @@ internal class Results(private val register: Register, private val value: (Doubl
 
         /** Below this, two kinds of days aren't called different. The portrait calls the same "fairly sure". */
         private const val CLEAR = 0.7
+        private val NAMED = Regex("\\{([a-z][a-z0-9_]*)\\}")
         private val DAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
         /** They stand in the sentence, or they are for the score that the portrait shows. */

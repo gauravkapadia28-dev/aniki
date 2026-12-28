@@ -70,7 +70,7 @@ class OutlookForecastsTest {
         assertEquals(4, short.rows(Forecasts.DAY).size)
         assertTrue(short.rows(Forecasts.WEEK).isEmpty())
         val long = Played(table(raw, 200), emptyList(), Side.WITH)
-        val there = long.rows(Forecasts.WEEK).filter { it.measure == "steps" }.mapTo(HashSet(), Forecasts::key)
+        val there = long.rows(Forecasts.WEEK).filter { it.measure == "steps" }.mapTo(HashSet()) { it.key }
         assertEquals(ids.sorted() - "steps", long.rows(Forecasts.WEEK, there).map { it.measure })
     }
 

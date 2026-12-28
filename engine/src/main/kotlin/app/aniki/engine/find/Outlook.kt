@@ -142,10 +142,10 @@ class Played(private val table: Table, links: List<FoundLink>, private val side:
         outlook(table.clean, table.cleaners, pushes, table.last, Draws(table.last * 10 + side.ordinal), go)
     }
 
-    /** The rows for a [view], but for those whose [Forecasts.key] is [there] already. */
-    fun rows(view: String, there: Set<String> = emptySet()): List<Forecast> = table.cleaners.keys.sorted().mapNotNull { measure ->
+    /** The rows for a [view], but for those whose [Forecast.key] is [there] already. */
+    fun rows(view: String, there: Set<List<Any?>> = emptySet()): List<Forecast> = table.cleaners.keys.sorted().mapNotNull { measure ->
         val fields = linkedMapOf<String, Any?>("method" to OUTLOOK, "version" to 1, "choice" to Forecasts.ALL, "measure" to measure)
-        if (Forecasts.key(Forecast(fields)) in there) return@mapNotNull null
+        if (Forecast(fields).key in there) return@mapNotNull null
         val week = view == Forecasts.WEEK
         val before = (if (week) weeks(measure) else table.cleaners.getValue(measure).ordered) ?: return@mapNotNull null
         val played = runs.getValue(measure).map { if (week) it.average() else it[0] }.sorted()

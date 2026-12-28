@@ -76,7 +76,7 @@ internal fun VersionsPage(model: MainModel, actions: Actions, inset: PaddingValu
         }
         item { Title("What they conclude differently") }
         if (with == null || alone == null || days == null) return@ListPage
-        val apart = Register.own.methods.filter { with[it.id] != alone[it.id] }
+        val apart = Register.own.on(Side.ALONE).methods.filter { with[it.id] != alone[it.id] }
         if (apart.isEmpty()) item { Quiet("Nothing so far. Both say the same.", Modifier.padding(horizontal = EDGE)) }
         items(apart) { m -> HitLine(Hit(Page.both(Page.method(m.id)), m.title, "${Side.WITH.title}: ${with[m.id] ?: "nothing yet"}\n${Side.ALONE.title}: ${alone[m.id] ?: "nothing yet"}"), actions) }
         item { Title("Days that differ") }

@@ -67,6 +67,9 @@ class Scribe(
 ) {
     private val reads = Chronicle.reads(register.measures)
 
+    /** The measures that the version alone doesn't know. */
+    private val hidden = register.measures.filter { it.guna }.map { it.id }.toSet()
+
     private val busy = AtomicBoolean()
 
     /** When the methods last had their turn, or something failed. */
@@ -183,7 +186,7 @@ class Scribe(
             foresee { side ->
                 go()
                 val found = made.of(side).found()
-                val table = found?.let { Table.of(made.known(side), register.measures) }
+                val table = found?.let { Table.of(made.known(side), register.on(side).measures) }
                 if (found == null || table == null) { _, _ -> emptyList() } else Played(table, found.links, side, go)::rows
             }
             return true
@@ -239,14 +242,14 @@ class Scribe(
     }
 
     /** The rows of the methods that are done, as [foresee] asks for them. */
-    private fun expected(night: Night): (Side) -> (String, Set<String>) -> List<Forecast> = { side ->
+    private fun expected(night: Night): (Side) -> (String, Set<List<Any?>>) -> List<Forecast> = { side ->
         val kept = made.of(side)
         val results = HashMap<String, Map<String, Result>>()
         val figures = HashMap<String, List<Figure>>()
-        val rows = { view: String, there: Set<String> ->
+        val rows = { view: String, there: Set<List<Any?>> ->
             night.forecasts(
                 side, view, { choice -> results.getOrPut(choice) { if (choice == Forecasts.ALL) kept.all() else kept.others(choice) } }, { measure -> figures.getOrPut(measure) { kept.figures(measure) } },
-            ).filterNot { Forecasts.key(it) in there }
+            ).filterNot { it.key in there }
         }
         rows
     }
@@ -256,7 +259,7 @@ class Scribe(
      * [expected] gives the rows of a view, but for those whose keys are there already. What is written stays. A later
      * visit for the same date only adds what was missing. Trouble here leaves the night be.
      */
-    private fun foresee(expected: (Side) -> (String, Set<String>) -> List<Forecast>) {
+    private fun foresee(expected: (Side) -> (String, Set<List<Any?>>) -> List<Forecast>) {
         try {
             val t = now()
             // The entries that can still matter: none is about a date more than a week after the day it was written.
@@ -280,7 +283,7 @@ class Scribe(
                     val last = if (view == Forecasts.WEEK) some.maxOfOrNull { it.first.from } else null
                     if (last != null && last != date && date - last < WEEK) continue
                     val before = some.filter { it.first.from == date }
-                    val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map(Forecasts::key) }
+                    val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map { it.key } }
                     val rows = of(view, there)
                     if (rows.isEmpty()) continue
                     val entry = NightForecasts.of(side, view, date, if (view == Forecasts.DAY) date else date + WEEK - 1, rows)
@@ -315,11 +318,12 @@ class Scribe(
                 fun differing(side: Side): Map<String, List<Figure>>? = made.of(side).within(number).let { all ->
                     sources.associateWith { source ->
                         if (!may()) return null
-                        Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.measures).write(number, t).figures)
+                        Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.on(side).measures).write(number, t).figures)
                     }
                 }
-                val shared = if (sides.size > 1 && alike(Chronicle.reach(number), said, began.values.filterNotNull())) differing(sides[0]) ?: return else null
-                for (side in sides) made.of(side).lessen(number, shared ?: differing(side) ?: return)
+                val shared = if (sides.size > 1 && alike(Chronicle.reach(number), said, began.values.filterNotNull())) differing(Side.WITH) ?: return else null
+                fun mine(side: Side, all: Map<String, List<Figure>>) = if (side == Side.WITH || hidden.isEmpty()) all else all.mapValues { (_, some) -> some.filter { it.measure !in hidden } }
+                for (side in sides) made.of(side).lessen(number, shared?.let { mine(side, it) } ?: differing(side) ?: return)
             }
         } catch (e: Exception) {
             failed(e)
@@ -332,7 +336,7 @@ class Scribe(
 
     /** What a version sees of the ledger, and since when. */
     private inner class View(val side: Side, val book: Book, val began: Long) {
-        val chronicle = Chronicle(side.of(book), began, register.measures)
+        val chronicle = Chronicle(side.of(book), began, register.on(side).measures)
         val written = made.of(side).chapters().associateBy { it.number }
 
         /** What was called wrong is said on another day than the one it is about, so that is looked at by itself. */
@@ -400,8 +404,8 @@ class Scribe(
                 val due = views.filter { it.isDue(number, reach, said.about(reach), t, maxAge) }
                 if (due.isEmpty()) continue
                 val through = ledger.newestId
-                val shared = if (alike(reach, said, views.map { it.began })) due[0].chronicle.write(number, t) else null
-                for (view in due) made.of(view.side).put(shared ?: view.chronicle.write(number, t), through, register.print)
+                val shared = if (alike(reach, said, views.map { it.began })) due.maxBy { it.side }.chronicle.write(number, t) else null
+                for (view in due) made.of(view.side).put(shared?.let { if (view.side == Side.ALONE) it.without(hidden) else it } ?: view.chronicle.write(number, t), through, register.print)
                 changed = true
             }
             trouble = null
