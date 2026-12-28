@@ -57,7 +57,9 @@ jobs:
       - name: The reader outside the app, and the rights the installer gives
         run: |
           set -o pipefail
-          python3 -m unittest discover tools 2>&1 | tee out/reader.log
+          python3 -m unittest discover tools 2>&1 | tee out/reader.log || status=1
+          python3 -m unittest discover tools/ci 2>&1 | tee -a out/reader.log || status=1
+          exit ${status:-0}
 
       - name: What the finished app asks for
         run: |
