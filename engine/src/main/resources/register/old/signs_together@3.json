@@ -1,0 +1,14 @@
+{
+  "chapter": "illness",
+  "id": "signs_together", "title": "Whether several signs go together", "question": "Are your pulse, your breathing and the warmth of your skin out of line in the same night?",
+  "reads": ["night_pulse", ["night_breathing", "night_skin_temperature", "night_variability", "night_oxygen"]], "compute": "together", "view": "day", "days": 21, "version": 3,
+  "with": { "far": 2, "signs": { "night_pulse": 1, "night_breathing": 1, "night_skin_temperature": 1, "night_variability": -1, "night_oxygen": -1 } },
+  "yardstick": {
+    "source": "Smarr and others, Scientific Reports 10, 21640, doi 10.1038/s41598-020-78355-6",
+    "people": "50 people with a ring that measures at night, before and while they were ill", "year": 2020,
+    "stands": "the results, on the 38 of 50 who had unusually warm days at some time in the 45 days before they reported symptoms, and on the changes that came with them: a faster pulse, a lower variability and faster breathing",
+    "numbers": { "warm_before": 38, "people": 50 }
+  },
+  "expects": "Tomorrow at most one sign is far out, as often as so far.",
+  "origin": "Aniki's own rule: two or more signs that lie two spreads or more from their middle, on the side to which they went in the study. The study didn't look at oxygen"
+}

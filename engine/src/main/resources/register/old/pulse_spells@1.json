@@ -1,0 +1,22 @@
+{
+  "chapter": "heart",
+  "id": "pulse_spells", "title": "When your pulse ran high", "question": "How often does your pulse stay high for days, and how long until it settles?",
+  "reads": [["night_pulse", "resting_pulse"]], "compute": "spells", "view": "week", "days": 90,
+  "with": {
+    "words": {
+      "none": "In {over_days} days your pulse never stayed far above usual for three nights in a row",
+      "early": "In {over_days} days your pulse stayed far above usual {times}. After a year this can be laid beside other people's",
+      "below": "In {over_days} days your pulse stayed far above usual {times}. That is seldom. Half of the people in the study had two to five such spells in two years",
+      "within": "In {over_days} days your pulse stayed far above usual {times}. That is usual. Half of the people in the study had two to five such spells in two years",
+      "above": "In {over_days} days your pulse stayed far above usual {times}. That is often. Half of the people in the study had two to five such spells in two years"
+    }
+  },
+  "yardstick": {
+    "source": "Quer and others, Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year, PLoS ONE 15(2), e0227709",
+    "people": "92,457 adults who wore a Fitbit for at least 35 weeks", "year": 2020,
+    "stands": "the results, on the variability of the single person: a median of three episodes over two years, and from two to five in the middle half. An episode is more than two standard deviations above the previous 20 values, three times in a row within five days",
+    "numbers": { "low": 2, "median": 3, "high": 5 }
+  },
+  "expects": "A spell that is going on ends within seven days, or doesn't, as it says.",
+  "origin": "The study's own rule for the beginning. The end is Aniki's: the first of three nights in a row that lie no more than one spread above what was usual before. Nights in between that nobody recorded can hide a spell"
+}

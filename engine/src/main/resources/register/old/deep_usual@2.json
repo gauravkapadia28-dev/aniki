@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "deep_usual", "title": "Your usual deep sleep", "question": "How much deep sleep does your watch usually see?",
+  "reads": ["deep_sleep"], "compute": "usual", "version": 2, "view": "day", "days": 14,
+  "expects": "Tomorrow lies within the range, 8 times in 10.",
+  "origin": "Aniki's own: the middle and the spread of all valid nights. Compare it with your own nights alone: beside a sleep laboratory, the best watches told the stages apart only moderately well (Lee and others, JMIR mHealth and uHealth 11, e50983, 2023)"
+}

@@ -1,0 +1,22 @@
+{
+  "chapter": "heart",
+  "id": "strain_lately", "title": "Rested or strained", "question": "What do your pulse and its variation say together this week?",
+  "reads": ["night_variability", "night_pulse"], "compute": "lately_both", "view": "week", "days": 17, "version": 3,
+  "with": {
+    "words": {
+      "within": "Your pulse and its variation haven't both moved away from what is usual for you, so together they say nothing this week",
+      "up_down": "Your heart beats slower than before, and varies more from beat to beat. In athletes that went with being rested and bearing their training well",
+      "down_up": "Your heart beats faster than before, and varies less from beat to beat. In athletes that went with strain that had added up, unless they had just cut their training down",
+      "up_up": "Your heart beats faster than before, and yet varies more from beat to beat. In athletes that was seen when a stretch of training began. Later on it went with strain that had added up",
+      "down_down": "Your heart beats slower than before, and varies less from beat to beat. In people who have trained for years that is common, and no sign of strain by itself unless it lasts"
+    }
+  },
+  "yardstick": {
+    "source": "Buchheit, Monitoring training status with HR measures: do all roads lead to Rome?, Frontiers in Physiology 5, 73",
+    "people": "a review of studies with athletes. Who doesn't train hard may differ", "year": 2014,
+    "stands": "table 2, under resting HRV and HR: four ways in which both change, with the likely reason of each",
+    "numbers": { "least_change": 0.5 }
+  },
+  "expects": "The next seven nights lie nearer to this week than to the weeks before.",
+  "origin": "Both compared as in the methods for each of them, and read by the table of the review. Its author prefers a few minutes after waking, and doubts how much the variation over a whole night can tell"
+}

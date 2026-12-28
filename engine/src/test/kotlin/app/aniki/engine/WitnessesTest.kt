@@ -166,6 +166,8 @@ class WitnessesTest {
     fun whatAgreementCantTellStaysOpen() {
         val good = Told(1_400, 300, listOf(0.9, 0.9, 0.9))
         assertNull("too few nights", Witnesses.learn(good.said.take(Witnesses.LEAST - 1), good.rests))
+        assertNull("fewer than were asked for", Witnesses.learn(good.said.take(13), good.rests, 14))
+        assertTrue("as few as were asked for", Witnesses.learn(good.said.take(14), good.rests, 14) != null)
         assertNull("two can't show who is wrong", Witnesses.learn(good.said, good.rests - "w2"))
         assertNull("three on two streams are two", Witnesses.learn(good.said, good.rests + ("w1" to setOf("s0"))))
         val coins = (0 until 100L).count { Told(1_500 + it, 200, listOf(0.5, 0.5, 0.5)).let { t -> Witnesses.learn(t.said, t.rests) } != null }
@@ -217,6 +219,24 @@ class WitnessesTest {
             val judged = Witnesses.judge(all)
             for (one in all) assertEquals(one.id, (right[one.id] ?: 0) / 20_000.0, judged.getValue(one.id).sure, 0.05)
         }
+    }
+
+    /** E24: the chains of a chapter. A number about home holds where the stay does and the place is home. */
+    @Test
+    fun theChainsOfAChapterAreAsSureAsTheyAreRight() {
+        val r = Random(647)
+        val stays = List(40) { Inference("STAY $it", 0.5 + 0.49 * r.nextDouble(), 0.0) }
+        val home = Inference("HOME 1", 0.85, 0.0)
+        val numbers = stays.map { Inference("${it.id} HOME 1", 1.0, 0.0, listOf(it.id, home.id)) }
+        val judged = Witnesses.judge(stays + home + numbers)
+        val rounds = 20_000
+        val right = IntArray(stays.size)
+        repeat(rounds) {
+            val so = r.nextDouble() < home.sure
+            stays.forEachIndexed { i, s -> if (r.nextDouble() < s.sure && so) right[i]++ }
+        }
+        for ((i, n) in numbers.withIndex()) assertEquals(n.id, right[i] / rounds.toDouble(), judged.getValue(n.id).sure, 0.05)
+        assertEquals(numbers.indices.sumOf { right[it] } / (rounds.toDouble() * numbers.size), numbers.sumOf { judged.getValue(it.id).sure } / numbers.size, 0.01)
     }
 
     @Test

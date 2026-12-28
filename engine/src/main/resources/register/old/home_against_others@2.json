@@ -1,0 +1,21 @@
+{
+  "chapter": "averages",
+  "id": "home_against_others", "title": "Your hours at home beside others'", "question": "Are you at home as much as other people?",
+  "reads": ["home_hours"], "compute": "against", "version": 2, "view": "week", "days": 14,
+  "with": {
+    "take": "mean",
+    "words": {
+      "below": "You are at home {yours} hours a day, less than people were on average",
+      "within": "You are at home {yours} hours a day, as people were on average",
+      "above": "You are at home {yours} hours a day, more than people were on average"
+    }
+  },
+  "yardstick": {
+    "source": "Klepeis and others, The National Human Activity Pattern Survey (NHAPS): a resource for assessing exposure to environmental pollutants, Journal of Exposure Analysis and Environmental Epidemiology 11, 231",
+    "people": "9,196 people of every age in the United States, asked between 1992 and 1994 about the day before", "year": 2001,
+    "stands": "the authors' report LBNL-47713, in the table of minutes in each place by region: from 974 to 1,000 minutes a day in a home, and 990 for all. These are averages, and single people lie far around them",
+    "numbers": { "low": 16.2, "high": 16.7 }
+  },
+  "expects": "The mean of the next seven days lies on the same side of the average.",
+  "origin": "The mean of all days that were recorded alike, beside the averages of ten regions"
+}

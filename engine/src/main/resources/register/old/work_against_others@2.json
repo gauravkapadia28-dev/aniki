@@ -1,0 +1,22 @@
+{
+  "chapter": "attention",
+  "id": "work_against_others", "title": "Your hours at work beside a standard week", "question": "Do you work longer than a standard week?",
+  "reads": ["work_hours"], "compute": "against", "version": 2, "view": "week", "days": 28,
+  "with": {
+    "take": "mean",
+    "words": {
+      "below": "You are at work {yours} hours a day with free days counted in, less than a standard week of 35 to 40 hours, which makes {low} to {high} a day",
+      "within": "You are at work {yours} hours a day with free days counted in, as in a standard week of 35 to 40 hours",
+      "above": "You are at work {yours} hours a day with free days counted in, more than a standard week of 35 to 40 hours, which makes {low} to {high} a day. The study found sufficient evidence of harm to health from 55 hours a week on, which makes 7.9 a day"
+    },
+    "caution": { "places": "This is how long you were at the place that Aniki takes for your work. Breaks there count, and work anywhere else doesn't" }
+  },
+  "yardstick": {
+    "source": "Pega and others, on long working hours in 194 countries, Environment International 154, 106595, doi 10.1016/j.envint.2021.106595",
+    "people": "studies with up to 339,680 people for one comparison, on working hours that they mostly said themselves", "year": 2021,
+    "stands": "the abstract and table 1: 35 to 40 hours a week as standard hours, and sufficient evidence of harm from 55 hours on. Between 41 and 54 hours it was inadequate or limited",
+    "numbers": { "low": 5, "high": 5.7 }
+  },
+  "expects": "The mean of the next seven days lies on the same side of the standard week.",
+  "origin": "The mean of all days that were recorded alike. The study's hours a week are divided by seven"
+}
