@@ -7,13 +7,16 @@ import java.security.MessageDigest
 /** What a published source says about others (E8). [people] is whom it looked at, and [stands] where in the source the [numbers] are. */
 class Yardstick(val source: String, val people: String, val year: Int, val stands: String, val numbers: Map<String, Double>)
 
+/** How far ahead a method looks (E29). */
+enum class View { DAY, WEEK, NONE }
+
 /**
  * A method, as its entry in the register has it. [reads] are measures; each of them can have others that stand in for it,
  * the best first. [days] is how many valid days it needs, [expects] what later days would have to show, and [origin] where
  * it comes from. [version] goes up when the same readings would give something else.
  */
 class Method(
-    val id: String, val chapter: String, val title: String, val question: String, val reads: List<List<String>>, val compute: String, val with: Map<String, Any?>, val days: Int,
+    val id: String, val chapter: String, val title: String, val question: String, val reads: List<List<String>>, val compute: String, val view: View, val with: Map<String, Any?>, val days: Int,
     val yardstick: Yardstick?, val expects: String, val origin: String, val version: Int,
     /** Changes with every change of the entry. */
     val print: String,
@@ -108,7 +111,7 @@ class Register private constructor(val measures: List<Measure>, val methods: Lis
             val days = f.number("days")?.toInt()
             require(days != null && days >= 1) { "it doesn't say how many days it needs" }
             return Method(
-                f.name(), chapter, f.need("title"), f.need("question"), reads, f.need("compute"), f.map("with"), days, yardstick, f.need("expects"), f.need("origin"), f.number("version")?.toInt() ?: 1, print(Json.write(f.all)),
+                f.name(), chapter, f.need("title"), f.need("question"), reads, f.need("compute"), f.one<View>("view"), f.map("with"), days, yardstick, f.need("expects"), f.need("origin"), f.number("version")?.toInt() ?: 1, print(Json.write(f.all)),
             )
         }
 

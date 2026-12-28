@@ -186,7 +186,7 @@ class BothTest {
 
         // E6: with another entry in the register there is another result, and nothing else had to change.
         val entry = """{ "measures": [ { "id": "calls", "title": "Calls", "unit": "calls", "ways": [ { "id": "phone", "title": "the list of calls", "from": "episodes", "kind": "call", "take": "count", "seen": ["phone"], "none": 0 } ] } ],
-            "methods": [ { "id": "usual_calls", "title": "Calls", "question": "How often do you call?", "reads": ["calls"], "compute": "usual", "days": 14, "expects": "The next days are alike", "origin": "a test" } ] }"""
+            "methods": [ { "id": "usual_calls", "title": "Calls", "question": "How often do you call?", "reads": ["calls"], "compute": "usual", "view": "day", "days": 14, "expects": "The next days are alike", "origin": "a test" } ] }"""
         val register = Register.of(mapOf("people" to entry))
         val anew = Scribe(app, ledger, both, register) { one.end }
         assertTrue(anew.write(maxAge = HOUR) && anew.work() == 0)

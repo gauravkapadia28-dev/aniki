@@ -36,7 +36,7 @@
   "methods": [
     {
       "id": "sleep_against_others", "title": "Your nights beside other people's", "question": "Do you sleep as long as the people who were followed for years?",
-      "reads": ["sleep_hours"], "compute": "against", "days": 14, "version": 2,
+      "reads": ["sleep_hours"], "compute": "against", "view": "week", "days": 14, "version": 2,
       "with": {
         "over": 60,
         "words": {
@@ -52,12 +52,12 @@
         "stands": "the discussion: short and long sleepers beside those who sleep seven to eight hours, and the abstract for the relative risks of 1.12 and 1.30. By the methods, most of the studies took seven hours as their mark, and short was from four hours or less to under seven",
         "numbers": { "low": 7, "high": 8 }
       },
-      "expects": "The middle of the next 60 nights lies on the same side of the seven to eight hours.",
+      "expects": "The mean of the next seven days lies on the same side of seven to eight hours.",
       "origin": "The middle of the last 60 nights that were recorded alike, laid beside the span that the study compares with. How far what people say lies from what is measured comes from the abstract of Lauderdale and others, Epidemiology 19(6), 838, 2008: 6.8 hours said and 6 measured"
     },
     {
       "id": "steps_against_others", "title": "Your steps on the curve of 15 studies", "question": "How did people fare who walked as much as you do?",
-      "reads": ["steps"], "compute": "curve", "days": 14,
+      "reads": ["steps"], "compute": "curve", "view": "week", "days": 14,
       "with": {
         "over": 60, "take": "mean",
         "words": {
@@ -73,12 +73,12 @@
         "stands": "the table of hazard ratios by quarters of steps, model 2, total. The curve went flat at 6,000 to 8,000 steps from the age of 60 on, and at 8,000 to 10,000 before it",
         "numbers": { "3553": 1, "5801": 0.60, "7842": 0.55, "10901": 0.47 }
       },
-      "expects": "The mean of the next 60 days lies in the same quarter of the study.",
+      "expects": "The mean of the next seven days lies in the same quarter of the study.",
       "origin": "The mean of the last 60 days that were recorded alike, on a line drawn straight between the middles of the four quarters. Those who walk more differ in other ways as well"
     },
     {
       "id": "pulse_against_others", "title": "Your pulse at rest among others", "question": "Is your heart slower or faster at rest than other people's?",
-      "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "days": 14, "version": 3,
+      "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "view": "week", "days": 14, "version": 3,
       "with": {
         "over": 60, "take": "mean", "far": { "below": 40, "above": 90 },
         "words": {
@@ -94,12 +94,12 @@
         "stands": "the results, on the mean of all individuals: 65.5 ± 7.7 beats a minute",
         "numbers": { "mean": 65.5, "sd": 7.7 }
       },
-      "expects": "The mean of the next 60 days lies within three beats of this one.",
+      "expects": "The mean of the next seven days lies within three beats of this one.",
       "origin": "The mean over the last 60 days that were recorded alike: your health app's own figure of the pulse at rest, or else the middle of the pulse asleep. The study took Fitbit's own resting rate. Where another device looked at deep sleep alone, the mean of 25,000 people was 55.9 (Miller and others, PLoS ONE 15(12), e0243693, 2020, table 1). Aniki chose the limits for what it calls far out, about three spreads from the mean"
     },
     {
       "id": "oxygen_against_others", "title": "Your oxygen at night beside others'", "question": "Is there as much oxygen in your blood at night as in other people's?",
-      "reads": ["night_oxygen"], "compute": "against", "days": 14, "version": 2,
+      "reads": ["night_oxygen"], "compute": "against", "view": "week", "days": 14, "version": 2,
       "with": {
         "over": 60, "take": "mean", "far": { "below": 91 },
         "words": {
@@ -115,12 +115,12 @@
         "stands": "the results, on the histograms: a mean of 95.38 with a standard deviation of 1.47 between one and five at night. The span reaches one of them to each side. It falls with age, weight and height above the sea",
         "numbers": { "low": 93.91, "high": 96.85 }
       },
-      "expects": "The mean of the next 60 nights lies on the same side of the span.",
+      "expects": "The mean of the next seven days lies on the same side of the span.",
       "origin": "The mean over the last 60 nights. Aniki chose the limit for what it calls far out, three standard deviations below the mean"
     },
     {
       "id": "fitness_age", "title": "The age that your fitness is usual at", "question": "At what age are people usually as fit as you?",
-      "reads": ["fitness"], "compute": "age", "days": 3,
+      "reads": ["fitness"], "compute": "age", "view": "week", "days": 3,
       "with": {
         "over": 10,
         "words": { "within": "Your watch puts you at {yours}. By that, the age is {men} among men and {women} among women" },
@@ -135,12 +135,12 @@
           "women_24.8": 37.6, "women_34.9": 30.2, "women_44.6": 26.7, "women_54.2": 23.4, "women_63.6": 20.0, "women_73.1": 18.3
         }
       },
-      "expects": "The middle of the next ten estimates gives an age within five years of this one.",
+      "expects": "An estimate in the next seven days gives an age within five years of this one.",
       "origin": "The middle of the watch's last ten estimates, on a line drawn straight between the ages of the study"
     },
     {
       "id": "weight_against_others", "title": "Your weight for your height", "question": "Is your weight in the span in which the fewest died?",
-      "reads": ["weight", "height"], "compute": "body_mass", "days": 1, "version": 3,
+      "reads": ["weight", "height"], "compute": "body_mass", "view": "week", "days": 1, "version": 3,
       "with": {
         "over": 10, "far": { "below": 18.5, "above": 35 },
         "words": {
@@ -155,12 +155,12 @@
         "stands": "the abstract: mortality was lowest from 20 to 25 kg/m²",
         "numbers": { "low": 20, "high": 25 }
       },
-      "expects": "The middle of the next ten weighings lies on the same side of the span.",
+      "expects": "The mean of the next seven days lies on the same side of the span.",
       "origin": "Weight in kilograms divided by the square of the height in metres, from the middle of the last ten days with a weight and the last height. Aniki chose the limits for what it calls far out, from where on the study found half as many deaths again below the span, and nearly twice as many above it. It gives none before three days with a weight, because one can be mistyped"
     },
     {
       "id": "home_against_others", "title": "Your hours at home beside others'", "question": "Are you at home as much as other people?",
-      "reads": ["home_hours"], "compute": "against", "days": 14,
+      "reads": ["home_hours"], "compute": "against", "view": "week", "days": 14,
       "with": {
         "over": 60, "take": "mean",
         "words": {
@@ -175,12 +175,12 @@
         "stands": "the authors' report LBNL-47713, in the table of minutes in each place by region: from 974 to 1,000 minutes a day in a home, and 990 for all. These are averages, and single people lie far around them",
         "numbers": { "low": 16.2, "high": 16.7 }
       },
-      "expects": "The mean of the next 60 days lies on the same side of the average.",
+      "expects": "The mean of the next seven days lies on the same side of the average.",
       "origin": "The mean of the last 60 days that were recorded alike, beside the averages of ten regions"
     },
     {
       "id": "travel_against_others", "title": "Your time on the way beside others'", "question": "Are you on the way as long as other people?",
-      "reads": ["travel_hours"], "compute": "against", "days": 14,
+      "reads": ["travel_hours"], "compute": "against", "view": "week", "days": 14,
       "with": {
         "over": 60, "take": "mean",
         "words": {
@@ -195,7 +195,7 @@
         "stands": "the results, on what doesn't change with wealth: 0.9 ± 0.2 hours a day of human transportation. That is how sure the average is, and single people lie far around it",
         "numbers": { "low": 0.7, "high": 1.1 }
       },
-      "expects": "The mean of the next 60 days lies on the same side of the average.",
+      "expects": "The mean of the next seven days lies on the same side of the average.",
       "origin": "The mean of the last 60 days that were recorded alike"
     }
   ]

@@ -58,7 +58,7 @@
   "methods": [
     {
       "id": "pickups_against_others", "title": "How often you use the phone, beside others", "question": "Do you take up your phone more often than other people?",
-      "reads": ["pickups"], "compute": "against", "days": 14,
+      "reads": ["pickups"], "compute": "against", "view": "week", "days": 14,
       "with": {
         "over": 60, "take": "mean",
         "words": {
@@ -74,12 +74,12 @@
         "stands": "table 3, unlocked daily interactions on smartphones: a median of 21 and a mean of 27. With looks at the locked screen it was 48 and 60",
         "numbers": { "low": 21, "high": 27 }
       },
-      "expects": "The mean of the next 60 days lies on the same side of the span.",
+      "expects": "The mean of the next seven days lies on the same side of the span.",
       "origin": "The mean of the last 60 days that were recorded alike. The span goes from the phone in the middle to the mean of all, which a few heavy users pull up"
     },
     {
       "id": "screen_against_others", "title": "Your hours at the screen beside others'", "question": "Are you at the screen of your phone longer than other people?",
-      "reads": ["screen_hours"], "compute": "against", "days": 14,
+      "reads": ["screen_hours"], "compute": "against", "view": "week", "days": 14,
       "with": {
         "over": 60, "take": "mean",
         "words": {
@@ -95,12 +95,12 @@
         "stands": "the results: 3.7 minutes in each hour in the middle, or 1 hour and 29 minutes a day, and half of the people between 53 minutes and 2 hours and 12 minutes",
         "numbers": { "low": 0.88, "high": 2.2 }
       },
-      "expects": "The mean of the next 60 days lies on the same side of the span.",
+      "expects": "The mean of the next seven days lies on the same side of the span.",
       "origin": "The mean of the last 60 days that were recorded alike, beside the middle half of the people"
     },
     {
       "id": "notifications_against_others", "title": "Your notifications beside others'", "question": "Do you get more notifications than other people?",
-      "reads": ["notifications"], "compute": "against", "days": 14,
+      "reads": ["notifications"], "compute": "against", "view": "week", "days": 14,
       "with": {
         "over": 60, "take": "mean",
         "words": {
@@ -116,12 +116,12 @@
         "stands": "the results, under basic descriptive statistics: 5,374 notifications on 75 weekdays and 1,480 on 30 days of weekends, which makes 72 and 49 a day, and 65.3 on average. The abstract has 63.5 instead",
         "numbers": { "low": 49, "high": 72 }
       },
-      "expects": "The mean of the next 60 days lies on the same side of the span.",
+      "expects": "The mean of the next seven days lies on the same side of the span.",
       "origin": "The mean of the last 60 days on which the companion was listening. The span goes from the study's weekends to its weekdays"
     },
     {
       "id": "work_against_others", "title": "Your hours at work beside a standard week", "question": "Do you work longer than a standard week?",
-      "reads": ["work_hours"], "compute": "against", "days": 28,
+      "reads": ["work_hours"], "compute": "against", "view": "week", "days": 28,
       "with": {
         "over": 56, "take": "mean",
         "words": {
@@ -137,45 +137,45 @@
         "stands": "the abstract and table 1: 35 to 40 hours a week as standard hours, and sufficient evidence of harm from 55 hours on. Between 41 and 54 hours it was inadequate or limited",
         "numbers": { "low": 5, "high": 5.7 }
       },
-      "expects": "The mean of the next eight weeks lies on the same side of the standard week.",
+      "expects": "The mean of the next seven days lies on the same side of the standard week.",
       "origin": "The mean of the last 56 days that were recorded alike. The study's hours a week are divided by seven"
     },
     {
       "id": "phone_day", "title": "The shape of your day at the phone", "question": "At what hours are you at the phone, and is one day like the next?",
-      "reads": ["screen_hours"], "compute": "day", "with": { "kind": "session", "over": 28 }, "days": 14,
-      "expects": "The ten fullest hours of the next four weeks begin within two hours of these.",
+      "reads": ["screen_hours"], "compute": "day", "view": "week", "with": { "kind": "session", "over": 28 }, "days": 14,
+      "expects": "The fullest hours of the next seven days begin within two hours of these.",
       "origin": "The share of each hour over four weeks. Stability, variability and amplitude after Witting and others, 1990, who used them for rest and movement"
     },
     {
       "id": "phone_week", "title": "Your week at the phone", "question": "Are you at the phone longer at weekends than on other days?",
-      "reads": ["screen_hours"], "compute": "week", "version": 2, "with": { "over": 84 }, "days": 28,
-      "expects": "Over the next four weeks, weekends differ from the other days to the same side as often as it says.",
+      "reads": ["screen_hours"], "compute": "week", "view": "week", "version": 2, "with": { "over": 84 }, "days": 28,
+      "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
       "origin": "Aniki's own: Saturdays and Sundays less the days before them, week by week, over twelve weeks"
     },
     {
       "id": "meeting_week", "title": "Your week of meetings", "question": "On which days do you have the most meetings?",
-      "reads": ["meeting_hours"], "compute": "week", "version": 2, "with": { "over": 84 }, "days": 28,
-      "expects": "Over the next four weeks, weekends differ from the other days to the same side as often as it says.",
+      "reads": ["meeting_hours"], "compute": "week", "view": "week", "version": 2, "with": { "over": 84 }, "days": 28,
+      "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
       "origin": "Aniki's own: hours over twelve weeks, from plans in the calendar that have a time. Those that you declined, that were called off, or that you probably slept or travelled through are left out. One that quietly came to nothing mostly still counts"
     },
     {
       "id": "long_looks", "title": "Whether you stay at the phone for long", "question": "Do you stay at the phone for more than twenty minutes at a time?",
-      "reads": ["longest_look"], "compute": "tendency", "version": 3,
+      "reads": ["longest_look"], "compute": "tendency", "view": "day", "version": 3,
       "with": {
         "above": 20, "yes": "On most days you stay at the phone for more than twenty minutes at a time", "no": "On most days you never stay at the phone for more than twenty minutes at a time"
       },
       "days": 28,
-      "expects": "Of the days that follow, more than half have such a time, or fewer than half if it says so.",
+      "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: the longest time of each day. Two looks with less than half a minute between them are one"
     },
     {
       "id": "long_workdays", "title": "Whether your working days are long", "question": "Are you at work for more than eight hours from Monday to Friday?",
-      "reads": ["work_hours"], "compute": "tendency", "version": 3,
+      "reads": ["work_hours"], "compute": "tendency", "view": "day", "version": 3,
       "with": {
         "above": 8, "on": "weekdays", "next": "days from Monday to Friday", "yes": "On most days from Monday to Friday you are at work for more than eight hours", "no": "On most days from Monday to Friday you are at work for eight hours or less"
       },
       "days": 28,
-      "expects": "Of the days from Monday to Friday that follow, more than half are that long, or fewer than half if it says so.",
+      "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: hours at the place that it takes for work, with breaks. Days off count as well. The limit is the eight hours a day of the first international convention on working hours"
     }
   ]

@@ -46,7 +46,7 @@ class RhythmsTest {
     private val nobody = Kept(emptyList()).known(Side.WITH)
 
     /** A method that asks for [compute], as an entry of the register would. */
-    private fun method(compute: String, reads: String, days: Int, with: String = "{}") = """{"id":"tried_$compute","title":"T","question":"Q","reads":["$reads"],"compute":"$compute","with":$with,"days":$days,"expects":"E","origin":"O"}"""
+    private fun method(compute: String, reads: String, days: Int, with: String = "{}") = """{"id":"tried_$compute","title":"T","question":"Q","reads":["$reads"],"compute":"$compute","view":"day","with":$with,"days":$days,"expects":"E","origin":"O"}"""
 
     private fun register(vararg methods: String): Register {
         val common = checkNotNull(javaClass.getResource("/register/common.json")).readText()
