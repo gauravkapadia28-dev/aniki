@@ -41,7 +41,7 @@
   "methods": [
     {
       "id": "sleep_against_others", "title": "Your nights beside other people's", "question": "Do you sleep as long as the people who were followed for years?",
-      "reads": ["sleep_hours"], "compute": "against", "view": "week", "days": 14, "version": 3,
+      "reads": ["sleep_hours"], "compute": "against", "view": "week", "days": 14, "version": 4,
       "with": {
         "words": {
           "below": "You sleep {yours} hours, less than the seven to eight that the study compares with. Those who said they slept short, by most of the studies six hours or less, died somewhat more often, 112 for every 100, which doesn't mean that the sleep did it",
@@ -82,7 +82,7 @@
     },
     {
       "id": "pulse_against_others", "title": "Your pulse at rest among others", "question": "Is your heart slower or faster at rest than other people's?",
-      "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "view": "week", "days": 14, "version": 4,
+      "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "view": "week", "days": 14, "version": 5,
       "with": {
         "take": "mean", "far": { "below": 40, "above": 90 },
         "words": {
@@ -103,7 +103,7 @@
     },
     {
       "id": "oxygen_against_others", "title": "Your oxygen at night beside others'", "question": "Is there as much oxygen in your blood at night as in other people's?",
-      "reads": ["night_oxygen"], "compute": "against", "view": "week", "days": 14, "version": 3,
+      "reads": ["night_oxygen"], "compute": "against", "view": "week", "days": 14, "version": 4,
       "with": {
         "take": "mean", "far": { "below": 91 },
         "words": {
@@ -163,7 +163,7 @@
     },
     {
       "id": "home_against_others", "title": "Your hours at home beside others'", "question": "Are you at home as much as other people?",
-      "reads": ["home_hours"], "compute": "against", "version": 2, "view": "week", "days": 14,
+      "reads": ["home_hours"], "compute": "against", "version": 3, "view": "week", "days": 14,
       "with": {
         "take": "mean",
         "words": {

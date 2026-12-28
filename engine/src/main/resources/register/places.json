@@ -65,13 +65,13 @@
     },
     {
       "id": "home_week", "title": "Your week at home", "question": "On which days are you at home most, and on which least?",
-      "reads": ["home_hours"], "compute": "week", "view": "week", "version": 3, "days": 28,
+      "reads": ["home_hours"], "compute": "week", "view": "week", "version": 4, "days": 28,
       "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
       "origin": "Aniki's own: the middle of each weekday over all weeks"
     },
     {
       "id": "home_phases", "title": "Phases at home and phases outside", "question": "Are there stretches in which you stay at home more, and stretches in which you are out more?",
-      "reads": ["home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 4,
+      "reads": ["home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 5,
       "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
       "origin": "Aniki's own: a hidden Markov model of the hours at home, beside three simpler explanations"
     },
