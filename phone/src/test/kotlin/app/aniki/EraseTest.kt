@@ -19,6 +19,8 @@ import app.aniki.record.Backup
 import app.aniki.record.Prefs
 import app.aniki.record.Restore
 import app.aniki.record.Shelf
+import app.aniki.record.sources.AppTotalRow
+import app.aniki.record.sources.appTotals
 import app.aniki.store.Erased
 import app.aniki.store.Joined
 import app.aniki.store.Ledger
@@ -248,6 +250,62 @@ class EraseTest {
             erasure.erase(meant, one.end)
             assertEquals(emptySet<String>(), forecasts())
         }
+    }
+
+    private fun totals(now: Long, erased: Long?, vararg begins: Pair<String, Long>) =
+        appTotals(begins.map { (span, begin) -> AppTotalRow(span, begin, "com.example.app", HOUR) }, now, erased, emptySet()) { 120 }
+
+    private fun kept(stream: String) = all().filter { it.entry.stream == stream }.map { it.entry.key }.toSet()
+
+    @Test
+    fun aTotalAroundAnErasedHourGoesAndStaysAway() {
+        val from = one.start + 20 * DAY + 14 * HOUR
+        val before = one.start - 25 * DAY
+        val around = one.start + 5 * DAY
+        val listed = arrayOf("month" to before, "month" to around)
+        assertEquals(2, ledger.append(totals(one.end, null, *listed)))
+        forecast("quokka-forecast", around + 5 * DAY, around + 6 * DAY)
+        val hour = Meant.Stretch(from, from + HOUR)
+        assertTrue("it was written before anything that was worked with", !erasure.picked(hour).forecasts)
+        erasure.erase(hour, one.end)
+        assertEquals(setOf("month:$before"), kept("phone.app_totals"))
+        assertEquals(setOf("quokka-forecast"), forecasts())
+        val erased = ledger.newest("recorder.erased")!!.entry.t0
+        assertEquals(0, ledger.append(totals(one.end + DAY, erased, *listed)))
+        assertEquals("the ledger knows it too", 0, ledger.append(totals(one.end + DAY, null, *listed)))
+    }
+
+    @Test
+    fun aStretchStillGoingOnWhileErasingIsNotKept() {
+        val going = one.end - 12 * HOUR
+        val after = one.end + 12 * HOUR
+        erasure.erase(Meant.Stretch(one.end - 2 * HOUR, one.end - HOUR), one.end)
+        val erased = ledger.newest("recorder.erased")!!.entry.t0
+        assertEquals(1, ledger.append(totals(one.end + 2 * DAY, erased, "day" to going, "day" to after)))
+        assertEquals(setOf("day:$after"), kept("phone.app_totals"))
+    }
+
+    @Test
+    fun dataUseThatTouchesAnErasedTimeGoesWhole() {
+        val from = one.start + 10 * DAY + 9 * HOUR
+        fun used(begin: Long) = Entry.packed("phone.app_data", begin, begin + 2 * HOUR - 1, 120, 1, Json.obj("rows" to listOf(listOf("com.example.app", "wifi", 10, 20))), "$begin")
+        ledger.append(listOf(used(from - 3 * HOUR), used(from - HOUR)))
+        forecast("quokka-forecast", from - 30 * DAY, from)
+        erasure.erase(Meant.Stretch(from, from + HOUR / 2), one.end)
+        assertEquals(setOf("${from - 3 * HOUR}"), kept("phone.app_data"))
+    }
+
+    @Test
+    fun totalsAndDataUseTakeNoForecast() {
+        val begin = one.start - 100 * DAY
+        ledger.append(totals(one.end, null, "month" to begin))
+        ledger.append(listOf(Entry.packed("phone.app_data", begin, begin + 2 * HOUR - 1, 120, 1, Json.obj("rows" to listOf(listOf("com.example.app", "mobile", 1, 2))), "$begin")))
+        forecast("quokka-forecast", one.end, one.end + DAY)
+        val meant = Meant.Stretch(begin, begin + HOUR)
+        assertEquals(2, erasure.picked(meant).numbers.size)
+        assertTrue(!erasure.picked(meant).forecasts)
+        erasure.erase(meant, one.end)
+        assertEquals(setOf("quokka-forecast"), forecasts())
     }
 
     @Test
