@@ -998,6 +998,7 @@ def from_the_companion() -> None:
     read_now()
     expect("What came while the recorder was down is there afterwards", "Written while Aniki was down" in str(events("phone.notice_words")), events("phone.notice_words")[-2:])
     without_secrets()
+    held_back()
     left_alone()
 
 
@@ -1375,7 +1376,7 @@ def without_secrets() -> None:
     expect("The texts are in the phone's store", laid == len(lines), laid)
     for what, came in (("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))]), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))])):
         there = [(text, rest, said) for (text, *rest), said in zip(lines, came) if said is not None]
-        # From Android 15 on, the system itself hides a notification in which it sees a code.
+        # From Android 15 on, Android hides a notification in which it suspects a code, but the companion is allowed to see it.
         hidden = [text for text, rest, said in there if said != text and not re.search(r"\[(code|card|password)]", said)]
         leaks = [(said, secret) for _, rest, said in there for secret in (rest[0].split("|") if rest else []) if secret in said]
         changed = [(text, said) for text, rest, said in there if not rest and said != text and text not in hidden]
@@ -1386,6 +1387,23 @@ def without_secrets() -> None:
         expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
     raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
     expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])
+
+
+def held_back() -> None:
+    """On Android 16 and later, a notification with a code keeps its sentence and loses its code (R11, R13)."""
+    if int(sh("getprop ro.build.version.sdk")) < 36:
+        return
+    before = len(events("phone.notice_words"))
+    sentence, code = "The parcel arrives on Tuesday", "739104"
+    neighbour("letters", [f"Your Example code is {code}. {sentence}."])
+
+    def fresh() -> list:
+        read_now()
+        return events("phone.notice_words")[before:]
+
+    came = until(fresh, 60, 0) or []
+    said = " ".join(e.get("text", "") for e in came)
+    expect("A notification with a code keeps its sentence and not its code (R11, R13)", sentence in said and code not in said, said or "nothing came")
 
 
 def left_alone() -> None:

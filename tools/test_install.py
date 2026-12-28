@@ -34,6 +34,7 @@ COMMANDS = {
     "install -r COMPANION",
     "shell pm grant MATE android.permission.READ_SMS",
     "shell appops set --uid MATE READ_RESTRICTED_MESSAGES allow",
+    "shell appops set --uid MATE RECEIVE_SENSITIVE_NOTIFICATIONS allow",
     "shell cmd notification allow_listener MATE/MATE.Ears",
     "shell dumpsys deviceidle whitelist +MATE",
     # Orders to Aniki itself: which sources there are, and which to switch off or on.
