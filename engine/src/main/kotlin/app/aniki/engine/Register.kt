@@ -55,6 +55,9 @@ class Register private constructor(
             "places" to "Places and surroundings", "attention" to "Attention, work and money", "people" to "People and words", "mind" to "Mind, habits and senses", "averages" to "Against the averages",
         )
 
+        /** The list of the old versions, one file name on each line. */
+        const val OLD = "all.txt"
+
         /** The one that comes with the app. */
         val own: Register by lazy {
             of(
@@ -63,19 +66,10 @@ class Register private constructor(
             )
         }
 
-        /** Every old version in `register/old`, by its file name. */
+        /** Every old version in `register/old`, by its file name. A finished app can't list a folder, so `all.txt` names them. */
         private fun oldFiles(): Map<String, String> {
-            val url = Register::class.java.getResource("/register/old") ?: return emptyMap()
-            val found = LinkedHashMap<String, String>()
-            when (url.protocol) {
-                "file" -> java.io.File(url.toURI()).listFiles { f -> f.isFile && f.name.endsWith(".json") }?.sortedBy { it.name }?.forEach { found[it.name] = it.readText() }
-                "jar" -> {
-                    val jar = (url.openConnection() as java.net.JarURLConnection).jarFile
-                    jar.entries().asSequence().filter { !it.isDirectory && it.name.startsWith("register/old/") && !it.name.removePrefix("register/old/").contains('/') && it.name.endsWith(".json") }
-                        .sortedBy { it.name }.forEach { entry -> found[entry.name.removePrefix("register/old/")] = jar.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) } }
-                }
-            }
-            return found
+            fun text(name: String) = Register::class.java.getResourceAsStream("/register/old/$name")?.use { it.readBytes().toString(Charsets.UTF_8) }
+            return text(OLD).orEmpty().lines().filter { it.isNotBlank() }.associateWith { text(it).orEmpty() }
         }
 
         /** Reads the files of some chapters and old versions whose file names are `<id>@<version>.json` (E34). [computes] are the computations that a method can ask for. */
