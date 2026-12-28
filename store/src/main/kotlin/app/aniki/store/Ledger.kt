@@ -202,6 +202,15 @@ class Ledger(
     /** The numbers of all records of [stream]. */
     fun numbers(stream: String): List<Long> = streams()[stream]?.let { id -> db.rawQuery("SELECT id FROM record WHERE stream = ?", arrayOf("$id")).map { getLong(0) } }.orEmpty()
 
+    /** The numbers of the records of [stream] that the ledger took in at [seen] or later. */
+    fun numbersSeen(stream: String, seen: Long): List<Long> = streams()[stream]?.let { id -> db.rawQuery("SELECT id FROM record WHERE stream = ? AND seen >= ?", arrayOf("$id", "$seen")).map { getLong(0) } }.orEmpty()
+
+    /** When the first of the records with these [numbers] begins, or came in if it tells of something still to come, leaving out the streams whose names begin with [but]. */
+    fun firstOf(numbers: Collection<Long>, but: String): Long? = numbers.chunked(500).mapNotNull { some ->
+        db.rawQuery("SELECT min(min(r.t0, r.seen)) FROM record r JOIN stream s ON s.id = r.stream WHERE r.id IN (${some.joinToString(",")}) AND substr(s.name, 1, ${but.length}) <> ?", arrayOf(but))
+            .map { if (isNull(0)) null else getLong(0) }.firstOrNull()
+    }.minOrNull()
+
     /** The number of the record of [stream] that was stored last, or 0. */
     fun lastOf(stream: String): Long = streams()[stream]?.let { DatabaseUtils.longForQuery(db, "SELECT coalesce(max(id), 0) FROM record WHERE stream = ?", arrayOf("$it")) } ?: 0
 
@@ -289,8 +298,8 @@ class Ledger(
                 rawQuery("SELECT r.device, r.stream, r.t0, r.zone, r.n, length(r.body), r.key, s.name FROM record r JOIN stream s ON s.id = r.stream WHERE r.id IN ($which)", null).use {
                     while (it.moveToNext()) {
                         count++
-                        // What the owner adds by hand can come in again, because only they can do that.
-                        if (!it.isNull(6) && !it.getString(7).startsWith(Streams.FILE) && (it.getString(7) to it.getString(6)) !in stays) prints += Erased.print(it.getString(7), it.getString(6))
+                        // What the owner adds by hand can come in again, because only they can do that. And what Aniki expects, it may work out anew.
+                        if (!it.isNull(6) && !it.getString(7).startsWith(Streams.FILE) && !it.getString(7).startsWith(Streams.MADE) && (it.getString(7) to it.getString(6)) !in stays) prints += Erased.print(it.getString(7), it.getString(6))
                         val sums = less.getOrPut(listOf(it.getLong(0), it.getLong(1), Math.floorDiv(it.getLong(2) + it.getLong(3) * 60_000L, DAY))) { LongArray(3) }
                         sums[0] += 1L
                         sums[1] += it.getLong(4)

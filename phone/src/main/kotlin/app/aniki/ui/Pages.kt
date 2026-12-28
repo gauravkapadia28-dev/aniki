@@ -493,6 +493,7 @@ private fun ErasePage(what: String, model: MainModel, actions: Actions, inset: P
                 if (now != null) {
                     Quiet(now.about, Modifier.padding(vertical = 6.dp))
                     Text(if (!counted) "Counting…" else if (now.entries == 0) "Nothing of it is in the ledger." else "${count(now.entries.toLong())} entries", style = MaterialTheme.typography.bodyLarge)
+                    if (counted && now.forecasts) Quiet("Forecasts made since then go too, and their scores with them.", Modifier.padding(top = 6.dp))
                     Button(onClick = { asking = true }, enabled = counted && now.entries > 0 && !busy, modifier = Modifier.padding(vertical = 10.dp)) { Text(if (busy) "Erasing…" else "Erase it") }
                 }
             }

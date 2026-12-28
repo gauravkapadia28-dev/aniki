@@ -6,19 +6,37 @@ import app.aniki.core.Fix
 import app.aniki.core.Json
 import app.aniki.core.Series
 import app.aniki.core.SeriesCodec
+import app.aniki.core.Streams
 import app.aniki.engine.Numbers
 import app.aniki.engine.Site
 import app.aniki.engine.Span
 import app.aniki.store.Ledger
 import app.aniki.store.Stored
 
-/** What one erasure takes: the entries with these [numbers]. Of those that are only meant in part, [instead] has the rest, each with the look that had brought it. */
-class Picked(val numbers: Set<Long>, val instead: List<Pair<Entry, Long?>> = emptyList())
+/**
+ * What one erasure takes: the entries with these [numbers]. Of those that are only meant in part, [instead] has the rest, each with the look that had brought it.
+ * [forecasts] says that some of the numbers are forecasts which go only because of the others.
+ */
+class Picked(val numbers: Set<Long>, val instead: List<Pair<Entry, Long?>> = emptyList(), val forecasts: Boolean = false)
 
 /** Works out which entries tell of a stretch of time, a source, a place or a person (L6). It only reads. */
 class Eraser(private val ledger: Ledger) {
-    /** Everything between [from] and [to]. What the recorder says about itself stays, so that the gap can be told from one in which it was down. */
-    fun stretch(from: Long, to: Long): Picked = cut(ledger.names().filterNot { it.startsWith("recorder.") }.flatMap { ledger.read(it, from, to, Int.MAX_VALUE) }) { it in from..to }
+    /**
+     * [picked], and every forecast that was written after the earliest of its entries began. A forecast rests on all days
+     * before it, so it can still tell of what is erased.
+     */
+    fun withForecasts(picked: Picked): Picked {
+        val since = ledger.firstOf(picked.numbers, Streams.MADE) ?: return picked
+        val more = ledger.names().filter { it.startsWith(Streams.MADE) }.flatMap { ledger.numbersSeen(it, since) }.filterNot { it in picked.numbers }
+        return if (more.isEmpty()) picked else Picked(picked.numbers + more, picked.instead, forecasts = true)
+    }
+
+    /**
+     * Everything between [from] and [to]. What the recorder says about itself stays, so that the gap can be told from one in which it was down.
+     * A forecast has the dates that it is about, which say nothing of when it was written, so [withForecasts] decides on those.
+     */
+    fun stretch(from: Long, to: Long): Picked =
+        cut(ledger.names().filterNot { it.startsWith("recorder.") || it.startsWith(Streams.MADE) }.flatMap { ledger.read(it, from, to, Int.MAX_VALUE) }) { it in from..to }
 
     /** Everything that a source has brought. [brings] are its streams, as its doors name them. */
     fun source(brings: List<String>): Picked =
