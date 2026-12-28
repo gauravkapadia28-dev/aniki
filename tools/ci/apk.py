@@ -73,6 +73,8 @@ for apk in sys.argv[1:]:
         problems.append("Android may back it up")
     if re.search(r"debuggable\(0x[0-9a-f]+\)=true", manifest):
         problems.append("it can be opened with a debugger")
+    if "EmojiCompatInitializer" in manifest:
+        problems.append("it would ask for an emoji font from outside")
     signer = re.search(r"SHA-256 digest: ([0-9a-f]{64})", run("apksigner", "verify", "--print-certs", apk))
     if not signer or signer[1] != KEY:
         problems.append(f"signed with another key ({signer and signer[1]}), so it would not install as an update")
