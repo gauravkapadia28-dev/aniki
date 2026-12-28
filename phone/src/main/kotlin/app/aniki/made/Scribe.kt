@@ -176,7 +176,7 @@ class Scribe(
         val kept = made.of(side)
         val known = made.known(side)
         // Too few days: that is kept too, so that it isn't tried again before something changes.
-        val table = Table.of(known, register.measures) ?: return Found(0, -1, emptyList(), emptyList(), null, 0)
+        val table = Table.of(known, register.on(side).measures) ?: return Found(0, -1, emptyList(), emptyList(), null, 0)
         val events = Dated.of(known, table, changes(kept.zones()))
         return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, emptyList(), events, check, go)
     }
