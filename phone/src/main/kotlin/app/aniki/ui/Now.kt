@@ -81,7 +81,7 @@ class Nows(private val app: Aniki, private val story: Story, private val worked:
                 "${list(some.map { it.measure.title })}: far from usual several times in a row."
             },
             when {
-                ready.isNotEmpty() -> "Your latest figures, each held against up to ${Usual.WINDOW} of your own days before it. The bar is where about 8 of 10 days lie."
+                ready.isNotEmpty() -> "Your latest figures, each held against your own days before it. The bar is where about 8 of 10 days lie."
                 all.isNotEmpty() -> "What is usual for you can be told after ${Usual.LEAST} days with a figure."
                 else -> "The numbers of each day are being gathered."
             },

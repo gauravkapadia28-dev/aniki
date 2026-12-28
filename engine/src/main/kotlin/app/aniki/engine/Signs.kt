@@ -12,7 +12,11 @@ import kotlin.math.sqrt
  * of this names an illness (P3), because drink, training or a journey look the same from the wrist.
  */
 object Signs {
-    /** What is usual is the middle of so many nights. An illness hardly moves it, but a new level, as from training, becomes usual in half that time. */
+    /**
+     * What is usual is the middle of so many nights. An illness hardly moves it, but a new level, as from training, becomes
+     * usual in half that time. It has to: with all nights there ever were, a pulse that has moved for good would count as
+     * raised for years.
+     */
     private const val NIGHTS = 90
 
     /** As in the study, the middle holds after seven nights. */
@@ -27,9 +31,6 @@ object Signs {
 
     /** So many days in a row have to be as before until it counts as over, taken together. */
     private const val ROW = 3
-
-    /** A year of days for the weeks, so that what is usual keeps up with its owner. */
-    private const val YEAR = 365
 
     /** A week counts with so many days, as in the study. */
     private const val WEEK = 4
@@ -89,11 +90,12 @@ object Signs {
 
         /** Weeks with a higher pulse than usual that short nights don't explain. It reads the pulse and the sleep, and the yardstick has the shares of a standard deviation. */
         "weeks" to Computation { work ->
-            val (pulse, sleep) = work.inputs.map { some -> Usual.like(some).takeLast(YEAR).also { if (it.size < work.method.days) throw NotYet(work.method.days - it.size) }.let(work::only) }
+            val (pulse, sleep) = work.inputs.map { some -> Usual.like(some).also { if (it.size < work.method.days) throw NotYet(work.method.days - it.size) }.let(work::only) }
             val limit = number(work, "spreads")
             fun weeks(some: List<Figure>): Map<Long, Double> {
                 val values = some.map { it.value!! }
-                return some.groupBy { monday(it.day) }.filterValues { it.size >= WEEK }.mapValues { (_, w) -> spread(values).let { s -> if (s > 0) (w.map { it.value!! }.average() - values.average()) / s else 0.0 } }
+                val (usual, spread) = values.average() to spread(values)
+                return some.groupBy { monday(it.day) }.filterValues { it.size >= WEEK }.mapValues { (_, w) -> if (spread > 0) (w.map { it.value!! }.average() - usual) / spread else 0.0 }
             }
             val slept = weeks(sleep)
             // The week that is still going on may change its mind.
@@ -115,17 +117,22 @@ object Signs {
         "together" to Computation { work ->
             val limit = work.method.number("far", 2.0)
             val all = signs(work).associateWith { (name, _) -> also(work, name) }.mapValues { (_, some) -> some.associateBy { it.day } }
-            /** The signs that could be told in the night to [day], and those of them that were far out. */
+            val before = all.values.map { Growing() to it.values.sortedBy(Figure::day) }
+            val added = IntArray(before.size)
+            /** The signs that could be told in the night to [day], and those of them that were far out. The nights are asked in their order. */
             fun told(day: Long): Pair<List<String>, List<String>> {
-                val seen = all.mapNotNull { (sign, some) ->
-                    val one = some[day] ?: return@mapNotNull null
+                val seen = all.entries.withIndex().mapNotNull { (i, entry) ->
+                    val (sign, some) = entry
+                    val (usual, days) = before[i]
                     // The last week is left out, or what builds up slowly would hide itself.
-                    val usual = Usual.of(some.values.filter { it.day < day - APART && it.day >= day - APART - YEAR }, one) ?: return@mapNotNull null
-                    sign.first to ((usual.far(one.value!!) ?: 0.0) * sign.second >= limit)
+                    while (added[i] < days.size && days[added[i]].day < day - APART) usual.add(days[added[i]++])
+                    val one = some[day] ?: return@mapNotNull null
+                    if (!usual.enough(one)) return@mapNotNull null
+                    sign.first to ((usual.far(one) ?: 0.0) * sign.second >= limit)
                 }
                 return seen.map { it.first } to seen.filter { it.second }.map { it.first }
             }
-            val nights = work.first.takeLast(NIGHTS).map { it.day }.associateWith { work.go(); told(it) }.filterValues { it.first.size >= 2 }
+            val nights = work.first.map { it.day }.associateWith { work.go(); told(it) }.filterValues { it.first.size >= 2 }
             if (nights.isEmpty()) throw NotYet(1)
             val (day, last) = nights.entries.last()
             fresh(work, day)

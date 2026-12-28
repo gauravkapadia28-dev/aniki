@@ -149,7 +149,7 @@ class NightTest {
             listOf(Chapter(1, 0, 1, true, days = List(200) { Day(20_000L + it, (20_000L + it) * DAY, (20_001L + it) * DAY, true) }, zones = mapOf(0L to 0), figures = figures.toList().flatten())),
         ).also { Night(Register.own, it).work() }
         val put = night(some("night_pulse", 100))
-        assertEquals("it needs two weeks to compare with again", Standing.WAITS to 14, put.result("pulse_lately").let { it.standing to it.more })
+        assertEquals("what was before still counts, and this week has to be seen", Standing.WAITS to 3, put.result("pulse_lately").let { it.standing to it.more })
         assertEquals("no advice from last spring", Standing.WAITS, put.result("pulse_raised").standing)
         assertEquals(setOf("resting_pulse"), night(some("night_pulse", 100), some("resting_pulse", 100, 100)).result("pulse_lately").used.keys)
         val both = night(some("night_pulse", 197), some("resting_pulse", 200))

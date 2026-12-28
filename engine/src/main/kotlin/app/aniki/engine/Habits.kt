@@ -31,7 +31,7 @@ object Habits {
 
         /**
          * Whether the longest episode of a `kind` mostly begins in one part of the day. The yardstick says where the
-         * parts begin, and `{part}` in the words becomes the one that is the most common of late.
+         * parts begin, and `{part}` in the words becomes the one that is the most common.
          */
         "part_of_day" to Computation { work ->
             val above = work.method.number("above", 0.0)
@@ -44,7 +44,7 @@ object Habits {
                 val hour = Math.floorMod(from + work.known.zones.at(from) * MIN.toLong(), 24 * 60 * MIN.toLong()) / MIN / 60
                 f.day to (parts.lastOrNull { it.value <= hour } ?: parts.last()).key.removeSuffix(FROM).replace('_', ' ')
             }.toMap()
-            val most = part.entries.sortedBy { it.key }.takeLast(LATE).groupingBy { it.value }.eachCount().maxByOrNull { it.value }?.key ?: throw NotYet(work.method.days)
+            val most = part.entries.sortedBy { it.key }.groupingBy { it.value }.eachCount().maxByOrNull { it.value }?.key ?: throw NotYet(work.method.days)
             tell(work, mapOf("above" to 0.5) + words(work.method).mapValues { it.value.replace("{part}", most) }) { days -> days.associateWith { f -> part[f.day]?.let { if (it == most) 1.0 else 0.0 } } }
         },
 
@@ -56,7 +56,7 @@ object Habits {
             val limit = work.method.number("seconds", 30.0) * 1000
             val days = work.known.days
             val all = work.known.episodes(Kind.SESSION).groupBy { e -> days.getOrNull(days.binarySearch { if (it.to <= e.from) -1 else if (it.from > e.from) 1 else 0 })?.number }
-            val some = work.first.takeLast(Usual.WINDOW).flatMap { all[it.day].orEmpty() }
+            val some = work.first.flatMap { all[it.day].orEmpty() }
             if (some.isEmpty()) throw NotYet(work.method.days)
             tell(work, mapOf("above" to work.method.number("above", 0.5)) + words(work.method)) { figures ->
                 figures.associateWith { f -> all[f.day]?.takeIf { it.size >= FEW }?.let { day -> day.count { it.length < limit } / day.size.toDouble() } }
@@ -77,14 +77,12 @@ object Habits {
                 f.day to ((minOf(looks.getOrNull(at)?.from ?: day.to, day.to) - day.from) / MIN).coerceAtLeast(0.0)
             }.toMap()
             tell(work, mapOf("below" to work.method.number("below", 15.0)) + words(work.method)) { days -> days.associateWith { waits[it.day] } } +
-                ("usual_minutes" to waits.entries.sortedBy { it.key }.takeLast(Usual.WINDOW).map { it.value }.median())
+                ("usual_minutes" to waits.values.toList().median())
         },
 
         "runs" to Computation(::runs),
     )
 
-    /** Of late, for what is usual. */
-    private const val LATE = 90
     private const val FROM = "_from"
 
     /** Fewer than this many tell nothing. */
@@ -150,8 +148,7 @@ object Habits {
     private fun runs(work: Work): Map<String, Any?> {
         val above = work.method.number("above", 0.0)
         val alike = Usual.like(work.first)
-        val last = alike.lastOrNull()?.day ?: throw NotYet(work.method.days)
-        val some = work.only(alike.filter { it.day > last - work.method.number("over", 84.0).toInt() })
+        val some = work.only(alike)
         if (some.size < work.method.days) throw NotYet(work.method.days - some.size)
         val done = some.associate { it.day to (it.value!! > above) }
         val pairs = some.map { it.day }.filter { it + 1 in done }
@@ -171,12 +168,26 @@ object Habits {
         }
         /** How likely all of these days are done ones, in a chance order. */
         fun all(days: Set<Long>) = days.groupBy { Rhythms.weekday(it) }.entries.fold(1.0) { p, (weekday, same) -> p * if (same.size == 1) share[weekday] else both[weekday] }
-        val each = pairs.map { all(setOf(it, it + 1)) }
-        val expected = each.sum()
+        // Pairs that share no day depend on each other only by their days of the week, so they are taken together and
+        // not one with another, which would be millions after some years. Then those that share a day are put right.
+        val begin = pairs.toSet()
+        val count = IntArray(7)
+        for (a in pairs) count[Rhythms.weekday(a)]++
+        fun two(u: Int) = share[u] * share[(u + 1) % 7]
+        fun apart(u: Int, v: Int): Double {
+            val days = IntArray(7)
+            for (d in intArrayOf(u, u + 1, v, v + 1)) days[d % 7]++
+            return (0 until 7).fold(1.0) { p, d -> p * if (days[d] == 0) 1.0 else if (days[d] == 1) share[d] else both[d] }
+        }
+        val expected = (0 until 7).sumOf { count[it] * two(it) }
         var spread = 0.0
-        for ((i, a) in pairs.withIndex()) {
+        for (u in 0 until 7) for (v in 0 until 7) spread += count[u].toDouble() * count[v] * (apart(u, v) - two(u) * two(v))
+        for (a in pairs) {
             work.go()
-            for ((j, b) in pairs.withIndex()) spread += all(setOf(a, a + 1, b, b + 1)) - each[i] * each[j]
+            val u = Rhythms.weekday(a)
+            // With itself, and twice with the one that begins a day later, once from each side.
+            spread += two(u) - apart(u, u)
+            if (a + 1 in begin) spread += 2 * (all(setOf(a, a + 1, a + 2)) - apart(u, (u + 1) % 7))
         }
         val again = after.count { done.getValue(it + 1) }
         val far = if (spread > 1e-9) (again - expected) / sqrt(spread) else 0.0
