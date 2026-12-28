@@ -36,6 +36,21 @@ class LedgerTest {
     private fun call(id: Int, t: Long) = Entry("phone.calls", t, t, 570, 1, Enc.JSON, """{"id":$id}""".toByteArray(), "$id")
 
     @Test
+    fun anEntrysEarlierVersionsAreFound() {
+        fun food(entry: String, version: Int, t: Long) = Entry("guna.food", t, t + 1, 570, 1, Enc.JSON, "{}".toByteArray(), "$entry@$version")
+        fun found(after: Long) = phone.moves(listOf("guna.food", "guna.mind"), after).map { it.id to (it.from - noon) / hour }.sortedBy { "$it" }
+        // Stored out of order, so the number of the version counts and not that of the record.
+        phone.append(listOf(food("a", 10, noon + hour), food("a", 9, noon), food("ab", 1, noon + 5 * hour), light(noon)))
+        assertEquals(listOf(1L to 0L), found(0))
+        val seen = phone.newestId
+        assertEquals(emptyList<Any>(), found(seen))
+        phone.append(listOf(food("a", 11, noon + 2 * hour)))
+        assertEquals(listOf(seen + 1 to 0L, seen + 1 to 1L), found(seen))
+        assertEquals(listOf("a@11", "ab@1"), phone.current("guna.food", noon, noon + 9 * hour).map { it.entry.key })
+        assertEquals(emptyList<Stored>(), phone.current("guna.food", noon, noon + hour))
+    }
+
+    @Test
     fun recordsComeBackAsStored() {
         assertEquals(2, phone.append(listOf(light(noon), light(noon + hour, 9))))
         val read = phone.read("phone.light", noon, noon + 2 * hour)

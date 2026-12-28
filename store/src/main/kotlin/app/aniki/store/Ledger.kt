@@ -16,6 +16,9 @@ import java.util.UUID
 /** Totals of one stream over some days. [last] is the time of the newest record, or when it came in if it tells of something still to come. */
 class Total(val stream: String, val records: Long, val samples: Long, val bytes: Long, val last: Long)
 
+/** The record numbered [id] is a new version of an entry that had one from [from] to [to]. */
+class Move(val id: Long, val from: Long, val to: Long)
+
 /** A record as stored. [seen] is when, [read] the look that brought it, or null for the recorder's words about itself. */
 class Stored(val id: Long, val entry: Entry, val seen: Long, val read: Long? = null)
 
@@ -172,6 +175,21 @@ class Ledger(
         ).map { stored() }
     }
 
+    /** As [read], but without the entries of which a later version lies anywhere, for streams whose keys end in `@` and a version. */
+    fun current(stream: String, from: Long, to: Long): List<Stored> {
+        val id = streams()[stream] ?: return emptyList()
+        return db.rawQuery(
+            "$RECORDS WHERE r.stream = ? AND r.t0 BETWEEN ? AND ? AND r.t1 >= ? AND NOT EXISTS" +
+                "(SELECT 1 FROM record l WHERE l.stream = r.stream AND ${sameEntry("l", "r")} AND ${version("l")} > ${version("r")}) ORDER BY r.t0",
+            arrayOf("$id", "${from - DAY}", "$to", "$from"),
+        ).map { stored() }
+    }
+
+    /** That [a] is a version of the same entry as [b]: a range of keys, which the index finds. `A` comes right after `@`. */
+    private fun sameEntry(a: String, b: String) = "$a.key >= substr($b.key, 1, instr($b.key, '@')) AND $a.key < substr($b.key, 1, instr($b.key, '@') - 1) || 'A'"
+
+    private fun version(of: String) = "CAST(substr($of.key, instr($of.key, '@') + 1) AS INTEGER)"
+
     /** The newest record of [stream], or null. */
     fun newest(stream: String): Stored? {
         val id = streams()[stream] ?: return null
@@ -201,6 +219,21 @@ class Ledger(
         val id = streams()[stream] ?: return null
         return db.rawQuery("SELECT max(t1) FROM record WHERE stream = ? AND t0 >= ? AND t0 <= ? AND t1 <= ?", arrayOf("$id", "$from", "$to", "$to"))
             .map { if (isNull(0)) null else getLong(0) }.firstOrNull()
+    }
+
+    /**
+     * For each record of [streams] later than number [after], where the earlier versions of its entry lie: all of them
+     * through the index of the streams when [after] is 0, and else only what is new gets looked at.
+     */
+    fun moves(streams: Collection<String>, after: Long): List<Move> {
+        val ids = streams.mapNotNull { streams()[it] }.joinToString(",")
+        if (ids.isEmpty()) return emptyList()
+        // The plus keeps SQLite on the numbers of the records. They are written in, because a bound one is text to it then.
+        val which = if (after == 0L) "n.stream IN ($ids)" else "n.id > $after AND +n.stream IN ($ids)"
+        return db.rawQuery(
+            "SELECT n.id, o.t0, o.t1 FROM record n CROSS JOIN record o ON o.stream = n.stream AND ${sameEntry("o", "n")} AND ${version("o")} < ${version("n")} WHERE $which",
+            null,
+        ).map { Move(getLong(0), getLong(1), getLong(2)) }
     }
 
     /** Whether any of [streams] got a record later than number [after] that touches the time from [from] to [to]. */

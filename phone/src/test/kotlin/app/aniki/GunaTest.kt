@@ -10,6 +10,12 @@ import android.database.MatrixCursor
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Entry
+import app.aniki.core.Json
+import app.aniki.engine.Chronicle
+import app.aniki.engine.Invented
+import app.aniki.engine.Register
+import app.aniki.made.Both
+import app.aniki.made.Scribe
 import app.aniki.record.Power
 import app.aniki.record.Recorder
 import app.aniki.record.State
@@ -205,6 +211,42 @@ class GunaTest {
         day()
         assertEquals(State.FAILING, standing().state)
         assertTrue(standing().detail!!, "can't be read" in standing().detail!! && "words" !in standing().detail!!)
+    }
+
+    @Test
+    fun aMovedEntryChangesBothDays() {
+        val app = context as Aniki
+        val one = Invented(701, 120)
+        for (life in one.lives()) ledger.alive(ledger.begin(life.started, "test"), life.alive)
+        ledger.append(Chronicle.READS.flatMap { one.read(it, one.start, one.end) }.sortedBy { it.id }.map { it.entry })
+        val register = Register.of(mapOf("food" to """{ "measures": [ { "id": "meals", "title": "Meals entered", "unit": "meals", "ways": [ { "id": "guna", "title": "Guna", "from": "entries", "stream": "guna.food", "take": "count", "seen": ["value"] } ] } ], "methods": [] }"""))
+        time.wall = one.end
+        val both = Both(app, null)
+        val scribe = Scribe(app, ledger, both, register) { one.end }
+        val early = one.start + 30 * 24 * 3_600_000L + 12 * 3_600_000L
+        val late = early + 61 * 24 * 3_600_000L
+        fun version(number: Int, at: Long, withdrawn: Boolean = false) {
+            val content = Json.obj("entry" to "a", "version" to number, "withdrawn" to withdrawn.takeIf { it }, "payload" to Json.Raw("{}"))
+            ledger.append(listOf(Entry.packed("guna.food", at, at, 120, 1, content, "a@$number")))
+            scribe.write()
+            assertNull(scribe.trouble)
+        }
+        fun meals(at: Long): Double? {
+            val day = both.with.days(at, at + 1).single().number
+            return both.with.figures("meals").singleOrNull { it.day == day }?.value
+        }
+
+        version(1, early)
+        assertEquals(listOf(1.0, null), listOf(meals(early), meals(late)))
+        val alone = both.alone.changes()
+        version(2, late)
+        assertEquals(listOf(null, 1.0), listOf(meals(early), meals(late)))
+        version(3, early)
+        assertEquals(listOf(1.0, null), listOf(meals(early), meals(late)))
+        version(4, early, withdrawn = true)
+        assertEquals(listOf(null, null), listOf(meals(early), meals(late)))
+        assertEquals("the version alone never hears of it", alone, both.alone.changes())
+        assertFalse(scribe.write())
     }
 
     @Test
