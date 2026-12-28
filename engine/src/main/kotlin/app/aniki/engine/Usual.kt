@@ -43,6 +43,7 @@ class Usual(val middle: Double, val spread: Double, private val values: List<Dou
     }
 
     companion object {
+        /** So many of the last valid days decide which way of recording counts. The days that were recorded so all count, however old (E30). */
         const val WINDOW = 60
         const val LEAST = 14
 
@@ -63,6 +64,20 @@ class Usual(val middle: Double, val spread: Double, private val values: List<Dou
 
         private fun distance(values: List<Double>, middle: Double) = if (values.isEmpty()) 0.0 else values.map { abs(it - middle) }.let { off -> off.median().takeIf { it > 0 }?.times(BELL) ?: (off.average() * FLAT) }
 
+        /** The same for [values] that are in order. Their distances from the [middle] need no sorting then: they grow to both sides of it. */
+        internal fun spread(values: List<Double>, middle: Double): Double {
+            var up = values.binarySearch(middle).let { if (it < 0) -it - 1 else it }
+            var down = up - 1
+            var last = 0.0
+            var next = 0.0
+            for (i in 0..values.size / 2) {
+                last = next
+                next = if (down < 0 || up < values.size && values[up] - middle < middle - values[down]) abs(values[up++] - middle) else abs(values[down--] - middle)
+            }
+            val median = if (values.size % 2 == 1) next else (last + next) / 2
+            return if (median > 0) median * BELL else values.sumOf { abs(it - middle) } / values.size * FLAT
+        }
+
         /** Beyond how many spreads one of [among] figures is unusual. A spread that comes from few [days] is itself in doubt, and that takes more. */
         private fun limit(among: Int, days: Int): Double {
             val tail = (1 - (1 - FALSE_ALARM).pow(1.0 / among)) / 2
@@ -76,18 +91,18 @@ class Usual(val middle: Double, val spread: Double, private val values: List<Dou
 
         val computes = mapOf(
             "usual" to Computation { work ->
-                val some = work.only(like(work.first).takeLast(WINDOW))
+                val some = work.only(like(work.first))
                 val usual = of(some) ?: throw NotYet(LEAST - some.size)
                 mapOf("middle" to usual.middle, "spread" to usual.spread, "days" to usual.days)
             },
         )
 
         /**
-         * The range over the last 60 valid days that were recorded [like] the day in question, or null before the 14th
+         * The range over all valid days that were recorded [like] the day in question, or null before the 14th
          * (E5). Days that were recorded in another way, or only thinly, are not compared (E20).
          */
         fun of(figures: List<Figure>, like: Figure? = null): Usual? {
-            val some = like(figures, like).takeLast(WINDOW)
+            val some = like(figures, like)
             if (some.size < LEAST) return null
             val values = some.map { checkNotNull(it.value) }.sorted()
             val middle = values.median()
@@ -101,6 +116,34 @@ class Usual(val middle: Double, val spread: Double, private val values: List<Dou
             val model = one ?: recent.maxByOrNull { a -> recent.count { it.alike(a) } } ?: return emptyList()
             return valid.filter { it.alike(model) }
         }
+    }
+}
+
+/**
+ * The middle and the spread that [Usual.of] finds, kept up while days are added one after the other, so that years of
+ * them don't have to be sorted again for each night. It comes to the same numbers, to the last digit.
+ */
+internal class Growing {
+    private val alike = HashMap<Triple<String?, Boolean, Boolean>, ArrayList<Double>>()
+
+    private fun of(f: Figure) = alike.getOrPut(Triple(f.way, Mark.THIN in f.marks, Mark.SPARING in f.marks)) { ArrayList() }
+
+    fun add(f: Figure) {
+        if (!f.valid) return
+        val values = of(f)
+        val at = values.binarySearch(f.value!!)
+        values.add(if (at < 0) -at - 1 else at, f.value)
+    }
+
+    /** Whether there are days enough that were recorded like [one] to say what is usual. */
+    fun enough(one: Figure) = of(one).size >= Usual.LEAST
+
+    /** As [Usual.far] of the days that were recorded like [one], of which there are [enough]. */
+    fun far(one: Figure): Double? {
+        val values = of(one)
+        val middle = values.median()
+        val spread = Usual.spread(values, middle)
+        return if (spread > 0) (one.value!! - middle) / spread else null
     }
 }
 
@@ -119,9 +162,6 @@ class Against(val measure: Measure, val figure: Figure, val usual: Usual?, val m
 
 /** What *Now* shows (S5). */
 object Newest {
-    /** So far back it looks for the days to compare with. What is older says little about the owner of today. */
-    const val REACH = 400L
-
     /** So many figures in a row have to lie far out before that is said to last, and all within a week. */
     private const val ROW = 3
     private const val WEEK = 7
@@ -134,7 +174,7 @@ object Newest {
      * either is left out. [figures] gives those of a measure between two dates, the oldest first.
      */
     fun of(measures: List<Measure>, today: Long, figures: (String, Long, Long) -> List<Figure>): List<Against> {
-        val all = measures.associateWith { figures(it.id, today - REACH, today) }
+        val all = measures.associateWith { figures(it.id, Long.MIN_VALUE, today) }
         fun usual(m: Measure, one: Figure) = Usual.of(all.getValue(m).filter { it.day < one.day }, one)
         val told = measures.mapNotNull { m -> all.getValue(m).lastOrNull { it.valid }?.takeIf { it.day >= today - 1 }?.let { Triple(m, it, usual(m, it)) } }
         val among = told.count { it.third != null }.coerceAtLeast(1)

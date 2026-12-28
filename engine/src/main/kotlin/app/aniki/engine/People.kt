@@ -5,8 +5,9 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /**
- * With whom the owner speaks and writes. An entry says in `with`: `over` how many of the last days, the `least` number of
- * calls it takes, and the `words` for what came out. The days are those of the first measure that the entry reads.
+ * With whom the owner speaks and writes. An entry says in `with` the `least` number of calls it takes and the `words` for
+ * what came out, and one whose number depends on the length of the stretch, as it does in its study, that length in days as `over`. The days are
+ * those of the first measure that the entry reads.
  */
 object People {
     /** A call that was taken. [out] is null when an app made it, because then nobody knows who called. */
@@ -15,7 +16,7 @@ object People {
     val computes = mapOf(
         /** How the calls that the owner made are spread over people, after Saramäki and others, 2014. */
         "callees" to Computation { work ->
-            val days = work.only(recent(work, 0))
+            val days = work.only(stretch(work, 0))
             val counts = ranked(enough(work, days.size, calls(work, days).filter { it.out == true && it.who != null }))
             val all = counts.sumOf { it.second }.toDouble()
             val three = counts.take(3).sumOf { it.second } / all
@@ -27,8 +28,8 @@ object People {
 
         /** Whether the people whom the owner calls are those of the same time before. */
         "circle" to Computation { work ->
-            val late = recent(work, 0)
-            val early = recent(work, 1)
+            val late = stretch(work, 0)
+            val early = stretch(work, 1)
             // A half that was hardly seen would make everybody in the other one new.
             for (half in listOf(late, early)) if (half.size < work.method.days / 2) throw NotYet(work.method.days / 2 - half.size)
             val (now, before) = listOf(late, early).map { half -> enough(work, half.size, calls(work, half).filter { it.out == true && it.who != null }).map { it.who!! }.toSet() }
@@ -40,7 +41,7 @@ object People {
 
         /** Who calls whom, over all and with the one whom the owner speaks to most. */
         "starts" to Computation { work ->
-            val days = work.only(recent(work, 0))
+            val days = work.only(work.first)
             val some = enough(work, days.size, calls(work, days).filter { it.out != null && it.who != null })
             val (first, often) = ranked(some).first()
             val yours = some.count { it.out == true }
@@ -52,7 +53,7 @@ object People {
          * days are known. The entry reads what tells of messages, or else of calls.
          */
         "week_people" to Computation { work ->
-            val days = recent(work, 0)
+            val days = work.first
             val last = days.last().day
             val weeks = days.groupBy { (last - it.day) / 7 }.values.filter { it.size >= 6 }
             if (weeks.size < 4) throw NotYet((4 - weeks.size) * 7)
@@ -73,7 +74,7 @@ object People {
 
         /** In which quarter of the day the calls begin, as Aledavood and others, 2015, divide it. */
         "call_times" to Computation { work ->
-            val days = work.only(recent(work, 0))
+            val days = work.only(work.first)
             val hours = enough(work, days.size, calls(work, days)).map { work.known.zones.hour(it.at) }
             val quarters = (0 until 4).map { q -> hours.count { (it / 6).toInt().coerceIn(0, 3) == q } / hours.size.toDouble() }
             val fullest = quarters.indices.maxBy { quarters[it] }
@@ -89,8 +90,8 @@ object People {
     private val QUARTERS = listOf("between midnight and six", "between six and noon", "between noon and six", "between six and midnight")
 
     /** The valid days of the last stretch, or of the one so many stretches [back]. */
-    private fun recent(work: Work, back: Int): List<Figure> {
-        val over = work.method.number("over", 84.0).toInt()
+    private fun stretch(work: Work, back: Int): List<Figure> {
+        val over = work.method.number("over", 182.0).toInt()
         val end = work.first.last().day - back * over
         return work.first.filter { it.day > end - over && it.day <= end }
     }

@@ -56,7 +56,7 @@ object Rhythms {
     }
 
     /**
-     * How the episodes of a `kind` lie in the day, over the last four weeks. `hours` has the share of each hour of the
+     * How the episodes of a `kind` lie in the day, over all days that were seen. `hours` has the share of each hour of the
      * clock that they take. `stability` is how much one day is like the next (0 to 1), `variability` how broken a day is
      * (0 is smooth, 2 is noise), and `amplitude` how far the ten fullest hours stand out from the five emptiest, all
      * after Witting and others, 1990. `index` is the sleep regularity index of Phillips and others, 2017: how often it is
@@ -67,30 +67,33 @@ object Rhythms {
         // Nobody knows in which hours of a day the gap was, so a day with a large one can't be laid out by the hour.
         val seen = work.first.filter { it.share >= 0.9 }
         if (seen.isEmpty()) throw NotYet(work.method.days)
-        val last = seen.last().day
-        val over = work.method.number("over", 28.0).toInt()
-        val some = work.only(seen.filter { it.day > last - over })
+        val some = work.only(seen)
         if (some.size < work.method.days) throw NotYet(work.method.days - some.size)
         val valid = some.map { it.day }.toSet()
         // A day goes from waking to waking, so the sleep at its end is counted for the day after.
         val known = work.known.days.filter { (if (kind == Kind.SLEEP) it.number + 1 else it.number) in valid }.map { it.span }.merged()
         val spans = work.known.episodes(kind).map { Span(it.from, it.to) }.merged()
 
-        val first = last - over
         val inside = Among(spans)
         val looked = Among(known)
-        // Each minute of the clock on each date: whether it was so, or null when nobody knows.
-        val was = Array(over + 2) { d ->
+        // Date by date, and of the minutes of the one before only for how many were the same, so that years don't fill the memory.
+        val hours = ArrayList<Double?>()
+        var before: Array<Boolean?>? = null
+        var same = 0
+        var compared = 0
+        for (date in some.first().day - 1..some.last().day + 1) {
             work.go()
-            Array(MINUTES) { m -> work.known.zones.time(first + d, m / 60.0).let { t -> if (looked.has(t)) inside.has(t) else null } }
+            // Each minute of the clock on this date: whether it was so, or null when nobody knows.
+            val was = Array(MINUTES) { m -> work.known.zones.time(date, m / 60.0).let { t -> if (looked.has(t)) inside.has(t) else null } }
+            for (h in 0 until 24) hours += was.slice(h * 60 until h * 60 + 60).takeIf { null !in it }?.let { hour -> hour.count { it == true } / 60.0 }
+            before?.let { a -> for (m in 0 until MINUTES) if (a[m] != null && was[m] != null) { compared++; if (a[m] == was[m]) same++ } }
+            before = was
         }
-        val hours = was.flatMap { date -> (0 until 24).map { h -> date.slice(h * 60 until h * 60 + 60).takeIf { null !in it }?.let { some -> some.count { it == true } / 60.0 } } }
-        val profile = (0 until 24).map { h -> hours.filterIndexed { i, _ -> i % 24 == h }.filterNotNull().let { if (it.isEmpty()) throw NotYet(1) else it.average() } }
+        val profile = (0 until 24).map { h -> (h until hours.size step 24).mapNotNull { hours[it] }.let { if (it.isEmpty()) throw NotYet(1) else it.average() } }
         val all = hours.filterNotNull()
         val mean = all.average()
         val spread = all.sumOf { (it - mean).pow(2) } / all.size
         val steps = hours.zipWithNext().mapNotNull { (a, b) -> if (a == null || b == null) null else (b - a).pow(2) }
-        val again = was.asList().zipWithNext().flatMap { (a, b) -> (0 until MINUTES).mapNotNull { m -> a[m]?.let { x -> b[m]?.let { y -> x == y } } } }
         fun window(length: Int) = (0 until 24).map { h -> h to (0 until length).sumOf { profile[(h + it) % 24] } / length }
         val (full, much) = window(10).maxBy { it.second }
         val (empty, little) = window(5).minBy { it.second }
@@ -98,7 +101,7 @@ object Rhythms {
             "hours" to profile, "fullest_from" to full, "emptiest_from" to empty,
             "stability" to if (spread > 0) profile.sumOf { (it - mean).pow(2) } / 24 / spread else null, "variability" to if (spread > 0) steps.average() / spread else null,
             "amplitude" to if (much + little > 0) (much - little) / (much + little) else null,
-            "index" to if (again.isEmpty()) null else 200.0 * again.count { it } / again.size - 100, "days" to some.size,
+            "index" to if (compared == 0) null else 200.0 * same / compared - 100, "days" to some.size,
         )
     }
 
@@ -107,9 +110,8 @@ object Rhythms {
      * the days before them. `sure` is how likely the next four weeks together are to differ the same way.
      */
     private fun week(work: Work): Map<String, Any?> {
-        val all = values(work).first()
-        val last = all.last().first
-        val some = all.filter { it.first > last - work.method.number("over", 84.0).toInt() }.also { rest(work, 0, it) }
+        val some = values(work).first().also { rest(work, 0, it) }
+        val last = some.last().first
         // Counted back from the last day, so that four weeks are enough on whatever day they begin.
         val weeks = some.groupBy { (last - it.first) / 7 }.values.mapNotNull { days ->
             val (free, other) = days.partition { weekday(it.first) >= 5 }
@@ -230,8 +232,7 @@ internal object Phases {
 
     fun of(work: Work, all: List<List<Pair<Long, Double>>>): Map<String, Any?> {
         val last = all.maxOf { it.last().first }
-        val over = work.method.number("over", 365.0).toInt()
-        val some = all.mapIndexed { i, days -> days.filter { it.first > last - over }.also { if (it.size < work.method.days) throw NotYet(work.method.days - it.size) else Rhythms.rest(work, i, it) } }
+        val some = all.onEachIndexed { i, days -> if (days.size < work.method.days) throw NotYet(work.method.days - days.size) else Rhythms.rest(work, i, days) }
         val first = some.minOf { it.first().first }
         // What is always the same tells no day from another.
         val size = (last - first + 1).toInt()
@@ -358,6 +359,12 @@ internal object Phases {
         /** How likely each day belongs to each state. */
         val belongs = Array(size) { t -> DoubleArray(k) { if (start[t] == it) 1.0 else 0.0 } }
 
+        // Kept from round to round, so that years of days aren't laid out anew hundreds of times.
+        private val logs = Array(size) { DoubleArray(k) }
+        private val says = Array(size) { DoubleArray(k) }
+        private val forth = Array(size) { DoubleArray(k) }
+        private val scale = DoubleArray(size)
+
         /** The logarithm of how likely the days are. */
         var fits = Double.NEGATIVE_INFINITY
 
@@ -395,7 +402,7 @@ internal object Phases {
         /** Forward and back once. Returns how often it went from each state to each. */
         private fun walk(): Array<DoubleArray> {
             // A day of which nothing is known speaks for no state.
-            val logs = Array(size) { DoubleArray(k) }
+            for (row in logs) row.fill(0.0)
             for (s in 0 until k) for ((d, one) in y.withIndex()) {
                 val middle = middles[s][d]
                 val spread = spreads[s][d]
@@ -403,9 +410,7 @@ internal object Phases {
                 for (t in 0 until size) if (!one[t].isNaN()) logs[t][s] -= 0.5 * (flat + (one[t] - middle) * (one[t] - middle) / spread)
             }
             val tops = DoubleArray(size) { logs[it].max() }
-            val says = Array(size) { t -> DoubleArray(k) { exp(logs[t][it] - tops[t]) } }
-            val forth = Array(size) { DoubleArray(k) }
-            val scale = DoubleArray(size)
+            for (t in 0 until size) for (s in 0 until k) says[t][s] = (logs[t][s] - tops[t]).let { if (it == 0.0) 1.0 else exp(it) }
             for (t in 0 until size) {
                 for (s in 0 until k) forth[t][s] = says[t][s] * if (t == 0) begins[s] else (0 until k).sumOf { forth[t - 1][it] * moves[it][s] }
                 scale[t] = forth[t].sum().coerceAtLeast(1e-300)
