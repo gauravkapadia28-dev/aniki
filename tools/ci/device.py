@@ -496,6 +496,15 @@ def nothing_allowed() -> None:
 def everything_allowed() -> None:
     said = script()
     expect("The installer does its part (Q4)", not said.startswith("FAILED"), said[-600:])
+    known = rights.on_phone(sh("pm list permissions -f"))
+    package = sh(f"dumpsys package {APP}")
+    for right in ("READ_CONTACTS", "READ_CELL_BROADCASTS"):
+        if f"android.permission.{right}" in known:
+            expect(f"The script gives {right} over the cable (Q4)", re.search(rf"{right}: granted=true", package), package[-1200:])
+    if "android.permission.MANAGE_EXTERNAL_STORAGE" in known:
+        ops = sh(f"appops get {APP}")
+        allowed = re.search(r"MANAGE_EXTERNAL_STORAGE:\s*allow", ops) or re.search(r"MANAGE_EXTERNAL_STORAGE:\s*allow", sh(f"appops get --uid {APP} MANAGE_EXTERNAL_STORAGE"))
+        expect("The script gives access to the list of files over the cable (Q4)", allowed, ops[-1200:])
     for kind in ("SLEEP", "HEART_RATE", "STEPS", "WEIGHT", "HEALTH_DATA_HISTORY", "HEALTH_DATA_IN_BACKGROUND"):
         sh(f"pm grant {APP} android.permission.health.READ_{kind}")
     sh("cmd location set-location-enabled true")
@@ -1244,12 +1253,13 @@ def two_versions() -> None:
     picture("now")
     scroll(1)
     picture("now-further-down")
-    seek(lambda n: is_it(n, "Ask"))
+    seek(lambda n: is_it(n, "Ask a question")) and tap("Ask a question")
     asked = fill(0, "How long did I sleep last week?") and tap("Ask", 5) and until(lambda: shows("Asleep at night: the middle of"), 20)
     expect("A question is answered from the ledger (S7)", asked, [n.get("text") for n in nodes()][:20])
     picture("an-answer")
     asked = fill(0, "How much cheese do I eat?") and tap("Ask", 5) and until(lambda: shows("Aniki doesn't understand that"), 20)
     expect("What isn't understood is said (S7)", asked, [n.get("text") for n in nodes()][:20])
+    sh("input keyevent KEYCODE_BACK")
     to_timeline()
     expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: shows("so Aniki calls it home"), 60), [n.get("text") for n in nodes()][:30])
     picture("portrait")
