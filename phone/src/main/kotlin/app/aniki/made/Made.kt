@@ -27,6 +27,7 @@ import app.aniki.engine.Standing
 import app.aniki.engine.Tie
 import app.aniki.engine.Touch
 import app.aniki.engine.Zones
+import app.aniki.engine.find.Found
 import java.nio.ByteBuffer
 import java.util.TreeMap
 
@@ -100,7 +101,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             )
         }
         for ((t, minutes) in chapter.zones) execSQL("INSERT INTO zone(chapter, t0, minutes) VALUES(?,?,?)", arrayOf(number, t, minutes))
-        compileStatement("INSERT OR REPLACE INTO figure(measure, day, chapter, value, way, share, seen, marks, sure) VALUES(?,?,?,?,?,?,?,?,?)").use { insert -> for (f in chapter.figures) insert.figure(f, number) }
+        compileStatement("INSERT OR REPLACE INTO figure(measure, day, chapter, value, way, share, seen, marks, sure, rests) VALUES(?,?,?,?,?,?,?,?,?,?)").use { insert -> for (f in chapter.figures) insert.figure(f, number) }
         for (p in chapter.parts) execSQL("INSERT OR REPLACE INTO part(measure, day, chapter, says) VALUES(?,?,?,?)", arrayOf(p.measure, p.day, number, p.values.joinToString(" ")))
         for (h in chapter.hours) {
             val says = ByteBuffer.allocate(h.values.size * 4).apply { h.values.forEach { putFloat(it.toFloat()) } }.array()
@@ -139,7 +140,8 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         bindString(7, Json.write(f.seen))
         bindLong(8, f.marks.sumOf { 1L shl it.ordinal })
         bindDouble(9, f.sure)
-        source?.let { bindString(10, it) }
+        bindString(10, Json.write(f.rests))
+        source?.let { bindString(11, it) }
         executeInsert()
     }
 
@@ -183,7 +185,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     /** Keeps what is different in [chapter] without each of some sources, and lets go of chapters that are too long ago. */
     fun lessen(chapter: Long, differing: Map<String, List<Figure>>) = writableDatabase.atomically {
-        compileStatement("INSERT OR REPLACE INTO removed(measure, day, chapter, value, way, share, seen, marks, sure, source) VALUES(?,?,?,?,?,?,?,?,?,?)").use { insert ->
+        compileStatement("INSERT OR REPLACE INTO removed(measure, day, chapter, value, way, share, seen, marks, sure, rests, source) VALUES(?,?,?,?,?,?,?,?,?,?,?)").use { insert ->
             for ((source, some) in differing) for (f in some) insert.figure(f, chapter, source)
         }
         execSQL("INSERT OR REPLACE INTO lesser(chapter) VALUES(?)", arrayOf(chapter))
@@ -201,7 +203,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     private fun Cursor.figure() = Figure(
         getString(0), getLong(1), if (isNull(2)) null else getDouble(2), if (isNull(3)) null else getString(3), getDouble(4), Json.fields(getString(5)).mapValues { (it.value as Number).toDouble() },
-        Mark.entries.filter { getInt(6) and (1 shl it.ordinal) != 0 }.toSet(), getDouble(7),
+        Mark.entries.filter { getInt(6) and (1 shl it.ordinal) != 0 }.toSet(), getDouble(7), Json.fields(getString(8)).mapValues { (it.value as Number).toDouble() },
     )
 
     /**
@@ -255,6 +257,19 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     fun keep(methods: Set<String>) {
         for (gone in (stamps().keys + begun().keys) - methods) for (table in listOf("result", "begun", "other", "lead")) writableDatabase.execSQL("DELETE FROM $table WHERE method = ?", arrayOf(gone))
     }
+
+    // What the search found
+
+    /** What was found last, or null if there is none or its text can't be read. */
+    fun found(): Found? = readableDatabase.rawQuery("SELECT says FROM finding WHERE name = 'found'", null).map { getString(0) }.firstOrNull()?.let { says ->
+        runCatching { Found.of(says) }.getOrNull()
+    }
+
+    /** When what was found was kept. */
+    fun foundStamp(): String? = readableDatabase.rawQuery("SELECT stamp FROM finding WHERE name = 'found'", null).map { getString(0) }.firstOrNull()
+
+    /** Replaces what was found. */
+    fun put(found: Found, stamp: String) = writableDatabase.execSQL("INSERT OR REPLACE INTO finding(name, says, stamp) VALUES('found', ?, ?)", arrayOf(found.json(), stamp))
 
     /**
      * Notes what the owner is looking at: some sentences by their names. Returns those that are new since the last time they
@@ -405,12 +420,12 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     private companion object {
         val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "hours", "removed", "lesser")
-        val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen")
-        const val SHAPE = 8
+        val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen", "finding")
+        const val SHAPE = 10
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
-        const val FIGURE = "measure, day, value, way, share, seen, marks, sure"
+        const val FIGURE = "measure, day, value, way, share, seen, marks, sure, rests"
         const val RESULT = "method, version, standing, says, t0, t1, used, more, lacks, trouble"
         const val EPISODE = "id, chapter, kind, t0, t1, certainty, what, detail, entries"
 
@@ -436,13 +451,13 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE INDEX touch_by_day ON touch(day)",
             "CREATE INDEX touch_by_chapter ON touch(chapter)",
             """CREATE TABLE figure(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL, marks INTEGER NOT NULL,
-                sure REAL NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID""",
+                sure REAL NOT NULL, rests TEXT NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID""",
             "CREATE TABLE part(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, says TEXT NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID",
             "CREATE INDEX part_by_chapter ON part(chapter)",
             "CREATE TABLE hours(name TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, says BLOB NOT NULL, PRIMARY KEY(name, day)) WITHOUT ROWID",
             "CREATE INDEX hours_by_chapter ON hours(chapter)",
             """CREATE TABLE removed(source TEXT NOT NULL, measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL,
-                marks INTEGER NOT NULL, sure REAL NOT NULL, PRIMARY KEY(source, measure, day)) WITHOUT ROWID""",
+                marks INTEGER NOT NULL, sure REAL NOT NULL, rests TEXT NOT NULL, PRIMARY KEY(source, measure, day)) WITHOUT ROWID""",
             "CREATE INDEX removed_by_chapter ON removed(chapter)",
             "CREATE TABLE lesser(chapter INTEGER PRIMARY KEY)",
             "CREATE INDEX figure_by_day ON figure(day)",
@@ -455,6 +470,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE TABLE begun(method TEXT PRIMARY KEY, turn INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE note(name TEXT PRIMARY KEY, value INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE alias(chapter INTEGER NOT NULL, number TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(chapter, number)) WITHOUT ROWID",
+            "CREATE TABLE finding(name TEXT PRIMARY KEY, says TEXT NOT NULL, stamp TEXT NOT NULL) WITHOUT ROWID",
         )
     }
 }

@@ -77,8 +77,8 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         val inOrder = episodes.sortedWith(compareBy({ it.from }, { it.kind }, { it.to }))
         val days = Days.of(sleeps, zones, from, to)
         val bonds = Ties.of(heard, looks, calls, Ties.devices(book, a, b), where.stays + where.trips, days, zones, own)
-        val roles = Roles.of(inOrder, own, zones)
         val wrong = Wrong.of(book)
+        val roles = Roles.of(inOrder.filterNot(wrong::holds), own, zones)
         val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong)
         val all = figures.of(measures, days, now)
         val parts = figures.parts(measures, days, now)
@@ -108,7 +108,7 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
 
     companion object {
         /** Goes up whenever the engine would make something else of the same ledger. Then everything is written anew. */
-        const val VERSION = 5
+        const val VERSION = 6
 
         /** The streams that tell of a life. Where none of them says anything there is no chapter. */
         val TELLS = listOf(

@@ -137,7 +137,7 @@ fun PortraitScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     LaunchedEffect(Unit) { if (model.story.refresh()) turn++ }
     // The page keeps standing while it is asked again.
     val all by produceState<Understood?>(null, turn) { value = model.understood() }
-    PortraitPage(all, actions, inset, { one, word -> model.verdict(one, word) { turn++ } }) { AskBar(model, actions, Offer.LONG) }
+    PortraitPage(all, actions, inset, { one, word -> model.verdict(one, word) { turn++ } }) { AskLine(actions, "long") }
 }
 
 @Composable

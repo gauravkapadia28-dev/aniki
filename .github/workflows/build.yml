@@ -88,18 +88,19 @@ jobs:
           tools/ci/publish.sh out test
 
   # Only for main and the branches of a build, and not for a commit that says it is unfinished. With "[look]" in the
-  # message, on any branch but main, a single phone shows the new screens.
+  # message, on any branch but main, a single phone shows the new screens. With "[reports]", again not on main, all
+  # three phones fetch Android's own reports and do nothing else.
   phone:
     needs: test
-    if: ${{ github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[look]') || !startsWith(github.event.head_commit.message, 'WIP') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/build-')) }}
+    if: ${{ github.ref != 'refs/heads/main' && (contains(github.event.head_commit.message, '[look]') || contains(github.event.head_commit.message, '[reports]')) || !startsWith(github.event.head_commit.message, 'WIP') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/build-')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         # Android 12, 16 and 17: the oldest that is supported, and the two newest.
-        api: ${{ fromJSON(github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[look]') && '["36"]' || '["31", "36", "37.2"]') }}
-        part: ${{ fromJSON(github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[look]') && '["tells"]' || '["reads", "lives", "tells"]') }}
+        api: ${{ fromJSON(github.ref != 'refs/heads/main' && !contains(github.event.head_commit.message, '[reports]') && contains(github.event.head_commit.message, '[look]') && '["36"]' || '["31", "36", "37.2"]') }}
+        part: ${{ fromJSON(github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[reports]') && '["reports"]' || github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[look]') && '["tells"]' || '["reads", "lives", "tells"]') }}
     steps:
       - name: Fetch the code
         run: |
