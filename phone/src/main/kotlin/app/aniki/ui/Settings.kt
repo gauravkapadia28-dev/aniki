@@ -88,6 +88,41 @@ fun StorageScreen(model: MainModel, inset: PaddingValues) {
     }
 }
 
+/** The backups, the copy on the computer and the files from before they were locked. */
+@Composable
+fun BackupPage(model: MainModel, actions: Actions, inset: PaddingValues) {
+    val numbers by model.numbers.collectAsState()
+    ListPage(inset) {
+        item { Heading("Backup", "A copy for when this phone is lost.") }
+        backups(numbers, actions)
+        olderFiles(numbers, actions)
+    }
+}
+
+/** Who may look into the app. */
+@Composable
+fun LockPage(model: MainModel, actions: Actions, inset: PaddingValues) {
+    val guarded by model.guarded.collectAsState()
+    ListPage(inset) {
+        item { Heading("Lock", "A lock against others.") }
+        whoMayLook(guarded, actions)
+    }
+}
+
+/** What was brought in from files, and the way to add another one. */
+@Composable
+fun FilesPage(model: MainModel, actions: Actions, inset: PaddingValues) {
+    val numbers by model.numbers.collectAsState()
+    val kinds = fresh("files") { model.adding.kinds() }
+    ListPage(inset) {
+        item { Heading("Files you added", "What came from files.") }
+        item { Title("Samsung Health's export") }
+        item { Export(numbers) }
+        addedOf(kinds.orEmpty(), actions)
+        if (kinds != null && kinds.isEmpty()) item { Quiet("None. Aniki does without them.", Modifier.padding(horizontal = EDGE)) }
+    }
+}
+
 /** The gaps of today and yesterday in one line. The ranges run from midnight to the last millisecond of the day. */
 internal fun gapsLine(coverage: Coverage?, today: LongRange, yesterday: LongRange): String {
     if (coverage == null) return "Nothing recorded yet"

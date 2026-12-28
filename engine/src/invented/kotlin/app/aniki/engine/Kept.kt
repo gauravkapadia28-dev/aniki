@@ -63,9 +63,9 @@ class Kept(
     companion object {
         /** All chapters of somebody, and a night's work on them. [book] is what is left of their ledger. */
         fun of(one: Invented, book: Book = one, register: Register = Register.own, now: Long = one.end): Kept {
-            fun all(side: Side) = Chronicle(side.of(book), one.start, register.measures).let { c -> (Chronicle.number(one.start)..Chronicle.number(now - 1)).map { c.write(it, now) } }
+            fun all(side: Side) = Chronicle(side.of(book), one.start, register.on(side).measures).let { c -> (Chronicle.number(one.start)..Chronicle.number(now - 1)).map { c.write(it, now) } }
             val chapters = Side.entries.associateWith(::all)
-            fun less(side: Side, source: String) = Chronicle(side.of(Less(book, source)), one.start, register.measures).let { c ->
+            fun less(side: Side, source: String) = Chronicle(side.of(Less(book, source)), one.start, register.on(side).measures).let { c ->
                 chapters.getValue(side).filter { it.settled }.takeLast(Less.CHAPTERS).map { c.write(it.number, now) }
             }
             return Kept(chapters, Less.sources(register.measures), ::less).also { Night(register, it).work() }

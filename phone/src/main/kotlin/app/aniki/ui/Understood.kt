@@ -53,7 +53,7 @@ class Understood(val about: String, val news: List<News>, val areas: List<AreaSt
  * All that Aniki understands so far, from the first hour on: what it has simply seen, what it thinks and how sure it is, and
  * what it can't tell yet and why. What was seen is read here, and the rest comes from the methods.
  */
-class Learner(private val app: Aniki, private val story: Story, private val worked: Worked, private val nameOf: (String) -> String, private val register: Register = Register.own) {
+class Learner(private val app: Aniki, private val story: Story, private val worked: Worked, private val nameOf: (String) -> String, private val register: Register = Register.own.on(story.side)) {
     private val made get() = app.made.of(story.side)
     private val ledger get() = app.ledger
 

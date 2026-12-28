@@ -186,7 +186,7 @@ internal fun Slowed(board: Board, actions: Actions) {
 }
 
 @Composable
-private fun Export(numbers: Numbers) {
+internal fun Export(numbers: Numbers) {
     val export = numbers.export
     Column(Modifier.padding(horizontal = EDGE)) {
         if (export == null) {
@@ -257,6 +257,12 @@ fun ChecksScreen(checks: List<Check>, actions: Actions, inset: PaddingValues) = 
 @Composable
 fun SafeScreen(numbers: Numbers, guarded: Boolean, actions: Actions, inset: PaddingValues) = ListPage(inset) {
     item { Heading("Backup and lock", "A copy for when this phone is lost, and a lock against others.") }
+    backups(numbers, actions)
+    whoMayLook(guarded, actions)
+    olderFiles(numbers, actions)
+}
+
+internal fun LazyListScope.backups(numbers: Numbers, actions: Actions) {
     item {
         Column(Modifier.padding(horizontal = EDGE)) {
             Text(
@@ -298,12 +304,19 @@ fun SafeScreen(numbers: Numbers, guarded: Boolean, actions: Actions, inset: Padd
             ) { if (numbers.copiedAt != numbers.backupAt) FilledTonalButton(onClick = actions.copied) { Text("Copied now") } }
         }
     }
+}
+
+internal fun LazyListScope.whoMayLook(guarded: Boolean, actions: Actions) {
     item { Title("Who may look") }
     item {
         Line("Ask for your fingerprint or PIN", "After a minute away. It is the phone's own lock, and Aniki only hears whether it opened. A phone without a lock isn't asked.") {
             Switch(checked = guarded, onCheckedChange = actions.guard, modifier = Modifier.semantics { contentDescription = "Ask for your fingerprint or PIN" })
         }
     }
+}
+
+/** Backup files from before there was a passphrase. */
+internal fun LazyListScope.olderFiles(numbers: Numbers, actions: Actions) {
     if (numbers.openFiles > 0) {
         item {
             Line(
