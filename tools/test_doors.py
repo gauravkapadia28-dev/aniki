@@ -94,6 +94,10 @@ class Doors(unittest.TestCase):
         self.assertIn("belongs to MainActivity", self.problems("ui/Screens", "app/aniki/MainActivity.startActivity")[0])
         self.assertEqual(self.problems("ui/Screens", "app/aniki/MainActivity.onCreate"), [], "its own method is no call of Android's")
 
+    def test_a_report_is_named_with_its_words_and_is_no_call_of_android(self):
+        page = "| `battery_diary` | `diary` | Android's own battery diary | DUMP, usage access | `phone.diary` | the report `appops --history --include-discrete 0` |  |"
+        self.assertEqual(doors.rules(page), [])
+
     def test_addresses_of_other_stores_and_pages(self):
         self.assertIn("content://sms", self.problems("ui/Screens", words=["content://sms/inbox"])[0])
         self.assertIn("https://", self.problems("ui/Screens", words=["https://example.org"])[0])

@@ -1,0 +1,22 @@
+Dumping for sensorId: 0, provider: FingerprintProvider
+Fps state: 2
+{"service":"FingerprintProvider\/default","prints":[{"id":0,"count":1,"accept":1,"reject":2,"acquire":3,"lockout":0,"permanentLockout":0,"acceptCrypto":0,"rejectCrypto":0,"acquireCrypto":0}]}
+HAL deaths since last reboot: 0
+---AuthSessionCoordinator logs begin---
+#0     resetLockoutFor(userId=0 ,biometricStrength=15, requestId=-1)
+#1     authStartedFor(userId=0, sensorId=0, requestId=3)
+#2     internal : onAuthSessionStarted(0)
+#3     authEndedFor(userId=0 ,biometricStrength=15, sensorId=0, requestId=3, wasSuccessful=true)
+#4     internal : onAuthSessionEnded(0)
+#5     authStartedFor(userId=0, sensorId=0, requestId=4)
+#6     internal : onAuthSessionStarted(0)
+
+Permanent Lockouts
+UserId=0, {(BIOMETRIC_STRONG, permanentLockout=false, timedLockout=false), (BIOMETRIC_WEAK, permanentLockout=false, timedLockout=false), (BIOMETRIC_CONVENIENCE, permanentLockout=false, timedLockout=false)}
+
+---AuthSessionCoordinator logs end  ---
+Dump of BiometricScheduler BiometricScheduler
+Type: 3
+Current operation: {[12] com.android.server.biometrics.sensors.fingerprint.aidl.FingerprintAuthenticationClient, proto=3, owner=com.android.systemui, cookie=0, requestId=4, userId=0}, State: 2
+Pending operations: 0
+

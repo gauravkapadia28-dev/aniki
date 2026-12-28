@@ -55,6 +55,9 @@ class Scribe(
 ) {
     private val reads = Chronicle.reads(register.measures)
 
+    /** The measures that the version alone doesn't know. */
+    private val hidden = register.measures.filter { it.guna }.map { it.id }.toSet()
+
     private val busy = AtomicBoolean()
 
     /** When the methods last had their turn, or something failed. */
@@ -209,11 +212,12 @@ class Scribe(
                 fun differing(side: Side): Map<String, List<Figure>>? = made.of(side).within(number).let { all ->
                     sources.associateWith { source ->
                         if (!may()) return null
-                        Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.measures).write(number, t).figures)
+                        Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.on(side).measures).write(number, t).figures)
                     }
                 }
-                val shared = if (sides.size > 1 && alike(Chronicle.reach(number), said, began.values.filterNotNull())) differing(sides[0]) ?: return else null
-                for (side in sides) made.of(side).lessen(number, shared ?: differing(side) ?: return)
+                val shared = if (sides.size > 1 && alike(Chronicle.reach(number), said, began.values.filterNotNull())) differing(Side.WITH) ?: return else null
+                fun mine(side: Side, all: Map<String, List<Figure>>) = if (side == Side.WITH || hidden.isEmpty()) all else all.mapValues { (_, some) -> some.filter { it.measure !in hidden } }
+                for (side in sides) made.of(side).lessen(number, shared?.let { mine(side, it) } ?: differing(side) ?: return)
             }
         } catch (e: Exception) {
             failed(e)
@@ -226,7 +230,7 @@ class Scribe(
 
     /** What a version sees of the ledger, and since when. */
     private inner class View(val side: Side, val book: Book, val began: Long) {
-        val chronicle = Chronicle(side.of(book), began, register.measures)
+        val chronicle = Chronicle(side.of(book), began, register.on(side).measures)
         val written = made.of(side).chapters().associateBy { it.number }
 
         /** What was called wrong is said on another day than the one it is about, so that is looked at by itself. */
@@ -294,8 +298,8 @@ class Scribe(
                 val due = views.filter { it.isDue(number, reach, said.about(reach), t, maxAge) }
                 if (due.isEmpty()) continue
                 val through = ledger.newestId
-                val shared = if (alike(reach, said, views.map { it.began })) due[0].chronicle.write(number, t) else null
-                for (view in due) made.of(view.side).put(shared ?: view.chronicle.write(number, t), through, register.print)
+                val shared = if (alike(reach, said, views.map { it.began })) due.maxBy { it.side }.chronicle.write(number, t) else null
+                for (view in due) made.of(view.side).put(shared?.let { if (view.side == Side.ALONE) it.without(hidden) else it } ?: view.chronicle.write(number, t), through, register.print)
                 changed = true
             }
             trouble = null

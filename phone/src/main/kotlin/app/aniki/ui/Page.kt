@@ -62,4 +62,6 @@ object Page {
     const val BACKUP = "backup:"
     const val LOCK = "lock:"
     const val FILES = "files:"
+    const val TOMORROW = "ahead:tomorrow"
+    const val WEEK = "ahead:week"
 }
