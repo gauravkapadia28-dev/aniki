@@ -321,7 +321,7 @@ class FiguresTest {
     @Test
     fun unlessIsReadFromTheRegisterLikeWhere() {
         val way = """"id": "guna", "title": "Guna", "from": "entries", "stream": "guna.medicine_dose", "take": "count", "seen": ["value"]"""
-        fun read(inWay: String = "", inMeasure: String = "") = Register.of(mapOf("body" to """{ "measures": [ { "id": "doses", "title": "Doses", "unit": "times", $inMeasure "ways": [ { $way $inWay } ] } ], "methods": [] }"""))
+        fun read(inWay: String = "", inMeasure: String = "") = Register.of(mapOf("body" to """{ "measures": [ { "id": "doses", "title": "Doses", "unit": "times", "high": "much of it", "low": "little of it", $inMeasure "ways": [ { $way $inWay } ] } ], "methods": [] }"""))
         val with = read(""", "unless": { "taken": false }""")
         assertEquals(mapOf("taken" to "false"), with.measures.single().ways.single().unless)
         assertTrue(with.print != read().print)

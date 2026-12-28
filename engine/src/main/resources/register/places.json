@@ -2,42 +2,49 @@
   "measures": [
     {
       "id": "trip_km", "title": "How far you went", "unit": "km", "words": ["km", "far", "distance"],
+      "family": "places", "high": "far trips", "low": "short trips",
       "ways": [
         { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "trip", "field": "metres", "take": "sum", "times": 0.001, "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "trips", "title": "Trips", "unit": "trips", "words": ["trips", "went out", "go out"],
+      "family": "places", "high": "many trips", "low": "few trips",
       "ways": [
         { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "trip", "take": "count", "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "night_outside", "title": "Outside at night", "unit": "°C", "words": ["night temperature", "warm night"],
+      "high": "a warm night outside", "low": "a cool night outside",
       "ways": [
         { "id": "city", "title": "the weather of the nearest city", "from": "entries", "stream": "world.weather", "field": "night", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "fine_dust", "title": "Fine dust in the air", "unit": "µg/m³", "words": ["fine dust", "air", "pm2.5"],
+      "high": "much fine dust in the air", "low": "little fine dust in the air",
       "ways": [
         { "id": "city", "title": "the air of the nearest city", "from": "entries", "stream": "world.weather", "field": "pm2_5", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_daylight", "title": "Minutes outdoors, as you entered it", "unit": "minutes",
+      "high": "much time outdoors", "low": "little time outdoors",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.daylight", "field": "minutes_outdoors", "take": "sum", "seen": ["value"] }
       ]
     },
     {
       "id": "told_fresh_air", "title": "Minutes of fresh air, as you entered it", "unit": "minutes",
+      "high": "much fresh air", "low": "little fresh air",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.fresh_air", "field": "minutes", "take": "sum", "seen": ["value"] }
       ]
     },
     {
       "id": "told_ac", "title": "Temperature set on the AC, as you entered it", "unit": "°C",
+      "high": "a warmer setting on the AC", "low": "a cooler setting on the AC",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.ac_fan", "where": { "device": "ac" }, "field": "setting_c", "take": "mean", "seen": ["value"] }
       ]
