@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.location.Location
 import android.location.LocationManager
+import android.location.LocationRequest
 import android.net.Uri
 import android.os.Process
 import android.os.SystemClock
@@ -249,6 +250,46 @@ class AnikiTest {
         val moves = app.ledger.read("phone.moves", 0, Long.MAX_VALUE / 2).map { it.entry.t0 to Entry.text(it.entry.enc, it.entry.body) }
         assertEquals("${log.map { listOf(it.from, it.to, it.seen, it.kept) }} $moves ${app.recorder.state.value.sources.first { it.source.id == "places" }.run { "$state $detail" }}", listOf(10.05, 10.02), kept)
         assertTrue("${log.map { it.seen to it.kept }}", log.sumOf { it.seen } >= 4 && log.sumOf { it.kept } == 2L)
+    }
+
+    /** R15: without the network's service it asks for no position, and that is no error. */
+    @Test
+    fun withoutTheNetworkProviderItAsksNothing() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LOCATION, true)
+        val locations = shadowOf(app.getSystemService(LocationManager::class.java))
+        locations.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        locations.setProviderEnabled(LocationManager.FUSED_PROVIDER, true)
+        locations.removeProvider(LocationManager.NETWORK_PROVIDER)
+        app.recorder.start("test")
+        settle()
+        val places = app.recorder.state.value.sources.first { it.source.id == "places" }
+        assertEquals("${places.state} ${places.detail}", State.WORKING, places.state)
+        for (provider in listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.FUSED_PROVIDER)) {
+            assertEquals("a request to $provider", emptyList<LocationRequest>(), locations.getLocationRequests(provider))
+        }
+        app.recorder.stop("test")
+        settle()
+    }
+
+    /** R15: the network's service alone is asked, in low power, and never the GPS or the combined one. */
+    @Test
+    fun itAsksOnlyTheNetworkForPositions() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LOCATION, true)
+        val locations = shadowOf(app.getSystemService(LocationManager::class.java))
+        locations.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
+        locations.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        locations.setProviderEnabled(LocationManager.FUSED_PROVIDER, true)
+        app.recorder.start("test")
+        settle()
+        val requests = locations.getLocationRequests(LocationManager.NETWORK_PROVIDER)
+        assertEquals("${locations.getLocationRequests(LocationManager.GPS_PROVIDER)} ${locations.getLocationRequests(LocationManager.FUSED_PROVIDER)}", 1, requests.size)
+        assertEquals(LocationRequest.QUALITY_LOW_POWER, requests.single().quality)
+        assertTrue(locations.getLocationRequests(LocationManager.GPS_PROVIDER).isEmpty())
+        assertTrue(locations.getLocationRequests(LocationManager.FUSED_PROVIDER).isEmpty())
+        app.recorder.stop("test")
+        settle()
     }
 
     /** The date was days ahead for a while. Android has moved its log back with the clock, and Aniki goes on with it. */
