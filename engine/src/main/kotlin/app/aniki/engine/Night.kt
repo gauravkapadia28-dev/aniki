@@ -118,8 +118,14 @@ interface Results {
 /**
  * The work of a night: every method whose readings have changed, each guarded by itself (E18), for as long as there is
  * time (E19). What was left goes first the next time, so nothing waits for ever.
+ *
+ * Ahead of those that waited go the methods in [first], on the side with what the owner enters: there the owner called
+ * their sentence wrong (V9). Only the order changes.
  */
-class Night(private val register: Register, private val results: Results, private val computations: Map<String, Computation> = Computations.all, without: Set<String> = emptySet()) {
+class Night(
+    private val register: Register, private val results: Results, private val computations: Map<String, Computation> = Computations.all, without: Set<String> = emptySet(),
+    private val first: Set<String> = emptySet(),
+) {
     /** Those that the owner doesn't want to be looked into aren't begun, and what came of them goes. */
     private val methods = register.methods.filter { it.id !in without }
 
@@ -129,7 +135,8 @@ class Night(private val register: Register, private val results: Results, privat
         val stamps = results.stamps()
         val begun = results.begun()
         val now = Side.entries.associateWith(results::stamp)
-        val due = Side.entries.flatMap { side -> methods.map { it to side } }.filter { (m, side) -> stamps[m.id to side] != stamp(m, now.getValue(side)) }.sortedBy { (m, side) -> begun[m.id to side] ?: -1 }
+        val due = Side.entries.flatMap { side -> methods.map { it to side } }.filter { (m, side) -> stamps[m.id to side] != stamp(m, now.getValue(side)) }
+            .sortedWith(compareBy({ (m, side) -> side != Side.WITH || m.id !in first }, { (m, side) -> begun[m.id to side] ?: -1L }))
         val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side)) } }
         var left = due.size
         for ((method, side) in due) {
