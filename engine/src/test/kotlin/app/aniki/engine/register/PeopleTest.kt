@@ -28,6 +28,10 @@ private const val DAY = 24 * HOUR
 class PeopleTest {
     private val methods = Register.own.methods.filter { it.chapter == "people" }
 
+    /** Those that read what was entered in Guna, and so have nothing to say without it. */
+    private val fromGuna = methods.filter { m -> m.reads.flatten().any { name -> Register.own.measure(name)?.ways?.all { it.entered } == true } }
+    private val device = methods - fromGuna.toSet()
+
     /** Nothing but this chapter, because a year with all the others takes long. */
     private val alone = Register.of(mapOf("people" to checkNotNull(javaClass.getResource("/register/people.json")).readText())).also { assertTrue("${it.refused}", it.refused.isEmpty()) }
     private val onCalls = setOf("calls_usual", "calls_somebody", "first_callees", "circle_turnover", "who_calls", "call_times")
@@ -37,7 +41,8 @@ class PeopleTest {
     fun allRunAfterAYear() {
         val one = Invented(781, 400, Invented.Habit.OFFICE)
         val kept = Kept.of(one, register = alone)
-        for (m in methods) kept.result(m.id).let { r ->
+        for (m in fromGuna) assertEquals("${m.id}", Standing.LACKS, kept.result(m.id).standing)
+        for (m in device) kept.result(m.id).let { r ->
             assertEquals("${m.id}: ${r.trouble} ${r.more}", Standing.RUNS, r.standing)
             assertFalse("${m.id}: ${r.says["in_words"]}", "{" in "${r.says["in_words"]}")
             println("${m.id}: ${r.says["in_words"] ?: r.says}")
@@ -83,7 +88,12 @@ class PeopleTest {
         val calls = Kept.of(one, one.without("phone.calls"), alone)
         for (m in methods) {
             // Few texts are left to reply to, so these two may still be waiting for days.
-            val right = if (m.id in onCalls) setOf(Standing.LACKS) else if (m.reads.any { "reply_minutes" in it }) setOf(Standing.RUNS, Standing.WAITS) else setOf(Standing.RUNS)
+            val right = when {
+                m in fromGuna -> setOf(Standing.LACKS)
+                m.id in onCalls -> setOf(Standing.LACKS)
+                m.reads.any { "reply_minutes" in it } -> setOf(Standing.RUNS, Standing.WAITS)
+                else -> setOf(Standing.RUNS)
+            }
             assertTrue("${m.id}: ${calls.result(m.id).standing}", calls.result(m.id).standing in right)
         }
         val notices = Kept.of(one, one.without("phone.notices"), alone)

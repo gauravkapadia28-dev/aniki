@@ -1,4 +1,48 @@
 {
+  "measures": [
+    {
+      "id": "told_mood", "title": "Mood, as you entered it", "unit": "from -3 to 3",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mood_moment", "field": "mood", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_energy", "title": "Energy, as you entered it", "unit": "from -3 to 3",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mood_moment", "field": "energy", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_phase", "title": "Phase, as you entered it", "unit": "from -4 to 4",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.phase_rating", "field": "phase", "take": "last", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_racing", "title": "Racing, as you entered it", "unit": "of 3",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mind", "field": "racing", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_irritation", "title": "Irritation, as you entered it", "unit": "of 3",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mind", "field": "irritation", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_heavy_light", "title": "Heavy or light, as you entered it", "unit": "from -2 to 2",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.cravings", "field": "heavy_light", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_measures", "title": "Measures done, as you entered it", "unit": "times",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.measure_log", "where": { "status": "done" }, "take": "count", "seen": ["value"] }
+      ]
+    }
+  ],
   "methods": [
     {
       "id": "brief_checks", "title": "Whether you mostly just check", "question": "Are most of your times at the phone over within half a minute?",
@@ -87,6 +131,48 @@
       "reads": ["sleep_hours", "steps", "screen_hours", "home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 4,
       "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
       "origin": "Aniki's own: four explanations of the same days, of which each pays for its numbers after Schwarz, Estimating the dimension of a model, The Annals of Statistics 6(2), 461, 1978"
+    },
+    {
+      "id": "told_mood_usual", "title": "Your usual mood", "question": "How do you usually feel?",
+      "reads": ["told_mood"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_energy_usual", "title": "Your usual energy", "question": "How much energy do you usually have?",
+      "reads": ["told_energy"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_phase_usual", "title": "Your usual phase", "question": "Which phase do you usually enter, from -4 to 4?",
+      "reads": ["told_phase"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_racing_usual", "title": "Your usual racing thoughts", "question": "How much do your thoughts usually race?",
+      "reads": ["told_racing"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_irritation_usual", "title": "Your usual irritation", "question": "How irritable do you usually feel?",
+      "reads": ["told_irritation"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_heavy_light_usual", "title": "Your usual craving, heavy or light", "question": "Do you usually crave heavy or light things?",
+      "reads": ["told_heavy_light"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_measures_usual", "title": "Your usual measures done", "question": "How many measures do you usually do a day?",
+      "reads": ["told_measures"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
     }
   ]
 }
