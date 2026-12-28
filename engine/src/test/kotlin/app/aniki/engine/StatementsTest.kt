@@ -17,14 +17,27 @@ class StatementsTest {
     private fun nights(seed: Long, days: Int) =
         Invented(seed, days, Invented.Habit.entries[(seed % 5).toInt()], phone = false).sleeps.filter { it.length > 3 * HOUR }.sortedBy { it.from }.map { it.length / HOUR }
 
-    /** For some limits it is said after some weeks whether most of the next 28 nights are shorter. The nights to come decide. What is drawn for one person hangs together, so there are many people and few limits. */
+    /** For some limits it is said after some weeks whether most of the next seven nights are shorter. The nights to come decide. What is drawn for one person hangs together, so there are many people and few limits.
+     * The limits make people of all kinds, from the tenth to the ninetieth percentile: a certainty can only be right on average over all of them, and with few
+     * days ahead those near the middle never truly have a sure week, so whoever was called sure would be so by the luck of the draw.
+     */
     private fun score(nights: List<Double>, r: Random): List<Pair<Double, Double>> = List(4) {
-        val limit = nights.sorted()[(nights.size * (0.3 + 0.4 * r.nextDouble())).toInt()] + 0.001
+        val limit = nights.sorted()[(nights.size * (0.1 + 0.8 * r.nextDouble())).toInt()] + 0.001
         val yes = nights.map { it < limit }
         val n = 28 + r.nextInt(yes.size - Statements.AHEAD - 28)
-        val sure = Statements.most(yes.take(n))
-        val verdict = Verdict(0, sure, yes.drop(n).take(Statements.AHEAD).count { it })
+        val sure = Statements.most(yes.take(n), Statements.AHEAD)
+        val verdict = verdict(sure, yes.drop(n).take(Statements.AHEAD))
         verdict.claimed to verdict.right
+    }
+
+    private fun verdict(sure: Double, came: List<Boolean>) = Verdict(0, sure, came.count { it }.toDouble(), came.size)
+
+    /** The same for the one day that follows: how sure it was, and whether that day was so. */
+    private fun tomorrow(nights: List<Double>, r: Random): List<Pair<Double, Double>> = List(4) {
+        val limit = nights.sorted()[(nights.size * (0.1 + 0.8 * r.nextDouble())).toInt()] + 0.001
+        val n = 28 + r.nextInt(nights.size - 28)
+        val one = verdict(Statements.most(nights.take(n).map { it < limit }, 1), listOf(nights[n] < limit))
+        one.claimed to one.right
     }
 
     private fun assertKept(name: String, all: List<Pair<Double, Double>>, least: Int = 200) {
@@ -42,6 +55,12 @@ class StatementsTest {
     @Test
     fun itIsRightAboutThoseWhoChange() = Random(5_300).let { r -> assertKept("changed", (20_000L..20_999L).flatMap { score(nights(it, 100) + nights(it + 1_000, 130), r) }) }
 
+    @Test
+    fun tomorrowIsRightAsOftenAsItSays() {
+        Random(5_100).let { r -> assertKept("tomorrow, steady", (10_000L..10_999L).flatMap { tomorrow(nights(it, 130), r) }) }
+        Random(5_400).let { r -> assertKept("tomorrow, changed", (20_000L..20_999L).flatMap { tomorrow(nights(it, 100) + nights(it + 1_000, 130), r) }) }
+    }
+
     private fun work(figures: List<Figure>, known: Known = Kept(emptyList()).known(Side.WITH), method: Method = this.method) = Work(method, listOf(figures.filter { it.valid }), known)
     private fun says(work: Work): Statement = Statements.computes.getValue("tendency").of(work).let { says ->
         // The app keeps it as text, and has to get the same out of it again.
@@ -54,8 +73,10 @@ class StatementsTest {
         val short = says(List(120) { 6 + r.nextGaussian() })
         assertEquals("Most of your nights are shorter than seven hours", short.says)
         assertTrue("${short.sure} ${short.rivalSure} ${short.change}", short.sure > 0.95 && short.rivalSure < 0.5 && short.change!! > 14 && short.days == 120)
-        assertEquals("three times four weeks have followed", listOf(20_027L, 20_055L, 20_083L), short.kept.map { it.day })
-        assertEquals(3.0, short.right, 0.0)
+        assertEquals("thirteen weeks have followed", List(13) { 20_027L + 7 * it }, short.kept.map { it.day })
+        assertEquals(List(13) { 7 }, short.kept.map { it.came })
+        assertEquals(13.0, short.right, 1.0)
+        assertTrue("one day is less sure than most of seven: ${short.tomorrow}", short.tomorrow!! > 0.7 && short.tomorrow!! < short.sure)
         val few = says(List(28) { 6 + r.nextGaussian() })
         assertTrue("fewer days, sooner another mind: ${few.change}", few.change!! < short.change!! && few.kept.isEmpty())
         assertTrue("nothing is certain", says(List(400) { 6.0 }).sure <= 0.99)
@@ -64,10 +85,10 @@ class StatementsTest {
     /** What it once said the other way counts as what it was then. */
     @Test
     fun itShowsHowItsMindChanged() {
-        val turned = says(List(84) { 8.5 + 0.5 * r.nextGaussian() } + List(140) { 6 + 0.5 * r.nextGaussian() })
+        val turned = says(List(84) { 8.5 + 0.5 * r.nextGaussian() } + List(168) { 6 + 0.5 * r.nextGaussian() })
         assertEquals("Most of your nights are shorter than seven hours", turned.says)
         assertTrue("${turned.kept.map { it.sure }}", turned.kept.first().sure < 0.05 && turned.sure > 0.8)
-        assertEquals("right before, wrong when it turned", listOf(1.0, 1.0, 0.0), turned.kept.take(3).map { it.right })
+        assertEquals("right before, wrong when it turned", listOf(1.0, 0.0), turned.kept.map { it.right }.let { listOf(it[7], it[8]) })
         assertEquals("and right again", 1.0, turned.kept.last().right, 0.0)
     }
 
@@ -88,6 +109,31 @@ class StatementsTest {
         val said = says(work(mixed))
         assertEquals(60, said.days)
         assertEquals("Most of your nights are seven hours or longer", said.says)
+    }
+
+    /** A week of dates brings what a week of late brought, what follows a date is found by its date, and a week without a day isn't judged. */
+    @Test
+    fun aStatementIsJudgedOnTheWeekThatFollowed() {
+        assertEquals(listOf(5, 2, 1, 1, 7), listOf(20, 8, 5, 0, 28).map { Statements.expected(List(it) { i -> 100L - i }, 100) })
+        assertEquals("only the last four weeks count, and nothing after the day", 1, Statements.expected(List(20) { 72L - it } + List(20) { 101L + it }, 100))
+        val gap = figures(List(77) { if (it in 40..55) null else 6.0 })
+        val said = says(work(gap))
+        assertEquals("the weeks from day 41 and day 48 brought nothing", listOf(20_027L, 20_034L, 20_055L, 20_062L, 20_069L), said.kept.map { it.day })
+        assertEquals(listOf(7, 5, 7, 7, 7), said.kept.map { it.came })
+        val before = says(work(figures(List(48) { 6.0 } + List(29) { 9.0 })))
+        assertEquals("what came later moves nothing that was said", said.kept.first().sure, before.kept.first().sure, 0.0)
+    }
+
+    @Test
+    fun tomorrowIsLeftOutWhereNobodyKnowsThatItCounts() {
+        // Day 20 000 is a Friday, so the date after 140 days from there is a Friday, and after 141 a Saturday.
+        fun tomorrow(days: Int, vararg with: Pair<String, Any?>) = says(work(figures(List(days) { 6.0 }), method = entry("above" to 4, *with))).tomorrow
+        assertTrue(tomorrow(140)!! > 0.9)
+        assertTrue(tomorrow(140, "on" to "weekdays") != null && tomorrow(140, "on" to "weekends") == null)
+        assertTrue(tomorrow(141, "on" to "weekdays") == null && tomorrow(141, "on" to "weekends") != null)
+        assertNull(tomorrow(140, "next" to "days after a miss"))
+        assertTrue("the calendar knows", tomorrow(140, "on" to "weekdays", "next" to "days from Monday to Friday") != null)
+        assertEquals("in the sense of what is said", tomorrow(140)!!, says(work(figures(List(140) { 2.0 }), method = entry("above" to 4))).tomorrow!!, 1e-9)
     }
 
     private fun entry(vararg with: Pair<String, Any?>): Method {
@@ -137,15 +183,17 @@ class StatementsTest {
                 override val sources = listOf("health")
                 override fun without(source: String, measure: String) = phone.take(until)
             }
-            val right = truth.subList(n, n + Statements.AHEAD).count { it < limit }
-            fun one(work: Work) = says(work).let { if (it.says == "yes") it.sure else 1 - it.sure }.let { Verdict(0, it, right) }
-            one(work(all, known, method)) to one(work(all, method = method))
+            val came = truth.subList(n, n + Statements.AHEAD).map { it < limit }
+            fun one(work: Work) = says(work).let { if (it.says == "yes") it.sure else 1 - it.sure }.let { verdict(it, came) }
+            Triple(one(work(all, known, method)), one(work(all, method = method)), one(work(figures(truth).take(n), method = method)))
         }.toList()
-        assertKept("weighed", both.map { (it, _) -> it.claimed to it.right }, least = 250)
-        fun score(some: List<Verdict>) = some.map { (it.sure - Statements.outcome(it.held)).let { x -> x * x } }.average()
+        assertKept("weighed", both.map { (it, _, _) -> it.claimed to it.right }, least = 250)
+        fun score(some: List<Verdict>) = some.map { (it.sure - Statements.outcome(it.held, it.came)).let { x -> x * x } }.average()
         val (with, without) = score(both.map { it.first }) to score(both.map { it.second })
-        println("weighed %.3f, taken at its word %.3f".format(with, without))
-        assertTrue("$with $without", with < without - 0.02)
+        // What the days as they really were would score is the best there is, and a week leaves less to win than a month.
+        val best = score(both.map { it.third })
+        println("weighed %.4f, taken at its word %.4f, as the days were %.4f".format(with, without, best))
+        assertTrue("$with $without $best", without - with >= 0.75 * (without - best) && without - best > 0.008)
     }
 
     /** E9: the same statement with one source taken out at a time, judged by the days as all sources know them. */
@@ -168,8 +216,8 @@ class StatementsTest {
         assertEquals("what changes nothing or isn't known yet isn't named", setOf("alone", "misled", "second"), without.keys)
         assertNull(without.getValue("alone").sure)
         assertEquals(0, without.getValue("alone").scored)
-        assertTrue("it would say the opposite", without.getValue("misled").run { sure!! < 0.05 && scored == 4 && right == 0.0 })
-        assertTrue(without.getValue("second").run { sure!! > 0.95 && right == 4.0 })
+        assertTrue("it would say the opposite", without.getValue("misled").run { sure!! < 0.05 && scored == 16 && right == 0.0 })
+        assertTrue(without.getValue("second").run { sure!! > 0.95 && right == 16.0 })
     }
 
     /** The newest days are only worked out without a source once their chapter is finished. That doesn't count against it. */
@@ -215,16 +263,18 @@ class StatementsTest {
                 val n = 28 + r.nextInt(20)
                 val yes = found.take(n).map { it.value!! < limit }
                 val to = found[n - 1].day
-                val verdict = Verdict(0, Statements.most(yes), nights.filterKeys { it > to }.toSortedMap().values.take(Statements.AHEAD).count { it < limit })
-                verdict.claimed to verdict.right
-            }
+                val came = nights.filterKeys { it in to + 1..to + Statements.AHEAD }.values.map { it < limit }
+                val usual = found.take(n).count { it.day > to - 28 } / 4.0
+                val one = verdict(Statements.most(yes, Math.round(usual).toInt().coerceAtLeast(1)), came)
+                if (came.isEmpty()) null else one.claimed to one.right
+            }.filterNotNull()
         }, least = 100)
     }
 
     @Test
     fun allOfThemHaveOneScore() {
         fun one(vararg kept: Verdict) = Statement("a", "It is so", 0.9, 60, 1.0, null, 0.0, null, kept.toList(), emptyList())
-        val score = Statement.score(listOf(one(Verdict(1, 0.95, 28), Verdict(2, 0.92, 3)), one(Verdict(1, 0.2, 5), Verdict(2, 0.8, 14))))
+        val score = Statement.score(listOf(one(Verdict(1, 0.95, 7.0, 7), Verdict(2, 0.92, 1.0, 7)), one(Verdict(1, 0.2, 2.0, 5), Verdict(2, 0.8, 1.0, 2))))
         assertEquals(listOf(0.9, 0.7), score.map { it.from })
         assertEquals(listOf(1.0, 1.87, 2.0, 1.5, 1.6, 2.0), score.flatMap { listOf(it.right, it.expected, it.times.toDouble()) }.map { Math.round(it * 100) / 100.0 })
         assertEquals("nothing followed yet", emptyList<Score>(), Statement.score(listOf(one())))

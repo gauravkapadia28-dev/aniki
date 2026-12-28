@@ -53,7 +53,7 @@
     },
     {
       "id": "short_nights", "title": "Whether you sleep short", "question": "Are most of your nights shorter than seven hours?",
-      "reads": ["sleep_hours"], "compute": "tendency", "version": 2, "with": { "below": 7, "yes": "Most of your nights are shorter than seven hours", "no": "Most of your nights are seven hours or longer" }, "days": 28,
+      "reads": ["sleep_hours"], "compute": "tendency", "version": 3, "with": { "below": 7, "yes": "Most of your nights are shorter than seven hours", "no": "Most of your nights are seven hours or longer" }, "days": 28,
       "expects": "Of the nights that follow, as many are short as the range says.",
       "origin": "Aniki's own: the share of short nights, with the range it may have in the long run"
     },
@@ -151,13 +151,13 @@
     },
     {
       "id": "after_midnight", "title": "Whether you fall asleep after midnight", "question": "Do most of your nights begin after midnight?",
-      "reads": ["fell_asleep"], "compute": "tendency", "version": 2, "with": { "above": 0, "yes": "On most nights you fall asleep after midnight", "no": "On most nights you fall asleep before midnight" }, "days": 28,
+      "reads": ["fell_asleep"], "compute": "tendency", "version": 3, "with": { "above": 0, "yes": "On most nights you fall asleep after midnight", "no": "On most nights you fall asleep before midnight" }, "days": 28,
       "expects": "Of the nights that follow, as many begin after midnight as the range says.",
       "origin": "Aniki's own: the share of such nights, with the range it may have in the long run"
     },
     {
       "id": "phone_at_night", "title": "Whether you take up the phone at night", "question": "Are you at the phone between falling asleep and waking?",
-      "reads": ["night_screen"], "compute": "tendency", "version": 2, "with": { "above": 3, "yes": "On most nights you are at the phone for more than three minutes before the night is over", "no": "On most nights you leave the phone alone until you wake" }, "days": 28,
+      "reads": ["night_screen"], "compute": "tendency", "version": 3, "with": { "above": 3, "yes": "On most nights you are at the phone for more than three minutes before the night is over", "no": "On most nights you leave the phone alone until you wake" }, "days": 28,
       "expects": "Of the nights that follow, as many have the phone in them as the range says.",
       "origin": "Aniki's own: the share of nights with more than three minutes at the screen. Less than that can come from not knowing to the minute when a night began and ended"
     }

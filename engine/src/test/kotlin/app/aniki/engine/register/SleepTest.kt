@@ -136,12 +136,13 @@ class SleepTest {
             // Midnight tells most of these people apart too easily, so each has an hour of their own.
             val began = nights(one).map { (clock(one, it.from) + 12).mod(24.0) - 12 }
             List(2) {
-                val limit = began.sorted()[(began.size * (0.3 + 0.4 * r.nextDouble())).toInt()]
+                // People of all kinds: with a week ahead, those near the middle never truly have a sure one.
+                val limit = began.sorted()[(began.size * (0.1 + 0.8 * r.nextDouble())).toInt()]
                 val n = 28 + r.nextInt(began.size - Statements.AHEAD - 28)
                 val says = says("after_midnight", began.take(n).map { it - limit })
                 val yes = says["says"] == "On most nights you fall asleep after midnight"
                 val came = began.drop(n).take(Statements.AHEAD).count { it > limit }
-                habit to (says["sure"] as Double to if (came * 2 == Statements.AHEAD) 0.5 else if (came * 2 > Statements.AHEAD == yes) 1.0 else 0.0)
+                habit to (says["sure"] as Double to if (came * 2 > Statements.AHEAD == yes) 1.0 else 0.0)
             }
         }
         val (shifts, others) = said.filter { it.second.first in 0.75..0.85 }.partition { it.first == Invented.Habit.SHIFTS }.toList().map { some -> some.map { it.second } }

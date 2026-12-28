@@ -52,7 +52,7 @@
     },
     {
       "id": "reply_within_the_hour", "title": "Whether you reply within the hour", "question": "On most days, do people wait less than an hour for you?",
-      "reads": ["reply_minutes"], "compute": "tendency", "version": 2, "with": { "below": 60, "yes": "On most days on which you reply to somebody, you do it within the hour", "no": "On most days on which you reply to somebody, it takes you an hour or longer" }, "days": 28,
+      "reads": ["reply_minutes"], "compute": "tendency", "version": 3, "with": { "below": 60, "yes": "On most days on which you reply to somebody, you do it within the hour", "no": "On most days on which you reply to somebody, it takes you an hour or longer" }, "days": 28,
       "expects": "Of the days with a reply that follow, as many are below an hour as the range says.",
       "origin": "Aniki's own: the share of days with a reply on which the middle one took less than an hour, counted as under \"How fast you reply\""
     },
@@ -70,7 +70,7 @@
     },
     {
       "id": "calls_somebody", "title": "Whether you call somebody", "question": "Do you call somebody on most days?",
-      "reads": ["calls_made"], "compute": "tendency", "version": 2, "days": 28,
+      "reads": ["calls_made"], "compute": "tendency", "version": 3, "days": 28,
       "with": { "above": 0, "yes": "On most days you call somebody", "no": "On most days you call nobody" },
       "expects": "Of the days that follow, as many have a call of yours as the range says.",
       "origin": "Aniki's own: the share of days with a call that you made and somebody took, by the phone's list. What you call through other apps isn't in it"

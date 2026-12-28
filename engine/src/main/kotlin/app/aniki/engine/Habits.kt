@@ -9,7 +9,8 @@ private const val MIN = 60_000.0
 /**
  * What becomes a habit, and what follows a day without it. A day counts as done when the measure lies `above` a number.
  * Most of these turn the days into other yes or no questions, and leave it to [Statements] to say how sure an answer is
- * and to keep the score. The next 28 days are then the next 28 of the days in question, such as those after a miss, and the entry names them in `next`.
+ * and to keep the score. What is said is then about the days in question among those of the next seven dates, such as
+ * those after a miss, and the entry names them in `next`.
  */
 object Habits {
     val computes = mapOf(
@@ -127,7 +128,9 @@ object Habits {
                 return work.known.without(source, measure).map { f -> f.with(had[f.day]?.value?.takeIf { f.valid && f.value == was[f.day]?.value }) }
             }
         }
-        val method = work.method.run { Method(id, chapter, title, question, reads, compute, with, days, yardstick, expects, origin, version, print) }
+        // Whoever reads the entry has to know that not every day is one in question.
+        val words = with + listOfNotNull(work.method.with["next"]?.let { "next" to it })
+        val method = work.method.run { Method(id, chapter, title, question, reads, compute, words, days, yardstick, expects, origin, version, print) }
         val inner = Work(method, listOf(some), known) { work.go(); true }
         return try {
             Statements.computes.getValue("tendency").of(inner)

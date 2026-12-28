@@ -61,7 +61,7 @@
   "methods": [
     {
       "id": "pulse_falls", "title": "How far your pulse falls at night", "question": "Does your heart slow down by a tenth when you sleep?",
-      "reads": ["night_pulse", "day_pulse"], "compute": "fall", "version": 2, "days": 28,
+      "reads": ["night_pulse", "day_pulse"], "compute": "fall", "version": 3, "days": 28,
       "with": { "above": 10, "yes": "On most nights your pulse falls by more than a tenth", "no": "On most nights your pulse falls by a tenth at most" },
       "yardstick": {
         "source": "Ben-Dov and others, Blunted heart rate dip during sleep and all-cause mortality, Archives of Internal Medicine 167(19), 2116",

@@ -160,7 +160,7 @@
     },
     {
       "id": "long_looks", "title": "Whether you stay at the phone for long", "question": "Do you stay at the phone for more than twenty minutes at a time?",
-      "reads": ["longest_look"], "compute": "tendency", "version": 2,
+      "reads": ["longest_look"], "compute": "tendency", "version": 3,
       "with": {
         "above": 20, "yes": "On most days you stay at the phone for more than twenty minutes at a time", "no": "On most days you never stay at the phone for more than twenty minutes at a time"
       },
@@ -170,7 +170,7 @@
     },
     {
       "id": "long_workdays", "title": "Whether your working days are long", "question": "Are you at work for more than eight hours from Monday to Friday?",
-      "reads": ["work_hours"], "compute": "tendency", "version": 2,
+      "reads": ["work_hours"], "compute": "tendency", "version": 3,
       "with": {
         "above": 8, "on": "weekdays", "next": "days from Monday to Friday", "yes": "On most days from Monday to Friday you are at work for more than eight hours", "no": "On most days from Monday to Friday you are at work for eight hours or less"
       },
