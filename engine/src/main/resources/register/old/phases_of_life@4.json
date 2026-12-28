@@ -1,0 +1,7 @@
+{
+  "chapter": "mind",
+  "id": "phases_of_life", "title": "Whether your days come in phases", "question": "Are there stretches of days or weeks in which you sleep, move, stay at home and use the phone differently?",
+  "reads": ["sleep_hours", "steps", "screen_hours", "home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 4,
+  "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
+  "origin": "Aniki's own: four explanations of the same days, of which each pays for its numbers after Schwarz, Estimating the dimension of a model, The Annals of Statistics 6(2), 461, 1978"
+}

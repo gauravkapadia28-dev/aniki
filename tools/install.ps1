@@ -107,10 +107,11 @@ if ((Test-Path $mateApk) -and (Yes 'Install the companion as well? It hears noti
 }
 if (Yes 'Allow it everything it can use now? You can also do that one by one in the app.') {
     # One that this Android doesn't know is no loss.
-    foreach ($right in 'ACTIVITY_RECOGNITION', 'BLUETOOTH_CONNECT', 'POST_NOTIFICATIONS', 'READ_CALL_LOG', 'READ_CALENDAR', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'PACKAGE_USAGE_STATS', 'DUMP') {
+    foreach ($right in 'ACTIVITY_RECOGNITION', 'BLUETOOTH_CONNECT', 'POST_NOTIFICATIONS', 'READ_CALL_LOG', 'READ_CONTACTS', 'READ_CALENDAR', 'READ_CELL_BROADCASTS', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'PACKAGE_USAGE_STATS', 'DUMP') {
         On @('shell', 'pm', 'grant', $App, "android.permission.$right") | Out-Null
     }
     On @('shell', 'appops', 'set', $App, 'GET_USAGE_STATS', 'allow') | Out-Null
+    On @('shell', 'appops', 'set', '--uid', $App, 'MANAGE_EXTERNAL_STORAGE', 'allow') | Out-Null
     On @('shell', 'dumpsys', 'deviceidle', 'whitelist', "+$App") | Out-Null
     # Or Android stops it after some months in which you don't open it.
     On @('shell', 'appops', 'set', $App, 'AUTO_REVOKE_PERMISSIONS_IF_UNUSED', 'ignore') | Out-Null

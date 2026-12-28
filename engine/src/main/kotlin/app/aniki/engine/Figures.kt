@@ -93,9 +93,10 @@ enum class Mark {
  * A measure on the day of the date [day]. [way] is the one it comes from, and [share] how much of the day that one saw.
  * [value] is null when no way saw enough; [seen] has the share of each, so that it can be told why.
  * [sure] is how likely it is that what it comes from happened at all, so that whatever rests on it can take over the doubt (E24).
+ * [rests] lists what that is, by name, and how sure each is.
  */
 class Figure(
-    val measure: String, val day: Long, val value: Double?, val way: String?, val share: Double, val seen: Map<String, Double>, val marks: Set<Mark> = emptySet(), val sure: Double = 1.0,
+    val measure: String, val day: Long, val value: Double?, val way: String?, val share: Double, val seen: Map<String, Double>, val marks: Set<Mark> = emptySet(), val sure: Double = 1.0, val rests: Map<String, Double> = emptyMap(),
 ) {
     /** Whether it counts among the days that a method needs. */
     val valid get() = value != null && Mark.OPEN !in marks
@@ -114,12 +115,22 @@ class Figures(
     private val book: Book, private val zones: Zones, private val looks: Looks, sleeps: List<Episode>, others: List<Episode>, private val roles: Map<Int, Pair<Role, Double>>, private val bonds: List<Bond>,
     private val span: Span, wrong: Wrong,
 ) {
-    private class Drop(val from: Long, val to: Long, val value: Double, val sure: Double = 1.0, /** Set for what was told of a whole date. */ val date: Long? = null)
+    private class Drop(val from: Long, val to: Long, val value: Double, val sure: Double = 1.0, /** Set for what was told of a whole date. */ val date: Long? = null, val rests: Map<String, Double> = emptyMap())
 
     private val sleeps = sleeps.filterNot(wrong::holds)
 
     /** A plan that was called off stands in the calendar still. What probably didn't happen isn't counted. */
     private val episodes = others.filter { it.certainty >= 0.5 && !wrong.holds(it) }
+
+    /**
+     * Sleeps, stays and what a place is to somebody, each as sure as it is by itself, and every stay at such a place as
+     * sure as both together. "Place N is home" rests on nothing: it holds by most nights and not by all of them.
+     */
+    private val judged = Witnesses.judge(
+        (this.sleeps + episodes.filter { it.kind == Kind.STAY }).map { Inference(name(it), it.certainty, 0.0) } +
+            roles.map { (place, role) -> Inference("${role.first} $place", role.second, 0.0) } +
+            episodes.mapNotNull { e -> role(e)?.let { Inference("${name(e)} $it", 1.0, 0.0, listOf(name(e), it)) } },
+    )
     private val pages = HashMap<String, List<Page>>()
     private val drops = HashMap<Way, List<Drop>>()
     private val views = HashMap<Seen, List<Span>>()
@@ -169,6 +180,7 @@ class Figures(
         var used: Way? = null
         var value: Double? = null
         var sure = 1.0
+        var rests = emptyMap<String, Double>()
         for (way in measure.ways) {
             // As long as nobody knows where home is, nobody knows either that somebody wasn't there.
             if (way.role != null && roles.values.none { it.first.name.lowercase() == way.role }) continue
@@ -181,10 +193,18 @@ class Figures(
             if (used != null || share < way.least) continue
             value = (take(way, day, some) ?: way.none)?.times(way.times) ?: continue
             used = way
-            if (some.isNotEmpty()) sure = some.map { it.sure }.average()
+            if (some.isNotEmpty()) {
+                sure = some.map { it.sure }.average()
+                rests = some.flatMap { it.rests.entries }.associate { it.key to it.value }
+            }
         }
         // What was read during a night also rests on there having been one. A sleep has that doubt already.
-        if (used?.during == During.NIGHT && used.kind != Kind.SLEEP) sure *= checkNotNull(night).certainty
+        if (used?.during == During.NIGHT && used.kind != Kind.SLEEP) {
+            val slept = name(checkNotNull(night))
+            val holds = judged.getValue(slept).sure
+            sure *= holds
+            rests = rests + (slept to holds)
+        }
         val share = used?.let { seen[it.id] } ?: 0.0
         val marks = HashSet<Mark>()
         // The night that a day began with is over, even while the day isn't.
@@ -194,7 +214,7 @@ class Figures(
             val window = checkNotNull(window(used, day, night))
             if (used.seen.any { it is Seen.Source } && sparing.sumOf { it.shared(window) } > window.length / 4) marks += Mark.SPARING
         }
-        return Figure(measure.id, day.number, value, used?.id, share, seen, marks, sure)
+        return Figure(measure.id, day.number, value, used?.id, share, seen, marks, sure, rests)
     }
 
     private fun window(way: Way, day: Day, night: Episode?): Span? = when (way.during) {
@@ -223,21 +243,28 @@ class Figures(
 
     private fun episodes(way: Way, day: Day, night: Episode?, window: Span): List<Drop> {
         val meant = (if (way.kind == Kind.SLEEP) sleeps else episodes).filter { e ->
-            e.kind == way.kind && way.takes { if (it == "what") e.what else e.detail[it] } && (way.role == null || role(e) == way.role)
+            e.kind == way.kind && way.takes { if (it == "what") e.what else e.detail[it] } && (way.role == null || role(e)?.substringBefore(' ')?.lowercase() == way.role)
         }
         // A sleep belongs to the day on which it ends, and anything else to the one in which it begins, unless its length can be shared out.
         val own = when {
             way.kind == Kind.SLEEP -> meant.filter { if (way.during == During.NIGHT) it == night else it == night || it.to >= day.from && it.to < day.to }
-            way.field == null && way.take in SHARED -> return meant.map { it to Span(it.from, it.to) }.filter { (_, s) -> s.touches(window) }.map { (e, s) -> Drop(max(s.from, window.from), min(s.to, window.to), s.shared(window) / HOUR.toDouble(), sure(way, e)) }
+            way.field == null && way.take in SHARED -> return meant.map { it to Span(it.from, it.to) }.filter { (_, s) -> s.touches(window) }.map { (e, s) -> drop(way, e, max(s.from, window.from), min(s.to, window.to), s.shared(window) / HOUR.toDouble()) }
             else -> meant.filter { it.from >= window.from && it.from < window.to }
         }
-        return own.mapNotNull { e -> (if (way.field == null) e.length / HOUR.toDouble() else number(e.detail[way.field]))?.let { Drop(e.from, e.to, it, sure(way, e)) } }
+        return own.mapNotNull { e -> (if (way.field == null) e.length / HOUR.toDouble() else number(e.detail[way.field]))?.let { drop(way, e, e.from, e.to, it) } }
     }
 
-    /** Where a way asks for home or work, it also has to be right about what the place is. */
-    private fun sure(way: Way, e: Episode) = e.certainty * if (way.role == null) 1.0 else e.what?.toIntOrNull()?.let { roles[it]?.second } ?: 1.0
+    /** Where a way asks for home or work, it also has to be right about what the place is. What isn't a sleep or a stay keeps its own certainty. */
+    private fun drop(way: Way, e: Episode, from: Long, to: Long, value: Double): Drop {
+        val id = if (way.role == null) name(e) else "${name(e)} ${role(e)}"
+        val one = judged[id] ?: return Drop(from, to, value, e.certainty)
+        return Drop(from, to, value, one.sure, rests = one.rests.ifEmpty { mapOf(id to one.sure) })
+    }
 
-    private fun role(e: Episode): String = e.what?.toIntOrNull()?.let { roles[it]?.first?.name?.lowercase() }.orEmpty()
+    private fun name(e: Episode) = "${e.kind} ${e.from}"
+
+    /** The name of what the place of a stay is, such as that it is home, or null for any other. */
+    private fun role(e: Episode): String? = if (e.kind != Kind.STAY) null else e.what?.toIntOrNull()?.let { place -> roles[place]?.let { "${it.first} $place" } }
 
     private fun samples(way: Way): List<Drop> {
         val column = Streams[checkNotNull(way.stream)].columns.indexOfFirst { it.name == way.field }

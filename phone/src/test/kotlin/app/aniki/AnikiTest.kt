@@ -380,9 +380,30 @@ class AnikiTest {
     @Test
     fun itAsksForNothingItMustNotHave() {
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
-        for (never in listOf("INTERNET", "RECORD_AUDIO", "CAMERA", "READ_SMS", "RECEIVE_SMS", "READ_CONTACTS")) assertFalse(never, "android.permission.$never" in asked)
+        for (never in listOf("INTERNET", "RECORD_AUDIO", "CAMERA", "READ_SMS", "RECEIVE_SMS")) assertFalse(never, "android.permission.$never" in asked)
+        for (right in listOf("READ_CONTACTS", "READ_CELL_BROADCASTS", "MANAGE_EXTERNAL_STORAGE")) assertTrue(right, "android.permission.$right" in asked)
         for (type in HEALTH_TYPES) assertTrue("${type.permission} is missing in the manifest", type.permission in asked)
         for (permission in Health.permissions + PhoneNeed.entries.flatMap { it.permissions }) assertTrue(permission, permission in asked)
+    }
+
+    /** G3: with nothing allowed the three new needs are unmet, and neither they nor the rest break. */
+    @Test
+    fun theNewNeedsAreUnmetWithNothingAllowed() {
+        for (need in PhoneNeed.entries) runCatching { need.met(app) }.onFailure { throw AssertionError("${need.id}: $it") }
+        for (need in listOf(PhoneNeed.CONTACTS, PhoneNeed.FILES, PhoneNeed.WARNINGS)) {
+            assertFalse(need.id, need.met(app))
+            assertTrue("${need.id} can be offered", need.action != null)
+            runCatching { need.page(app) }.onFailure { throw AssertionError("${need.id} page: $it") }
+        }
+        assertTrue("the list of files is no dialog", PhoneNeed.FILES.permissions.isEmpty())
+        assertEquals(listOf(android.Manifest.permission.READ_CONTACTS), PhoneNeed.CONTACTS.permissions)
+        assertEquals(listOf("android.permission.READ_CELL_BROADCASTS"), PhoneNeed.WARNINGS.permissions)
+    }
+
+    /** S14: no need has a title twice. */
+    @Test
+    fun noNeedHasItsTitleTwice() {
+        assertEquals(PhoneNeed.entries.size, PhoneNeed.entries.map { it.title }.distinct().size)
     }
 
     @Test

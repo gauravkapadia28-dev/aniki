@@ -130,7 +130,7 @@
     },
     {
       "id": "work_against_others", "title": "Your hours at work beside a standard week", "question": "Do you work longer than a standard week?",
-      "reads": ["work_hours"], "compute": "against", "version": 2, "view": "week", "days": 28,
+      "reads": ["work_hours"], "compute": "against", "version": 3, "view": "week", "days": 28,
       "with": {
         "take": "mean",
         "words": {
@@ -179,7 +179,7 @@
     },
     {
       "id": "long_workdays", "title": "Whether your working days are long", "question": "Are you at work for more than eight hours from Monday to Friday?",
-      "reads": ["work_hours"], "compute": "tendency", "view": "day", "version": 4,
+      "reads": ["work_hours"], "compute": "tendency", "view": "day", "version": 5,
       "with": {
         "above": 8, "on": "weekdays", "next": "days from Monday to Friday", "yes": "On most days from Monday to Friday you are at work for more than eight hours", "no": "On most days from Monday to Friday you are at work for eight hours or less"
       },
