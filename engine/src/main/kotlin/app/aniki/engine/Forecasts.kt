@@ -62,6 +62,8 @@ class Scored(val side: Side, val view: String, val from: Long, val method: Strin
 class Compared(val better: Double, val error: Double?, val days: Int)
 
 object Forecasts {
+    /** Where the entries of the nights are in the ledger. */
+    const val STREAM = "made.forecast"
     const val DAY = "day"
     const val WEEK = "week"
     const val ALL = "all"

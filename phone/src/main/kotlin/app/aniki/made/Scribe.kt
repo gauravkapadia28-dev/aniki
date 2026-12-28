@@ -2,15 +2,21 @@ package app.aniki.made
 
 import android.content.Context
 import android.os.PowerManager
+import app.aniki.core.Entry
 import app.aniki.core.Life
 import app.aniki.core.Streams
 import app.aniki.engine.Book
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Figure
+import app.aniki.engine.Forecast
+import app.aniki.engine.Forecasts
 import app.aniki.engine.Less
+import app.aniki.engine.Method
 import app.aniki.engine.Night
+import app.aniki.engine.NightForecasts
 import app.aniki.engine.Page
 import app.aniki.engine.Register
+import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Span
 import app.aniki.engine.Wrong
@@ -99,7 +105,10 @@ class Scribe(
         try {
             // Only this counts as a time on the charger. A screen that brings the days up to date doesn't put the methods off.
             if (may()) last = now()
-            return Night(register, made, without = Verdict.left(ledger)).work(may)
+            val night = Night(register, made, without = Verdict.left(ledger))
+            val left = night.work(may)
+            foresee(night)
+            return left
         } catch (e: Exception) {
             failed(e)
             return 0
@@ -110,6 +119,55 @@ class Scribe(
             busy.set(false)
         }
     }
+
+    /**
+     * Writes down what the methods that are done expect (E17): for one date to come, and once a week for seven of them.
+     * What is written stays. A later visit for the same date only adds what was missing. Trouble here leaves the night be.
+     */
+    private fun foresee(night: Night) {
+        try {
+            val t = now()
+            // The entries that can still matter: none is about a date more than a week after the day it was written.
+            val written = ledger.read(Forecasts.STREAM, t - 9 * DAY, t + 2 * DAY, Int.MAX_VALUE).mapNotNull { s ->
+                NightForecasts.read(Entry.text(s.entry.enc, s.entry.body))?.let { it to (s.entry.key?.substringAfterLast('/')?.toIntOrNull() ?: 0) }
+            }
+            for (side in Side.entries) {
+                val kept = made.of(side)
+                val newest = kept.dates()?.last ?: continue
+                // Dates are those of the chapters, by the clock that they go by. The night belongs to the date to come
+                // until four in its morning, unless the chapters hold that day already.
+                val zones = kept.zones()
+                val date = max(zones.day(t) + if (zones.hour(t) < MORNING) 0 else 1, newest + 1)
+                // What a result calls tomorrow is the date after the newest day it knew. That is [newest] for one that was
+                // worked out from the chapters as they are now.
+                if (date != newest + 1) continue
+                val results = kept.results()
+                val done = night.current(side).mapNotNull { m -> results[m.id]?.let { m to it } }
+                val figures = HashMap<String, List<Figure>>()
+                val same = written.filter { it.first.side == side.name.lowercase() }
+                for (view in listOf(Forecasts.DAY, Forecasts.WEEK)) {
+                    val some = same.filter { it.first.view == view }
+                    val last = if (view == Forecasts.WEEK) some.maxOfOrNull { it.first.from } else null
+                    if (last != null && last != date && date - last < WEEK) continue
+                    val before = some.filter { it.first.from == date }
+                    val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map { it.method to it.choice } }
+                    val rows = rows(done, view, Forecasts.ALL) { figures.getOrPut(it) { kept.figures(it) } }.filterNot { it.method to it.choice in there }
+                    if (rows.isEmpty()) continue
+                    val entry = NightForecasts.of(side, view, date, if (view == Forecasts.DAY) date else date + WEEK - 1, rows)
+                    val number = (before.maxOfOrNull { it.second } ?: 0) + 1
+                    ledger.append(listOf(Entry.packed(Forecasts.STREAM, t, t, zones.at(t), 1, entry.json(), "${entry.side}/$view/$date/$number")))
+                }
+            }
+        } catch (e: Exception) {
+            failed(e)
+        } catch (e: OutOfMemoryError) {
+            failed(e)
+        }
+    }
+
+    /** One row for each of the methods [done] that has a form, with their results by one [choice] of days. */
+    private fun rows(done: List<Pair<Method, Result>>, view: String, choice: String, figures: (String) -> List<Figure>): List<Forecast> =
+        done.mapNotNull { (method, result) -> Forecasts.row(method, result, view, figures, choice) }
 
     /**
      * Works out the last year again with each source taken out (E9), chapter by chapter, for as long as it [may] go on.
@@ -251,6 +309,10 @@ class Scribe(
     private companion object {
         const val PATIENCE = 5 * 60_000L
         const val DAY = 24 * 3_600_000L
+
+        /** So early in the morning a night still belongs to the date that begins with it. */
+        const val MORNING = 4.0
+        const val WEEK = 7
 
         /** Between two times on the charger. */
         const val REST = 3 * 60 * 60_000L
