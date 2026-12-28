@@ -85,7 +85,7 @@ How an entry is written:
 - A word that nobody knows is an error, and `RegisterTest` shows it. `version` goes up when a computation changes and the same readings give something else. Whoever raises a version puts the old entry, exactly as it was with its `chapter`, in `engine/src/main/resources/register/old/<id>@<version>.json`, and its file name on a line of `all.txt` there. Whoever changes what a computation gives adds a new name for it, such as `usual_2`, and leaves the old one in the code. Old versions don't run at night; their results are their stored forecasts, and only erasing removes those (E34).
 - "Doc 3 v2" holds private details beside its methods. Take the method, the paper and its numbers, and nothing about the owner.
 
-What it doesn't do yet: when a later version of an entry in Guna moves it to another day, the day it came from isn't worked out again. No measure reads Guna so far. Whoever adds the first one says so in the report, and the floor's thread does it.
+Some kinds of entry in Guna feed no daily number in 5a: `food_after` is a list of words, which a daily number can't hold, and waits for build 6; `effect_check` only means something beside what it was about, and waits for Findings; `season_mark` and `stay` say what a time was like, and can join the choice of days later; `hunch` and `hunch_outcome` are forecasts of yours, and can be scored beside Aniki's once 5c is there; `note` is free text, and stays on the timeline.
 
 ## Then side by side
 
