@@ -61,8 +61,11 @@ class Eyes : AccessibilityService() {
     private var front = emptySet<Int>()
     private val readAt = HashMap<Int, Long>()
 
-    /** The windows that have been read, and since when Android no longer lists one, if it doesn't. */
-    private val remembered = HashMap<Int, Long?>()
+    /**
+     * The windows that have been read, the last one at the end. Android lists only those on the screen, so it never says that
+     * one is gone for good. What was secret in a window is forgotten when very many others have come since.
+     */
+    private val remembered = LinkedHashSet<Int>()
     private var before = -Turn.STEPS.last()
     private var started = false
 
@@ -199,8 +202,6 @@ class Eyes : AccessibilityService() {
         synchronized(noted) { noted.clear() }
         waiting.clear()
         front = emptySet()
-        // Nobody looks, so no window is known to be gone. (And nothing is left to be due at once, again and again.)
-        remembered.replaceAll { _, _ -> null }
     }
 
     /** When the next reading is due, or null if nothing waits for one. */
@@ -210,19 +211,27 @@ class Eyes : AccessibilityService() {
         return Turn.nextRead(all.minOf { it.first }, all.maxOf { it.second }, before, gap ?: Turn.STEPS.last())
     }
 
-    private fun forgetting(): Long? = remembered.values.filterNotNull().minOfOrNull { it + FORGET }
-
     private fun plan() {
         val on = hand ?: return
         on.removeCallbacks(turn)
-        val next = listOfNotNull(reading(), visits.due(), forgetting()).minOrNull() ?: return
+        val next = listOfNotNull(reading(), visits.due()).minOrNull() ?: return
         on.postDelayed(turn, maxOf(0, next - SystemClock.elapsedRealtime()))
     }
 
     private fun run() {
         val now = SystemClock.elapsedRealtime()
         val read = reading().let { it != null && now >= it }
-        if (read || visits.due().let { it != null && now >= it } || forgetting().let { it != null && now >= it }) look(read)
+        if (read || visits.due().let { it != null && now >= it }) {
+            try {
+                look(read)
+            } catch (e: RuntimeException) {
+                // Without this, changes would stay noted and nobody would ever be told of new ones.
+                synchronized(noted) { noted.clear() }
+                waiting.clear()
+                hand?.postDelayed(turn, Turn.STEPS.last())
+                return
+            }
+        }
         plan()
     }
 
@@ -238,10 +247,8 @@ class Eyes : AccessibilityService() {
         // With the screen off or locked, nothing at all is read.
         if (!getSystemService(PowerManager::class.java).isInteractive || getSystemService(KeyguardManager::class.java).isKeyguardLocked) return away()
         val at = now()
-        val listed = windows
-        forget(listed.mapTo(HashSet()) { it.id }, at.up)
         // Applications alone: never a keyboard, a status bar, a notification, a divider or a picture in a picture.
-        val apps = listed.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }.associateBy { it.id }
+        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }.associateBy { it.id }
         if (read) {
             synchronized(noted) {
                 for ((window, changes) in noted) waiting.getOrPut(window) { changes }.last = changes.last
@@ -272,26 +279,13 @@ class Eyes : AccessibilityService() {
             write(visits.refuse(window.id, app, leftOut, at))
             return
         }
-        remembered[window.id] = null
+        remembered.remove(window.id)
+        remembered.add(window.id)
+        if (remembered.size > MANY) remembered.first().let { memory.forget(it); remembered.remove(it) }
         val read = Walk(memory, window.id).lines(root, window.title)
         // Without a gap the day's work is spent: the title and the address, and no line.
         val kept = if (gap != null) read else Read(emptyList(), read.title, read.address, read.fields, read.pad, read.whole, read.buttons, read.letters, read.named)
-        write(visits.read(window.id, app, kept, at))
-    }
-
-    /** What was secret in a window is forgotten once Android hasn't listed it for a while. */
-    private fun forget(listed: Set<Int>, up: Long) {
-        for (window in remembered.keys.toList()) {
-            val since = remembered[window]
-            if (window in listed) {
-                remembered[window] = null
-            } else if (since == null) {
-                remembered[window] = up
-            } else if (up - since >= FORGET) {
-                memory.forget(window)
-                remembered.remove(window)
-            }
-        }
+        write(visits.read(window.id, app, kept, at, if (read.named) window.title?.toString() else null))
     }
 
     private fun write(notes: List<Note>) {
@@ -336,7 +330,7 @@ class Eyes : AccessibilityService() {
 
         /** No window has this number, so it only asks for a look. */
         private const val NONE = -1
-        private const val FORGET = 5_000L
+        private const val MANY = 1_000
         private const val PATIENCE = 3_000L
 
         private fun zone(t: Long): Int = TimeZone.getDefault().getOffset(t) / 60_000

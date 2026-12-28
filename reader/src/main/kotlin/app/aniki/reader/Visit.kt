@@ -62,11 +62,14 @@ class Visits(private val zone: (Long) -> Int) {
 
     operator fun get(window: Int): Visit? = open[window]
 
-    /** [window], of [app], is in front and was read. */
-    fun read(window: Int, app: String, read: Read, at: At): List<Note> {
+    /**
+     * [window], of [app], is in front and was read. [name] is the window's own title as it stands there. It is compared and
+     * never kept, because what is taken out of the cleaned one may change with the lines around it.
+     */
+    fun read(window: Int, app: String, read: Read, at: At, name: String? = read.title.takeIf { read.named }): List<Note> {
         val notes = mutableListOf<Note>()
         var visit = open[window]
-        if (visit != null && (visit.app != app || over(visit, at) || another(visit, read))) {
+        if (visit != null && (visit.app != app || over(visit, at) || another(visit, read, name))) {
             notes += end(visit, at)
             visit = null
         }
@@ -80,7 +83,6 @@ class Visits(private val zone: (Long) -> Int) {
         now.readings++
         if (read.named && read.title != null) {
             if (now.title != read.title) now.changed = true
-            now.windowTitle = read.title
             now.title = read.title
         } else if (now.title == null && read.title != null) {
             now.title = read.title
@@ -94,12 +96,13 @@ class Visits(private val zone: (Long) -> Int) {
             now.whole = false
             now.changed = true
         }
+        if (name != null) now.windowTitle = name
         val had = now.sheet.lines.isNotEmpty()
         if (now.sheet.see(read.lines, ((at.up - now.up) / 1000).toInt()) > 0) now.changed = true
         // A full sheet ends the visit. The next one stands by itself, so it takes all of this reading.
         if (had && read.lines.any { left(now.sheet, it) }) {
             notes += end(now, at)
-            notes += read(window, app, read, at)
+            notes += read(window, app, read, at, name)
         }
         return notes
     }
@@ -109,8 +112,8 @@ class Visits(private val zone: (Long) -> Int) {
         return line.isNotEmpty() && line !in sheet.known && sheet.letters + line.length > FULL
     }
 
-    private fun another(visit: Visit, read: Read) =
-        read.named && read.title != null && visit.windowTitle != null && read.title != visit.windowTitle ||
+    private fun another(visit: Visit, read: Read, name: String?) =
+        name != null && visit.windowTitle != null && name != visit.windowTitle ||
             read.address != null && visit.address != null && read.address != visit.address
 
     private fun over(visit: Visit, at: At) = visit.gone.let { it != null && at.up - it > BREAK } || at.up - visit.up >= MOST

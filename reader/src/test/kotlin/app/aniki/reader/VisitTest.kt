@@ -209,4 +209,13 @@ class VisitTest {
         const val APP = "com.example.notes"
         const val START = 1_700_000_000_000L
     }
+
+    /** What is taken out of a title may change with the lines around it. That is no other window. */
+    @Test
+    fun theTitleAsItStandsDecidesAndNotTheCleanedOne() {
+        notes += visits.read(1, APP, page("One", title = "Room 482913"), at(0), "Room 482913")
+        notes += visits.read(1, APP, page("One", "Your code"), at(2_000), "Room 482913")
+        finish(4_000)
+        assertEquals(1, done().size)
+    }
 }
