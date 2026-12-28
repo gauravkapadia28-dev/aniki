@@ -78,9 +78,9 @@
     },
     {
       "id": "pulse_against_others", "title": "Your pulse at rest among others", "question": "Is your heart slower or faster at rest than other people's?",
-      "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "days": 14, "version": 2,
+      "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "days": 14, "version": 3,
       "with": {
-        "over": 60, "take": "mean", "doctor": { "below": 40, "above": 90 },
+        "over": 60, "take": "mean", "far": { "below": 40, "above": 90 },
         "words": {
           "below": "Your pulse at rest is {yours}, slower than most. Of 100 people in the study, about {lower_in_100} had a slower one",
           "within": "Your pulse at rest is {yours}, like that of most people. Of 100 in the study, about {lower_in_100} had a slower one",
@@ -95,13 +95,13 @@
         "numbers": { "mean": 65.5, "sd": 7.7 }
       },
       "expects": "The mean of the next 60 days lies within three beats of this one.",
-      "origin": "The mean over the last 60 days that were recorded alike: your health app's own figure of the pulse at rest, or else the middle of the pulse asleep. The study took Fitbit's own resting rate. Where another device looked at deep sleep alone, the mean of 25,000 people was 55.9 (Miller and others, PLoS ONE 15(12), e0243693, 2020, table 1). Aniki chose the limits for its advice, about three spreads from the mean"
+      "origin": "The mean over the last 60 days that were recorded alike: your health app's own figure of the pulse at rest, or else the middle of the pulse asleep. The study took Fitbit's own resting rate. Where another device looked at deep sleep alone, the mean of 25,000 people was 55.9 (Miller and others, PLoS ONE 15(12), e0243693, 2020, table 1). Aniki chose the limits for what it calls far out, about three spreads from the mean"
     },
     {
       "id": "oxygen_against_others", "title": "Your oxygen at night beside others'", "question": "Is there as much oxygen in your blood at night as in other people's?",
-      "reads": ["night_oxygen"], "compute": "against", "days": 14,
+      "reads": ["night_oxygen"], "compute": "against", "days": 14, "version": 2,
       "with": {
-        "over": 60, "take": "mean", "doctor": { "below": 91 },
+        "over": 60, "take": "mean", "far": { "below": 91 },
         "words": {
           "below": "At night it is {yours}%, lower than usual among the people of the study",
           "within": "At night it is {yours}%, as usual among the people of the study",
@@ -116,7 +116,7 @@
         "numbers": { "low": 93.91, "high": 96.85 }
       },
       "expects": "The mean of the next 60 nights lies on the same side of the span.",
-      "origin": "The mean over the last 60 nights. Aniki chose the limit for its advice, three standard deviations below the mean"
+      "origin": "The mean over the last 60 nights. Aniki chose the limit for what it calls far out, three standard deviations below the mean"
     },
     {
       "id": "fitness_age", "title": "The age that your fitness is usual at", "question": "At what age are people usually as fit as you?",
@@ -140,9 +140,9 @@
     },
     {
       "id": "weight_against_others", "title": "Your weight for your height", "question": "Is your weight in the span in which the fewest died?",
-      "reads": ["weight", "height"], "compute": "body_mass", "days": 1, "version": 2,
+      "reads": ["weight", "height"], "compute": "body_mass", "days": 1, "version": 3,
       "with": {
-        "over": 10, "doctor": { "below": 18.5, "above": 35, "says": "Show it to a doctor, who can tell whether it matters for you." },
+        "over": 10, "far": { "below": 18.5, "above": 35 },
         "words": {
           "below": "Your weight by the square of your height is {yours}, below the 20 to 25 at which the fewest died",
           "within": "Your weight by the square of your height is {yours}, within the 20 to 25 at which the fewest died",
@@ -156,7 +156,7 @@
         "numbers": { "low": 20, "high": 25 }
       },
       "expects": "The middle of the next ten weighings lies on the same side of the span.",
-      "origin": "Weight in kilograms divided by the square of the height in metres, from the middle of the last ten days with a weight and the last height. Aniki chose the limits for its advice, from where on the study found half as many deaths again below the span, and nearly twice as many above it. It gives none before three days with a weight, because one can be mistyped"
+      "origin": "Weight in kilograms divided by the square of the height in metres, from the middle of the last ten days with a weight and the last height. Aniki chose the limits for what it calls far out, from where on the study found half as many deaths again below the span, and nearly twice as many above it. It gives none before three days with a weight, because one can be mistyped"
     },
     {
       "id": "home_against_others", "title": "Your hours at home beside others'", "question": "Are you at home as much as other people?",

@@ -46,25 +46,25 @@ class IllnessTest {
             assertEquals("$habit: $says", 3, says["nights_in_a_row"])
             assertEquals("$habit", 9.0, says["above_usual"] as Double, 2.5)
             assertTrue("$habit", "has been raised since" in "${says["in_words"]}")
-            assertNull("three nights are no reason yet", says["advice"])
+            assertNull("three nights are no reason yet", says["lasts"])
         }
         val long = Kept.of(strained(882, 50, 40, 60)).result("pulse_raised").says
-        assertTrue("$long", "doctor" in "${long["advice"]}")
+        assertTrue("$long", "It was that high in" in "${long["lasts"]}")
         val well = Kept.of(strained(883, 44, 100, 101)).result("pulse_raised").says
         assertEquals("$well", listOf(0, 0), listOf(well["nights_in_a_row"], well["raised_nights"]))
     }
 
     /** Two short spells with quiet nights between them are no long one, and a quieter night doesn't end what lasts. */
     @Test
-    fun onlyNightsThatWereHighCountTowardsTheAdvice() {
+    fun onlyNightsThatWereHighCountTowardsWhatLasts() {
         val method = methods.first { it.id == "pulse_raised" }
         fun says(vararg last: Double) = Signs.computes.getValue("raised").of(Work(method, listOf(figures(List(30) { 55.0 + it % 2 } + last.toList())), Kept(emptyList()).known(Side.WITH)))
         val apart = says(62.0, 62.0, 55.0, 55.0, 55.0, 55.0, 55.0, 62.0, 62.0)
         assertEquals("$apart", 2, apart["nights_in_a_row"])
-        assertNull("$apart", apart["advice"])
+        assertNull("$apart", apart["lasts"])
         val lasting = says(62.0, 62.0, 62.0, 62.0, 55.0, 62.0, 62.0, 62.0)
         assertEquals("$lasting", 3, lasting["nights_in_a_row"])
-        assertTrue("$lasting", "7 of the last 8 nights" in "${lasting["advice"]}")
+        assertTrue("$lasting", "7 of the last 8 nights" in "${lasting["lasts"]}")
         assertTrue("$lasting", "about 12 of 100 days" in "${lasting["in_words"]}")
     }
 

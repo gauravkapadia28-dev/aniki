@@ -2,7 +2,7 @@
   "methods": [
     {
       "id": "pulse_raised", "title": "Whether your pulse at night is raised", "question": "Is something coming?",
-      "reads": ["night_pulse"], "compute": "raised", "days": 14, "version": 2, "with": { "doctor": 7 },
+      "reads": ["night_pulse"], "compute": "raised", "days": 14, "version": 3, "with": { "long": 7 },
       "yardstick": {
         "source": "Alavi and others, Nature Medicine 28, 175, doi 10.1038/s41591-021-01593-2",
         "people": "84 people with a watch who turned out to be ill, 18 of them without feeling it, and more than 2,000 others", "year": 2022,
