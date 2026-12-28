@@ -9,6 +9,7 @@ import app.aniki.engine.Book
 import app.aniki.engine.Choices
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Figure
+import app.aniki.engine.Forecast
 import app.aniki.engine.Forecasts
 import app.aniki.engine.Less
 import app.aniki.engine.Night
@@ -27,6 +28,7 @@ import app.aniki.engine.find.Check
 import app.aniki.engine.find.Dated
 import app.aniki.engine.find.Findings
 import app.aniki.engine.find.Found
+import app.aniki.engine.find.Played
 import app.aniki.engine.find.Table
 import app.aniki.record.Power
 import app.aniki.store.Ledger
@@ -91,6 +93,7 @@ class Scribe(
                 val end = now() + PATIENCE
                 while (busy.get() && now() < end) Thread.sleep(1_000)
                 find { now() < end }
+                play { now() < end }
             } finally {
                 if (awake.isHeld) awake.release()
             }
@@ -124,7 +127,7 @@ class Scribe(
             )
             val left = night.work(may)
             lead()
-            foresee(night)
+            foresee(expected(night))
             return left
         } catch (e: Exception) {
             failed(e)
@@ -163,6 +166,28 @@ class Scribe(
             return false
         } catch (e: OutOfMemoryError) {
             failed(e)
+            return false
+        } finally {
+            busy.set(false)
+        }
+    }
+
+    /**
+     * Plays the days to come of each version from what was last found in it, and writes down the ranges (E27), for as
+     * long as it [may] go on. Returns whether both versions were done.
+     */
+    fun play(may: () -> Boolean = { true }): Boolean {
+        if (!busy.compareAndSet(false, true)) return false
+        try {
+            val go = { if (!may()) throw TimeUp() }
+            foresee { side ->
+                go()
+                val found = made.of(side).found()
+                val table = found?.let { Table.of(made.known(side), register.measures) }
+                if (found == null || table == null) { _, _ -> emptyList() } else Played(table, found.links, side, go)::rows
+            }
+            return true
+        } catch (e: TimeUp) {
             return false
         } finally {
             busy.set(false)
@@ -213,11 +238,25 @@ class Scribe(
         }
     }
 
+    /** The rows of the methods that are done, as [foresee] asks for them. */
+    private fun expected(night: Night): (Side) -> (String, Set<String>) -> List<Forecast> = { side ->
+        val kept = made.of(side)
+        val results = HashMap<String, Map<String, Result>>()
+        val figures = HashMap<String, List<Figure>>()
+        val rows = { view: String, there: Set<String> ->
+            night.forecasts(
+                side, view, { choice -> results.getOrPut(choice) { if (choice == Forecasts.ALL) kept.all() else kept.others(choice) } }, { measure -> figures.getOrPut(measure) { kept.figures(measure) } },
+            ).filterNot { Forecasts.key(it) in there }
+        }
+        rows
+    }
+
     /**
-     * Writes down what the methods that are done expect (E17): for one date to come, and once a week for seven of them.
-     * What is written stays. A later visit for the same date only adds what was missing. Trouble here leaves the night be.
+     * Writes down what is expected (E17): for one date to come, and once a week for seven of them. For each version
+     * [expected] gives the rows of a view, but for those whose keys are there already. What is written stays. A later
+     * visit for the same date only adds what was missing. Trouble here leaves the night be.
      */
-    private fun foresee(night: Night) {
+    private fun foresee(expected: (Side) -> (String, Set<String>) -> List<Forecast>) {
         try {
             val t = now()
             // The entries that can still matter: none is about a date more than a week after the day it was written.
@@ -234,24 +273,23 @@ class Scribe(
                 // What a result calls tomorrow is the date after the newest day it knew. That is [newest] for one that was
                 // worked out from the chapters as they are now.
                 if (date != newest + 1) continue
-                val results = HashMap<String, Map<String, Result>>()
-                val figures = HashMap<String, List<Figure>>()
+                val of = expected(side)
                 val same = written.filter { it.first.side == side.name.lowercase() }
                 for (view in listOf(Forecasts.DAY, Forecasts.WEEK)) {
                     val some = same.filter { it.first.view == view }
                     val last = if (view == Forecasts.WEEK) some.maxOfOrNull { it.first.from } else null
                     if (last != null && last != date && date - last < WEEK) continue
                     val before = some.filter { it.first.from == date }
-                    val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map { it.method to it.choice } }
-                    val rows = night.forecasts(
-                        side, view, { choice -> results.getOrPut(choice) { if (choice == Forecasts.ALL) kept.all() else kept.others(choice) } }, { measure -> figures.getOrPut(measure) { kept.figures(measure) } },
-                    ).filterNot { it.method to it.choice in there }
+                    val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map(Forecasts::key) }
+                    val rows = of(view, there)
                     if (rows.isEmpty()) continue
                     val entry = NightForecasts.of(side, view, date, if (view == Forecasts.DAY) date else date + WEEK - 1, rows)
                     val number = (before.maxOfOrNull { it.second } ?: 0) + 1
                     ledger.append(listOf(Entry.packed(Forecasts.STREAM, t, t, zones.at(t), 1, entry.json(), "${entry.side}/$view/$date/$number")))
                 }
             }
+        } catch (e: TimeUp) {
+            throw e
         } catch (e: Exception) {
             failed(e)
         } catch (e: OutOfMemoryError) {
