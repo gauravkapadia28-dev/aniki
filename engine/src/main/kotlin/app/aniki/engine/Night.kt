@@ -365,7 +365,7 @@ class Night(
         private val stays = HashMap<Role, List<Episode>>()
         private val ties = HashMap<Tie, List<Bond>>()
         private val without = HashMap<Pair<String, String>, List<Figure>>()
-        private val hours = HashMap<Long, Pair<Double, Double>?>()
+        private val atWork = HashMap<Long, Pair<Double, Double>?>()
         override val days by lazy { known.days }
         override val zones by lazy { known.zones }
         override fun figures(measure: String) = figures.getOrPut(measure) { known.figures(measure) }
@@ -380,7 +380,7 @@ class Night(
 
         // Asked of this and not of what lies behind it, which would read all sleeps again for every day.
         override val kinds by lazy { KindOfDay.kinds(this) }
-        override fun workingHours(day: Long): Pair<Double, Double>? = if (day in hours) hours[day] else KindOfDay.workingHours(this, day).also { hours[day] = it }
+        override fun workingHours(day: Long): Pair<Double, Double>? = if (day in atWork) atWork[day] else KindOfDay.workingHours(this, day).also { atWork[day] = it }
 
         // Asked anew each time: the usual ones may have run since the last one asked.
         override val foretold get() = tell(this)
