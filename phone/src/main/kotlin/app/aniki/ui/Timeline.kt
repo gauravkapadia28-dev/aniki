@@ -85,10 +85,10 @@ private val LABEL = 58.dp
 private val HOURS = 40.dp
 
 /** A colour for everything a time can go into, and one for the words on it. Only the first three are colours; they stay apart for every kind of eye. */
-private class Tint(val fill: Color, val words: Color)
+internal class Tint(val fill: Color, val words: Color)
 
 @Composable
-private fun tints(): Map<Tone, Tint> {
+internal fun tints(): Map<Tone, Tint> {
     val dark = isSystemInDarkTheme()
     val scheme = MaterialTheme.colorScheme
     val ink = Color(0xFF111111)
@@ -353,7 +353,9 @@ private fun DrawScope.onBar(measurer: TextMeasurer, label: String, style: TextSt
     if (text.size.width <= room) drawText(text, topLeft = Offset(a + 4.dp.toPx(), (size.height - text.size.height) / 2))
 }
 
-private fun DrawScope.hatch(from: Float, to: Float, colour: Color) = clipRect(from, 4.dp.toPx(), max(to, from + 1), size.height - 4.dp.toPx()) {
+internal fun DrawScope.hatch(
+    from: Float, to: Float, colour: Color, top: Float = 4.dp.toPx(), bottom: Float = size.height - 4.dp.toPx(),
+) = clipRect(from, top, max(to, from + 1), bottom) {
     val high = size.height
     var x = from - high
     while (x < to) {

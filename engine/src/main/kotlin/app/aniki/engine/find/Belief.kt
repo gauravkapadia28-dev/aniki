@@ -9,7 +9,7 @@ const val STANDS = 0.95
 const val FADES = 0.5
 const val RETURNS = 28
 
-class Belief {
+open class Belief {
     var none = 1 - PRIOR
     var small = PRIOR / 2
     var large = PRIOR / 2
@@ -42,8 +42,8 @@ enum class Stand { TRIAL, STANDS, FADED }
 class Move(val at: Int, val to: Stand)
 
 /** How the certainty of one link went. */
-class Course {
-    var belief = Belief()
+open class Course {
+    open var belief = Belief()
     var state = Stand.TRIAL
     val moves = mutableListOf<Move>()
     var days = 0
@@ -53,7 +53,7 @@ class Course {
  * Leads one link through the days. x, y: cleaned values by position. start: the first position that counts.
  * kinds: the kind of phase by position, or -1.
  */
-class Trail(
+open class Trail(
     val x: DoubleArray,
     val y: DoubleArray,
     val lag: Int,
@@ -66,7 +66,7 @@ class Trail(
     val scored = HashMap<Int, Int>()
 
     /** Takes in one more day. Returns whether it counted. */
-    fun day(t: Int): Boolean {
+    open fun day(t: Int): Boolean {
         val c = course
         if (t < start) return false
         if (kinds != null && t > 0 && kinds[t] != -1 && kinds[t - 1] != -1 && kinds[t] != kinds[t - 1]) {
