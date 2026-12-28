@@ -1,0 +1,197 @@
+Current AppOps Service state:
+
+  All op active watchers:
+    13a30be ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{583a3cb watchinguid=u0a138 from uid=u0a138 pid=835}
+    141d353 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{ef6c7a8 watchinguid=u0a101 from uid=u0a101 pid=5732}
+    155cfa8 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{3d862c1 watchinguid=u0a101 from uid=u0a101 pid=5705}
+    2caec0f ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{37f0a66 watchinguid=u0a101 from uid=u0a101 pid=5705}
+    3dfc719 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{326b1a7 watchinguid=u0a101 from uid=u0a101 pid=5732}
+    4569155 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{fc4b654 watchinguid=u0a138 from uid=u0a138 pid=835}
+    482f42c ->
+        [CAMERA]
+        ActiveCallback{db16eff watchinguid=-1 from uid=u0a143 pid=1617}
+    69495dc ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{f4769fd watchinguid=u0a138 from uid=u0a138 pid=835}
+    71e7d65 ->
+        [COARSE_LOCATION, FINE_LOCATION, SYSTEM_ALERT_WINDOW, CAMERA, RECORD_AUDIO, MONITOR_HIGH_POWER_LOCATION, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA]
+        ActiveCallback{495ea7a watchinguid=-1 from uid=u0a134 pid=818}
+    744749d ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{a6166f2 watchinguid=u0a101 from uid=u0a101 pid=5705}
+    86f06f5 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{c9824cc watchinguid=-1 from uid=1000 pid=548}
+    9f9e9dd ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{a02c143 watchinguid=u0a101 from uid=u0a101 pid=5732}
+    a91676e ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{9c60315 watchinguid=-1 from uid=u0a134 pid=818}
+    a980a71 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{57de62a watchinguid=-1 from uid=1000 pid=548}
+    aa85231 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{6e0e3c0 watchinguid=u0a138 from uid=u0a138 pid=835}
+    ae0276f ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{9a5a8f9 watchinguid=u0a101 from uid=u0a101 pid=5705}
+    d25f1f3 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{e9b003e watchinguid=u0a138 from uid=u0a138 pid=835}
+    d3a180a ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{62e9f watchinguid=u0a138 from uid=u0a138 pid=835}
+    e8fac26 ->
+        [CAMERA]
+        ActiveCallback{137fc1b watchinguid=-1 from uid=1000 pid=548}
+    fcdc0fc ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{2d07bec watchinguid=u0a138 from uid=u0a138 pid=835}
+    fcf59c8 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{d0edbb5 watchinguid=u0a101 from uid=u0a101 pid=5732}
+  All op started watchers:
+    1545a61 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{942e24a watchinguid=u0a101 from uid=u0a101 pid=5732}
+    181b189 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{1a915bb watchinguid=u0a101 from uid=u0a101 pid=5732}
+    194d51f ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{33f6ad8 watchinguid=u0a138 from uid=u0a138 pid=835}
+    1e2cc8a ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{90bb91 watchinguid=-1 from uid=1000 pid=548}
+    2981952 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{f9e7e31 watchinguid=u0a101 from uid=u0a101 pid=5732}
+    3c30905 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{bd4d916 watchinguid=u0a101 from uid=u0a101 pid=5705}
+    59c1d16 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{c95297 watchinguid=u0a138 from uid=u0a138 pid=835}
+    5e1f76a ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{4ac5c84 watchinguid=u0a138 from uid=u0a138 pid=835}
+    6cb787b ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{3abcc6d watchinguid=u0a138 from uid=u0a138 pid=835}
+    6ed449c ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{1bd70a2 watchinguid=u0a101 from uid=u0a101 pid=5705}
+    71506e5 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{5468133 watchinguid=u0a138 from uid=u0a138 pid=835}
+    7cc57ba ->
+        [CAMERA, RECORD_AUDIO, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA]
+        StartedCallback{9ec3af6 watchinguid=-1 from uid=1000 pid=548}
+    978bd99 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{ad4bcf0 watchinguid=u0a101 from uid=u0a101 pid=5705}
+    a502385 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{fc5c269 watchinguid=u0a138 from uid=u0a138 pid=835}
+    a511056 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{3d03ef7 watchinguid=-1 from uid=1000 pid=548}
+    a80be0f ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{ce44164 watchinguid=-1 from uid=u0a134 pid=818}
+    abecac1 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{ea5f4ee watchinguid=u0a101 from uid=u0a101 pid=5705}
+    b4793de ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{b5dfd8f watchinguid=u0a101 from uid=u0a101 pid=5732}
+    dd23eb0 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{5e0b81c watchinguid=u0a138 from uid=u0a138 pid=835}
+    f550888 ->
+        [COARSE_LOCATION, FINE_LOCATION, CAMERA, RECORD_AUDIO]
+        StartedCallback{747fcd watchinguid=-1 from uid=1000 pid=548}
+  All op noted watchers:
+    29cfc7a ->
+        [COARSE_LOCATION, FINE_LOCATION, CAMERA, RECORD_AUDIO]
+        NotedCallback{c1ec8b3 watchinguid=-1 from uid=1000 pid=548}
+    34e5a3a ->
+        [COARSE_LOCATION, FINE_LOCATION, SYSTEM_ALERT_WINDOW, CAMERA, RECORD_AUDIO, MONITOR_HIGH_POWER_LOCATION, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA]
+        NotedCallback{2869373 watchinguid=-1 from uid=u0a134 pid=818}
+    60800e5 ->
+        [CAMERA, RECORD_AUDIO, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA]
+        NotedCallback{a6f1c25 watchinguid=-1 from uid=1000 pid=548}
+    80a4608 ->
+        [COARSE_LOCATION, FINE_LOCATION]
+        NotedCallback{22c0230 watchinguid=-1 from uid=1000 pid=548}
+
+
+Discrete accesses: 
+  Largest chain id: 0
+  Uid: 1000
+    Package: android
+      FINE_LOCATION
+        Attribution: SensorNotificationService
+          Access [pers-s] at 2026-12-28 22:08:00.000
+  Uid: 1001
+    Package: com.android.phone
+      FINE_LOCATION
+        Attribution: null
+          Access [pers-s] at 2026-12-28 22:07:00.000
+          Access [pers-s] at 2026-12-28 22:08:00.000
+  Uid: 10101
+    Package: com.google.android.gms
+      FINE_LOCATION
+        Attribution: location_nlp_network
+          Access [fg-s] at 2026-12-28 22:08:00.000
+          Access [fg-s] at 2026-12-28 22:08:00.000
+        Attribution: com.google.android.gms.gcm
+          Access [fg-s] at 2026-12-28 22:08:00.000
+          Access [fg-s] at 2026-12-28 22:08:00.000
+  Uid: 10102
+    Package: com.google.android.googlequicksearchbox
+      FINE_LOCATION
+        Attribution: search.lo
+          Access [fg-s] at 2026-12-28 22:08:00.000
+  Uid: 10117
+    Package: com.android.camera2
+      FINE_LOCATION
+        Attribution: null
+          Access [top-s] at 2026-12-28 22:08:00.000
+          Access [top-s] at 2026-12-28 22:09:00.000
+      CAMERA
+        Attribution: null
+          Access [top-s] at 2026-12-28 22:08:00.000
+          Access [top-s] at 2026-12-28 22:08:00.000 for 60000 milliseconds 
+          Access [top-s] at 2026-12-28 22:08:00.000
+          Access [top-s] at 2026-12-28 22:08:00.000 for 60000 milliseconds 
+          Access [top-s] at 2026-12-28 22:08:00.000
+          Access [top-s] at 2026-12-28 22:08:00.000 for 60000 milliseconds 
+          Access [top-s] at 2026-12-28 22:09:00.000
+          Access [top-s] at 2026-12-28 22:09:00.000 for 60000 milliseconds 
+      RECORD_AUDIO
+        Attribution: null
+          Access [top-s] at 2026-12-28 22:08:00.000
+          Access [top-s] at 2026-12-28 22:08:00.000 for 60000 milliseconds 
+  Uid: 10145
+    Package: app.aniki
+      FINE_LOCATION
+        Attribution: null
+          Access [top-s] at 2026-12-28 22:08:00.000
+          Access [fgsvc-s] at 2026-12-28 22:08:00.000
+          Access [fgsvc-s] at 2026-12-28 22:09:00.000
+          Access [top-s] at 2026-12-28 22:10:00.000
