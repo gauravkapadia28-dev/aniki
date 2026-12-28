@@ -1,0 +1,98 @@
+AppOps Historical Service State:
+
+History:  mode=HISTORICAL_MODE_ENABLED_ACTIVE
+SHORT_INTERVAL(Aggregation Bucket)=1 Minute, LONG_INTERVAL(Aggregation Bucket)=15 Minutes
+Database size(bytes): SHORT_INTERVAL=4096, LONG_INTERVAL=0
+Database Total records: SHORT_INTERVAL=0, LONG_INTERVAL=0
+------------Discrete App Ops-------------
+
+UID|PACKAGE_NAME|DEVICE_ID|OP_NAME|ATTRIBUTION_TAG|ACCESS_TIME|ACCESS_COUNTS|REJECT_COUNTS|DURATION|UID_STATE|OP_FLAGS|ATTRIBUTION_CHAIN_ID|ATTRIBUTION_FLAGS
+10216|com.google.android.gms|default:0|FINE_LOCATION|network_location_provider|2026-12-28 21:51:08.825|6|0|0|fg|s|-1|0
+10237|app.aniki|default:0|FINE_LOCATION|null|2026-12-28 21:51:08.825|6|0|0|fgsvc|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:51:02.626|1|0|0|fgsvc|s|-1|0
+10178|com.google.android.marvin.talkback|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:51:02.211|2|0|0|cch|s|-1|0
+10184|com.google.android.apps.accessibility.voiceaccess|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:51:02.211|1|0|0|cch|s|-1|0
+10187|com.google.android.accessibility.switchaccess|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:51:02.210|1|0|0|cch|s|-1|0
+10204|com.android.systemui.accessibility.accessibilitymenu|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:51:02.210|1|0|0|cch|s|-1|0
+10216|com.google.android.gms|default:0|MONITOR_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:51:01.058|1|0|0|fg|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:50:54.663|0|0|7963|top|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:50:54.663|1|0|0|top|s|-1|0
+10216|com.google.android.gms|default:0|MONITOR_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:50:54.663|0|0|6395|fgsvc|s|-1|0
+10216|com.google.android.gms|default:0|MONITOR_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:50:54.663|1|0|0|fgsvc|s|-1|0
+10237|app.aniki|default:0|FINE_LOCATION|null|2026-12-28 21:50:26.596|4|0|0|fgsvc|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:50:21.073|0|0|33591|fgsvc|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:50:21.073|1|0|0|fgsvc|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|network_location_provider|2026-12-28 21:50:17.588|5|0|0|fg|s|-1|0
+10178|com.google.android.marvin.talkback|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:50:16.632|4|0|0|cch|s|-1|0
+10184|com.google.android.apps.accessibility.voiceaccess|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:50:16.629|2|0|0|cch|s|-1|0
+10187|com.google.android.accessibility.switchaccess|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:50:16.628|2|0|0|cch|s|-1|0
+10204|com.android.systemui.accessibility.accessibilitymenu|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:50:16.627|2|0|0|cch|s|-1|0
+10216|com.google.android.gms|default:0|MONITOR_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:50:15.630|0|0|39034|fg|s|-1|0
+10216|com.google.android.gms|default:0|MONITOR_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:50:15.630|1|0|0|fg|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|network_location_provider|2026-12-28 21:50:09.250|1|0|0|fgsvc|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|fused_location_provider|2026-12-28 21:50:09.249|1|0|0|fgsvc|s|-1|0
+10237|app.aniki|default:0|FINE_LOCATION|null|2026-12-28 21:50:02.298|5|0|0|top|s|-1|0
+10237|app.aniki|default:0|FINE_LOCATION|null|2026-12-28 21:49:26.500|4|0|0|top|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|network_location_provider|2026-12-28 21:49:26.499|4|0|0|fgsvc|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:48:56.862|0|0|84210|top|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:48:56.862|1|0|0|top|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:48:56.816|1|0|0|fgsvc|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|network_location_provider|2026-12-28 21:48:56.806|1|0|0|fgsvc|s|-1|0
+10153|com.google.android.as|default:0|FINE_LOCATION|null|2026-12-28 21:48:56.806|1|0|0|fg|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|fused_location_provider|2026-12-28 21:48:56.806|1|0|0|fgsvc|s|-1|0
+10153|com.google.android.as|default:0|MONITOR_LOCATION|null|2026-12-28 21:48:56.751|1|0|0|fg|s|-1|0
+10149|com.google.android.googlequicksearchbox|default:0|FINE_LOCATION|assistant.mobile_assistant|2026-12-28 21:48:43.485|1|0|0|fgsvc|s|-1|0
+10149|com.google.android.googlequicksearchbox|default:0|FINE_LOCATION|google_app.search|2026-12-28 21:48:43.377|1|0|0|fgsvc|s|-1|0
+10149|com.google.android.googlequicksearchbox|default:0|RECORD_AUDIO|assistant.mobile_assistant|2026-12-28 21:48:42.996|0|0|8074|fgsvc|s|2|0
+10149|com.google.android.googlequicksearchbox|default:0|RECORD_AUDIO|assistant.mobile_assistant|2026-12-28 21:48:42.996|1|0|0|fgsvc|s|2|0
+10216|com.google.android.gms|default:0|MONITOR_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:48:42.486|0|0|93143|fgsvc|s|-1|0
+10216|com.google.android.gms|default:0|MONITOR_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:48:42.486|1|0|0|fgsvc|s|-1|0
+10237|app.aniki|default:0|FINE_LOCATION|null|2026-12-28 21:48:20.354|10|0|0|fgsvc|s|-1|0
+10186|com.android.camera2|default:0|RECORD_AUDIO|null|2026-12-28 21:48:19.734|0|0|3308|top|s|1|0
+10186|com.android.camera2|default:0|RECORD_AUDIO|null|2026-12-28 21:48:19.734|1|0|0|top|s|1|0
+10178|com.google.android.marvin.talkback|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:48:10.765|6|0|0|cch|s|-1|0
+10184|com.google.android.apps.accessibility.voiceaccess|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:48:10.757|3|0|0|cch|s|-1|0
+10187|com.google.android.accessibility.switchaccess|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:48:10.716|3|0|0|cch|s|-1|0
+10204|com.android.systemui.accessibility.accessibilitymenu|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:48:10.666|3|0|0|cch|s|-1|0
+10186|com.android.camera2|default:0|FINE_LOCATION|null|2026-12-28 21:48:07.181|13|0|0|top|s|-1|0
+10186|com.android.camera2|default:0|CAMERA|null|2026-12-28 21:48:03.006|0|0|23518|top|s|-1|0
+10186|com.android.camera2|default:0|CAMERA|null|2026-12-28 21:48:03.006|1|0|0|top|s|-1|0
+10186|com.android.camera2|default:0|GPS|null|2026-12-28 21:48:02.838|0|0|23573|top|s|-1|0
+10186|com.android.camera2|default:0|GPS|null|2026-12-28 21:48:02.838|1|0|0|top|s|-1|0
+10186|com.android.camera2|default:0|MONITOR_LOCATION|null|2026-12-28 21:48:02.837|0|0|23573|top|s|-1|0
+10186|com.android.camera2|default:0|MONITOR_LOCATION|null|2026-12-28 21:48:02.837|1|0|0|top|s|-1|0
+10186|com.android.camera2|default:0|MONITOR_HIGH_POWER_LOCATION|null|2026-12-28 21:48:02.837|0|0|23573|top|s|-1|0
+10186|com.android.camera2|default:0|MONITOR_HIGH_POWER_LOCATION|null|2026-12-28 21:48:02.837|1|0|0|top|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:47:56.236|1|0|0|fg|s|-1|0
+10237|app.aniki|default:0|FINE_LOCATION|null|2026-12-28 21:47:56.184|3|0|0|fgsvc|s|-1|0
+1000|android|default:0|FINE_LOCATION|SensorNotificationService|2026-12-28 21:47:56.184|1|0|0|pers|s|-1|0
+1000|android|default:0|FINE_LOCATION|null|2026-12-28 21:47:56.184|1|0|0|pers|s|-1|0
+10186|com.android.camera2|default:0|FINE_LOCATION|null|2026-12-28 21:47:56.183|2|0|0|top|s|-1|0
+10186|com.android.camera2|default:0|CAMERA|null|2026-12-28 21:47:52.852|0|0|5704|top|s|-1|0
+10186|com.android.camera2|default:0|CAMERA|null|2026-12-28 21:47:52.852|1|0|0|top|s|-1|0
+10186|com.android.camera2|default:0|GPS|null|2026-12-28 21:47:52.462|0|0|6305|top|s|-1|0
+10186|com.android.camera2|default:0|GPS|null|2026-12-28 21:47:52.462|1|0|0|top|s|-1|0
+10186|com.android.camera2|default:0|MONITOR_LOCATION|null|2026-12-28 21:47:52.451|0|0|6306|top|s|-1|0
+10186|com.android.camera2|default:0|MONITOR_LOCATION|null|2026-12-28 21:47:52.451|1|0|0|top|s|-1|0
+10186|com.android.camera2|default:0|MONITOR_HIGH_POWER_LOCATION|null|2026-12-28 21:47:52.451|0|0|6306|top|s|-1|0
+10186|com.android.camera2|default:0|MONITOR_HIGH_POWER_LOCATION|null|2026-12-28 21:47:52.451|1|0|0|top|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|com.google.android.gms.gcm|2026-12-28 21:47:51.819|1|0|0|fg|s|-1|0
+10216|com.google.android.gms|default:0|MONITOR_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:47:47.700|0|0|54787|fg|s|-1|0
+10216|com.google.android.gms|default:0|MONITOR_LOCATION|com.google.android.gms.personalsafety|2026-12-28 21:47:47.700|1|0|0|fg|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|nearby_connections|2026-12-28 21:47:45.341|1|0|0|fg|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:47:45.012|0|0|71851|fgsvc|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:47:45.012|1|0|0|fgsvc|s|-1|0
+10153|com.google.android.as|default:0|MONITOR_LOCATION|null|2026-12-28 21:47:43.583|0|0|35|fg|s|-1|0
+10153|com.google.android.as|default:0|MONITOR_LOCATION|null|2026-12-28 21:47:43.583|1|0|0|fg|s|-1|0
+10237|app.aniki|default:0|FINE_LOCATION|null|2026-12-28 21:47:36.202|4|0|0|top|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:47:36.113|0|0|8898|top|s|-1|0
+10237|app.aniki|default:0|MONITOR_LOCATION|null|2026-12-28 21:47:36.113|1|0|0|top|s|-1|0
+10216|com.google.android.gms|default:0|FINE_LOCATION|network_location_provider|2026-12-28 21:47:22.316|8|0|0|fg|s|-1|0
+1000|android|default:0|COARSE_LOCATION|null|2026-12-28 21:47:14.486|4|0|0|pers|s|-1|0
+1000|android|default:0|MONITOR_LOCATION|null|2026-12-28 21:47:14.475|1|0|0|pers|s|-1|0
+1000|android|default:0|MONITOR_LOCATION|SensorNotificationService|2026-12-28 21:47:14.417|1|0|0|pers|s|-1|0
+10178|com.google.android.marvin.talkback|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:47:12.104|116|0|0|cch|s|-1|0
+10184|com.google.android.apps.accessibility.voiceaccess|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:47:12.103|58|0|0|cch|s|-1|0
+10187|com.google.android.accessibility.switchaccess|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:47:12.094|58|0|0|cch|s|-1|0
+10204|com.android.systemui.accessibility.accessibilitymenu|default:0|BIND_ACCESSIBILITY_SERVICE|null|2026-12-28 21:47:12.093|58|0|0|cch|s|-1|0
+
