@@ -2120,6 +2120,19 @@ def used(app: str) -> set:
     return {name for name, _ in accesses(app)}
 
 
+def noted(app: str, op: str) -> bool:
+    """Whether Android has noted this access, over or still going on."""
+    lines = [line.strip() for line in sh(f"appops get {app}").splitlines() if line.strip().startswith(f"{op}:")]
+    print(app, lines, flush=True)
+    return any("time=" in line or "running" in line for line in lines)
+
+
+def past_the_first_question() -> None:
+    """The camera of the older images asks once about places, and does nothing until it has its answer."""
+    if tap("Next", 4):
+        time.sleep(3)
+
+
 def let(app: str) -> None:
     for right in ("CAMERA", "RECORD_AUDIO", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
         sh(f"pm grant {app} android.permission.{right}")
@@ -2137,14 +2150,15 @@ def open_the_camera() -> None:
         let(app)
     notes.append(f"Camera app: {app or 'none answers'}")
     notes.append(sh(f"am start -W -a {intent}"))
-    time.sleep(8)
+    time.sleep(6)
+    past_the_first_question()
     picture("camera-open")
     leave()
-    notes.append(f"Camera noted for it: {'CAMERA' in used(app) if app else False}")
+    notes.append(f"Camera noted for it: {noted(app, 'CAMERA') if app else False}")
 
 
 def record_sound() -> None:
-    """With whatever of Android's own asks for the microphone, tried one after the other until Android has noted one."""
+    """With whatever of Android's own asks for the microphone. All are tried: not every one leads there on every version."""
     offered = sh("cmd package query-activities --brief -a android.provider.MediaStore.RECORD_SOUND")
     notes.append(f"Apps that offer to record sound: {' '.join(offered.split())[:300]}")
     for way, intent in (
@@ -2159,6 +2173,7 @@ def record_sound() -> None:
         sh(f"am start -W -a {intent}")
         time.sleep(6)
         if way == "a video":
+            past_the_first_question()
             shutter = find("Shutter")
             press = (lambda: sh("input tap {} {}".format(*centre(shutter)))) if shutter is not None else (lambda: sh("input keyevent KEYCODE_CAMERA"))
             press()
@@ -2172,10 +2187,8 @@ def record_sound() -> None:
         time.sleep(3)
         picture(f"sound-by-{way.replace(' ', '-')}")
         leave()
-        noted = "RECORD_AUDIO" in used(app)
-        notes.append(f"Sound by {way} ({app}): {'Android noted the microphone' if noted else 'no access to the microphone was noted'}")
-        if noted:
-            return
+        heard = noted(app, "RECORD_AUDIO")
+        notes.append(f"Sound by {way} ({app}): {'Android noted the microphone' if heard else 'no access to the microphone was noted'}")
 
 
 def ask_for_a_position() -> None:
