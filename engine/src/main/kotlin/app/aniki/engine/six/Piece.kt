@@ -1,21 +1,9 @@
 package app.aniki.engine.six
 
+import app.aniki.engine.Amount
 import app.aniki.engine.Computation
-import app.aniki.engine.Day
 import app.aniki.engine.Known
-
-/** A number for a day, how much of it was seen, and how likely it is that what it comes from happened at all. */
-class Amount(val value: Double, val share: Double = 1.0, val sure: Double = 1.0)
-
-/** What a [Working] can look at: a day, and what was recorded around it. */
-interface WorkingDay {
-    val day: Day
-}
-
-/** Works a number for a day out of readings. Null is a gap. */
-fun interface Working {
-    fun of(day: WorkingDay): Amount?
-}
+import app.aniki.engine.Reading
 
 /** What a [Deriving] can look at: a date and all that was known by then, and never a later one. */
 interface Before {
@@ -35,7 +23,7 @@ fun interface Marking {
 /** What one task brings, by the names that its entries in the register call it. */
 interface Piece {
     val computes: Map<String, Computation> get() = emptyMap()
-    val workings: Map<String, Working> get() = emptyMap()
+    val workings: Map<String, Reading> get() = emptyMap()
     val derivings: Map<String, Deriving> get() = emptyMap()
     val markings: Map<String, Marking> get() = emptyMap()
 }
@@ -50,4 +38,5 @@ object Pieces {
     )
 
     val computes: Map<String, Computation> get() = all.fold(emptyMap()) { some, it -> some + it.computes }
+    val workings: Map<String, Reading> get() = all.fold(emptyMap()) { some, it -> some + it.workings }
 }

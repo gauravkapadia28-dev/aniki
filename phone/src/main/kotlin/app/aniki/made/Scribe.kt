@@ -215,7 +215,7 @@ class Scribe(
                         Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.on(side).measures).write(number, t).figures)
                     }
                 }
-                val shared = if (sides.size > 1 && alike(Chronicle.reach(number), said, began.values.filterNotNull())) differing(Side.WITH) ?: return else null
+                val shared = if (sides.size > 1 && alike(Chronicle.reach(number, register.measures), said, began.values.filterNotNull())) differing(Side.WITH) ?: return else null
                 fun mine(side: Side, all: Map<String, List<Figure>>) = if (side == Side.WITH || hidden.isEmpty()) all else all.mapValues { (_, some) -> some.filter { it.measure !in hidden } }
                 for (side in sides) made.of(side).lessen(number, shared?.let { mine(side, it) } ?: differing(side) ?: return)
             }
@@ -291,18 +291,23 @@ class Scribe(
             }
             if (views.isEmpty()) return changed
             val said = said()
+            val broke = LinkedHashSet<String>()
             learnMoves()
             for (number in (Chronicle.number(views.minOf { it.began })..Chronicle.number(t)).reversed()) {
                 if (!may()) return changed
-                val reach = Chronicle.reach(number)
+                val reach = Chronicle.reach(number, register.measures)
                 val due = views.filter { it.isDue(number, reach, said.about(reach), t, maxAge) }
                 if (due.isEmpty()) continue
                 val through = ledger.newestId
                 val shared = if (alike(reach, said, views.map { it.began })) due.maxBy { it.side }.chronicle.write(number, t) else null
-                for (view in due) made.of(view.side).put(shared?.let { if (view.side == Side.ALONE) it.without(hidden) else it } ?: view.chronicle.write(number, t), through, register.print)
+                for (view in due) {
+                    val chapter = shared?.let { if (view.side == Side.ALONE) it.without(hidden) else it } ?: view.chronicle.write(number, t)
+                    broke += chapter.trouble
+                    made.of(view.side).put(chapter, through, register.print)
+                }
                 changed = true
             }
-            trouble = null
+            trouble = broke.firstOrNull()
             return changed
         } catch (e: Exception) {
             failed(e)
