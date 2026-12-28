@@ -14,7 +14,8 @@
 
     <!-- To see whether Aniki is there, and that it is Aniki that asks. And which apps are browsers, which are read,
         and which keep passwords, which are not. And which are the settings and the home screen, to tell whether an
-        app objects (Around.kt). -->
+        app objects (Around.kt). Last, the apps with an icon, so that a notification can name the one that objects
+        (Pause.kt). -->
     <queries>
         <package android:name="app.aniki" />
         <intent>
@@ -26,6 +27,10 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
