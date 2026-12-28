@@ -275,6 +275,22 @@ def asking() -> list:
     return [line for line in lines if APP in line and "request[" in line.lower() and "passive" not in line.lower() and not line.startswith("service:")]
 
 
+def asked_through() -> dict:
+    """The providers that Android's own record shows Aniki asking a position through, with its lines."""
+    text = sh("dumpsys location")
+    begin = max(text.find("Location Providers:"), text.find("Active Records by Provider"), 0)
+    ends = [i for word in ("Historical", "Event Log") if (i := text.find(word, begin)) > 0]
+    found, provider = {}, None
+    for line in text[begin:min(ends, default=len(text))].splitlines():
+        line = line.strip()
+        head = re.match(r"(?:provider:\s*)?(gps|fused|network|passive)\b", line, re.I)
+        if head and "request[" not in line.lower():
+            provider = head[1].lower()
+        elif provider and APP in line and "request[" in line.lower():
+            found.setdefault(provider, []).append(line)
+    return found
+
+
 def accesses(app=APP) -> list:
     """Android's own record of what the app has used: the name of the access, and when it was last."""
     now, found = clock(), []
@@ -1569,6 +1585,8 @@ def on_the_move() -> None:
     request = until(asking, 20)
     notes.append(f"On the way it asks: {request}")
     expect("Then it asks, once in four minutes (R15)", request and any(re.search(r"\+4m0s|@?240\.?0*s|240000", r) for r in request), request or sh("dumpsys location")[:3000])
+    through = asked_through()
+    expect("It asks the network's service, and never GPS or the combined service (R15)", through.get("network") and not through.get("gps") and not through.get("fused"), through or sh("dumpsys location")[:3000])
     already = len(fixes())
     # Android passes on no second position within two minutes of the first.
     time.sleep(130)

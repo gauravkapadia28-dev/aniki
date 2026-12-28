@@ -172,12 +172,16 @@ class Places(private val strides: Strides, private val whereabout: Whereabout) :
 
     private fun ask(r: Recording) {
         val locations = r.context.locations
-        val provider = best(locations) ?: error("the phone names no location provider")
+        val provider = best(locations)
+        if (provider == null) {
+            hush(r)
+            return
+        }
         if (provider == asked) return
         hush(r)
         asked = provider
         r.saw(Doors.LOCATION, 0) // Android notes the asking itself as an access
-        val request = LocationRequest.Builder(Moves.EVERY).setQuality(LocationRequest.QUALITY_BALANCED_POWER_ACCURACY)
+        val request = LocationRequest.Builder(Moves.EVERY).setQuality(LocationRequest.QUALITY_LOW_POWER)
             .setMinUpdateIntervalMillis(Moves.EVERY / 2).setMaxUpdateDelayMillis(Moves.EVERY * 2).build()
         locations.requestLocationUpdates(provider, request, { r.handler.post(it) }, answers)
     }
@@ -188,11 +192,9 @@ class Places(private val strides: Strides, private val whereabout: Whereabout) :
         asked = null
     }
 
-    /** The cheapest way to a position that is switched on, or else the cheapest there is. */
-    private fun best(locations: LocationManager): String? {
-        val known = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).filter { it in locations.allProviders }
-        return known.firstOrNull(locations::isProviderEnabled) ?: known.firstOrNull()
-    }
+    /** The network's location service alone, when the phone has it and it is switched on: the combined service can turn on GPS. */
+    private fun best(locations: LocationManager): String? =
+        LocationManager.NETWORK_PROVIDER.takeIf { it in locations.allProviders && locations.isProviderEnabled(it) }
 
     /** It rings once, and has to be set again. The phone is woken for it, so it is told to stay awake a moment. */
     private val alarm = object : TriggerEventListener() {
