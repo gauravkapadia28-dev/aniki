@@ -10,8 +10,8 @@ presses nothing and changes nothing on the screen, and hands what it keeps to An
 
 | Door | Source | What it is | Right | Fills | Uses | In |
 | --- | --- | --- | --- | --- | --- | --- |
-| `screen_pages` | `pages` | The text on the screen, as Android hands it to an accessibility service | accessibility access for the reader | `screen.pages`, `screen.text` | `android.accessibilityservice.AccessibilityService`, `android.accessibilityservice.AccessibilityServiceInfo`, `android.view.accessibility.AccessibilityEvent`, `android.view.accessibility.AccessibilityNodeInfo`, `android.view.accessibility.AccessibilityWindowInfo` | `Eyes` |
-| `screen_typed` | `typed` | What you type, as Android tells an accessibility service of it | accessibility access for the reader | `screen.typed`, `screen.keys` | `android.accessibilityservice.AccessibilityService`, `android.view.accessibility.AccessibilityEvent`, `android.view.accessibility.AccessibilityNodeInfo` | `Eyes` |
+| `screen_pages` | `pages` | The text on the screen, as Android hands it to an accessibility service | accessibility access for the reader | `screen.pages`, `screen.text` | `android.accessibilityservice.AccessibilityService`, `android.accessibilityservice.AccessibilityServiceInfo`, `android.view.accessibility.AccessibilityEvent`, `android.view.accessibility.AccessibilityNodeInfo`, `android.view.accessibility.AccessibilityWindowInfo` | `Eyes`, `Walk` |
+| `screen_typed` | `typed` | What you type, as Android tells an accessibility service of it | accessibility access for the reader | `screen.typed`, `screen.keys` | `android.accessibilityservice.AccessibilityService`, `android.view.accessibility.AccessibilityEvent`, `android.view.accessibility.AccessibilityNodeInfo` | `Eyes`, `Walk` |
 | `reader_state` | `pages` | What the reader itself did: started, ended, held back or paused | accessibility access for the reader | `screen.reader` | `android.accessibilityservice.AccessibilityService` | `Eyes` |
 
 ## What it looks at for its own running
