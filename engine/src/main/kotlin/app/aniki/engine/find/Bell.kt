@@ -18,6 +18,8 @@ const val MOST = 1.2816
 
 /** The bell curve, and how likely chance alone would give what was seen. */
 object Bell {
+    fun weekday(date: Long): Int = Math.floorMod(date + 3, 7L).toInt()
+
     fun quantile(p: Double): Double {
         if (p > 0.5) return -quantile(1 - p)
         val t = sqrt(-2 * ln(p))
