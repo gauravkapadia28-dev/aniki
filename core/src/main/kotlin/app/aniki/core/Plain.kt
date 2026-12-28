@@ -194,7 +194,10 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                 },
                 listOfNotNull(text("says")),
             )
+            "said.question" -> Worded(if (yes("gone")) "You took back a question" else "You saved a question")
             "made.forecast" -> Worded("Aniki wrote down what it expects")
+            "made.review" -> Worded("Aniki looked back on four weeks")
+            "made.looked" -> Worded("You looked at what Aniki expects")
             "file.chat" -> Worded(if (yes("own")) "You wrote${text("with")?.let { " to $it" } ?: ""}" else "A message from ${text("from") ?: text("with") ?: "somebody"}", listOfNotNull(text("chat")?.let { "In the group $it" }))
             "recorder.start" -> Worded("Aniki started recording", listOfNotNull(text("reason")?.let { "Because ${told(it)}" }, text("last_end")?.let { "Before that it had stopped: ${told(it)}" }))
             "recorder.source" -> Worded("${words(text("source") ?: "a source").replaceFirstChar { it.uppercase() }}: ${STATES[text("state")] ?: "changed"}", listOfNotNull(text("detail")))
