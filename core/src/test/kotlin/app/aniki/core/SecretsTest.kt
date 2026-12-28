@@ -62,6 +62,26 @@ class SecretsTest {
     )
 
     @Test
+    fun aFieldWhosePlaceIsNotKnown() {
+        val memory = Memory()
+        fun field(id: String?, password: Boolean = false) = Field(password, 1, id, null, null, -1, true)
+        assertFalse(memory.source(1, field("entry"), null))
+        assertTrue(memory.secret(1, field("entry", password = true), null, 1))
+        assertTrue("any of its id counts", memory.source(1, field("entry"), null))
+        assertTrue("also beside a unique id", memory.source(1, field("entry"), "new"))
+        assertFalse(memory.source(1, field("other"), null))
+        assertFalse(memory.source(2, field("entry"), null))
+        assertFalse(memory.source(1, field(null), null))
+        assertTrue(memory.secret(1, field(null, password = true), "first", 0))
+        assertTrue("without an id, any secret one without an id counts", memory.source(1, field(null), null))
+        assertFalse("a unique id tells a field apart from those", memory.source(1, field(null), "second"))
+        assertTrue(memory.source(1, field(null), "first"))
+        // What came with an announcement holds for a reading too.
+        assertTrue(memory.source(3, field("key", password = true), null))
+        assertTrue(memory.secret(3, field("key"), "u", 4))
+    }
+
+    @Test
     fun fortyFieldsHalfOfThemSecret() {
         assertEquals(20, secret.size)
         assertEquals(20, open.size)

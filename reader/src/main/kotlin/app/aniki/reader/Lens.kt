@@ -24,6 +24,7 @@ class Lens : Application() {
     fun end() {
         Eyes.current?.end()
         pages.finishOpen()
+        typed.finishOpen()
     }
 
     companion object {
