@@ -47,7 +47,10 @@ object Streams {
         event("said.name", "Names you gave", "A name for a place, with where it is. It is a label and changes nothing that is worked out"),
         event("said.wrong", "What you called wrong", "A stretch of time that Aniki got wrong, by its kind and its beginning. `wrong` is false when that is taken back"),
         event("said.verdict", "What you said about a sentence", "The owner's word on a sentence of Aniki's. `of` names what it rests on, `says` is the sentence. `verdict` is `right`, `wrong`, `leave` for not looking into it any more, or missing when that is taken back"),
+        event("said.question", "Questions you saved", "Two daily numbers that the owner wants to see tested together, with the days between them and the direction. `gone` takes it back"),
         event("made.forecast", "Forecasts", "What Aniki expected, written before its time and never changed. It is no reading. `side`, `view`, `from` and `to` say which version and which dates, and `all` holds one row for each method"),
+        event("made.review", "Reviews", "What Aniki gathered at the end of four weeks, never changed afterwards. It is no reading"),
+        event("made.looked", "Forecasts you looked at", "That a forecast was on the screen before its time, so that its score can be kept apart. It is no reading"),
 
         // Phone: about the instrument.
         snapshot("phone.device", "This phone", "Model, Android version, vendor version, security patch"),
