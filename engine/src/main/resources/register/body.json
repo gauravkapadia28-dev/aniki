@@ -40,7 +40,7 @@
     },
     {
       "id": "steps_trend", "title": "Whether you walk more than before", "question": "Do you take more steps of late, or fewer?",
-      "reads": ["steps"], "compute": "trend", "days": 84,
+      "reads": ["steps"], "compute": "trend", "version": 2, "days": 84,
       "with": { "up": "You walk more than you did in the months before", "down": "You walk less than you did in the months before" },
       "expects": "Most of the next 28 days lie on the same side of the middle of the months before.",
       "origin": "Aniki's own: the last 28 days beside the middle of up to 84 days before them, all recorded alike"
@@ -68,7 +68,7 @@
     },
     {
       "id": "brisk_days", "title": "Whether you walk briskly on most days", "question": "Do most of your days have their share of brisk walking?",
-      "reads": ["brisk_minutes"], "compute": "tendency", "version": 2, "days": 28,
+      "reads": ["brisk_minutes"], "compute": "tendency", "version": 3, "days": 28,
       "with": { "above": 21.43, "yes": "On most days, with the phone on you, you walk briskly for more than 21 minutes. That makes the 150 a week that the WHO advises", "no": "On most days, with the phone on you, you walk briskly for less than 21 minutes. It would take that much for the 150 a week that the WHO advises" },
       "yardstick": {
         "source": "Bull and others, World Health Organization 2020 guidelines on physical activity and sedentary behaviour, British Journal of Sports Medicine 54(24), 1451",
@@ -102,21 +102,21 @@
     },
     {
       "id": "pace_trend", "title": "Whether your steps get quicker", "question": "Do you walk at a quicker pace of late, or a slower one?",
-      "reads": ["walk_pace"], "compute": "trend", "days": 84,
+      "reads": ["walk_pace"], "compute": "trend", "version": 2, "days": 84,
       "with": { "up": "On foot, your steps are quicker than in the months before", "down": "On foot, your steps are slower than in the months before" },
       "expects": "On most of the next 28 days with a walk, the pace lies on the same side of the middle of the months before.",
       "origin": "Aniki's own: the last 28 days with a walk beside the middle of up to 84 before them, all recorded alike"
     },
     {
       "id": "fitness_trend", "title": "Whether you are getting fitter", "question": "Does your watch find you fitter than before?",
-      "reads": ["fitness"], "compute": "trend", "days": 56,
+      "reads": ["fitness"], "compute": "trend", "version": 2, "days": 56,
       "with": { "up": "Your watch finds you fitter than it did before", "down": "Your watch finds you less fit than it did before" },
       "expects": "Most of the next 28 estimates lie on the same side of the middle of those before.",
       "origin": "Aniki's own: the last 28 days with an estimate of the watch beside the middle of up to 84 before them. An update of the watch can move its estimates as well"
     },
     {
       "id": "weight_trend", "title": "Which way your weight is going", "question": "Do you weigh more of late, or less?",
-      "reads": ["weight"], "compute": "trend", "days": 56,
+      "reads": ["weight"], "compute": "trend", "version": 2, "days": 56,
       "with": { "up": "You weigh more than you did before", "down": "You weigh less than you did before" },
       "expects": "Most of the next 28 weighings lie on the same side of the middle of those before.",
       "origin": "Aniki's own: the last 28 days with a weighing beside the middle of up to 84 before them. A single weighing says little, because water comes and goes"

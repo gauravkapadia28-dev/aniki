@@ -21,14 +21,18 @@ class PortraitTest {
 
     @Test
     fun aStatementSaysHowSureItIsHowThatMovedAndHowItKept() {
-        val kept = listOf(listOf(100L, 0.4, 20L), listOf(128L, 0.8, 21L), listOf(156L, 0.9, 14L))
+        val kept = listOf(listOf(100L, 0.4, 5.0, 7L), listOf(107L, 0.8, 5.0, 7L), listOf(114L, 0.9, 1.0, 2L))
         val portrait = portrait(result("Short nights", 0.88, "kept" to kept, "without" to listOf(listOf("health", null, 0.86, 0.0, 0L), listOf("apps", 0.3, 0.86, 1.0, 3L), listOf("steps", 0.7, 0.86, 2.5, 3L), listOf("light", 0.861, 0.86, 3.0, 3L))))
         val chapter = portrait.chapters.single()
         assertEquals("Sleep and rhythm", chapter.title)
         val one = chapter.said.single()
         assertEquals("88% sure, from 90 days, right 1.5 of 3 times", one.about)
         val facts = one.facts.toMap()
-        assertEquals("90% on day 156, 88% now", facts["How that moved"])
+        assertEquals("90% on day 114, 88% now", facts["How that moved"])
+        assertEquals("1 of 2 were like that", facts["In the seven days after day 114"])
+        assertEquals("Most of the next seven days will be like that", facts["What it expects"])
+        val tomorrow = portrait(result("Short nights", 0.88, "tomorrow" to 0.7)).chapters.single().said.single().facts.toMap()
+        assertEquals("Most of the next seven days will be like that. Tomorrow: 70% likely to be like that", tomorrow["What it expects"])
         assertEquals("90 days. Aniki is 97% sure of what happened on them", facts["What it rests on"])
         assertEquals("12 days in a row that go the other way", facts["What would change it"])
         assertEquals("Aniki couldn't tell", facts["Without \"health\""])

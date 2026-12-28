@@ -172,28 +172,34 @@ class MindTest {
                 val (values, episodes) = one(it)
                 val now = 60 + r.nextInt(200)
                 val says = try { says(id, values.take(now), episodes) } catch (e: NotYet) { return@mapNotNull null }
-                holds(values, episodes.filter { e -> e.from >= (FIRST + now) * DAY }, says + ("now" to now))?.let { right -> says["sure"] as Double to right }
+                holds(values, episodes, says + ("now" to now))?.let { right -> says["sure"] as Double to right }
             }
             for (from in listOf(0.5, 0.6, 0.7, 0.8, 0.9)) all.filter { it.first >= from && it.first < from + 0.1 }.let { s -> println("$id from $from: says ${s.map { it.first }.average()}, is ${s.map { it.second }.average()}, ${s.size}") }
             val some = all.filter { it.first in 0.7..0.9 }
             assertTrue("$id ${some.size}", some.size > 200)
             assertEquals(id, some.map { it.first }.average(), some.map { it.second }.average(), 0.05)
         }
-        fun verdict(yes: List<Boolean>, says: Boolean): Double? = yes.take(28).takeIf { it.size == 28 }?.count { it }?.let { if (it == 14) 0.5 else if (it > 14 == says) 1.0 else 0.0 }
+        fun verdict(yes: List<Boolean>, says: Boolean): Double? = yes.takeIf { it.isNotEmpty() }?.let { val twice = it.count { x -> x } * 2; if (twice == it.size) 0.5 else if (twice > it.size == says) 1.0 else 0.0 }
 
-        kept("walk_return", 1500, { chain(r, 600, 0.3 + 0.6 * r.nextDouble(), 0.3 + 0.4 * r.nextDouble()) to emptyList() }) { values, _, says ->
+        // The chance after a miss is that of people of all kinds: with a week ahead, those in the middle never truly have a sure one.
+        kept("walk_return", 1500, { chain(r, 600, 0.3 + 0.6 * r.nextDouble(), 0.1 + 0.8 * r.nextDouble()) to emptyList() }) { values, _, says ->
             val now = says["now"] as Int
-            verdict((now until values.size).filter { values[it - 1] == 0.0 }.map { values[it] == 0.5 }, says["says"] == yes("walk_return"))
+            verdict((now until now + 7).filter { values[it - 1] == 0.0 }.map { values[it] == 0.5 }, says["says"] == yes("walk_return"))
         }
         kept("workout_part", 5000, {
             val weights = List(4) { 0.1 + r.nextDouble().let { x -> x * x * x } }
             val parts = List(400) { var x = r.nextDouble() * weights.sum(); weights.indexOfFirst { w -> x -= w; x < 0 }.coerceAtLeast(0) }
             List(400) { 1.0 } to parts.mapIndexed { i, p -> ((FIRST + i) * DAY + listOf(6, 10, 14, 20)[p] * HOUR).let { Episode(Kind.WORKOUT, it, it + HOUR, 1.0) } }
-        }) { _, later, says ->
-            val hours = later.map { (it.from % DAY / HOUR).toInt() }.take(28)
+        }) { _, episodes, says ->
+            val (past, later) = episodes.partition { it.from < (FIRST + says["now"] as Int) * DAY }
+            val hours = later.map { (it.from % DAY / HOUR).toInt() }.take(7)
             val names = mapOf("early morning" to 6, "late morning" to 10, "afternoon" to 14, "evening" to 20)
             val meant = names.entries.firstOrNull { "${says["says"]}".endsWith("the ${it.key}") }?.value
-            if (meant != null) verdict(hours.map { it == meant }, true) else verdict(hours.map { h -> h == hours.groupingBy { it }.eachCount().maxBy { it.value }.key }, false)
+            if (meant != null) verdict(hours.map { it == meant }, true) else {
+                // "No" is scored as the app scores it: by the part that was the most common before, not by whichever leads the week to come.
+                val usual = past.takeLast(90).groupingBy { (it.from % DAY / HOUR).toInt() }.eachCount().maxBy { it.value }.key
+                verdict(hours.map { it == usual }, false)
+            }
         }
     }
 }

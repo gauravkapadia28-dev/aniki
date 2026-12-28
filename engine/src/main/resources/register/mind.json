@@ -2,7 +2,7 @@
   "methods": [
     {
       "id": "brief_checks", "title": "Whether you mostly just check", "question": "Are most of your times at the phone over within half a minute?",
-      "reads": ["screen_hours"], "compute": "brief", "days": 28,
+      "reads": ["screen_hours"], "compute": "brief", "version": 2, "days": 28,
       "with": { "seconds": 30, "above": 0.5, "yes": "On most days, more than half of your times at the phone are over within half a minute", "no": "On most days, at least half of your times at the phone last longer than half a minute" },
       "yardstick": {
         "source": "Andrews and others, Beyond self-report: tools to compare estimated and real-world smartphone use, PLoS ONE 10(10), e0139004",
@@ -15,21 +15,21 @@
     },
     {
       "id": "first_look", "title": "How soon you take up the phone", "question": "Is the phone in your hand within a quarter of an hour of waking?",
-      "reads": ["woke", "screen_hours"], "compute": "first_look", "days": 28,
+      "reads": ["woke", "screen_hours"], "compute": "first_look", "version": 2, "days": 28,
       "with": { "next": "days that begin with a night the watch saw", "below": 15, "yes": "On most days you take up the phone within a quarter of an hour of waking", "no": "On most days you leave the phone alone for the first quarter of an hour" },
       "expects": "Of the days that follow, as many are like that as the range says.",
       "origin": "Aniki's own: the minutes from the waking that the watch saw to the first time at the phone. Nights without the watch are left out, because waking is then told from the phone itself"
     },
     {
       "id": "walk_days", "title": "Whether you walk most days", "question": "Do you walk for ten minutes or more on most days?",
-      "reads": ["walk_hours"], "compute": "tendency", "version": 2, "days": 28,
+      "reads": ["walk_hours"], "compute": "tendency", "version": 3, "days": 28,
       "with": { "above": 0.1666, "yes": "On most days you walk for ten minutes or more", "no": "On most days you walk for less than ten minutes" },
       "expects": "Of the days that follow, as many are like that as the range says.",
       "origin": "Aniki's own: the share of days on which stretches of walking come to ten minutes, with the range it may have in the long run"
     },
     {
       "id": "walk_return", "title": "Whether you walk again after a miss", "question": "After a day without a walk, do you walk the next day?",
-      "reads": ["walk_hours"], "compute": "return", "days": 28,
+      "reads": ["walk_hours"], "compute": "return", "version": 2, "days": 28,
       "with": { "next": "days after a day without a walk", "above": 0.1666, "yes": "After a day without a walk you mostly walk again the next day", "no": "After a day without a walk there is mostly another one without" },
       "expects": "Of the next 28 days that come after one without a walk, most are as it says.",
       "origin": "Aniki's own: a walk is ten minutes in a day. That one miss matters little is what Lally and others found, How are habits formed, European Journal of Social Psychology 40, 998, 2010. Only the abstract could be read"
@@ -51,7 +51,7 @@
     },
     {
       "id": "walk_part", "title": "Whether your walks have their time", "question": "Do you mostly walk in the same part of the day?",
-      "reads": ["walk_hours"], "compute": "part_of_day", "days": 28,
+      "reads": ["walk_hours"], "compute": "part_of_day", "version": 2, "days": 28,
       "with": { "next": "days with a walk", "kind": "walk", "above": 0.1666, "yes": "When you walk, it is mostly in the {part}", "no": "You walk at changing times of the day" },
       "yardstick": {
         "source": "Schumacher and others, Sustaining regular exercise during weight loss maintenance: the role of consistent exercise timing, Journal of Physical Activity and Health 18(10), 1253",
@@ -64,14 +64,14 @@
     },
     {
       "id": "workout_gap", "title": "How soon the next workout follows", "question": "Do you work out again within three days?",
-      "reads": ["workout_hours"], "compute": "gap", "days": 28,
+      "reads": ["workout_hours"], "compute": "gap", "version": 2, "days": 28,
       "with": { "next": "workouts", "below": 3.5, "yes": "After a workout, the next one mostly follows within three days", "no": "After a workout, it is mostly more than three days until the next" },
       "expects": "Of the next 28 workouts, most follow the one before as it says.",
       "origin": "Aniki's own: the days between days with a workout. A pause that is still going on counts as soon as it is longer than three days"
     },
     {
       "id": "workout_part", "title": "Whether your workouts have their time", "question": "Do you mostly work out in the same part of the day?",
-      "reads": ["workout_hours"], "compute": "part_of_day", "days": 28,
+      "reads": ["workout_hours"], "compute": "part_of_day", "version": 2, "days": 28,
       "with": { "next": "days with a workout", "kind": "workout", "yes": "When you work out, it is mostly in the {part}", "no": "You work out at changing times of the day" },
       "yardstick": {
         "source": "Schumacher and others, Sustaining regular exercise during weight loss maintenance: the role of consistent exercise timing, Journal of Physical Activity and Health 18(10), 1253",

@@ -15,11 +15,12 @@ class TrendsTest {
     private fun of(values: List<Double>) = says(figures(values))
     private fun says(figures: List<Figure>, known: Known = nobody) = Statement.of(Result(method.id, 1, Side.WITH, Standing.RUNS, Json.fields(Json.write(raw(figures, known)))))!!
 
-    /** The caution in it was found with the dice 9000. People whose level stays, wanders or jumps, with days that hang together and a week in them. What is called 80% sure has to come true 80 times in 100. */
+    /** The cautions in it were found with the dice 9000. People whose level stays, wanders or jumps, with days that hang together and a week in them. What is called 80% sure has to come true 80 times in 100. */
     @Test
     fun itIsRightAsOftenAsItSays() {
         val r = Random(9_100)
-        val all = List(6_000) {
+        val tomorrow = ArrayList<Pair<Double, Double>>()
+        val all = List(30_000) {
             val pace = r.nextDouble() * 0.6
             val wander = if (it % 3 == 0) 0.0 else 0.08 * r.nextDouble()
             val jump = if (it % 3 == 2) r.nextGaussian() else 0.0
@@ -34,15 +35,20 @@ class TrendsTest {
             }
             val n = 84 + r.nextInt(days.size - 28 - 84 + 1)
             val said = raw(figures(days.take(n)))
-            val held = days.drop(n).take(28).count { d -> d > said["before"] as Double }
+            val held = days.drop(n).take(7).count { d -> d > said["before"] as Double }
             val up = said["says"] == method.with["up"]
-            said["sure"] as Double to if (held == 14) 0.5 else if (held > 14 == up) 1.0 else 0.0
+            tomorrow += said["tomorrow"] as Double to if (days[n] > said["before"] as Double == up) 1.0 else 0.0
+            said["sure"] as Double to if (held > 3 == up) 1.0 else 0.0
         }
-        for ((from, to) in listOf(0.5 to 0.6, 0.6 to 0.7, 0.7 to 0.8, 0.8 to 0.9, 0.9 to 1.0)) all.filter { it.first >= from && it.first < to }.let { some ->
-            println("%.2f to %.2f: says %.3f, is %.3f, %d times".format(from, to, some.map { it.first }.average(), some.map { it.second }.average(), some.size))
-            assertTrue("${some.size}", some.size > 300)
-            assertEquals("$from", some.map { it.first }.average(), some.map { it.second }.average(), 0.05)
+        fun kept(name: String, all: List<Pair<Double, Double>>, to: Double) {
+            for (from in listOf(0.5, 0.6, 0.7, 0.8, 0.9).filter { it < to }) all.filter { it.first >= from && it.first < if (from + 0.1 >= to) 1.0 else from + 0.1 }.let { some ->
+                println("$name from %.2f: says %.3f, is %.3f, %d times".format(from, some.map { it.first }.average(), some.map { it.second }.average(), some.size))
+                assertTrue("$name $from: ${some.size}", some.size > 300)
+                assertEquals("$name $from", some.map { it.first }.average(), some.map { it.second }.average(), 0.05)
+            }
         }
+        kept("week", all, 1.0)
+        kept("tomorrow", tomorrow, 1.0)
     }
 
     private val r = Random(9_200)
@@ -55,7 +61,7 @@ class TrendsTest {
         assertTrue("${more.sure} ${more.rivalSure} ${more.change}", more.sure > 0.85 && more.rivalSure < 0.1 && more.change!! in 8..28)
         val less = of(around(6_000.0, 112) + around(9_000.0, 84) + around(5_000.0, 28))
         assertEquals("You walk less than you did in the months before", less.says)
-        assertEquals("judged at the end of each four weeks", 5, less.kept.size)
+        assertEquals("judged at the end of every seventh day", 20, less.kept.size)
         assertTrue("it once said the opposite", less.kept.any { it.sure < 0.2 })
     }
 

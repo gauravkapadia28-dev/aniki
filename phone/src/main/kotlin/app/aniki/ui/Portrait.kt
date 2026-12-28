@@ -30,7 +30,6 @@ import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.engine.Statement
-import app.aniki.engine.Statements
 import app.aniki.made.Verdict
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -67,7 +66,7 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
             val (right, wrong) = Verdict.counted(verdicts)
             val told = right + wrong
             return Portrait(
-                if (times == 0) "No score yet. Each statement is about the next ${Statements.AHEAD} days, and is judged when they are over."
+                if (times == 0) "No score yet. Each statement is about the next seven days, and is judged when they are over."
                 else "So far ${number(kept.sumOf { it.right })} of $times were right. As sure as they were, it should have been about ${kept.sumOf { it.expected }.roundToInt()}." +
                     if (kept.any { it.right != Math.rint(it.right) }) " Where the days were split evenly it counts as half." else "",
                 kept.map { (if (it.from >= 0.9) "90% sure or more" else if (it.from >= 0.7) "70 to 90% sure" else "Less than 70% sure") to "${number(it.right)} of ${it.times} right" },
@@ -86,9 +85,10 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
                 s.rival?.takeIf { s.rivalSure >= 0.5 }?.let { "But maybe: $it" },
                 listOfNotNull(
                     before?.let { "How that moved" to "${percent(it.sure)} on ${date(it.day)}, ${percent(s.sure)} now" },
-                    "What it expects" to if ("yes" in method.with) "Most of the next ${Statements.AHEAD} ${method.with["next"] ?: "days"} will be like that" else method.expects,
+                    "What it expects" to (if ("yes" !in method.with) method.expects else (method.with["next"]?.let { "Most of the $it in the next seven days" } ?: "Most of the next seven days") + " will be like that") +
+                        s.tomorrow?.let { "${if ("yes" in method.with) "." else ""} Tomorrow: ${percent(it)} likely to be like that" }.orEmpty(),
                     "What it rests on" to days(s.days) + if (s.rests < 0.995) ". Aniki is ${percent(s.rests)} sure of what happened on them" else "",
-                    before?.let { "In the ${Statements.AHEAD} days after ${date(it.day)}" to "${it.held} of ${Statements.AHEAD} were like that" },
+                    before?.let { "In the seven days after ${date(it.day)}" to "${number(it.held)} of ${it.came} were like that" },
                     s.rival?.let { "What else it could be" to "$it. ${percent(s.rivalSure)} likely" },
                     "What would change it" to (s.change?.let { if (it == 1) "1 day that goes the other way" else "$it days in a row that go the other way" } ?: "Only a long time of other days"),
                 ) + s.without.map { w ->
@@ -99,8 +99,8 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
                         else -> "It would be ${percent(w.sure!!)} sure after the same days, not ${percent(w.whole)}"
                     } + if (w.scored > 0) ", and right ${number(w.right)} of ${times(w.scored)}" else ""
                 },
-                if (s.kept.size < 2) null else (s.kept.map { it.sure } + s.sure).takeLast(MONTHS).let { all ->
-                    Columns("How sure it was", all, listOf(0 to date(s.kept.takeLast(MONTHS - 1).first().day), all.size - 1 to "Now").filter { (i, _) -> i == 0 || all.size > 3 }, "Every four weeks, from ${percent(all.min())} to ${percent(all.max())}")
+                if (s.kept.size < 2) null else (s.kept.map { it.sure } + s.sure).takeLast(WEEKS).let { all ->
+                    Columns("How sure it was", all, listOf(0 to date(s.kept.takeLast(WEEKS - 1).first().day), all.size - 1 to "Now").filter { (i, _) -> i == 0 || all.size > 3 }, "Week by week, from ${percent(all.min())} to ${percent(all.max())}")
                 },
             )
         }
@@ -117,7 +117,7 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
         private const val CLOSE = 0.6
 
         /** So many columns stand beside each other on a phone. */
-        private const val MONTHS = 26
+        private const val WEEKS = 26
 
         private fun days(n: Int) = if (n == 1) "1 day" else "$n days"
         private fun times(n: Int) = if (n == 1) "1 time" else "$n times"
