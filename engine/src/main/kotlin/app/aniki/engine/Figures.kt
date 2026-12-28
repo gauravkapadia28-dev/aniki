@@ -63,8 +63,14 @@ class Way(
     val entered get() = stream?.let(Streams::entered) == true
 }
 
-/** Something that has a number for each day (E4). [ways] are its sources, the one that is trusted most first. [words] are what somebody might call it. */
-class Measure(val id: String, val title: String, val unit: String, val ways: List<Way>, val words: List<String> = emptyList()) {
+/**
+ * Something that has a number for each day (E4). [ways] are its sources, the one that is trusted most first. [words] are what somebody might call it.
+ * Measures of one [family] rest partly on the same readings (E10). [high] and [low] are what a day with much or little of it is called (S9).
+ */
+class Measure(
+    val id: String, val title: String, val unit: String, val ways: List<Way>, val words: List<String> = emptyList(),
+    val family: String = id, val high: String = "", val low: String = "",
+) {
     fun way(id: String?) = ways.firstOrNull { it.id == id }
 }
 
