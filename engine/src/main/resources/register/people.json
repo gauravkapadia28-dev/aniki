@@ -2,42 +2,49 @@
   "measures": [
     {
       "id": "calls", "title": "Calls in a day", "unit": "calls", "words": ["calls a day"],
+      "family": "calls", "high": "many calls", "low": "few calls",
       "ways": [
         { "id": "list", "title": "the phone's list of calls, and calls that apps made", "from": "episodes", "kind": "call", "take": "count", "seen": [{"source": "calls"}], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "calls_made", "title": "Calls you made", "unit": "calls", "words": ["calls i made"],
+      "family": "calls", "high": "many calls of your own", "low": "few calls of your own",
       "ways": [
         { "id": "list", "title": "the phone's list of calls", "from": "episodes", "kind": "call", "where": {"way": "out"}, "take": "count", "seen": [{"source": "calls"}], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "call_hours", "title": "On calls", "unit": "hours", "words": ["on calls", "talking"],
+      "family": "calls", "high": "long calls", "low": "short calls",
       "ways": [
         { "id": "list", "title": "the phone's list of calls, and calls that apps made", "from": "episodes", "kind": "call", "take": "sum", "seen": [{"source": "calls"}], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "messages", "title": "Messages to you", "unit": "messages", "words": ["messages", "texts"],
+      "family": "messages", "high": "many messages", "low": "few messages",
       "ways": [
         { "id": "notices", "title": "the notifications", "from": "entries", "stream": "phone.notices", "where": {"kind": "msg", "own": null, "chat": null}, "take": "count", "seen": [{"source": "notices"}], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "reply_minutes", "title": "Until you reply", "unit": "minutes", "words": ["reply", "answer", "write back", "call back"],
+      "family": "messages", "high": "slow replies", "low": "quick replies",
       "ways": [
         { "id": "asked", "title": "texts, missed calls and the conversations you added", "from": "ties", "tie": "person", "field": "reply_minutes", "take": "median", "seen": ["value"] }
       ]
     },
     {
       "id": "told_laughing", "title": "Laughing, as you entered it", "unit": "times",
+      "high": "much laughter", "low": "little laughter",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.laughing", "take": "count", "seen": ["value"] }
       ]
     },
     {
       "id": "told_company", "title": "Minutes in company, as you entered it", "unit": "minutes",
+      "high": "much company", "low": "little company",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.company", "field": "minutes", "take": "sum", "seen": ["value"] }
       ]

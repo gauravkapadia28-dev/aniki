@@ -2,66 +2,77 @@
   "measures": [
     {
       "id": "brisk_minutes", "title": "Walking briskly", "unit": "minutes", "words": ["brisk", "briskly"],
+      "family": "motion", "high": "much brisk walking", "low": "little brisk walking",
       "ways": [
         { "id": "phone", "title": "walks of four minutes or more with at least 100 steps a minute, by the phone while it was carried", "from": "episodes", "kind": "walk", "where": { "brisk": "true" }, "take": "sum", "times": 60, "seen": [{ "source": "steps" }], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "walk_pace", "title": "Your pace on foot", "unit": "steps a minute", "words": ["pace", "cadence"],
+      "family": "motion", "high": "a quick pace", "low": "a slow pace",
       "ways": [
         { "id": "phone", "title": "the phone's steps on walks of four minutes or more", "from": "episodes", "kind": "walk", "field": "pace", "take": "median", "seen": ["value"] }
       ]
     },
     {
       "id": "told_exercise", "title": "Exercise, as you entered it", "unit": "minutes",
+      "high": "much exercise", "low": "little exercise",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.exercise", "field": "minutes", "take": "sum", "seen": ["value"] }
       ]
     },
     {
       "id": "told_stool_form", "title": "Stool form, as you entered it", "unit": "of 7",
+      "high": "a softer stool", "low": "a harder stool",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.bowel", "field": "bristol", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_heaviness", "title": "Heaviness, as you entered it", "unit": "of 3",
+      "high": "more heaviness", "low": "less heaviness",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.body_signs", "field": "heaviness", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_bloating", "title": "Bloating, as you entered it", "unit": "of 3",
+      "high": "more bloating", "low": "less bloating",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.body_signs", "field": "bloating", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_weakness", "title": "Weakness, as you entered it", "unit": "of 3",
+      "high": "more weakness", "low": "less weakness",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.low_signs", "field": "weakness", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_fog", "title": "Fog, as you entered it", "unit": "of 3",
+      "high": "more fog in the head", "low": "less fog in the head",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.low_signs", "field": "fog", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_doses", "title": "Doses, as you entered it", "unit": "times",
+      "high": "many doses", "low": "few doses",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.medicine_dose", "unless": { "taken": "false" }, "take": "count", "seen": ["value"] }
       ]
     },
     {
       "id": "told_sexual_activity", "title": "Sexual activity, as you entered it", "unit": "times",
+      "high": "much sexual activity", "low": "little sexual activity",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.sexual_activity", "take": "count", "seen": ["value"] }
       ]
     },
     {
       "id": "told_libido", "title": "Libido, as you entered it", "unit": "of 4",
+      "high": "more libido", "low": "less libido",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.libido", "field": "level", "take": "mean", "seen": ["value"] }
       ]
