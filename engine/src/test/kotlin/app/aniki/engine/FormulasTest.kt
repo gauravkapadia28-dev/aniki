@@ -124,7 +124,7 @@ class FormulasTest {
             "id" to "one", "title" to "One", "question" to "?", "reads" to listOf("numbers"), "compute" to "against", "view" to "week", "days" to 1, "expects" to "something", "origin" to "a test", "with" to mapOf("words" to mapOf("within" to "{yours} of {low}")),
             "yardstick" to mapOf("source" to "Nobody", "people" to "nobody", "year" to 1999, "stands" to "nowhere", "numbers" to mapOf("low" to 1, "high" to 3)),
         )
-        val measure = mapOf("id" to "numbers", "title" to "Numbers", "unit" to "1", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
+        val measure = mapOf("id" to "numbers", "title" to "Numbers", "unit" to "1", "high" to "much of it", "low" to "little of it", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
         fun run(entry: Map<String, Any?>) = Formulas.computes.getValue("against").of(Work(Register.of(mapOf("averages" to Json.write(mapOf("measures" to listOf(measure), "methods" to listOf(entry))))).methods.single(), listOf(figures(listOf(2.0))), Kept(emptyList()).known(Side.WITH)))
         assertEquals("2 of 1", run(whole)["in_words"])
         for (part in listOf("yardstick", "with")) assertThrows(part, IllegalArgumentException::class.java) { run(whole - part) }

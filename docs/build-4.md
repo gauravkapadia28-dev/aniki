@@ -74,6 +74,8 @@ A day counts in full however old it is (E30). `over` is only for a question abou
 
 Give each measure the words that somebody would type for it, under `words`: the question bar finds it only by those and by its title. The page of a method shows whatever its result says, with `_` as a space, so choose names that can be read.
 
+Each measure also has `high` and `low`: what a day with much or little of it is called in a sentence about a finding, such as "many steps" and "few steps". Both are needed, and no two measures share one. `family` names the measures that rest partly on the same readings, such as `sleep` for the length and the end of a night. That they go together on the same day is no finding. Leave it out for a measure that shares its readings with no other.
+
 How an entry is written:
 
 - A way has `id`, `title`, `from` (`episodes` with a `kind`, `entries` or `series` with a `stream`, `steps`, or `ties` with a `tie`), `take` (`sum`, `mean`, `median`, `low`, `high`, `spread`, `count`, `first`, `last`, `longest`, `begins`, `ends`, `middle`) and `seen`. `during` is `day`, `night` or `awake`. `where` narrows it down to the entries or episodes that have all the values it names, and `unless`, written the same way, leaves out those that have all of its values. One without the field is not left out. A yes or no is asked for as `"true"` or `"false"`. A `field` such as `binning_data.rmssd` is a value for each moment out of the file that Samsung keeps beside a row. A sleep has the field `asleep_min`, and with a watch that tells them apart also `awake_min`, `deep_min` and `rem_min`.

@@ -2,54 +2,63 @@
   "measures": [
     {
       "id": "pickups", "title": "Times you used the phone", "unit": "times", "words": ["pickups", "pick up", "unlock"],
+      "family": "phone", "high": "frequent looks at the phone", "low": "rare looks at the phone",
       "ways": [
         { "id": "phone", "title": "the phone's log of its screen", "from": "episodes", "kind": "session", "take": "count", "seen": ["phone"], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "longest_look", "title": "Longest time at the phone", "unit": "minutes", "words": ["longest time at the phone", "binge"],
+      "family": "phone", "high": "one very long time at the phone", "low": "only short times at the phone",
       "ways": [
         { "id": "phone", "title": "the phone's log of its screen", "from": "episodes", "kind": "session", "take": "longest", "times": 60, "seen": ["phone"], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "apps_used", "title": "Different apps", "unit": "apps", "words": ["apps", "different apps"],
+      "family": "phone", "high": "many different apps", "low": "few different apps",
       "ways": [
         { "id": "phone", "title": "the phone's log of its apps", "from": "ties", "tie": "app", "take": "count", "seen": ["phone"], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "app_openings", "title": "Apps opened", "unit": "times", "words": ["opened apps", "app switches", "switching"],
+      "family": "phone", "high": "many opened apps", "low": "few opened apps",
       "ways": [
         { "id": "phone", "title": "the phone's log of its apps", "from": "ties", "tie": "app", "take": "sum", "seen": ["phone"], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "top_app_hours", "title": "In the app you used most", "unit": "hours", "words": ["most used app", "favourite app"],
+      "family": "phone", "high": "many hours in one app", "low": "few hours in one app",
       "ways": [
         { "id": "phone", "title": "the phone's log of its apps", "from": "ties", "tie": "app", "field": "hours", "take": "longest", "seen": ["phone"], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "notifications", "title": "Notifications", "unit": "notifications", "words": ["notifications", "notification"],
+      "family": "messages", "high": "many notifications", "low": "few notifications",
       "ways": [
         { "id": "companion", "title": "what the companion heard", "from": "entries", "stream": "phone.notices", "where": { "own": "null", "lasting": "null" }, "take": "count", "seen": [{ "source": "notices" }], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "opened_after", "title": "Until you opened a notification", "unit": "minutes", "words": ["answer notifications", "open notifications"],
+      "family": "messages", "high": "slow openings of notifications", "low": "quick openings of notifications",
       "ways": [
         { "id": "companion", "title": "what the companion heard", "from": "entries", "stream": "phone.notices_gone", "where": { "how": "opened" }, "field": "after_s", "times": 0.016666666666666666, "take": "median", "seen": [{ "source": "notices" }], "least": 0.6 }
       ]
     },
     {
       "id": "meeting_hours", "title": "Meetings by your calendar", "unit": "hours", "words": ["in meetings", "meeting hours", "calendar"],
+      "high": "many hours of meetings", "low": "few hours of meetings",
       "ways": [
         { "id": "calendar", "title": "the phone's calendar", "from": "episodes", "kind": "meeting", "take": "sum", "seen": [{ "source": "calendar" }], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "work_hours", "title": "At work", "unit": "hours", "words": ["work", "at work", "office"],
+      "family": "places", "high": "many hours at work", "low": "few hours at work",
       "ways": [
         { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "stay", "role": "work", "take": "sum", "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
       ]
