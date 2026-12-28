@@ -298,8 +298,9 @@ class Ledger(
                 rawQuery("SELECT r.device, r.stream, r.t0, r.zone, r.n, length(r.body), r.key, s.name FROM record r JOIN stream s ON s.id = r.stream WHERE r.id IN ($which)", null).use {
                     while (it.moveToNext()) {
                         count++
-                        // What the owner adds by hand can come in again, because only they can do that. And what Aniki expects, it may work out anew.
-                        if (!it.isNull(6) && !it.getString(7).startsWith(Streams.FILE) && !it.getString(7).startsWith(Streams.MADE) && (it.getString(7) to it.getString(6)) !in stays) prints += Erased.print(it.getString(7), it.getString(6))
+                        // What the owner adds by hand can come in again, because only they can do that. And what Aniki expects, it may work out anew,
+                        // but not a review, which would then no longer be what was gathered at the time.
+                        if (!it.isNull(6) && !it.getString(7).startsWith(Streams.FILE) && (!it.getString(7).startsWith(Streams.MADE) || it.getString(7) == "made.review") && (it.getString(7) to it.getString(6)) !in stays) prints += Erased.print(it.getString(7), it.getString(6))
                         val sums = less.getOrPut(listOf(it.getLong(0), it.getLong(1), Math.floorDiv(it.getLong(2) + it.getLong(3) * 60_000L, DAY))) { LongArray(3) }
                         sums[0] += 1L
                         sums[1] += it.getLong(4)

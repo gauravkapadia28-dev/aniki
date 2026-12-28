@@ -75,6 +75,9 @@ class Scribe(
     /** When the methods last had their turn, or something failed. */
     @Volatile private var last = 0L
 
+    /** Whether the days were all written the last time. Only touched while [busy]. */
+    private var whole = false
+
     /** What went wrong the last time, or null. */
     @Volatile var trouble: String? = null
         private set
@@ -145,7 +148,7 @@ class Scribe(
 
     /**
      * Looks through the days of each version for findings, for as long as it [may] go on, unless nothing that they rest on
-     * has changed. Returns whether both versions are up to date.
+     * has changed. Then writes the reviews that are due. Returns whether both versions are up to date.
      */
     fun find(may: () -> Boolean = { true }): Boolean {
         if (!busy.compareAndSet(false, true)) return false
@@ -161,6 +164,8 @@ class Scribe(
                 go()
                 kept.put(findings(side, before?.check, go), stamp)
             }
+            // A review is never written again, so it waits until no day is missing.
+            if (whole) Reviews.write(ledger, made, register, now(), go)
             return true
         } catch (e: TimeUp) {
             return false
@@ -381,6 +386,7 @@ class Scribe(
      */
     fun write(maxAge: Long = 0, may: () -> Boolean = { true }): Boolean {
         if (!busy.compareAndSet(false, true)) return false
+        whole = false
         try {
             val t = now()
             val book = LedgerBook(ledger, t)
@@ -409,6 +415,7 @@ class Scribe(
                 changed = true
             }
             trouble = null
+            whole = true
             return changed
         } catch (e: Exception) {
             failed(e)
