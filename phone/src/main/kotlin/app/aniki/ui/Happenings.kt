@@ -101,16 +101,6 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         Moment(Page.moment(g.from), time(g.from), "Not recorded, ${Checks.span(g.length)}", why(g.why), Tone.INK, Sort.GAP, g.from, g.to, streams = setOf("recorder.start"))
     }
 
-    private fun why(ended: String?): String = when {
-        ended == null -> "The recorder didn't run, and nobody told it why. This says nothing about what you did."
-        ended.startsWith("the device restarted") -> "The phone was off or starting up."
-        ended == "paused" -> "You had paused it."
-        ended.startsWith("held back") -> "Android let the phone sleep and held Aniki back."
-        ended.startsWith("the clock") -> "The phone's clock was moved."
-        ended.startsWith("the app was updated") || ended.startsWith("closed or updated") -> "Aniki was updated or closed."
-        else -> "Aniki was ended: ${Plain.told(ended)}."
-    }
-
     // The phone in hand
 
     private fun phone(): List<Moment> {
@@ -500,6 +490,17 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
 
         /** A gap shorter than this is a restart. */
         private const val SHORT = 3 * MIN
+
+        /** Why the recorder stopped, in words for the owner. */
+        internal fun why(ended: String?): String = when {
+            ended == null -> "The recorder didn't run, and nobody told it why. This says nothing about what you did."
+            ended.startsWith("the device restarted") -> "The phone was off or starting up."
+            ended == "paused" -> "You had paused it."
+            ended.startsWith("held back") -> "Android let the phone sleep and held Aniki back."
+            ended.startsWith("the clock") -> "The phone's clock was moved."
+            ended.startsWith("the app was updated") || ended.startsWith("closed or updated") -> "Aniki was updated or closed."
+            else -> "Aniki was ended: ${Plain.told(ended)}."
+        }
 
         /** So many entries are named one by one in the address of a page. */
         private const val MANY = 120

@@ -180,8 +180,8 @@ class MainActivity : ComponentActivity() {
             if (uri != null) model.wholeCopy(uri)
         }
 
-        LaunchedEffect(tab, part) {
-            val checking = tab == RECORDER && part == CHECKS
+        LaunchedEffect(tab, part, pages) {
+            val checking = tab == RECORDER && part == CHECKS || pages.lastOrNull() in setOf(Page.GAPS, Page.BATTERY, Page.STORAGE)
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
                     model.look()

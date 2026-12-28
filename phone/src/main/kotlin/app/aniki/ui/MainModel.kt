@@ -254,6 +254,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { answers.value = answer() }
     }
 
+    /** What the ledger holds, stream by stream. */
+    suspend fun totals(): List<Total> = withContext(Dispatchers.IO) { ledger.totals("phone") }
+
     private fun clock(t: Long): String =
         DateUtils.formatDateTime(app, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL)
 
