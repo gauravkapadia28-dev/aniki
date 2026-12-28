@@ -205,6 +205,7 @@ object Doors {
         Use("How often the phone was started", listOf("android.provider.Settings.Global"), listOf("Time")),
         Use("What it took from the battery itself", listOf("android.os.health"), listOf("CostBook")),
         Use("Its own rights, and asking for them", listOf("android.app.AppOpsManager", "android.os.PowerManager.isIgnoringBatteryOptimizations", "android.content.pm.PackageManager.isAutoRevokeWhitelisted", "androidx.health.connect.client.PermissionController"), listOf("PhoneNeedKt", "NeedKt", "MainActivity")),
+        Use("Whether the list of files may be read", listOf("android.os.Environment.isExternalStorageManager"), listOf("PhoneNeed")),
         Use("Which file you have just opened with it or shared with it. It is read by the door for your files, and stored once you say so", listOf("android.content.Intent.getData"), listOf("MainActivity")),
         Use("Which phone this is, for the name of the ledger and for a page of Samsung's", listOf("android.os.Build.MANUFACTURER", "android.os.Build.MODEL"), listOf("Aniki", "PhoneNeed")),
         Use("Which software it runs, to keep one copy of a report that can't be read", listOf("android.os.Build.DISPLAY"), listOf("SystemReport")),
