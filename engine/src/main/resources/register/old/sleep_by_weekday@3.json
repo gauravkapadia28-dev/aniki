@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "sleep_by_weekday", "title": "Your sleep through the week", "question": "Do you sleep longer into Saturdays and Sundays?",
+  "reads": ["sleep_hours"], "compute": "week", "view": "week", "version": 3, "days": 28,
+  "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
+  "origin": "Aniki's own: the nights into Saturday and Sunday against the five others, week by week"
+}

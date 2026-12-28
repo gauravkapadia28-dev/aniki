@@ -60,7 +60,7 @@ import app.aniki.record.PhoneNeed
 import app.aniki.record.ownPage
 import app.aniki.record.sources.Health
 import app.aniki.ui.Actions
-import app.aniki.ui.AskBar
+import app.aniki.ui.AskLine
 import app.aniki.ui.AnikiTheme
 import app.aniki.ui.ChecksScreen
 import app.aniki.ui.LockedScreen
@@ -277,7 +277,7 @@ class MainActivity : ComponentActivity() {
                     part == SOURCES -> SourcesScreen(board, actions, inset)
                     part == SAFE -> SafeScreen(numbers, guarded, actions, inset)
                     part == CHECKS -> ChecksScreen(checks, actions, inset)
-                    else -> RecorderScreen(board, numbers, actions, inset) { AskBar(model, actions) }
+                    else -> RecorderScreen(board, numbers, actions, inset) { AskLine(actions) }
                 }
             }
         }

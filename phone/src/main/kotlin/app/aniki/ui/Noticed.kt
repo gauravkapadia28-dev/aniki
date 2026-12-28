@@ -352,7 +352,7 @@ class Noticed(private val app: Aniki, private val story: Story? = null) {
         /** What somebody would miss, by the source that brings it, in the order of the screen: as a sentence, and in a word or two. */
         private val EXPECTED = linkedMapOf(
             "places" to ("No places" to "places"), "playing" to ("No music, podcasts or videos heard" to "music, podcasts and videos"), "bluetooth" to ("No devices" to "devices"),
-            "notices" to ("No notifications" to "notifications"), "texts" to ("No text messages" to "text messages"), "calls" to ("No calls" to "calls"), "apps" to ("No app use" to "app use"),
+            "notices" to ("No notifications" to "notifications"), "texts" to ("No text messages" to "text messages"), "calls" to ("No calls" to "calls"), "apps" to ("No app use" to "app use, Android's totals and the data of each app"),
             "steps" to ("No steps" to "steps"), "health" to ("Nothing from Health Connect" to "sleep, pulse and steps from the watch and health apps"),
             "calendar" to ("Nothing in the calendar" to "plans"), "photos" to ("No photos" to "photos"), "guna" to ("No entries from Guna" to "entries from Guna"),
         )

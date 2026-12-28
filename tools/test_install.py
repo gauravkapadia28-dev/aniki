@@ -13,7 +13,9 @@ RIGHTS = {
     "BLUETOOTH_CONNECT",  # which devices come and go
     "POST_NOTIFICATIONS",  # its own
     "READ_CALL_LOG",
+    "READ_CONTACTS",  # names for the numbers of people you had contact with
     "READ_CALENDAR",
+    "READ_CELL_BROADCASTS",  # public warnings the phone received
     "ACCESS_FINE_LOCATION",
     "ACCESS_COARSE_LOCATION",
     "ACCESS_BACKGROUND_LOCATION",
@@ -24,6 +26,7 @@ COMMANDS = {
     "install -r APK",
     "shell pm grant APP android.permission.RIGHT",
     "shell appops set APP GET_USAGE_STATS allow",
+    "shell appops set --uid APP MANAGE_EXTERNAL_STORAGE allow",  # the list of files; Aniki only reads it
     "shell dumpsys deviceidle whitelist +APP",  # the recorder may go on while the phone sleeps
     "shell appops set APP AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore",  # and while nobody opens it for months
     "shell am start -n APP/.MainActivity",
