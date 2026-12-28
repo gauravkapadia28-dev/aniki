@@ -177,10 +177,10 @@ class Scribe(
                     val last = if (view == Forecasts.WEEK) some.maxOfOrNull { it.first.from } else null
                     if (last != null && last != date && date - last < WEEK) continue
                     val before = some.filter { it.first.from == date }
-                    val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map { it.method to it.choice } }
+                    val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map { it.key } }
                     val rows = night.forecasts(
                         side, view, { choice -> results.getOrPut(choice) { if (choice == Forecasts.ALL) kept.all() else kept.others(choice) } }, { measure -> figures.getOrPut(measure) { kept.figures(measure) } },
-                    ).filterNot { it.method to it.choice in there }
+                    ).filterNot { it.key in there }
                     if (rows.isEmpty()) continue
                     val entry = NightForecasts.of(side, view, date, if (view == Forecasts.DAY) date else date + WEEK - 1, rows)
                     val number = (before.maxOfOrNull { it.second } ?: 0) + 1

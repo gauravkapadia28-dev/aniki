@@ -28,6 +28,10 @@ class Method(
     val foretells: List<String> = emptyList(),
     /** What it reads beside its measures, or instead of them. */
     val of: List<String> = emptyList(),
+    /** The units of the values in its sentences, by their names. */
+    val units: Map<String, String> = emptyMap(),
+    /** Sentences to choose from: a result names one of them as `says`. */
+    val sentences: Map<String, String> = emptyMap(),
 ) {
     /** A number of its own, or [other] when the entry doesn't say. */
     fun number(name: String, other: Double): Double = (with[name] as? Number)?.toDouble() ?: other
@@ -258,7 +262,7 @@ class Register private constructor(
             require(days != null && days >= 1) { "it doesn't say how many days it needs" }
             return Method(
                 f.name(), chapter, f.need("title"), f.need("question"), reads, f.need("compute"), f.one<View>("view"), f.map("with"), days, yardstick, f.need("expects"), f.need("origin"), f.number("version")?.toInt() ?: 1, print(Json.write(f.all)),
-                f.yes("guna", false), f.text("says"), f.words("foretells"), of,
+                f.yes("guna", false), f.text("says"), f.words("foretells"), of, f.texts("units"), f.texts("sentences"),
             )
         }
 
@@ -331,6 +335,8 @@ class Register private constructor(
 
         @Suppress("UNCHECKED_CAST")
         fun map(name: String): Map<String, Any?> = get(name)?.let { it as? Map<String, Any?> ?: throw IllegalArgumentException("\"$name\" can't be read") }.orEmpty()
+
+        fun texts(name: String): Map<String, String> = map(name).mapValues { requireNotNull(it.value as? String) { "\"$name\" holds something that is no text" } }
 
         fun fields(name: String): Fields? = if (name in all) Fields(map(name)) else null.also { asked += name }
 
