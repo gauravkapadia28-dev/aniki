@@ -121,6 +121,9 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "gaps" -> GapsScreen(model, actions, inset)
         "battery" -> BatteryScreen(board, model, actions, inset)
         "storage" -> StorageScreen(model, inset)
+        "backup" -> BackupPage(model, actions, inset)
+        "lock" -> LockPage(model, actions, inset)
+        "files" -> FilesPage(model, actions, inset)
         else -> ReportPage(model, actions, inset)
     }
 }
