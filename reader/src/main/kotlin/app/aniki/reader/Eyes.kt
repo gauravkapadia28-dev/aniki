@@ -21,6 +21,7 @@ import app.aniki.core.Redact
 import app.aniki.core.Secrets
 import app.aniki.core.Turn
 import app.aniki.hand.Tally
+import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
@@ -122,10 +123,15 @@ class Eyes : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         if (keeping) safely { typed(event) }
-        if (watching) {
-            val up = SystemClock.elapsedRealtime()
-            note(event.windowId, up)
-            touched(event.eventType, event.windowId, up)
+        if (watching) safely {
+            // Looked at when it happens, not when a window is next read, because an app may be gone before that.
+            val type = event.eventType
+            val at = now()
+            if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+                hand?.post { safely { fronted(at) } }
+            }
+            note(event.windowId, at.up)
+            touched(type, event.windowId, at.up)
         }
     }
 
@@ -138,6 +144,36 @@ class Eyes : AccessibilityService() {
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> on.post { safely { visits.scroll(window, up) } }
         }
     }
+
+    /** Tells [Objections] which app is in front. */
+    private fun fronted(at: At) {
+        val wants = lens.wants
+        if (!wants.listening || !wants.on(Doors.SCREEN_PAGES)) return
+        if (!awake()) return lens.objections.dark()
+        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
+        val window = apps.firstOrNull { it.isActive } ?: apps.firstOrNull { it.isFocused } ?: apps.maxByOrNull { it.layer } ?: return
+        val app = window.root?.packageName?.toString() ?: return
+        around.ask(at.up)
+        val role = when {
+            // Also if the owner left the settings out: the sign is about the app that opened them.
+            app in around.settings -> Role.SETTINGS
+            app in wants.withoutApps || Secrets.app(app, false, around.keyboard, around.providers, around.browsers) -> Role.APART
+            app in around.homes -> Role.HOME
+            else -> Role.APP
+        }
+        objected(lens.objections.front(app, role, window.title?.toString(), around.page, at))
+    }
+
+    private fun judge(app: String, read: Read, at: At) {
+        val words = listOfNotNull("accessibility", "screen reader", getString(R.string.app_name).lowercase(Locale.ROOT), around.page)
+        objected(lens.objections.read(app, read.lines, read.letters, read.buttons, read.title, words, at))
+    }
+
+    private fun objected(signs: List<Sign>) {
+        for (sign in signs) state("objects", "app" to sign.app, "sign" to sign.sign)
+    }
+
+    private fun awake() = getSystemService(PowerManager::class.java).isInteractive && !getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     /**
      * On the main thread. Of an announcement, its text and the text before it are not touched before its field has
@@ -303,6 +339,7 @@ class Eyes : AccessibilityService() {
         val on = hand ?: return
         val without = wants.withoutApps
         on.post {
+            safely { if (pages) lens.objections.listed = wants.settings(Doors.SCREEN_PAGES).getStringArrayList(OBJECTING).orEmpty().toSet() else lens.objections.stop() }
             safely {
                 wrote(typing.drop { it.app in without })
                 if (!typed) wrote(typing.finish())
@@ -368,6 +405,7 @@ class Eyes : AccessibilityService() {
 
     /** Nothing is in front any more, as far as the reader is concerned. */
     private fun away() {
+        safely { lens.objections.dark() }
         wrote(typing.finish())
         leave()
     }
@@ -422,8 +460,9 @@ class Eyes : AccessibilityService() {
         }
         if (!wants.on(Doors.SCREEN_PAGES)) return leave()
         // With the screen off or locked, nothing at all is read.
-        if (!getSystemService(PowerManager::class.java).isInteractive || getSystemService(KeyguardManager::class.java).isKeyguardLocked) return away()
+        if (!awake()) return away()
         val at = now()
+        safely { fronted(at) }
         // Applications alone: never a keyboard, a status bar, a notification, a divider or a picture in a picture.
         val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }.associateBy { it.id }
         if (read) {
@@ -459,6 +498,7 @@ class Eyes : AccessibilityService() {
         }
         val read = Walk(memory, window.id).lines(root, window.title)
         looked(window.id, app, read, at)
+        safely { judge(app, read, at) }
         // Without a gap the day's work is spent: the title and the address, and no line.
         val kept = if (gap != null) read else Read(emptyList(), read.title, read.address, read.fields, read.pad, read.whole, read.buttons, read.letters, read.named, read.refused)
         write(visits.read(window.id, app, kept, at, if (read.named) window.title?.toString() else null))
@@ -479,9 +519,9 @@ class Eyes : AccessibilityService() {
         }
     }
 
-    private fun state(what: String) {
+    private fun state(what: String, vararg more: Pair<String, Any?>) {
         val now = System.currentTimeMillis()
-        lens.state.heard(listOf(Entry.json("screen.reader", now, zone(now), "what" to what)), now)
+        lens.state.heard(listOf(Entry.json("screen.reader", now, zone(now), "what" to what, *more)), now)
     }
 
     private fun now() = At(SystemClock.elapsedRealtime(), System.currentTimeMillis())
@@ -511,6 +551,8 @@ class Eyes : AccessibilityService() {
 
         /** No window has this number, so it only asks for a look. */
         private const val NONE = -1
+        /** The setting that comes with Aniki's order: its list of objecting apps. */
+        private const val OBJECTING = "objecting"
         private const val MANY = 1_000
 
         /** How long a look at a window counts for what is typed into it. */

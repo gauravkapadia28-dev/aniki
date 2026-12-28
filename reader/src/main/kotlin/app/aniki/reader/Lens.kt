@@ -19,6 +19,7 @@ class Lens : Application() {
     val pages by lazy { Tally(outbox, Doors.SCREEN_PAGES) }
     val typed by lazy { Tally(outbox, Doors.SCREEN_TYPED) }
     val state by lazy { Tally(outbox, Doors.READER_STATE) }
+    val objections by lazy { Objections(getSharedPreferences("objections", MODE_PRIVATE)) }
 
     /** Ends every visit. What the reading thread doesn't finish in time is finished here, as far as it was written. */
     fun end() {
