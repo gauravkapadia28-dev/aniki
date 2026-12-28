@@ -9,7 +9,7 @@ import org.junit.Test
 /** E6, E8 and E25: what goes into the register, and what doesn't. */
 class RegisterTest {
     private val steps = mapOf("id" to "paces", "title" to "Steps", "unit" to "steps", "ways" to listOf(mapOf("id" to "phone", "title" to "the phone", "from" to "steps", "take" to "sum", "seen" to listOf(mapOf("source" to "steps")))))
-    private val method = mapOf("id" to "my_paces", "title" to "Steps", "question" to "How many?", "reads" to listOf("paces"), "compute" to "usual", "days" to 14, "expects" to "The next days are alike.", "origin" to "made up")
+    private val method = mapOf("id" to "my_paces", "title" to "Steps", "question" to "How many?", "reads" to listOf("paces"), "compute" to "usual", "view" to "day", "days" to 14, "expects" to "The next days are alike.", "origin" to "made up")
     private val yardstick = mapOf("source" to "Nobody and others, A study that was never made", "people" to "12 people who don't exist", "year" to 1999, "stands" to "table 1", "numbers" to mapOf("low" to 1, "high" to 2.5))
 
     private fun file(measure: Map<String, Any?> = steps, method: Map<String, Any?> = this.method) = Json.write(mapOf("measures" to listOf(measure), "methods" to listOf(method)))
@@ -47,6 +47,8 @@ class RegisterTest {
         assertTrue(why(method + ("reads" to emptyList<String>())).contains("nothing"))
         assertTrue("a misspelt word isn't passed over", why(method + ("yardstik" to yardstick)).contains("yardstik"))
         assertTrue(why(method - "days").contains("days"))
+        assertTrue(why(method - "view").contains("view"))
+        assertTrue(why(method + ("view" to "year")).contains("year"))
 
         val both = Register.of(mapOf("body" to Json.write(mapOf("measures" to listOf(steps), "methods" to listOf(method - "expects", method + ("id" to "another"), method + ("id" to "another")))), "mind" to "{ not a file"))
         assertEquals(listOf("another"), both.methods.map { it.id })
@@ -63,6 +65,16 @@ class RegisterTest {
         assertTrue(why(way + ("from" to "series") + ("stream" to "phone.light") + ("field" to "colour")).contains("colour"))
         assertTrue(why(way + ("from" to "episodes")).contains("kind"))
         assertTrue(why(way + ("take" to "guess")).contains("guess"))
+    }
+
+    /** E29: no forecast looks further than next week. */
+    @Test
+    fun noForecastLooksFurtherThanNextWeek() {
+        val longer = listOf("28", "60", "month", "next year", "half year", "four weeks", "eight weeks", "twelve weeks", "twenty weeks", "100 nights")
+        for (m in Register.own.methods.filter { it.view != View.NONE }) {
+            val text = m.expects.lowercase()
+            for (word in longer) assertTrue("${m.id}: $word", word !in text)
+        }
     }
 
     /** P5: no method sends anyone to a doctor. */

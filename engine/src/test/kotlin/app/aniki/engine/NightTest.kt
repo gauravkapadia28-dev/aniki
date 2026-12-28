@@ -12,7 +12,7 @@ private const val DAY = 24 * HOUR
 /** E6, E7, E18, E19 and V4. */
 class NightTest {
     private fun entry(id: String, compute: String, days: Int = 5, reads: List<Any> = listOf("numbers")) =
-        mapOf("id" to id, "title" to id, "question" to "?", "reads" to reads, "compute" to compute, "days" to days, "expects" to "something", "origin" to "a test")
+        mapOf("id" to id, "title" to id, "question" to "?", "reads" to reads, "compute" to compute, "view" to "day", "days" to days, "expects" to "something", "origin" to "a test")
 
     private fun measure(id: String) = mapOf("id" to id, "title" to id, "unit" to "1", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
     private fun register(vararg entries: Map<String, Any?>, computes: Set<String>) =
@@ -93,7 +93,7 @@ class NightTest {
         val one = Invented(611, 40)
         val light = """{ "measures": [ { "id": "brightest", "title": "Brightest light", "unit": "lux", "ways": [
             { "id": "phone", "title": "light on the phone", "from": "series", "stream": "phone.light", "field": "light", "during": "awake", "take": "high", "seen": [ { "source": "light" } ] } ] } ],
-            "methods": [ { "id": "usual_light", "title": "Light", "question": "How bright are your days?", "reads": ["brightest"], "compute": "usual", "days": 14, "expects": "the same", "origin": "a test" } ] }"""
+            "methods": [ { "id": "usual_light", "title": "Light", "question": "How bright are your days?", "reads": ["brightest"], "compute": "usual", "view": "day", "days": 14, "expects": "the same", "origin": "a test" } ] }"""
         val result = Kept.of(one, register = Register.of(mapOf("mind" to light))).result("usual_light")
         assertEquals(Standing.RUNS, result.standing)
         assertTrue("${result.says}", result.says["middle"] as Double > 0)
@@ -122,7 +122,7 @@ class NightTest {
                 "mind" to """{ "measures": [ { "id": "told_sleep", "title": "Sleep as told", "unit": "hours", "ways": [
                     { "id": "diary", "title": "what you entered", "from": "entries", "stream": "guna.sleep", "field": "hours", "take": "last", "seen": ["value"] },
                     { "id": "watch", "title": "the night", "from": "episodes", "kind": "sleep", "during": "night", "take": "sum", "field": "asleep_min", "times": 0.0167, "seen": ["phone"] } ] } ],
-                    "methods": [ { "id": "told", "title": "As told", "question": "?", "reads": ["told_sleep"], "compute": "usual", "days": 14, "expects": "the same", "origin": "a test" } ] }""",
+                    "methods": [ { "id": "told", "title": "As told", "question": "?", "reads": ["told_sleep"], "compute": "usual", "view": "day", "days": 14, "expects": "the same", "origin": "a test" } ] }""",
             ),
         )
         assertEquals(emptyList<Refused>(), diary.refused)

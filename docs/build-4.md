@@ -78,6 +78,7 @@ How an entry is written:
 - `seen` says how it can be told that somebody was looking: `"phone"`, `"value"` when one value stands for the day, or `{"source": …}`, `{"entries": …, "minutes": …}`, `{"episodes": […]}`. `least` is the share of the day below which the number stays blank. `none` is what it is when somebody looked and there was nothing. Without it, that day is blank too.
 - An entry counts on the day in which it begins. A sleep entered in Guna counts on the date on which it ends. What is for one date counts on that date, and a summary of several (`day_span`) is read by no number.
 - `reads` names measures. A list in the place of a name holds those that stand in for each other, the best first.
+- `view` is `day`, `week` or `none`: how far ahead what `expects` describes reaches, a day, a week, or nothing at all. Anything else, or nothing, is refused.
 - A measure that reads a stream beginning with `guna.`, `said.` or `file.` is blank in the version alone, or takes the next way.
 - A word that nobody knows is an error, and `RegisterTest` shows it. `version` goes up when a computation changes and the same readings give something else.
 - "Doc 3 v2" holds private details beside its methods. Take the method, the paper and its numbers, and nothing about the owner.

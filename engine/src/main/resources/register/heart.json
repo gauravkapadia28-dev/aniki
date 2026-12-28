@@ -61,7 +61,7 @@
   "methods": [
     {
       "id": "pulse_falls", "title": "How far your pulse falls at night", "question": "Does your heart slow down by a tenth when you sleep?",
-      "reads": ["night_pulse", "day_pulse"], "compute": "fall", "version": 3, "days": 28,
+      "reads": ["night_pulse", "day_pulse"], "compute": "fall", "view": "day", "version": 3, "days": 28,
       "with": { "above": 10, "yes": "On most nights your pulse falls by more than a tenth", "no": "On most nights your pulse falls by a tenth at most" },
       "yardstick": {
         "source": "Ben-Dov and others, Blunted heart rate dip during sleep and all-cause mortality, Archives of Internal Medicine 167(19), 2116",
@@ -69,12 +69,12 @@
         "stands": "the abstract, under methods: a heart that slows by less than a tenth of its waking rate counts as one that doesn't dip. By the results, those with the smallest falls died more often than those with the largest",
         "numbers": { "fall": 10 }
       },
-      "expects": "Most of the next 28 nights lie on the same side of a tenth.",
+      "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "The middle of the pulse asleep beside its mean over the waking day before. The study's patients wore a cuff, which measures a few times an hour. A day with much walking makes the fall larger"
     },
     {
       "id": "pulse_lately", "title": "Your pulse this week", "question": "Has your heart beaten faster or slower at night this week than before?",
-      "reads": [["night_pulse", "resting_pulse"]], "compute": "lately", "days": 17, "version": 2,
+      "reads": [["night_pulse", "resting_pulse"]], "compute": "lately", "view": "week", "days": 17, "version": 2,
       "with": {
         "words": {
           "below": "Over the last seven nights your pulse was {yours}, slower than the {usual} of the weeks before",
@@ -93,7 +93,7 @@
     },
     {
       "id": "variation_lately", "title": "The variation of your heartbeat this week", "question": "Is the time from beat to beat more or less even this week than before?",
-      "reads": ["night_variability"], "compute": "lately", "days": 17, "version": 2,
+      "reads": ["night_variability"], "compute": "lately", "view": "week", "days": 17, "version": 2,
       "with": {
         "log": true,
         "words": {
@@ -114,7 +114,7 @@
     },
     {
       "id": "strain_lately", "title": "Rested or strained", "question": "What do your pulse and its variation say together this week?",
-      "reads": ["night_variability", "night_pulse"], "compute": "lately_both", "days": 17, "version": 2,
+      "reads": ["night_variability", "night_pulse"], "compute": "lately_both", "view": "week", "days": 17, "version": 2,
       "with": {
         "words": {
           "within": "Your pulse and its variation haven't both moved away from what is usual for you, so together they say nothing this week",
@@ -130,12 +130,12 @@
         "stands": "table 2, under resting HRV and HR: four ways in which both change, with the likely reason of each",
         "numbers": { "least_change": 0.5 }
       },
-      "expects": "If it says strained, the pulse goes back to its usual range within four weeks of easier days.",
+      "expects": "The next seven nights lie nearer to this week than to the weeks before.",
       "origin": "Both compared as in the methods for each of them, and read by the table of the review. Its author prefers a few minutes after waking, and doubts how much the variation over a whole night can tell"
     },
     {
       "id": "pulse_spells", "title": "When your pulse ran high", "question": "How often does your pulse stay high for days, and how long until it settles?",
-      "reads": [["night_pulse", "resting_pulse"]], "compute": "spells", "days": 90,
+      "reads": [["night_pulse", "resting_pulse"]], "compute": "spells", "view": "week", "days": 90,
       "with": {
         "words": {
           "none": "In {over_days} days your pulse never stayed far above usual for three nights in a row",
@@ -151,36 +151,36 @@
         "stands": "the results, on the variability of the single person: a median of three episodes over two years, and from two to five in the middle half. An episode is more than two standard deviations above the previous 20 values, three times in a row within five days",
         "numbers": { "low": 2, "median": 3, "high": 5 }
       },
-      "expects": "The next spell settles within twice the days that they usually took.",
+      "expects": "A spell that is going on ends within seven days, or doesn't, as it says.",
       "origin": "The study's own rule for the beginning. The end is Aniki's: the first of three nights in a row that lie no more than one spread above what was usual before. Nights in between that nobody recorded can hide a spell"
     },
     {
       "id": "pulse_phases", "title": "Phases of your pulse", "question": "Are there stretches of weeks in which your heart runs higher or lower?",
-      "reads": ["night_pulse"], "compute": "phases_of", "with": { "over": 365, "about": "Your pulse at night" }, "days": 60, "version": 3,
-      "expects": "The days to come fit this explanation better than its rival.",
+      "reads": ["night_pulse"], "compute": "phases_of", "view": "day", "with": { "over": 365, "about": "Your pulse at night" }, "days": 60, "version": 3,
+      "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
       "origin": "Four explanations of the last year laid beside each other: all days alike, a drift, kinds of days in no order, and phases that last"
     },
     {
       "id": "pulse_week", "title": "Your pulse over the week", "question": "Does your heart rest better at weekends?",
-      "reads": ["night_pulse"], "compute": "week", "version": 2, "days": 28,
-      "expects": "Over the next four weeks the nights before Saturday and Sunday differ from the others in the same direction.",
+      "reads": ["night_pulse"], "compute": "week", "view": "week", "version": 2, "days": 28,
+      "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
       "origin": "Aniki's own: the middle of each night of the week over twelve weeks. A night counts for the date on which it ends"
     },
     {
       "id": "pulse_year", "title": "Your pulse over the year", "question": "Does your pulse go with the seasons, and does it rise or fall from year to year?",
-      "reads": [["night_pulse", "resting_pulse"]], "compute": "year", "version": 2, "days": 365,
+      "reads": [["night_pulse", "resting_pulse"]], "compute": "year", "view": "none", "version": 2, "days": 365,
       "yardstick": {
         "source": "Quer and others, Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year, PLoS ONE 15(2), e0227709",
         "people": "92,457 adults who wore a Fitbit for at least 35 weeks", "year": 2020,
         "stands": "the results, on the time of the year: the average moved by 2 beats a minute, highest at the beginning of January and lowest at the end of July",
         "numbers": { "swing": 2 }
       },
-      "expects": "The next year goes up and down in the same months.",
+      "expects": "Nothing. It tells what was seen.",
       "origin": "A wave of a year and a steady drift through the means of four weeks each"
     },
     {
       "id": "breathing_against_others", "title": "Your breathing beside other people's", "question": "Do you breathe faster or slower at night than others?",
-      "reads": ["night_breathing"], "compute": "among", "days": 14, "version": 2,
+      "reads": ["night_breathing"], "compute": "among", "view": "week", "days": 14, "version": 2,
       "with": {
         "over": 60, "take": "mean", "far": { "below": 11, "above": 20 },
         "words": {
@@ -196,12 +196,12 @@
         "stands": "table 1: the means of the single people were 15.53 ± 1.42 breaths a minute",
         "numbers": { "mean": 15.53, "sd": 1.42 }
       },
-      "expects": "The mean of the next 60 nights lies within one breath of this one.",
+      "expects": "The mean of the next seven days lies within one breath of this one.",
       "origin": "The mean over the last 60 nights that were recorded alike. Aniki chose the limits for what it calls far out, about three spreads from the mean"
     },
     {
       "id": "breathing_steady", "title": "How steady your breathing is", "question": "Does your breathing change more from night to night than other people's?",
-      "reads": ["night_breathing"], "compute": "steady", "days": 21,
+      "reads": ["night_breathing"], "compute": "steady", "view": "week", "days": 21,
       "with": {
         "over": 30,
         "words": {
@@ -217,12 +217,12 @@
         "stands": "table 1: the standard deviation within one person was 0.51 ± 0.20 breaths a minute",
         "numbers": { "mean": 0.51, "sd": 0.20 }
       },
-      "expects": "The next 30 nights vary by the same, give or take half of it.",
+      "expects": "The next seven nights vary by the same, give or take half of it.",
       "origin": "The standard deviation over the last 30 nights that were recorded alike"
     },
     {
       "id": "lowest_oxygen_against_others", "title": "How low your oxygen goes at night", "question": "Does the oxygen in your blood fall lower at night than in healthy sleepers?",
-      "reads": ["night_oxygen_lowest"], "compute": "among", "days": 14, "version": 2,
+      "reads": ["night_oxygen_lowest"], "compute": "among", "view": "week", "days": 14, "version": 2,
       "with": {
         "over": 60, "take": "mean", "far": { "below": 84 },
         "words": {
@@ -238,12 +238,12 @@
         "stands": "the abstract: the lowest saturation of the night was 90.4% ± 3.1%",
         "numbers": { "mean": 90.4, "sd": 3.1 }
       },
-      "expects": "The mean of the next 60 nights lies within two points of this one.",
+      "expects": "The mean of the next seven days lies within two points of this one.",
       "origin": "The mean of the lowest readings of the last 60 nights. Aniki chose the limit for what it calls far out, two spreads below the mean"
     },
     {
       "id": "upper_pressure_week", "title": "Your blood pressure, upper value", "question": "Where does your upper blood pressure lie over a week?",
-      "reads": ["upper_pressure"], "compute": "against", "days": 3, "version": 3,
+      "reads": ["upper_pressure"], "compute": "against", "view": "week", "days": 3, "version": 3,
       "with": {
         "over": 7, "take": "mean", "far": { "below": 90, "above": 135 },
         "words": {
@@ -259,12 +259,12 @@
         "stands": "box 16 for the threshold of 135/85, box 15 for seven days and not fewer than three, and table 1 for what lay under 130/80 in the edition before",
         "numbers": { "low": 130, "high": 135 }
       },
-      "expects": "The mean of the next seven days with a reading lies on the same side of 135.",
+      "expects": "The mean of the next seven days lies on the same side of 135.",
       "origin": "The mean of the last seven days with a reading. The paper asks for two readings each morning and evening, seated, after five minutes of rest. The 90 below which Aniki calls it far out is Aniki's own choice"
     },
     {
       "id": "lower_pressure_week", "title": "Your blood pressure, lower value", "question": "Where does your lower blood pressure lie over a week?",
-      "reads": ["lower_pressure"], "compute": "against", "days": 3, "version": 2,
+      "reads": ["lower_pressure"], "compute": "against", "view": "week", "days": 3, "version": 2,
       "with": {
         "over": 7, "take": "mean", "far": { "above": 85 },
         "words": {
@@ -280,13 +280,13 @@
         "stands": "box 16 for the threshold of 135/85, box 15 for seven days and not fewer than three, and table 1 for what lay under 130/80 in the edition before",
         "numbers": { "low": 80, "high": 85 }
       },
-      "expects": "The mean of the next seven days with a reading lies on the same side of 85.",
+      "expects": "The mean of the next seven days lies on the same side of 85.",
       "origin": "The mean of the last seven days with a reading. The paper asks for two readings each morning and evening, seated, after five minutes of rest"
     },
     {
       "id": "stress_week", "title": "Samsung's stress score over the week", "question": "On which days of the week does your watch find you most strained?",
-      "reads": ["stress_score"], "compute": "week", "version": 2, "days": 28,
-      "expects": "Over the next four weeks Saturdays and Sundays differ from the other days in the same direction.",
+      "reads": ["stress_score"], "compute": "week", "view": "week", "version": 2, "days": 28,
+      "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
       "origin": "Aniki's own: the middle of each weekday over twelve weeks. Samsung doesn't say how it works the score out, so only your own days are compared"
     }
   ]

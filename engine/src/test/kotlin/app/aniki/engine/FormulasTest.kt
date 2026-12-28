@@ -104,7 +104,7 @@ class FormulasTest {
     @Test
     fun anEntryWithoutItsNumbersOrWordsBreaks() {
         val whole = mapOf(
-            "id" to "one", "title" to "One", "question" to "?", "reads" to listOf("numbers"), "compute" to "against", "days" to 1, "expects" to "something", "origin" to "a test", "with" to mapOf("words" to mapOf("within" to "{yours} of {low}")),
+            "id" to "one", "title" to "One", "question" to "?", "reads" to listOf("numbers"), "compute" to "against", "view" to "week", "days" to 1, "expects" to "something", "origin" to "a test", "with" to mapOf("words" to mapOf("within" to "{yours} of {low}")),
             "yardstick" to mapOf("source" to "Nobody", "people" to "nobody", "year" to 1999, "stands" to "nowhere", "numbers" to mapOf("low" to 1, "high" to 3)),
         )
         val measure = mapOf("id" to "numbers", "title" to "Numbers", "unit" to "1", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
