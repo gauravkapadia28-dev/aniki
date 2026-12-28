@@ -1,6 +1,7 @@
 package app.aniki.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -24,6 +25,22 @@ class DoorsTest {
             assertEquals("${d.id}: calls and the classes that make them go together", d.by.isEmpty(), d.where.isEmpty())
             for (stream in d.brings) assertTrue("${d.id} fills $stream", stream in setOf("health.*", "samsung.*", "guna.*", "file.*") || Streams.find(stream) != null)
         }
+    }
+
+    @Test
+    fun theWordsOfAReportCanHoldNoOtherQuestion() {
+        for (d in Doors.all) {
+            for (w in d.words) {
+                assertTrue("${d.id}: the word '$w' is not empty", w.isNotBlank())
+                assertFalse("${d.id}: the word '$w' holds no command or line break", w.any { it in ";|>\n\r" })
+            }
+        }
+    }
+
+    @Test
+    fun aReportIsNamedWithItsFixedWords() {
+        val d = Door("example", "example", "An example report", brings = listOf("phone.diary"), report = "appops", words = listOf("--history", "--include-discrete", "0"))
+        assertTrue(Doors.line(d), "the report `appops --history --include-discrete 0`" in Doors.line(d))
     }
 
     @Test

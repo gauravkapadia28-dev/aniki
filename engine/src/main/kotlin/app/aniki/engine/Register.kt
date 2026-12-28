@@ -20,10 +20,39 @@ class Method(
     val yardstick: Yardstick?, val expects: String, val origin: String, val version: Int,
     /** Changes with every change of the entry. */
     val print: String,
+    /** Whether only the version with what is entered knows it. */
+    val guna: Boolean = false,
+    /** Its sentence, with the names of its numbers in braces. */
+    val says: String? = null,
+    /** The measures that it foretells. A star stands for all. */
+    val foretells: List<String> = emptyList(),
+    /** What it reads beside its measures, or instead of them. */
+    val of: List<String> = emptyList(),
 ) {
     /** A number of its own, or [other] when the entry doesn't say. */
     fun number(name: String, other: Double): Double = (with[name] as? Number)?.toDouble() ?: other
 }
+
+/** How far apart the two sides of a question lie. */
+enum class Pace { DAY, WEEK }
+
+/** A link that was named beforehand. [lag] counts days or weeks, as [by] says. A [sign] of 0 asks for both directions. */
+class Link(val x: String, val y: String, val lag: Int, val sign: Int, val by: Pace, val origin: String, val guna: Boolean)
+
+/** How the days of a case are laid beside others. */
+enum class Shape { MATCHED, AFTER, BEFORE }
+
+/**
+ * A question about the days that [mark] names. [measure] is what is looked at: afterwards, or before a start where the shape is
+ * [Shape.BEFORE]. [begin] and [end] are days from the marked one, and [words] what it is called in a sentence.
+ */
+class Case(
+    val id: String, val title: String, val shape: Shape, val mark: String, val measure: String, val lag: Int, val begin: Int?, val end: Int?, val sign: Int, val words: String, val of: List<String>,
+    val idea: String?, val origin: String, val guna: Boolean,
+)
+
+/** Something that others use, and that has no result of its own to show. */
+class Tool(val id: String, val title: String, val question: String?, val of: List<String>, val idea: String?)
 
 /** An entry that can't be used, and why. The others go on without it. */
 class Refused(val chapter: String, val id: String, val why: String) {
@@ -37,6 +66,7 @@ class Refused(val chapter: String, val id: String, val why: String) {
  */
 class Register private constructor(
     val measures: List<Measure>, val methods: List<Method>, val old: List<Method>, val refused: List<Refused>, /** Changes with every change of a measure. */ val print: String,
+    val questions: List<Link> = emptyList(), val cases: List<Case> = emptyList(), val tools: List<Tool> = emptyList(),
 ) {
     private val byName = measures.associateBy { it.id }
     fun measure(id: String): Measure? = byName[id]
@@ -45,6 +75,14 @@ class Register private constructor(
     /** An old version of a method, or the present one, by its id and version (E34). */
     fun method(id: String, version: Int): Method? = methods.firstOrNull { it.id == id && it.version == version } ?: old.firstOrNull { it.id == id && it.version == version }
 
+    private val alone by lazy {
+        if (measures.none { it.guna } && methods.none { it.guna } && questions.none { it.guna } && cases.none { it.guna }) this
+        else Register(measures.filter { !it.guna }, methods.filter { !it.guna }, old.filter { !it.guna }, refused, print, questions.filter { !it.guna }, cases.filter { !it.guna }, tools)
+    }
+
+    /** What the version of [side] knows of it. */
+    fun on(side: Side): Register = if (side == Side.ALONE) alone else this
+
     /** The streams that its measures rest on. */
     val streams: Set<String> = measures.flatMap { m -> m.ways.flatMap { it.reads } }.toSet()
 
@@ -52,41 +90,56 @@ class Register private constructor(
         /** Each has a file of its name, and a chapter without one is empty. `common` holds measures that several of them read. */
         val CHAPTERS = linkedMapOf(
             "common" to "For all chapters", "sleep" to "Sleep and rhythm", "heart" to "Heart, breathing and strain", "illness" to "When something is coming", "body" to "Body and movement", "food" to "Food and weight",
-            "places" to "Places and surroundings", "attention" to "Attention, work and money", "people" to "People and words", "mind" to "Mind, habits and senses", "averages" to "Against the averages",
+            "places" to "Places and surroundings", "attention" to "Attention, work and money", "people" to "People and words", "mind" to "Mind, habits and senses", "averages" to "Against the averages", "tools" to "Tools", "long_view" to "The long view",
         )
 
         /** The list of the old versions, one file name on each line. */
         const val OLD = "all.txt"
 
+        /** The files of single tasks, one name on each line, in the order in which they are read. */
+        const val SIX = "files.txt"
+
         /** The one that comes with the app. */
         val own: Register by lazy {
             of(
                 CHAPTERS.keys.mapNotNull { name -> Register::class.java.getResourceAsStream("/register/$name.json")?.use { name to it.readBytes().toString(Charsets.UTF_8) } }.toMap(),
-                old = oldFiles(),
+                old = named("old", OLD), six = named("six", SIX),
             )
         }
 
-        /** Every old version in `register/old`, by its file name. A finished app can't list a folder, so `all.txt` names them. */
-        private fun oldFiles(): Map<String, String> {
-            fun text(name: String) = Register::class.java.getResourceAsStream("/register/old/$name")?.use { it.readBytes().toString(Charsets.UTF_8) }
-            return text(OLD).orEmpty().lines().filter { it.isNotBlank() }.associateWith { text(it).orEmpty() }
+        /** The files of a folder that [list] names. A finished app can't list a folder. */
+        private fun named(folder: String, list: String): Map<String, String> {
+            fun text(name: String) = Register::class.java.getResourceAsStream("/register/$folder/$name")?.use { it.readBytes().toString(Charsets.UTF_8) }
+            return text(list).orEmpty().lines().filter { it.isNotBlank() }.associateWith { text(it).orEmpty() }
         }
 
-        /** Reads the files of some chapters and old versions whose file names are `<id>@<version>.json` (E34). [computes] are the computations that a method can ask for. */
-        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap()): Register {
+        /**
+         * Reads the files of some chapters and old versions whose file names are `<id>@<version>.json` (E34).
+         * [computes] are the computations that a method can ask for. The files of [six], by their names, say themselves which chapter they belong to.
+         */
+        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap(), six: Map<String, String> = emptyMap()): Register {
             val refused = ArrayList<Refused>()
             val measures = LinkedHashMap<String, Measure>()
             val methods = LinkedHashMap<String, Method>()
             val prints = ArrayList<String>()
-            val chapters = files.mapNotNull { (chapter, text) ->
-                try {
-                    val file = Fields(Json.fields(text))
-                    Triple(chapter, file.objects("measures"), file.objects("methods")).also { file.done() }
-                } catch (e: IllegalArgumentException) {
-                    refused += Refused(chapter, "the whole file", e.message ?: "it can't be read")
-                    null
-                }
+            val questions = ArrayList<Link>()
+            val cases = LinkedHashMap<String, Case>()
+            val tools = LinkedHashMap<String, Tool>()
+            fun file(name: String, read: () -> Contents): Contents? = try {
+                read()
+            } catch (e: IllegalArgumentException) {
+                refused += Refused(name, "the whole file", e.message ?: "it can't be read")
+                null
             }
+            val chapters = files.mapNotNull { (chapter, text) -> file(chapter) { Fields(Json.fields(text)).let { f -> Contents(chapter, f.objects("measures"), f.objects("methods")).also { f.done() } } } } +
+                six.mapNotNull { (name, text) ->
+                    file(name) {
+                        val f = Fields(Json.fields(text))
+                        val chapter = f.need("chapter")
+                        require(chapter in CHAPTERS) { "there is no chapter \"$chapter\"" }
+                        Contents(chapter, f.objects("measures"), f.objects("methods"), f.objects("questions"), f.objects("cases"), f.objects("tools")).also { f.done() }
+                    }
+                }
             fun each(chapter: String, some: List<Map<String, Any?>>, read: (Fields) -> Unit) = some.forEach { entry ->
                 val fields = Fields(entry)
                 try {
@@ -97,20 +150,44 @@ class Register private constructor(
                 }
             }
             // First all measures, because a method can read those of another chapter.
-            for ((chapter, some, _) in chapters) each(chapter, some) { f ->
+            for (c in chapters) each(c.chapter, c.measures) { f ->
                 val measure = measure(f)
                 f.done()
                 require(measure.id !in measures) { "another measure has this name" }
                 measures[measure.id] = measure
                 prints += Json.write(f.all)
             }
-            for ((chapter, _, some) in chapters) each(chapter, some) { f ->
-                val method = method(chapter, f)
+            fun known(id: String) = require(id in measures) { "nobody measures \"$id\"" }
+            for (c in chapters) each(c.chapter, c.methods) { f ->
+                val method = method(c.chapter, f)
                 f.done()
                 require(method.id !in methods) { "another method has this name" }
                 method.reads.flatten().firstOrNull { it !in measures }?.let { throw IllegalArgumentException("nobody measures \"$it\"") }
                 require(method.compute in computes) { "nothing computes \"${method.compute}\"" }
+                method.foretells.filter { it != "*" }.forEach(::known)
                 methods[method.id] = method
+            }
+            for (c in chapters) {
+                each(c.chapter, c.questions) { f ->
+                    val link = link(f)
+                    f.done()
+                    known(link.x)
+                    known(link.y)
+                    questions += link
+                }
+                each(c.chapter, c.cases) { f ->
+                    val case = case(f)
+                    f.done()
+                    known(case.measure)
+                    require(case.id !in cases) { "another case has this name" }
+                    cases[case.id] = case
+                }
+                each(c.chapter, c.tools) { f ->
+                    val tool = Tool(f.name(), f.need("title"), f.text("question"), f.words("of"), f.text("idea"))
+                    f.done()
+                    require(tool.id !in tools) { "another tool has this name" }
+                    tools[tool.id] = tool
+                }
             }
             val oldMethods = LinkedHashMap<String, Method>()
             for ((fileName, text) in old.toSortedMap()) {
@@ -124,7 +201,7 @@ class Register private constructor(
                     refused += Refused((entry?.get("chapter") as? String) ?: "old", (entry?.get("id") as? String) ?: base.substringBefore('@'), e.message ?: "it can't be read")
                 }
             }
-            return Register(measures.values.toList(), methods.values.toList(), oldMethods.values.toList(), refused, print(prints.joinToString("\n")))
+            return Register(measures.values.toList(), methods.values.toList(), oldMethods.values.toList(), refused, print(prints.joinToString("\n")), questions, cases.values.toList(), tools.values.toList())
         }
 
         private fun oldMethod(fileName: String, text: String, measures: Map<String, Measure>, computes: Set<String>): Method {
@@ -142,6 +219,30 @@ class Register private constructor(
             return method
         }
 
+        /** The entries of one file. */
+        private class Contents(
+            val chapter: String, val measures: List<Map<String, Any?>>, val methods: List<Map<String, Any?>>,
+            val questions: List<Map<String, Any?>> = emptyList(), val cases: List<Map<String, Any?>> = emptyList(), val tools: List<Map<String, Any?>> = emptyList(),
+        )
+
+        private fun sign(f: Fields): Int = f.whole("sign").also { require(it in -1..1) { "\"sign\" is 1, -1 or 0" } }
+        private fun lag(f: Fields): Int = f.whole("lag").also { require(it >= 0) { "\"lag\" can't lie ahead" } }
+
+        private fun link(f: Fields): Link {
+            val link = Link(f.need("x"), f.need("y"), lag(f), sign(f), f.oneOf<Pace>("by") ?: Pace.DAY, f.need("origin"), f.yes("guna", false))
+            require(link.x != link.y) { "both of its sides are \"${link.x}\"" }
+            return link
+        }
+
+        private fun case(f: Fields): Case {
+            val shape = f.one<Shape>("shape")
+            val around = shape != Shape.MATCHED
+            return Case(
+                f.name(), f.need("title"), shape, f.need("mark"), f.need(if (shape == Shape.BEFORE) "x" else "y"), if (around) 0 else lag(f),
+                if (around) f.whole("begin") else null, if (around) f.whole("end") else null, sign(f), f.need("words"), f.words("of"), f.text("idea"), f.need("origin"), f.yes("guna", false),
+            )
+        }
+
         private fun method(chapter: String, f: Fields): Method {
             val yardstick = f.fields("yardstick")?.let { y ->
                 val year = y.number("year")
@@ -151,11 +252,13 @@ class Register private constructor(
                 ).also { y.done() }
             }
             val reads = f.list("reads").map { r -> if (r is List<*>) r.map { "$it" } else listOf("$r") }
-            require(reads.isNotEmpty() && reads.none { it.isEmpty() }) { "it reads nothing" }
+            val of = f.words("of")
+            require((reads.isNotEmpty() || of.isNotEmpty()) && reads.none { it.isEmpty() }) { "it reads nothing" }
             val days = f.number("days")?.toInt()
             require(days != null && days >= 1) { "it doesn't say how many days it needs" }
             return Method(
                 f.name(), chapter, f.need("title"), f.need("question"), reads, f.need("compute"), f.one<View>("view"), f.map("with"), days, yardstick, f.need("expects"), f.need("origin"), f.number("version")?.toInt() ?: 1, print(Json.write(f.all)),
+                f.yes("guna", false), f.text("says"), f.words("foretells"), of,
             )
         }
 
@@ -165,7 +268,7 @@ class Register private constructor(
             require(ways.isNotEmpty()) { "it has no way" }
             require(ways.map { it.id }.distinct().size == ways.size) { "two of its ways have the same name" }
             val id = f.name()
-            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"))
+            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"), f.yes("search", true), f.yes("guna", false))
         }
 
         private fun way(f: Fields, least: Double): Way {
@@ -221,6 +324,10 @@ class Register private constructor(
         fun name(): String = need("id").also { require(it.matches(NAME)) { "a name has small letters, digits and _ only" } }
         fun number(name: String): Number? = get(name)?.let { it as? Number ?: throw IllegalArgumentException("\"$name\" is no number") }
         fun list(name: String): List<Any?> = get(name)?.let { it as? List<Any?> ?: throw IllegalArgumentException("\"$name\" is no list") }.orEmpty()
+
+        fun words(name: String): List<String> = list(name).map { requireNotNull(it as? String) { "\"$name\" holds something that is no text" } }
+        fun yes(name: String, other: Boolean): Boolean = get(name)?.let { it as? Boolean ?: throw IllegalArgumentException("\"$name\" is neither true nor false") } ?: other
+        fun whole(name: String): Int = requireNotNull(number(name)) { "it names no \"$name\"" }.let { n -> n.toInt().also { require(it.toDouble() == n.toDouble()) { "\"$name\" is no whole number" } } }
 
         @Suppress("UNCHECKED_CAST")
         fun map(name: String): Map<String, Any?> = get(name)?.let { it as? Map<String, Any?> ?: throw IllegalArgumentException("\"$name\" can't be read") }.orEmpty()
