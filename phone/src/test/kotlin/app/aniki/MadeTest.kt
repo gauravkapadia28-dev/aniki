@@ -14,6 +14,11 @@ import app.aniki.engine.Register
 import app.aniki.engine.Side
 import app.aniki.engine.Span
 import app.aniki.engine.Tie
+import app.aniki.engine.find.Check
+import app.aniki.engine.find.Found
+import app.aniki.engine.find.FoundLink
+import app.aniki.engine.find.Origin
+import app.aniki.engine.find.Stand
 import app.aniki.made.Both
 import app.aniki.made.Made
 import app.aniki.made.Scribe
@@ -26,6 +31,7 @@ import app.aniki.ui.Story
 import app.aniki.ui.Tone
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -315,6 +321,30 @@ class MadeTest {
         assertTrue(!story.episode(Kind.SLEEP, asleep[2].toLong(), null)!!.wrong)
         assertEquals("nothing is ever taken out of the ledger", 4, listOf("said.name", "said.wrong").sumOf { app.ledger.read(it, 0, Long.MAX_VALUE / 2).size })
         assertEquals(before, all(app.made.with))
+    }
+
+    /** V5: each version keeps its own findings, and none outlives a clear. */
+    @Test
+    fun whatWasFoundIsKeptByItsOwnVersion() {
+        val both = Both(app, null)
+        val link = FoundLink(
+            "a", "b", 1, 1, Origin.SEARCH, false, false, null, Stand.TRIAL, 0.01, 0.02, 3,
+            emptyList(), null, null, null, emptyList(),
+        )
+        val found = Found(20_003L, 20_500L, listOf(link), emptyList(), Check(2900L, 4, 20_300L), 7)
+        assertNull(both.with.found())
+        assertNull(both.with.foundStamp())
+        both.with.put(found, "stamp-1")
+        assertEquals(found.json(), both.with.found()!!.json())
+        assertEquals("stamp-1", both.with.foundStamp())
+        assertNull("the other version has none of it", both.alone.found())
+        assertNull(both.alone.foundStamp())
+        both.with.writableDatabase.execSQL("UPDATE finding SET says = 'not json' WHERE name = 'found'")
+        assertNull(both.with.found())
+        both.with.put(found, "stamp-1")
+        both.with.clear()
+        assertNull(both.with.found())
+        assertNull(both.with.foundStamp())
     }
 
     @Test

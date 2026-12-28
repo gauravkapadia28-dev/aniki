@@ -26,6 +26,7 @@ import app.aniki.engine.Standing
 import app.aniki.engine.Tie
 import app.aniki.engine.Touch
 import app.aniki.engine.Zones
+import app.aniki.engine.find.Found
 import java.util.TreeMap
 
 /** An episode as it is kept here. [id] is good until the chapter is written anew. */
@@ -275,6 +276,19 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         for (gone in (stamps().keys + begun().keys) - methods) for (table in listOf("result", "begun", "other", "lead")) writableDatabase.execSQL("DELETE FROM $table WHERE method = ?", arrayOf(gone))
     }
 
+    // What the search found
+
+    /** What was found last, or null if there is none or its text can't be read. */
+    fun found(): Found? = readableDatabase.rawQuery("SELECT says FROM finding WHERE name = 'found'", null).map { getString(0) }.firstOrNull()?.let { says ->
+        runCatching { Found.of(says) }.getOrNull()
+    }
+
+    /** When what was found was kept. */
+    fun foundStamp(): String? = readableDatabase.rawQuery("SELECT stamp FROM finding WHERE name = 'found'", null).map { getString(0) }.firstOrNull()
+
+    /** Replaces what was found. */
+    fun put(found: Found, stamp: String) = writableDatabase.execSQL("INSERT OR REPLACE INTO finding(name, says, stamp) VALUES('found', ?, ?)", arrayOf(found.json(), stamp))
+
     /**
      * Notes what the owner is looking at: some sentences by their names. Returns those that are new since the last time they
      * looked, or that said something else then. The first time nothing is new, because everything is.
@@ -424,8 +438,8 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     private companion object {
         val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "removed", "lesser", "alone")
-        val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen")
-        const val SHAPE = 8
+        val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen", "finding")
+        const val SHAPE = 9
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
@@ -473,6 +487,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE TABLE begun(method TEXT PRIMARY KEY, turn INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE note(name TEXT PRIMARY KEY, value INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE alias(chapter INTEGER NOT NULL, number TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(chapter, number)) WITHOUT ROWID",
+            "CREATE TABLE finding(name TEXT PRIMARY KEY, says TEXT NOT NULL, stamp TEXT NOT NULL) WITHOUT ROWID",
         )
     }
 }
