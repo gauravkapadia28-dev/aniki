@@ -10,6 +10,7 @@ import app.aniki.made.Erasure
 import app.aniki.made.Labels
 import app.aniki.made.Leads
 import app.aniki.made.Scribe
+import app.aniki.made.Tonight
 import app.aniki.record.Backup
 import app.aniki.record.Host
 import app.aniki.record.Marks
@@ -70,6 +71,7 @@ class Aniki : Application(), Host {
     val erasure by lazy { Erasure(this, ledger, made, scribe, backup) { recorder.zone(it) } }
     val marks by lazy { Marks(ledger, { recorder.zone(it) }) }
     val leads by lazy { Leads(ledger, made) }
+    val tonight by lazy { Tonight(ledger, made) }
     val gate by lazy { Gate(this, prefs::guarded) }
     override val recorder by lazy {
         Recorder(

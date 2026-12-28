@@ -4,6 +4,9 @@ import kotlin.math.max
 
 val MARKS = listOf(3, 6, 9, 12, 15, 18)
 
+/** The method of the forecasts for the rest of today. */
+const val TONIGHT = "tonight"
+
 class Past(val free: Boolean, val parts: DoubleArray, val total: Double)
 
 class Whole(val low: Double, val middle: Double, val high: Double)
