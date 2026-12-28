@@ -30,7 +30,9 @@ from xml.etree import ElementTree
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ledger  # noqa: E402
+import rights  # noqa: E402
 
 APP = "app.aniki"
 WRITER = "app.aniki.invented"
@@ -440,6 +442,8 @@ def scroll(times=1) -> None:
 def install() -> None:
     notes.append(f"Android {sh('getprop ro.build.version.release')} (API {sh('getprop ro.build.version.sdk')}), {sh('getprop ro.product.model')}")
     adb("install", "-r", APK, check=True, wait=300)
+    held_rights = rights.strangers(rights.listed(Path(__file__).resolve().parent / "rights.tsv"), rights.on_phone(sh("pm list permissions -f")))
+    expect("The phone's list of rights holds no stranger (Q8)", not held_rights, ", ".join(held_rights))
     root()
     sh("settings put global package_verifier_enable 0")
     adb("logcat", "-c", "-b", "all")
