@@ -13,9 +13,14 @@ class Table(
     val recorded: Map<String, Array<String?>>,
     val cleaners: Map<String, Cleaner>,
     val families: Map<String, String>,
+    /** The measures that the open search leaves alone. */
+    val closed: Set<String> = emptySet(),
 ) {
     /** The cleaned values without the last position, which is still going on. */
     fun finished(): Map<String, DoubleArray> = clean.mapValues { (_, values) -> values.copyOf(values.size - 1) }
+
+    /** The same without those that the open search leaves alone. The check on shuffled days takes these as well. */
+    fun searched(): Map<String, DoubleArray> = finished() - closed
 
     companion object {
         fun of(known: Known, measures: List<Measure>): Table? {
@@ -63,7 +68,7 @@ class Table(
                 }
             }
 
-            return Table(first, last, raw, clean, recorded, cleaners, families)
+            return Table(first, last, raw, clean, recorded, cleaners, families, within.map { it.first }.filter { !it.search }.map { it.id }.toSet())
         }
     }
 }

@@ -45,6 +45,14 @@ class FoundTest {
 
     private fun FoundLink.stood() = moves.filter { it.second == Stand.STANDS }.map { (it.first - first).toInt() }
 
+    /** A measure that the open search leaves alone can still be asked about by name. */
+    @Test
+    fun theSearchLeavesAMeasureAloneThatAQuestionMayName() {
+        val closed = invented.run { Table(first, last, raw, clean, recorded, cleaners, families, setOf("m0")) }
+        assertTrue(find(closed).links.none { it.x == "m0" || it.y == "m0" })
+        assertEquals(Origin.ADVANCE, find(closed, questions = listOf(question)).link("m0>m1>1").origin)
+    }
+
     @Test
     fun theOneStandingLinkOfTheInventedDaysIsFoundByTheSearch() {
         val found = find()

@@ -1,5 +1,7 @@
 package app.aniki.engine
 
+import app.aniki.engine.six.Pieces
+
 /** What a method can look at: one version of everything that was worked out so far, the oldest first. */
 interface Known {
     val days: List<Day>
@@ -36,7 +38,7 @@ class Work(val method: Method, val inputs: List<List<Figure>>, val known: Known,
     val first get() = inputs.first()
 
     /** The date of the newest day there is, with figures or without. What speaks of the last days has to look from here, or it would tell of last spring once a watch is put away. */
-    val today: Long get() = maxOf(first.last().day, known.days.lastOrNull()?.number ?: Long.MIN_VALUE)
+    val today: Long get() = maxOf(inputs.firstOrNull()?.last()?.day ?: Long.MIN_VALUE, known.days.lastOrNull()?.number ?: Long.MIN_VALUE)
 
     /** The figures that the result rests on, by their measure. */
     val rests: MutableMap<String, List<Figure>> = inputs.filter { it.isNotEmpty() }.associateByTo(LinkedHashMap()) { it.first().measure }
@@ -49,6 +51,15 @@ class Work(val method: Method, val inputs: List<List<Figure>>, val known: Known,
 
     fun only(some: List<Figure>): List<Figure> = some.also { if (it.isNotEmpty()) rests[it.first().measure] = it }
 
+    /** The dates that a result rests on which was made of something else than figures. */
+    var over: LongRange? = null
+        private set
+
+    /** Says so: from the first date to the last. */
+    fun over(from: Long, to: Long) {
+        over = from..to
+    }
+
     /** Throws when the time for tonight is up. The method is then tried again another night. */
     fun go() {
         if (!may()) throw TimeUp()
@@ -60,6 +71,9 @@ class TimeUp : RuntimeException("the time was up")
 /** Not enough of what a computation needs, beyond the days that its entry asks for. */
 class NotYet(val days: Int) : RuntimeException("it needs $days more days")
 
+/** Nothing brings [what] a computation needs, beyond the measures that its entry reads. */
+class Lacking(val what: List<String>) : RuntimeException("nothing brings ${what.joinToString(", ")}")
+
 /** Turns figures into a result: names with numbers, words, or lists of them. Nothing else may go in, and nothing may depend on chance or the hour. */
 fun interface Computation {
     fun of(work: Work): Map<String, Any?>
@@ -67,7 +81,7 @@ fun interface Computation {
 
 /** Every computation that an entry in the register can name. Each file brings its own. */
 object Computations {
-    val all: Map<String, Computation> = Usual.computes + Rhythms.computes + Formulas.computes + Statements.computes + Trends.computes + Heart.computes + Habits.computes + Signs.computes + People.computes + Haunts.computes
+    val all: Map<String, Computation> = Usual.computes + Rhythms.computes + Formulas.computes + Statements.computes + Trends.computes + Heart.computes + Habits.computes + Signs.computes + People.computes + Haunts.computes + Pieces.computes
 }
 
 /** How it stands with a method. */
@@ -135,6 +149,9 @@ class Night(
     /** Those that the owner doesn't want to be looked into aren't begun, and what came of them goes. */
     private val methods = register.methods.filter { it.id !in without }
 
+    /** Those that a version knows. */
+    private val mine = Side.entries.associateWith { side -> register.on(side).methods.filter { it.id !in without } }
+
     /** The method that says which phase it is. Some others build their choices of days on it, so it goes before the first of them. */
     private val phases = methods.firstOrNull { it.id == Choices.METHOD }
 
@@ -148,7 +165,7 @@ class Night(
         val choices = HashMap<Side, Choices?>()
         fun choices(side: Side) = if (side in choices) choices[side] else choices(side, known.getValue(side).value).also { choices[side] = it }
         val done = HashSet<Pair<Method, Side>>()
-        fun due() = Side.entries.flatMap { side -> methods.map { it to side } }
+        fun due() = Side.entries.flatMap { side -> mine.getValue(side).map { it to side } }
             .filter { (m, side) -> m to side !in done && stamps[m.id to side] != stamp(m, now.getValue(side)) { choices(side) } }
             .sortedWith(compareBy({ (m, side) -> side != Side.WITH || m.id !in first }, { (m, side) -> begun[m.id to side] ?: -1L }))
         /** Returns false when the time is up. */
@@ -186,7 +203,7 @@ class Night(
         val stamps = results.stamps()
         val chapters = results.stamp(side)
         val choices by lazy { choices(side) }
-        return methods.filter { stamps[it.id to side] == stamp(it, chapters) { choices } }
+        return mine.getValue(side).filter { stamps[it.id to side] == stamp(it, chapters) { choices } }
     }
 
     /**
@@ -230,8 +247,8 @@ class Night(
         val inputs = inputs(method, known)
         val lacks = inputs.filter { it.second.isEmpty() }.map { it.first }
         if (lacks.isNotEmpty()) return other(Standing.LACKS, lacks = lacks)
-        val fewest = inputs.minOf { it.second.size }
-        if (fewest < method.days) return other(Standing.WAITS, more = method.days - fewest)
+        val fewest = inputs.minOfOrNull { it.second.size }
+        if (fewest != null && fewest < method.days) return other(Standing.WAITS, more = method.days - fewest)
         return computed(method, side, known, inputs.map { it.second }, may)
     }
 
@@ -254,12 +271,14 @@ class Night(
             computations.getValue(method.compute).of(work)
         } catch (e: NotYet) {
             return Result(method.id, method.version, side, Standing.WAITS, more = e.days)
+        } catch (e: Lacking) {
+            return Result(method.id, method.version, side, Standing.LACKS, lacks = e.what)
         }
         // A result is read for as long as it is the newest one, so it says which date it calls tomorrow.
         val next = if ("tomorrow" in says) known.days.lastOrNull()?.let { mapOf("tomorrow_is" to it.number + 1) }.orEmpty() else emptyMap()
         val figures = work.rests.values.flatten()
         return Result(
-            method.id, method.version, side, Standing.RUNS, says + next + more, figures.minOf { it.day }, figures.maxOf { it.day },
+            method.id, method.version, side, Standing.RUNS, says + next + more, work.over?.first ?: figures.minOfOrNull { it.day }, work.over?.last ?: figures.maxOfOrNull { it.day },
             work.rests.mapValues { (_, some) -> some.groupingBy { it.way!! }.eachCount().toSortedMap() },
         )
     }
