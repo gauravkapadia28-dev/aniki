@@ -9,6 +9,7 @@ from pathlib import Path
 
 import dex
 import doors
+import rights
 
 NEVER = {
     "INTERNET": "it could send or fetch something",
@@ -59,6 +60,7 @@ def run(tool: str, *args) -> str:
 
 
 bad = 0
+listed_rights = rights.listed(Path(__file__).resolve().parent / "rights.tsv")
 for apk in sys.argv[1:]:
     manifest = run("aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml", apk)
     asked = sorted(set(re.findall(r"name='([^']+)'", run("aapt2", "dump", "permissions", apk))))
@@ -78,6 +80,8 @@ for apk in sys.argv[1:]:
     signer = re.search(r"SHA-256 digest: ([0-9a-f]{64})", run("apksigner", "verify", "--print-certs", apk))
     if not signer or signer[1] != KEY:
         problems.append(f"signed with another key ({signer and signer[1]}), so it would not install as an update")
+    for right in rights.asked(asked, name_of_app, listed_rights):
+        problems.append(f"{right}: the list of rights does not allow {name_of_app} to ask for it (Q8)")
     parts = dex.take_apart(apk)
     page = doors.PAGES[name_of_app]
     problems += contents(apk) + doors.strangers(parts) + doors.compare(parts, page.read_text())
