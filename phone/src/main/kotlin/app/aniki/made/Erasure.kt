@@ -32,7 +32,9 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
     private val eraser = Eraser(ledger)
 
     /** Which entries it would take. Nothing happens yet. */
-    fun picked(meant: Meant): Picked = when (meant) {
+    fun picked(meant: Meant): Picked = eraser.withForecasts(named(meant))
+
+    private fun named(meant: Meant): Picked = when (meant) {
         is Meant.Stretch -> eraser.stretch(meant.from, meant.to)
         is Meant.Source -> eraser.source(Doors.of(meant.id).flatMap { it.brings })
         is Meant.Stream -> eraser.source(listOf(meant.name) + if (meant.name == "file.chat") listOf("file.chat_words") else emptyList())

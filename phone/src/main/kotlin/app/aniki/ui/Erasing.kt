@@ -10,8 +10,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** Something that can be erased: what it is called, what goes with it, and how many entries that are. */
-class Doomed(val title: String, val about: String, val entries: Int, val meant: Meant)
+/** Something that can be erased: what it is called, what goes with it, and how many entries that are. [forecasts] go along with them. */
+class Doomed(val title: String, val about: String, val entries: Int, val meant: Meant, val forecasts: Boolean)
 
 /** What came of it: how many entries are gone, which backup files still hold them, and how many copies lie beside the ledger. */
 class Gone(val entries: Int, val files: List<String>, val aside: Int)
@@ -48,7 +48,7 @@ class Erasing(private val app: Aniki, private val story: Story, private val find
             }
         }
         val picked = app.erasure.picked(meant)
-        Doomed(title, about, picked.numbers.size, meant)
+        Doomed(title, about, picked.numbers.size, meant, picked.forecasts)
     }
 
     /** Erases it. The recorder stands still meanwhile and then goes on. */

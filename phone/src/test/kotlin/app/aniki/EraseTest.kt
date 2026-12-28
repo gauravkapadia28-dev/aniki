@@ -55,6 +55,7 @@ class EraseTest {
     private lateinit var prefs: Prefs
     private lateinit var backup: Backup
     private lateinit var erasure: Erasure
+    private var clock = one.end
 
     private inner class Plain : Shelf {
         override fun names() = folder.root.list()!!.toSet()
@@ -90,7 +91,7 @@ class EraseTest {
 
     @Before
     fun fill() {
-        ledger = Ledger(context, "phone", "invented", "test", "erase.db") { one.end }
+        ledger = Ledger(context, "phone", "invented", "test", "erase.db") { clock }
         for (life in one.lives()) ledger.alive(ledger.begin(life.started, "test"), life.alive)
         ledger.append((Chronicle.READS.flatMap { one.read(it, one.start, one.end) }.sortedBy { it.id }.map { it.entry } + met).sortedBy { it.t1 })
         both = Both(context, "erase-made.db")
@@ -198,6 +199,65 @@ class EraseTest {
         assertTrue("it isn't found again", then.sites.none { it.place.metresTo(spot) < 200 })
         val home = one.stays.map { it.spot }.first { it.name == "home" }
         assertTrue("and home is still there", then.sites.any { it.place.metresTo(Fix(0, home.latitude, home.longitude, 0.0)) < 150 })
+    }
+
+    /** A forecast about the time [about], taken in by the ledger at [written]. Its [sign] can be looked for in the file. */
+    private fun forecast(sign: String, written: Long, about: Long) {
+        clock = written
+        assertEquals(1, ledger.append(listOf(entry("made.forecast", about, sign, "view" to sign))))
+        clock = one.end
+    }
+
+    private fun forecasts() = all().filter { it.entry.stream == "made.forecast" }.map { it.entry.key }.toSet()
+
+    @Test
+    fun forecastsWrittenSinceWhatIsErasedGoWithIt() {
+        val t = met.minOf { it.t0 }
+        forecast("quokka-earlier", t - 1, t + 9 * DAY)
+        forecast("numbat-at-once", t, t + DAY)
+        // Its date is before all that is erased, and it was written after.
+        forecast("bilby-later", t + 5 * DAY, t - 9 * DAY)
+        val person = Meant.Person(listOf("Quentin Zebulon", "0555 7654321"))
+        val picked = erasure.picked(person)
+        assertTrue(picked.forecasts)
+        assertEquals("the count told beforehand has them", met.size + 2, picked.numbers.size)
+        assertEquals(met.size + 2, erasure.erase(person, one.end).count)
+        assertEquals(setOf("quokka-earlier"), forecasts())
+        val left = raw("erase.db")
+        assertTrue("quokka-earlier" in left)
+        assertEquals("not in the file's bytes either", emptyList<String>(), listOf("numbat-at-once", "bilby-later").filter { it in left })
+        assertEquals("it may be worked out anew", 1, ledger.append(listOf(entry("made.forecast", t + DAY, "numbat-at-once", "view" to "anew"))))
+    }
+
+    @Test
+    fun aStretchWithNothingElseInItTakesNoForecast() {
+        val about = one.start - 30 * DAY
+        forecast("quokka-forecast", one.end, about)
+        val empty = Meant.Stretch(about - DAY, about + DAY)
+        assertTrue(erasure.picked(empty).numbers.isEmpty())
+        erasure.erase(empty, one.end)
+        assertEquals(setOf("quokka-forecast"), forecasts())
+    }
+
+    @Test
+    fun aStretchAndASourceTakeTheForecastsWrittenSince() {
+        val from = one.start + 10 * DAY
+        for (meant in listOf(Meant.Stretch(from, from + DAY), Meant.Source("calls"))) {
+            forecast("numbat-$meant", one.end, one.end + DAY)
+            assertTrue(erasure.picked(meant).forecasts)
+            erasure.erase(meant, one.end)
+            assertEquals(emptySet<String>(), forecasts())
+        }
+    }
+
+    @Test
+    fun forecastsCanGoByThemselves() {
+        forecast("quokka-forecast", one.end, one.end + DAY)
+        val sums = counts()
+        val meant = Meant.Stream("made.forecast")
+        assertTrue("nothing goes along with them", !erasure.picked(meant).forecasts)
+        erasure.erase(meant, one.end)
+        assertEquals(sums - "made.forecast", counts())
     }
 
     @Test
