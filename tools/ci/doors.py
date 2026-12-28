@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
-PAGES = {"app.aniki": DOCS / "doors.md", "app.aniki.companion": DOCS / "doors-companion.md"}
+PAGES = {"app.aniki": DOCS / "doors.md", "app.aniki.companion": DOCS / "doors-companion.md", "app.aniki.reader": DOCS / "doors-reader.md"}
 OURS = "app/aniki/"
 
 # What is looked at. The rest of Java and Kotlin can reach nothing outside the app.
@@ -59,6 +59,16 @@ LIBRARIES = (
 )
 
 
+# Calls that would press, change or capture something on the screen, or take over the keyboard. No page may allow them,
+# so they are looked for by their names alone, whatever class they are called on.
+ACTS = {
+    "performAction", "performGlobalAction", "dispatchGesture", "takeScreenshot", "takeScreenshotOfWindow", "getSoftKeyboardController",
+    "onCreateInputMethod", "getInputMethod", "getMagnificationController", "getTouchInteractionController",
+    "getFingerprintGestureController", "getBrailleDisplayController", "getAccessibilityButtonController",
+    "attachAccessibilityOverlayToDisplay", "attachAccessibilityOverlayToWindow", "setAnimationScale",
+}
+
+
 def covers(rule: str, use: str) -> bool:
     return use == rule or use.startswith(rule + ".")
 
@@ -107,7 +117,22 @@ def compare(parts, page: str) -> list:
     return sorted(problems)
 
 
+def acts(parts) -> list:
+    """Which class of Aniki's calls something of ACTS, or takes over the keyboard by defining it."""
+    found = set()
+    for kind, uses in parts.uses.items():
+        if not kind.startswith(OURS):
+            continue
+        name = kind.replace("/", ".")
+        for use in uses:
+            if "." in use and use.rsplit(".", 1)[1] in ACTS:
+                found.add(f"{name} calls {parts.origin(use).replace('/', '.')}, which no app of Aniki's may")
+        if "onCreateInputMethod" in parts.own[kind]:
+            found.add(f"{name} defines onCreateInputMethod, which no app of Aniki's may")
+    return sorted(found)
+
+
 def strangers(parts) -> list:
-    """Libraries that nobody has decided on."""
+    """Libraries that nobody has decided on, and calls that no page may allow."""
     found = {"/".join(kind.split("/")[:3]) for kind in parts.uses if "/" in kind and not kind.startswith((OURS, *LIBRARIES))}
-    return [f"it holds {name.replace('/', '.')}, a library that is on no list" for name in sorted(found)]
+    return [f"it holds {name.replace('/', '.')}, a library that is on no list" for name in sorted(found)] + acts(parts)

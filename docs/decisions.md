@@ -89,3 +89,5 @@ What was decided, why, and what would change it. The requirements themselves are
 43. **What the notification says.** On a locked phone it says that it records and nothing else, because anybody can read it there. On an unlocked one it names the kind of thing that was noticed last, never a person, a place or a word.
 
 44. **A word on a sentence is an entry.** That's right, That's wrong and Don't look into this are written to the ledger like a mark, so they are in the backup and can be taken back. A method that is left alone isn't run any more, and its result goes.
+
+45. **A third app for the screen.** The right to read the screen is the widest that Aniki would hold, and Android's guards treat it with the most suspicion. So it sits in an app of its own, `app.aniki.reader`, and neither the recorder nor the companion can ever ask for it. It can be left out or removed, and the other two go on. It may also write one of Android's settings, to switch itself on again when you ask it to after a pause. The build allows it no call that presses or captures anything. So far it is an empty service: it reads nothing.

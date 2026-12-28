@@ -1,9 +1,10 @@
 package app.aniki.core
 
-/** Aniki is two apps: the recorder, and a companion with the rights that Android's guards like least. */
+/** Aniki is three apps: the recorder, a companion with the rights that Android's guards like least, and a reader for the screen. */
 enum class App(val id: String) {
     ANIKI("app.aniki"),
     COMPANION("app.aniki.companion"),
+    READER("app.aniki.reader"),
 }
 
 /**
@@ -36,7 +37,7 @@ class Door(
     val provider: String? = null,
     /** The one report of the system that is asked for. */
     val report: String? = null,
-    /** The app that opens it. What the companion hears, it hands to the recorder. */
+    /** The app that opens it. What a helper app gets, it hands to the recorder. */
     val app: App = App.ANIKI,
 )
 
@@ -159,6 +160,24 @@ object Doors {
         "text_messages", "texts", "The phone's text messages", listOf("the companion's right to read them, and on Android 17 the one for what the system keeps back"), listOf("phone.texts", "phone.text_words"),
         listOf("android.provider.Telephony", "android.content.ContentResolver.query"), listOf("Texts"), looked = true, provider = "sms", app = App.COMPANION,
     )
+    // The reader's. It reads nothing yet: these say what it may use once it does.
+    val SCREEN_PAGES = Door(
+        "screen_pages", "pages", "The text on the screen, as Android hands it to an accessibility service", listOf("accessibility access for the reader"), listOf("screen.pages", "screen.text"),
+        listOf(
+            "android.accessibilityservice.AccessibilityService", "android.accessibilityservice.AccessibilityServiceInfo", "android.view.accessibility.AccessibilityEvent",
+            "android.view.accessibility.AccessibilityNodeInfo", "android.view.accessibility.AccessibilityWindowInfo",
+        ),
+        listOf("Eyes"), app = App.READER,
+    )
+    val SCREEN_TYPED = Door(
+        "screen_typed", "typed", "What you type, as Android tells an accessibility service of it", listOf("accessibility access for the reader"), listOf("screen.typed", "screen.keys"),
+        listOf("android.accessibilityservice.AccessibilityService", "android.view.accessibility.AccessibilityEvent", "android.view.accessibility.AccessibilityNodeInfo"),
+        listOf("Eyes"), app = App.READER,
+    )
+    val READER_STATE = Door(
+        "reader_state", "pages", "What the reader itself did: started, ended, held back or paused", listOf("accessibility access for the reader"), listOf("screen.reader"),
+        listOf("android.accessibilityservice.AccessibilityService"), listOf("Eyes"), app = App.READER,
+    )
     val GUNA = Door(
         "guna_entries", "guna", "What you entered in Guna, as far as Guna hands it over", listOf("the switch in Guna's settings"), listOf("guna.*"),
         provider = "app.guna.tracker.handover", looked = true,
@@ -172,7 +191,7 @@ object Doors {
     /** In the order in which the app shows its sources. */
     val all = listOf(
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, CALLS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, SCREEN_PAGES, SCREEN_TYPED, READER_STATE, CALLS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */
@@ -205,6 +224,7 @@ object Doors {
         ),
         Use("Whether Aniki is on the phone, and whether it is Aniki that asks", listOf("android.content.pm.PackageManager.checkSignatures", "android.content.pm.PackageManager.getPackageInfo"), listOf("Hatch", "Wants"), App.COMPANION),
         Use("Having Android bind the listener again, once Aniki wants it to listen", listOf("android.service.notification.NotificationListenerService.requestRebind"), listOf("Ears"), App.COMPANION),
+        Use("Whether Aniki is on the phone, and whether it is Aniki that asks", listOf("android.content.pm.PackageManager.checkSignatures", "android.content.pm.PackageManager.getPackageInfo"), listOf("Hatch", "Wants"), App.READER),
     )
 
     /** All that leaves the app, and only when its owner sets it going. */
@@ -218,15 +238,17 @@ object Doors {
         Use("The test report, once you have seen it and tapped Share", listOf("android.content.Intent.createChooser", "android.content.Context.startActivity", "android.app.Activity.startActivity"), listOf("MainActivity")),
         Use("One line in Android's own log, when the recorder isn't let start. It says nothing about you", listOf("android.util.Log"), listOf("RecorderService")),
         Use("What it has heard, to Aniki and to no other app", listOf("android.content.ContentProvider", "android.content.ContentValues", "android.database.MatrixCursor"), listOf("Hatch"), App.COMPANION),
+        Use("What it has kept, to Aniki and to no other app", listOf("android.content.ContentProvider", "android.content.ContentValues", "android.database.MatrixCursor"), listOf("Hatch"), App.READER),
     )
 
     fun of(source: String): List<Door> = all.filter { it.source == source }
 
     fun find(id: String): Door? = all.firstOrNull { it.id == id }
 
-    /** docs/doors.md and docs/doors-companion.md are this text; a test keeps them the same, and the build reads them when it takes the apps apart. */
+    /** docs/doors.md, doors-companion.md and doors-reader.md are this text; a test keeps them the same, and the build reads them when it takes the apps apart. */
     fun markdown(app: App): String = buildString {
-        appendLine(if (app == App.ANIKI) "# What Aniki can read, and through what" else "# What Aniki's companion can read, and through what")
+        val whose = mapOf(App.ANIKI to "Aniki", App.COMPANION to "Aniki's companion", App.READER to "Aniki's reader")
+        appendLine("# What ${whose[app]} can read, and through what")
         appendLine()
         appendLine("Written from `Doors.kt`; change it there. The build takes the finished app `${app.id}` apart and compares it with these tables. It")
         appendLine("fails when a class uses something that is listed for another, or that is listed nowhere.")
@@ -234,6 +256,11 @@ object Doors {
             appendLine()
             appendLine("The companion has no screen. It listens only to what is switched on in Aniki, takes out codes, passwords and card numbers before")
             appendLine("anything is stored, and hands the rest to Aniki, which writes it into the ledger with the door it came through.")
+        }
+        if (app == App.READER) {
+            appendLine()
+            appendLine("The reader has no screen of its own, and it doesn't read anything yet. The doors below are what it may use once it does. It")
+            appendLine("presses nothing and changes nothing on the screen, and hands what it keeps to Aniki alone.")
         }
         appendLine()
         appendLine("## Doors")
@@ -249,9 +276,10 @@ object Doors {
             appendLine("| `${d.id}` | `${d.source}` | ${d.title} | ${d.rights.joinToString(", ").ifEmpty { "none" }} | ${d.brings.joinToString(", ") { "`$it`" }} | ${uses.joinToString(", ")} | ${d.where.joinToString(", ") { "`$it`" }} |")
         }
         if (app == App.ANIKI) {
-            val others = all.filter { it.app != app }
-            appendLine()
-            appendLine("The doors ${others.joinToString(", ") { "`${it.id}`" }} are opened by the companion. They have a page of their own, doors-companion.md.")
+            for ((helper, name, page) in listOf(Triple(App.COMPANION, "companion", "doors-companion.md"), Triple(App.READER, "reader", "doors-reader.md"))) {
+                appendLine()
+                appendLine("The doors ${all.filter { it.app == helper }.joinToString(", ") { "`${it.id}`" }} are opened by the $name. They have a page of their own, $page.")
+            }
         }
         for ((title, about, whole) in listOf(
             Triple("What opens them", "These classes open what the table above names, and nothing else.", openers),

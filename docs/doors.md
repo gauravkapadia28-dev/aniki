@@ -42,6 +42,8 @@ fails when a class uses something that is listed for another, or that is listed 
 
 The doors `notifications`, `players`, `text_messages` are opened by the companion. They have a page of their own, doors-companion.md.
 
+The doors `screen_pages`, `screen_typed`, `reader_state` are opened by the reader. They have a page of their own, doors-reader.md.
+
 ## What opens them
 
 These classes open what the table above names, and nothing else.

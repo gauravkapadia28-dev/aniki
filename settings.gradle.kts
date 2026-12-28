@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "aniki"
-include(":core", ":engine", ":store", ":record", ":phone", ":hand", ":companion")
+include(":core", ":engine", ":store", ":record", ":phone", ":hand", ":companion", ":reader")
 
 // Only for the simulated phones, never released.
 include(":invented", ":guna", ":neighbour")

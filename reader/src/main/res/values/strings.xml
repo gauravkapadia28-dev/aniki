@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aniki reader</string>
+    <string name="eyes">Reads the text on the screen for Aniki, on this phone alone. It presses nothing and changes nothing. Password fields are never read.</string>
+</resources>

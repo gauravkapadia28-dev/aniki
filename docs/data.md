@@ -46,6 +46,11 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.texts` | import | With whom a text message was exchanged, and when. `way` is `in` or `out` |  |
 | `phone.text_words` | import | What text messages said, apart from who and when. `of` names the entry in `phone.texts`. One-time codes, passwords and card numbers are taken out |  |
 | `phone.calendar` | import | Calendar events from yesterday to two weeks ahead, stored again when they change |  |
+| `screen.pages` | event | One visit to a window: `app`, `title`, `address`, how many `lines` and `letters` were read, `whole` (no if a reading was cut off), `readings`, `taps`, `long_taps` and `scrolls` |  |
+| `screen.text` | event | What stood on the screen during a visit, apart from where, so that it can be erased by itself. `of` is when the visit began, which with `app` names its entry in `screen.pages`. `lines` holds each line with the second at which it came. Codes, passwords and card numbers are taken out |  |
+| `screen.reader` | event | `what` is started, ended, work, room, battery, objects, paused or resumed. `app` and `sign` where an app is the reason, `seconds` for how long resuming took |  |
+| `screen.typed` | event | A text as it stood when you had finished with it. `app`, `of` as in `screen.text`, `text`, and `into`, the field's hint if it has one. Password fields are left out, and codes, passwords and card numbers are taken out |  |
+| `screen.keys` | event | When letters came and went, without the letters. `app`, and `changes`: three numbers each, for milliseconds since the first change, letters that came and letters that went |  |
 | `phone.moves` | event | When the phone began to move and when it came to rest, and what gave it away |  |
 | `phone.location` | series | Where the phone was | latitude (°); longitude (°); accuracy (m); altitude (m); speed (m/s); provider (1 satellite, 2 network, 3 fused, 4 passive) |
 | `phone.photos` | import | When the owner took a photo or a video, where as far as the camera wrote it down, and how long a video is. Of the picture itself nothing is kept |  |

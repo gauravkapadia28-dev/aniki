@@ -51,8 +51,8 @@ jobs:
       - name: Unit tests, lint and the finished apps
         run: |
           mkdir -p out && set -o pipefail
-          gradle --no-daemon --continue :core:test :engine:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :companion:testDebugUnitTest \
-            :phone:lintRelease :hand:lintRelease :companion:lintRelease :phone:assembleRelease :companion:assembleRelease :invented:assembleRelease :guna:assembleRelease :neighbour:assembleRelease 2>&1 | tee out/build.log
+          gradle --no-daemon --continue :core:test :engine:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :companion:testDebugUnitTest :reader:testDebugUnitTest \
+            :phone:lintRelease :hand:lintRelease :companion:lintRelease :reader:lintRelease :phone:assembleRelease :companion:assembleRelease :reader:assembleRelease :invented:assembleRelease :guna:assembleRelease :neighbour:assembleRelease 2>&1 | tee out/build.log
 
       - name: The reader outside the app, and the rights the installer gives
         run: |
@@ -66,12 +66,13 @@ jobs:
           mkdir -p apk && set -o pipefail
           cp phone/build/outputs/apk/release/phone-release.apk apk/aniki-phone.apk
           cp companion/build/outputs/apk/release/companion-release.apk apk/aniki-companion.apk
+          cp reader/build/outputs/apk/release/reader-release.apk apk/aniki-reader.apk
           cp tools/ci/invented/build/outputs/apk/release/invented-release.apk apk/invented.apk
           cp tools/ci/guna/build/outputs/apk/release/guna-release.apk apk/guna.apk
           cp tools/ci/neighbour/build/outputs/apk/release/neighbour-release.apk apk/neighbour.apk
           cp phone/build/invented-ledger.db apk/
           gh release download --repo "$GITHUB_REPOSITORY" --pattern aniki-phone.apk --output apk/aniki-released.apk || echo "No version is out yet"
-          python3 tools/ci/apk.py apk/aniki-phone.apk apk/aniki-companion.apk 2>&1 | tee out/apk.log
+          python3 tools/ci/apk.py apk/aniki-phone.apk apk/aniki-companion.apk apk/aniki-reader.apk 2>&1 | tee out/apk.log
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -147,6 +148,6 @@ jobs:
       - name: Hand over
         run: |
           gh release create "build-$GITHUB_RUN_NUMBER" --title "Aniki 0.4.$GITHUB_RUN_NUMBER" --notes-file docs/release.md --latest \
-            apk/aniki-phone.apk apk/aniki-companion.apk tools/install.ps1 tools/install.sh tools/ledger.py
+            apk/aniki-phone.apk apk/aniki-companion.apk apk/aniki-reader.apk tools/install.ps1 tools/install.sh tools/ledger.py
         env:
           GH_TOKEN: ${{ github.token }}

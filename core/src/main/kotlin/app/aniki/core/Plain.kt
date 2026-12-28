@@ -108,6 +108,17 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             ))
             "phone.texts" -> Worded((if (text("way") == "out") "A text message to " else "A text message from ") + (text("number") ?: "a hidden number"), listOfNotNull(long("length")?.let { "$it letters long" }))
             "phone.text_words", "file.chat_words" -> Worded("What a message said", listOfNotNull(text("text")))
+            "screen.pages" -> Worded(
+                text("app")?.let { a -> text("title")?.let { "$it in ${app(a)}" } ?: "${app(a)} on the screen" } ?: spec.title,
+                listOfNotNull(text("address"), long("lines")?.let { if (it == 1L) "One line" else "${count(it)} lines" }),
+            )
+            "screen.text" -> Worded(
+                text("app")?.let { "What was on the screen in ${app(it)}" } ?: spec.title,
+                (o["lines"] as? List<*>).orEmpty().mapNotNull { (it as? List<*>)?.getOrNull(1) as? String },
+            )
+            "screen.typed" -> Worded(text("app")?.let { "You typed in ${app(it)}" } ?: spec.title, listOfNotNull(text("text"), text("into")?.let { "Into: $it" }))
+            "screen.keys" -> Worded(text("app")?.let { "How you typed in ${app(it)}" } ?: spec.title)
+            "screen.reader" -> reader(text("what"), text("app")?.let(app), long("seconds"), spec.title)
             "phone.calendar" -> plan(o, e.t0).let { Worded(text("title") ?: "A plan without a name", it) }
             "phone.photos" -> Worded("A ${text("kind") ?: "photo"}", listOfNotNull(if ("latitude" in o) "The camera noted where" else null, (e.t1 - e.t0).takeIf { it > 0 }?.let { "${Checks.span(it)} long" }))
             "phone.apps" -> Worded("Apps in front of you", listOf((o["names"] as? List<*>).orEmpty().map { app("$it".substringBefore('/')) }.distinct().joinToString(", ")))
@@ -150,6 +161,27 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                 else -> Worded(spec.title, others(o))
             }
         }
+    }
+
+    // The reader
+
+    private fun reader(what: String?, app: String?, seconds: Long?, otherwise: String): Worded {
+        val named = app ?: "an app"
+        val first = named.replaceFirstChar { it.uppercase() }
+        return Worded(
+            when (what) {
+                "started" -> "The reader started"
+                "ended" -> "The reader ended"
+                "work" -> "Reading less until midnight, to stay within its share of the battery"
+                "room" -> "Reading less until midnight, to stay within its room for text"
+                "battery" -> "Reading less, because the battery is low"
+                "objects" -> "$first seems to object to the reader"
+                "paused" -> "The reader was paused, because $named objected"
+                "resumed" -> "The reader was resumed"
+                else -> otherwise
+            },
+            listOfNotNull(seconds?.let { "It took ${Checks.span(it * 1000)} to start again" }),
+        )
     }
 
     // The phone

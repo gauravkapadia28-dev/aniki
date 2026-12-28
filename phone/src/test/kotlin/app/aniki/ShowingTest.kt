@@ -64,7 +64,7 @@ class ShowingTest {
     @Test
     fun everythingThatIsStoredCanBeSeen() {
         app.ledger.begin(midnight + 7 * HOUR, "test").let { app.ledger.alive(it, now) }
-        val words = setOf("phone.notice_words", "phone.text_words", "file.chat_words")
+        val words = setOf("phone.notice_words", "phone.text_words", "file.chat_words", "screen.text")
         val streams = Streams.all.map { it.name } + listOf("health.weight", "health.something_new", "samsung.health.something_new", "guna.food", "guna.something_new", "file.my_bank") - "said.name" - "said.wrong"
         streams.distinct().forEachIndexed { i, stream ->
             val t = midnight + 9 * HOUR + i * MIN
@@ -72,7 +72,7 @@ class ShowingTest {
         }
         val day = day()
         val shown = day.moments.flatMap { it.streams }.toSet() + day.files.map { it.page.substringAfter(':') } + if (day.weather != null) setOf("world.weather") else emptySet()
-        assertEquals("all but the words of messages, which stand behind the message, and forecasts, which stay off the timeline", emptySet<String>(), streams.toSet() - words - shown - "world.weather" - "said.mark" - "made.forecast")
+        assertEquals("all but the words of messages and pages, which stand behind them, and forecasts, which stay off the timeline", emptySet<String>(), streams.toSet() - words - shown - "world.weather" - "said.mark" - "made.forecast")
         assertTrue("a forecast is still found among the raw entries", runBlocking { Log(app).between("made.forecast", midnight, now) }.isNotEmpty())
         assertEquals(emptyList<String>(), day.moments.filter { it.title.isBlank() || "null" in it.title || '{' in it.title + it.about }.map { "${it.streams}: ${it.title}, ${it.about}" })
         // Each line opens on something.
@@ -86,6 +86,25 @@ class ShowingTest {
             }
             assertTrue("${m.title}: ${m.page}", some == null || some.isNotEmpty())
         }
+    }
+
+    @Test
+    fun whatWasReadOrTypedStandsInNoLine() {
+        app.ledger.begin(midnight + 7 * HOUR, "test").let { app.ledger.alive(it, now) }
+        val nine = midnight + 9 * HOUR
+        app.ledger.append(
+            listOf(
+                entry("screen.pages", nine, "app" to "com.example.chat", "title" to "Trains"),
+                entry("screen.text", nine, "app" to "com.example.chat", "of" to nine, "lines" to listOf(listOf(0, "quartz on the page"))),
+                entry("screen.typed", nine + MIN, "app" to "com.example.chat", "of" to nine, "text" to "quartz in a field", "into" to "Message"),
+                entry("screen.typed", nine + 2 * MIN, "app" to "com.example.chat", "of" to nine, "text" to "more quartz"),
+                entry("screen.keys", nine + MIN, "app" to "com.example.chat", "changes" to listOf(listOf(0, 1, 0))),
+            ),
+        )
+        val day = day()
+        val lines = day.moments.filter { m -> m.streams.any { it.startsWith("screen.") } }.map { it.title }
+        assertEquals(listOf("How you typed in com.example.chat", "Trains in com.example.chat", "You typed in com.example.chat"), lines.sorted())
+        assertTrue(day.moments.none { "quartz" in it.title + it.about })
     }
 
     @Test

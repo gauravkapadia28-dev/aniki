@@ -88,6 +88,11 @@ object Streams {
         import("phone.texts", "Text messages", "With whom a text message was exchanged, and when. `way` is `in` or `out`"),
         import("phone.text_words", "Words of text messages", "What text messages said, apart from who and when. `of` names the entry in `phone.texts`. One-time codes, passwords and card numbers are taken out"),
         import("phone.calendar", "Calendar", "Calendar events from yesterday to two weeks ahead, stored again when they change"),
+        event("screen.pages", "What was on the screen", "One visit to a window: `app`, `title`, `address`, how many `lines` and `letters` were read, `whole` (no if a reading was cut off), `readings`, `taps`, `long_taps` and `scrolls`"),
+        event("screen.text", "Words on the screen", "What stood on the screen during a visit, apart from where, so that it can be erased by itself. `of` is when the visit began, which with `app` names its entry in `screen.pages`. `lines` holds each line with the second at which it came. Codes, passwords and card numbers are taken out"),
+        event("screen.reader", "What the reader did", "`what` is started, ended, work, room, battery, objects, paused or resumed. `app` and `sign` where an app is the reason, `seconds` for how long resuming took"),
+        event("screen.typed", "What you typed", "A text as it stood when you had finished with it. `app`, `of` as in `screen.text`, `text`, and `into`, the field's hint if it has one. Password fields are left out, and codes, passwords and card numbers are taken out"),
+        event("screen.keys", "How you typed", "When letters came and went, without the letters. `app`, and `changes`: three numbers each, for milliseconds since the first change, letters that came and letters that went"),
         event("phone.moves", "Setting off and resting", "When the phone began to move and when it came to rest, and what gave it away"),
         series(
             "phone.location", "Places", "Where the phone was",

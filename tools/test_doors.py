@@ -9,6 +9,7 @@ import doors  # noqa: E402
 
 PAGE = doors.PAGES["app.aniki"].read_text()
 COMPANION = doors.PAGES["app.aniki.companion"].read_text()
+READER = doors.PAGES["app.aniki.reader"].read_text()
 
 
 class Doors(unittest.TestCase):
@@ -39,6 +40,32 @@ class Doors(unittest.TestCase):
         self.assertEqual(self.problems("hand/Wants", asks, page=COMPANION), [])
         self.assertIn("belongs to Hatch, Wants", self.problems("hand/Outbox", asks, page=COMPANION)[0])
         self.assertIn("on no list", self.problems("hand/Wants", "android/location/LocationManager.getProviders", page=COMPANION)[0])
+
+    def test_the_reader_may_see_the_screen_and_nobody_else(self):
+        sees = ("android/accessibilityservice/AccessibilityService", "android/view/accessibility/AccessibilityNodeInfo.getText",
+                "android/view/accessibility/AccessibilityEvent.getEventType", "android/view/accessibility/AccessibilityWindowInfo.getRoot")
+        for use in sees[1:]:
+            self.assertEqual(self.problems("reader/Eyes", use, page=READER), [], use)
+            self.assertIn("belongs to Eyes", self.problems("reader/Hatch", use, page=READER)[0], use)
+            self.assertIn("on no list", self.problems("reader/Eyes", use)[0], use)
+            self.assertIn("on no list", self.problems("reader/Eyes", use, page=COMPANION)[0], use)
+
+    def test_no_app_may_press_or_capture_whatever_its_page_says(self):
+        def found(kind, *uses, own=(), parent="android/accessibilityservice/AccessibilityService"):
+            parts = dex.Parts()
+            parts.add(kind, parent, set(own), set(uses), set())
+            return doors.strangers(parts)
+
+        for name in sorted(doors.ACTS):
+            told = found("app/aniki/reader/Eyes", f"android/view/accessibility/AccessibilityNodeInfo.{name}")
+            self.assertEqual(len(told), 1, name)
+            self.assertIn("app.aniki.reader.Eyes calls", told[0])
+        inherited = found("app/aniki/reader/Eyes", "app/aniki/reader/Eyes.performGlobalAction")
+        self.assertIn("calls android.accessibilityservice.AccessibilityService.performGlobalAction", inherited[0])
+        self.assertIn("core.Anything calls", found("app/aniki/core/Anything", "com/example/Other.takeScreenshot")[0])
+        self.assertIn("defines onCreateInputMethod", found("app/aniki/reader/Eyes", own=["onCreateInputMethod"])[0])
+        self.assertEqual(found("app/aniki/reader/Eyes", "android/view/accessibility/AccessibilityNodeInfo.getText", own=["onServiceConnected"]), [])
+        self.assertEqual(found("androidx/core/Something", "android/view/View.performAction", parent="java/lang/Object"), [], "libraries have their own")
 
     def test_what_nobody_has_decided_on_stops_the_build(self):
         for use in ("android/content/ClipboardManager.getPrimaryClip", "android/provider/ContactsContract$Contacts.CONTENT_URI", "java/net/URL.openConnection",
