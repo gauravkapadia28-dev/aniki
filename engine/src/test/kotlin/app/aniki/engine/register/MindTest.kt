@@ -34,6 +34,10 @@ private const val FIRST = 20_000L
 class MindTest {
     private val methods = Register.own.methods.filter { it.chapter == "mind" }
 
+    /** Those that read what was entered in Guna, and so have nothing to say without it. */
+    private val fromGuna = methods.filter { m -> m.reads.flatten().any { name -> Register.own.measure(name)?.ways?.all { it.entered } == true } }
+    private val device = methods - fromGuna.toSet()
+
     /** Works on made up figures, one a day, and on made up episodes. */
     private fun says(id: String, values: List<Double?>, episodes: List<Episode> = emptyList(), way: String = "watch"): Map<String, Any?> {
         val method = checkNotNull(Register.own.method(id))
@@ -65,7 +69,8 @@ class MindTest {
             // Every other day at the same hour, and sometimes a day later.
             val trained = nights.filterIndexed { i, _ -> i % 5 == 0 || i % 5 == 2 }.map { it.to + 9 * HOUR }
             val kept = Kept.of(one, one.with(*trained.map { Said("health.exercise", it, it + HOUR, "app" to "com.example.watch", "type" to 70, key = "t$it") }.toTypedArray()))
-            for (m in methods) kept.result(m.id).let { r ->
+            for (m in fromGuna) assertEquals("$habit, ${m.id}", Standing.LACKS, kept.result(m.id).standing)
+            for (m in device) kept.result(m.id).let { r ->
                 assertEquals("$habit, ${m.id}: ${r.trouble}, ${r.more}", Standing.RUNS, r.standing)
             }
             val waits = nights.mapNotNull { n -> one.sessions.filter { it.to > n.to }.minByOrNull { it.from }?.let { maxOf(0, it.from - n.to) / MIN.toDouble() } }.sorted()

@@ -14,10 +14,13 @@ import app.aniki.engine.Register
 import app.aniki.engine.Role
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
+import app.aniki.engine.Statement
 import app.aniki.engine.Tie
+import app.aniki.engine.View
 import app.aniki.made.Both
 import app.aniki.made.Made
 import app.aniki.made.Scribe
+import app.aniki.made.Verdict
 import app.aniki.record.Power
 import app.aniki.store.Ledger
 import app.aniki.ui.Finder
@@ -185,7 +188,7 @@ class BothTest {
         assertEquals("taken back, both are the same again", dump(both.alone).filterNot { it.startsWith("result") }, dump(both.with).filterNot { it.startsWith("result") })
 
         // E6: with another entry in the register there is another result, and nothing else had to change.
-        val entry = """{ "measures": [ { "id": "calls", "title": "Calls", "unit": "calls", "ways": [ { "id": "phone", "title": "the list of calls", "from": "episodes", "kind": "call", "take": "count", "seen": ["phone"], "none": 0 } ] } ],
+        val entry = """{ "measures": [ { "id": "calls", "title": "Calls", "unit": "calls", "high": "much of it", "low": "little of it", "ways": [ { "id": "phone", "title": "the list of calls", "from": "episodes", "kind": "call", "take": "count", "seen": ["phone"], "none": 0 } ] } ],
             "methods": [ { "id": "usual_calls", "title": "Calls", "question": "How often do you call?", "reads": ["calls"], "compute": "usual", "view": "day", "days": 14, "expects": "The next days are alike", "origin": "a test" } ] }"""
         val register = Register.of(mapOf("people" to entry))
         val anew = Scribe(app, ledger, both, register) { one.end }
@@ -223,6 +226,29 @@ class BothTest {
         while (Side.entries.any { both.of(it).results().size < Register.own.methods.size } && System.nanoTime() < patience) Thread.sleep(100)
         assertNull(scribe.trouble)
         for (side in Side.entries) assertEquals(Register.own.methods.map { it.id }.toSet(), both.of(side).results().keys)
+    }
+
+    /** V9: the night after a sentence was called wrong begins with its method. */
+    @Test
+    fun theNightBeginsWithWhatWasCalledWrong() {
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        ledger.fill()
+        val both = Both(app, null)
+        val scribe = Scribe(app, ledger, both) { one.end }
+        assertTrue(scribe.write())
+        assertEquals(0, scribe.work())
+        // The one begun last would be the last to have its turn again.
+        val last = both.with.begun().filterKeys { id -> Register.own.method(id)!!.view != View.NONE && both.with.results()[id]?.let(Statement::of) != null }.maxBy { it.value }.key
+        val says = Statement.of(both.with.results().getValue(last))!!.says
+        ledger.append(listOf(Entry.json(Verdict.STREAM, one.end, 120, "of" to last, "says" to says, "verdict" to Verdict.WRONG)))
+        val night = both.with.right(Kind.SLEEP).first { it.episode.length > 5 * HOUR && it.episode.from > one.start + 3 * DAY }
+        ledger.append(listOf(entry("said.wrong", one.end - 1, null, "kind" to "SLEEP", "from" to night.episode.from, "wrong" to true)))
+        assertTrue(scribe.write())
+        val before = both.with.begun()
+        // Scribe asks once for itself, and the night once for each method.
+        var turns = 2
+        scribe.work { turns-- > 0 }
+        assertEquals(setOf(last), both.with.begun().filter { before[it.key] != it.value }.keys)
     }
 
     /** V6: each screen can show either, and says where they differ. */

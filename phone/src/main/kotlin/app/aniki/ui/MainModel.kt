@@ -200,7 +200,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         val now = System.currentTimeMillis()
         app.prefs.note(app)
         val today = ledger.totals("phone", CostBook.day(now))
-            .filterNot { it.stream.startsWith("recorder.") || it.stream.startsWith(SamsungExport.PREFIX) || it.stream in QUIET }
+            .filterNot { it.stream.startsWith("recorder.") || it.stream.startsWith(Streams.MADE) || it.stream.startsWith(SamsungExport.PREFIX) || it.stream in QUIET }
         return Numbers(
             coverage(now), today.map { it.tally() }.sortedByDescending { it.last }, toRecordMore(),
             cost(now), exported(), app.backup.last?.at, app.prefs.backupFolder != null, app.backup.trouble, app.prefs.lock != null, app.prefs.copied.takeIf { it > 0 }, openFiles(), ledger.sizeOnDisk(),

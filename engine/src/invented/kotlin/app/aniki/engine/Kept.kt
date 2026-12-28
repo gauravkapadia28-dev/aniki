@@ -45,8 +45,17 @@ class Kept(
         stamps[result.method to result.side] = stamp
     }
 
+    /** What came of methods with other choices of days, by method and side. */
+    val others = HashMap<Pair<String, Side>, Map<String, Result>>()
+
+    override fun last(method: String, side: Side) = results[method to side]
+
+    override fun others(method: String, side: Side, results: Map<String, Result>) {
+        others[method to side] = results
+    }
+
     override fun keep(methods: Set<String>) {
-        for (all in listOf(results, stamps, begun)) all.keys.removeIf { it.first !in methods }
+        for (all in listOf(results, stamps, begun, others)) all.keys.removeIf { it.first !in methods }
     }
 
     fun result(method: String, side: Side = Side.WITH): Result = results.getValue(method to side)

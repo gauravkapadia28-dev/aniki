@@ -2,14 +2,79 @@
   "measures": [
     {
       "id": "brisk_minutes", "title": "Walking briskly", "unit": "minutes", "words": ["brisk", "briskly"],
+      "family": "motion", "high": "much brisk walking", "low": "little brisk walking",
       "ways": [
         { "id": "phone", "title": "walks of four minutes or more with at least 100 steps a minute, by the phone while it was carried", "from": "episodes", "kind": "walk", "where": { "brisk": "true" }, "take": "sum", "times": 60, "seen": [{ "source": "steps" }], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "walk_pace", "title": "Your pace on foot", "unit": "steps a minute", "words": ["pace", "cadence"],
+      "family": "motion", "high": "a quick pace", "low": "a slow pace",
       "ways": [
         { "id": "phone", "title": "the phone's steps on walks of four minutes or more", "from": "episodes", "kind": "walk", "field": "pace", "take": "median", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_exercise", "title": "Exercise, as you entered it", "unit": "minutes",
+      "high": "much exercise", "low": "little exercise",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.exercise", "field": "minutes", "take": "sum", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_stool_form", "title": "Stool form, as you entered it", "unit": "of 7",
+      "high": "a softer stool", "low": "a harder stool",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.bowel", "field": "bristol", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_heaviness", "title": "Heaviness, as you entered it", "unit": "of 3",
+      "high": "more heaviness", "low": "less heaviness",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.body_signs", "field": "heaviness", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_bloating", "title": "Bloating, as you entered it", "unit": "of 3",
+      "high": "more bloating", "low": "less bloating",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.body_signs", "field": "bloating", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_weakness", "title": "Weakness, as you entered it", "unit": "of 3",
+      "high": "more weakness", "low": "less weakness",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.low_signs", "field": "weakness", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_fog", "title": "Fog, as you entered it", "unit": "of 3",
+      "high": "more fog in the head", "low": "less fog in the head",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.low_signs", "field": "fog", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_doses", "title": "Doses, as you entered it", "unit": "times",
+      "high": "many doses", "low": "few doses",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.medicine_dose", "unless": { "taken": "false" }, "take": "count", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_sexual_activity", "title": "Sexual activity, as you entered it", "unit": "times",
+      "high": "much sexual activity", "low": "little sexual activity",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.sexual_activity", "take": "count", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_libido", "title": "Libido, as you entered it", "unit": "of 4",
+      "high": "more libido", "low": "less libido",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.libido", "field": "level", "take": "mean", "seen": ["value"] }
       ]
     }
   ],
@@ -69,7 +134,7 @@
     {
       "id": "brisk_days", "title": "Whether you walk briskly on most days", "question": "Do most of your days have their share of brisk walking?",
       "reads": ["brisk_minutes"], "compute": "tendency", "view": "day", "version": 4, "days": 28,
-      "with": { "above": 21.43, "yes": "On most days, with the phone on you, you walk briskly for more than 21 minutes. That makes the 150 a week that the WHO advises", "no": "On most days, with the phone on you, you walk briskly for less than 21 minutes. It would take that much for the 150 a week that the WHO advises" },
+      "with": { "above": 21.43, "yes": "On most days, with the phone on you, you walk briskly for more than 21 minutes. That makes the 150 a week that the WHO advises", "no": "On most days, with the phone on you, you walk briskly for less than 21 minutes. That is less than the 150 a week that the WHO advises" },
       "yardstick": {
         "source": "Bull and others, World Health Organization 2020 guidelines on physical activity and sedentary behaviour, British Journal of Sports Medicine 54(24), 1451",
         "people": "adults of all countries, as advice drawn from many studies", "year": 2020,
@@ -132,6 +197,60 @@
       },
       "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
       "origin": "The middle of each day of the week over all weeks. It needs weighings on weekends and on other days"
+    },
+    {
+      "id": "told_exercise_usual", "title": "Your usual exercise", "question": "How many minutes of exercise do you usually enter a day?",
+      "reads": ["told_exercise"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_stool_form_usual", "title": "Your usual stool form", "question": "What is your usual stool form?",
+      "reads": ["told_stool_form"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_heaviness_usual", "title": "Your usual heaviness", "question": "How heavy do you usually feel?",
+      "reads": ["told_heaviness"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_bloating_usual", "title": "Your usual bloating", "question": "How bloated do you usually feel?",
+      "reads": ["told_bloating"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_weakness_usual", "title": "Your usual weakness", "question": "How weak do you usually feel?",
+      "reads": ["told_weakness"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_fog_usual", "title": "Your usual fog", "question": "How foggy do you usually feel?",
+      "reads": ["told_fog"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_doses_usual", "title": "Your usual doses", "question": "How many doses do you usually take a day?",
+      "reads": ["told_doses"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_sexual_activity_usual", "title": "Your usual sexual activity", "question": "How often do you usually have sex?",
+      "reads": ["told_sexual_activity"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_libido_usual", "title": "Your usual libido", "question": "What is your usual libido?",
+      "reads": ["told_libido"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
     }
   ]
 }

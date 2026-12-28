@@ -27,6 +27,10 @@ private const val DAY = 86_400_000L
 class SleepTest {
     private val methods = Register.own.methods.filter { it.chapter == "sleep" }
 
+    /** Those that read what was entered in Guna, and so have nothing to say without it. */
+    private val fromGuna = methods.filter { m -> m.reads.flatten().any { name -> Register.own.measure(name)?.ways?.all { it.entered } == true } }
+    private val device = methods - fromGuna.toSet()
+
     /** What two months are too short for. */
     private val slow = setOf("sleep_through_the_year", "waking_through_the_year", "sleep_phases", "timing_phases")
     private val nobody = Kept(emptyList()).known(Side.WITH)
@@ -40,7 +44,8 @@ class SleepTest {
         for (habit in Invented.Habit.entries) {
             val one = Invented(661, 60, habit)
             val kept = Kept.of(one)
-            for (method in methods) assertEquals("$habit, ${method.id}: ${kept.result(method.id).trouble}", if (method.id in slow) Standing.WAITS else Standing.RUNS, kept.result(method.id).standing)
+            for (method in fromGuna) assertEquals("$habit, ${method.id}", Standing.LACKS, kept.result(method.id).standing)
+            for (method in device) assertEquals("$habit, ${method.id}: ${kept.result(method.id).trouble}", if (method.id in slow) Standing.WAITS else Standing.RUNS, kept.result(method.id).standing)
             fun number(method: String, name: String) = kept.result(method).says[name] as Double
             val nights = nights(one)
             val slept = one.sleeps.filter { it.length > 3 * HOUR }.map { n -> (n.length - one.awakenings.sumOf { it.shared(n) }) / HOUR }

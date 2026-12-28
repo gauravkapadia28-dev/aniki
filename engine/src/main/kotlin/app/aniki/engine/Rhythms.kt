@@ -222,7 +222,7 @@ internal object Phases {
     private const val SAME = "Every day is like any other"
     private const val DRIFT = "It drifts, without phases"
     private const val KINDS = "There are several kinds of days, in no order"
-    private const val PHASES = "There are phases that last"
+    const val PHASES = "There are phases that last"
 
     /** So many explanations are laid beside each other, and each is as likely as the others before the days are heard. */
     private const val EXPLAIN = 4

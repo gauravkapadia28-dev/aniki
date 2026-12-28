@@ -20,6 +20,7 @@ import app.aniki.made.Scribe
 import app.aniki.made.Verdict
 import app.aniki.record.Board
 import app.aniki.record.Notices
+import app.aniki.record.PhoneNeed
 import app.aniki.record.Standing
 import app.aniki.record.State
 import app.aniki.ui.Ground
@@ -164,6 +165,40 @@ class ShowingTest {
         assertTrue(lack(State.FAILING, "it broke").single().let { it.loud && it.title == "No calls for the moment" })
         call(0)
         assertTrue("it came", lack().isEmpty() && lack(State.OFF).isEmpty())
+    }
+
+    @Test
+    fun withoutTheCompanionOneCardNamesAllThatItWouldBring() {
+        app.recorder.start("test")
+        shadowOf(app.recorder.handler.looper).idle()
+        val told = runBlocking { Noticed(app, story).story(app.recorder.state.value) }
+        val cause = told.causes.single { it.title == "The companion app isn't installed." }
+        assertTrue(cause.about, listOf("notifications", "music", "text messages").all { it in cause.about.substringBefore(". It is a small app") })
+        assertTrue(cause.about, ", and " in cause.about)
+        assertTrue(cause.about.startsWith("It would bring ") && cause.about.endsWith("The install script puts it on the phone."))
+        assertEquals(3, cause.holds)
+        assertTrue(cause.loud && cause.need == null)
+        assertEquals("no two cards alike", told.causes.size, told.causes.map { it.title }.toSet().size)
+    }
+
+    @Test
+    fun whatWaitsForTheSameRightStandsOnOneCard() {
+        val sources = app.recorder.state.value.sources.associate { it.source.id to it.source }
+        fun causes() = Noticed.causes(Noticed(app).lacks(Board(true, 0, now, listOf("calls", "calendar").map { Standing(sources.getValue(it), State.WAITING, PhoneNeed.CALLS) }), now))
+        val one = causes().single()
+        assertEquals("You haven't allowed the call list." to "It would bring calls and plans.", one.title to one.about)
+        assertTrue(one.loud && one.need == PhoneNeed.CALLS && one.holds == 2 && one.page == Page.source("calls"))
+        // What was asked for already isn't brought up again.
+        app.prefs.asked = setOf(PhoneNeed.CALLS.id)
+        assertTrue(causes().single().let { !it.loud && it.need == null })
+    }
+
+    @Test
+    fun anOrdinaryMorningHasNoCardAndOneQuietLine() {
+        val sources = app.recorder.state.value.sources.map { Standing(it.source, State.WORKING) }
+        val told = runBlocking { Noticed(app, story).story(Board(true, 0, midnight, sources), midnight + 8 * HOUR) }
+        assertEquals(emptyList<String>(), told.causes.map { it.title })
+        assertEquals("Nothing yet today: places, music, podcasts and videos, devices, notifications, text messages, calls, app use, steps, sleep, pulse and steps from the watch and health apps, plans, photos, and entries from Guna.", told.quiet)
     }
 
     /** What stands on a locked phone can be read by anybody. */

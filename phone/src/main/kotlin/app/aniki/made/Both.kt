@@ -66,6 +66,8 @@ class Both(private val context: Context, name: String? = NAME) : Results {
     override fun begun() = each { it.begun() }
     override fun begin(method: String, side: Side) = of(side).begin(method)
     override fun put(result: Result, stamp: String) = of(result.side).put(result, stamp)
+    override fun last(method: String, side: Side) = of(side).all(method)[method]
+    override fun others(method: String, side: Side, results: Map<String, Result>) = of(side).others(method, results)
     override fun keep(methods: Set<String>) = Side.entries.forEach { of(it).keep(methods) }
 
     private fun <T> each(some: (Made) -> Map<String, T>): Map<Pair<String, Side>, T> = Side.entries.flatMap { side -> some(of(side)).map { (method, it) -> (method to side) to it } }.toMap()
