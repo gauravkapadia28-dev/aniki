@@ -26,7 +26,9 @@ class Eraser(private val ledger: Ledger) {
      * before it, so it can still tell of what is erased.
      */
     fun withForecasts(picked: Picked): Picked {
-        val since = ledger.firstOf(picked.numbers, Streams.MADE) ?: return picked
+        // Nothing is computed from these, and a total begins up to a year before what is erased.
+        val unused = listOf("phone.app_totals", "phone.app_data").flatMapTo(HashSet()) { ledger.numbers(it) }
+        val since = ledger.firstOf(picked.numbers - unused, Streams.MADE) ?: return picked
         val more = ledger.names().filter { it.startsWith(Streams.MADE) }.flatMap { ledger.numbersSeen(it, since) }.filterNot { it in picked.numbers }
         return if (more.isEmpty()) picked else Picked(picked.numbers + more, picked.instead, forecasts = true)
     }
@@ -35,8 +37,13 @@ class Eraser(private val ledger: Ledger) {
      * Everything between [from] and [to]. What the recorder says about itself stays, so that the gap can be told from one in which it was down.
      * A forecast has the dates that it is about, which say nothing of when it was written, so [withForecasts] decides on those.
      */
-    fun stretch(from: Long, to: Long): Picked =
-        cut(ledger.names().filterNot { it.startsWith("recorder.") || it.startsWith(Streams.MADE) }.flatMap { ledger.read(it, from, to, Int.MAX_VALUE) }) { it in from..to }
+    fun stretch(from: Long, to: Long): Picked {
+        val picked = cut(ledger.names().filterNot { it.startsWith("recorder.") || it.startsWith(Streams.MADE) }.flatMap { ledger.read(it, from, to, Int.MAX_VALUE) }) { it in from..to }
+        // A total is stored at its beginning, which can be long before what it holds.
+        val totals = HashSet<Long>()
+        each("phone.app_totals") { if (it.entry.t0 <= to && (said(it)["until"] as Number).toLong() > from) totals += it.id }
+        return Picked(picked.numbers + totals, picked.instead)
+    }
 
     /** Everything that a source has brought. [brings] are its streams, as its doors name them. */
     fun source(brings: List<String>): Picked =
