@@ -69,6 +69,14 @@ object Doors {
         ),
     )
     val APPS = Door("usage_log", "apps", "Android's log of app use", listOf("usage access"), listOf("phone.apps"), listOf("android.app.usage"), listOf("Apps"), looked = true)
+    val APP_TOTALS = Door(
+        "usage_totals", "app_totals", "Android's own totals of app use", listOf("usage access"), listOf("phone.app_totals"),
+        listOf("android.app.usage"), listOf("AppTotals"), looked = true,
+    )
+    val APP_DATA = Door(
+        "data_use", "app_data", "Android's count of data for each app", listOf("usage access"), listOf("phone.app_data"),
+        listOf("android.app.usage", "android.content.pm.PackageManager.getPackagesForUid"), listOf("AppData"), looked = true,
+    )
     val AUDIO = Door(
         "sound", "audio", "Where sound goes, never the sound itself", brings = listOf("phone.audio"), by = listOf("android.media"), where = listOf("Audio"),
         announced = listOf("android.media.VOLUME_CHANGED_ACTION", "android.media.RINGER_MODE_CHANGED"),
@@ -193,7 +201,11 @@ object Doors {
     /** In the order in which the app shows its sources. */
     val all = listOf(
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, SCREEN_PAGES, SCREEN_TYPED, READER_STATE, CALLS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS,
+        SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
+        CALLS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        APP_TOTALS,
+        APP_DATA,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */
@@ -214,6 +226,7 @@ object Doors {
         Use("How often the phone was started", listOf("android.provider.Settings.Global"), listOf("Time")),
         Use("What it took from the battery itself", listOf("android.os.health"), listOf("CostBook")),
         Use("Its own rights, and asking for them", listOf("android.app.AppOpsManager", "android.os.PowerManager.isIgnoringBatteryOptimizations", "android.content.pm.PackageManager.isAutoRevokeWhitelisted", "androidx.health.connect.client.PermissionController"), listOf("PhoneNeedKt", "NeedKt", "MainActivity")),
+        Use("Whether the list of files may be read", listOf("android.os.Environment.isExternalStorageManager"), listOf("PhoneNeed")),
         Use("Which file you have just opened with it or shared with it. It is read by the door for your files, and stored once you say so", listOf("android.content.Intent.getData"), listOf("MainActivity")),
         Use("Which phone this is, for the name of the ledger and for a page of Samsung's", listOf("android.os.Build.MANUFACTURER", "android.os.Build.MODEL"), listOf("Aniki", "PhoneNeed")),
         Use("Which software it runs, to keep one copy of a report that can't be read", listOf("android.os.Build.DISPLAY"), listOf("SystemReport")),

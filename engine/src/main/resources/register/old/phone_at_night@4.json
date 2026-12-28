@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "phone_at_night", "title": "Whether you take up the phone at night", "question": "Are you at the phone between falling asleep and waking?",
+  "reads": ["night_screen"], "compute": "tendency", "view": "day", "version": 4, "with": { "above": 3, "yes": "On most nights you are at the phone for more than three minutes before the night is over", "no": "On most nights you leave the phone alone until you wake" }, "days": 28,
+  "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
+  "origin": "Aniki's own: the share of nights with more than three minutes at the screen. Less than that can come from not knowing to the minute when a night began and ended"
+}

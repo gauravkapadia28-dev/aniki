@@ -430,6 +430,110 @@ class Invented(
 
     private val apps = listOf("com.example.chat", "com.example.reader", "com.example.video", "com.example.mail", "com.example.maps")
 
+    /**
+     * The Wi-Fi, the mobile cells and the charger of the phone and nothing else, with dice of their own, so that the rest
+     * of this life stays as it is. [near] puts work under the cell of home. On the days [quiet] the router at home is off,
+     * and from the day [moved] on home is another place with its own Wi-Fi and cells.
+     */
+    fun radio(near: Boolean = false, quiet: IntRange = IntRange.EMPTY, moved: Int = Int.MAX_VALUE): Book {
+        val dice = Random(start + 7_919 * (house.latitude * 1e6).toLong())
+        fun p(share: Double) = dice.nextDouble() < share
+        fun some(from: Double, to: Double) = ms(from + dice.nextDouble() * (to - from))
+        val said = HashMap<String, ArrayList<Entry>>()
+        val up = ArrayList<Life>()
+        fun put(stream: String, t: Long, vararg fields: Pair<String, Any?>) = said.getOrPut(stream) { ArrayList() }.add(Entry.packed(stream, t, t, zone(t), 1, Json.obj(*fields)))
+        var t = start
+        while (t < end) {
+            val down = t + if (gaps <= 0) end else ms(-ln(1 - dice.nextDouble()) * 24 * 60 / gaps)
+            up += Life(t, minOf(down, end), "test")
+            for (source in listOf("network", "cells", "battery")) put("recorder.source", t + 100, "source" to source, "state" to "working")
+            t = down + some(5.0, 180.0)
+        }
+        fun day(t: Long) = ((t - start) / DAY).toInt()
+        // Some phones are much more often wrong than others.
+        val strays = 0.01 + 0.12 * dice.nextDouble()
+        val outages = 0.3 + 3 * dice.nextDouble()
+        // Where the phone is: what was carried takes it along, and a trip without it leaves it behind.
+        val carried = trips.filter { it.carried }
+        fun spot(t: Long): Spot? {
+            val trip = carried.lastOrNull { it.from <= t } ?: return house
+            return if (t < trip.to) null else trip.b
+        }
+        val atHouse = house.name
+        fun called(spot: Spot, t: Long) = if (spot.name == atHouse && day(t) >= moved) "new home" else spot.name
+        val turns = (listOf(start) + carried.flatMap { listOf(it.from + some(0.4, 1.6), it.to + some(0.2, 2.5)) }).toMutableList()
+        // The network goes away for a while now and then.
+        val dropouts = ArrayList<Span>()
+        var drop = start + ms(-ln(1 - dice.nextDouble()) * 24 * 60 * outages)
+        while (drop < end) {
+            val back = drop + some(0.5, 150.0)
+            dropouts += Span(drop, back)
+            turns += drop
+            turns += back
+            drop += ms(150 - ln(1 - dice.nextDouble()) * 24 * 60 * outages)
+        }
+        fun router(t: Long): String? {
+            if (dropouts.any { t >= it.from && t < it.to }) return null
+            val spot = spot(t) ?: return null
+            if (spot.wifi == null || spot.name == atHouse && day(t) in quiet) return null
+            return "router of ${called(spot, t)}"
+        }
+        var last: String? = "none"
+        fun network(t: Long, always: Boolean = false) {
+            val router = router(t)
+            if (router == last && !always) return
+            last = router
+            if (up.any { t >= it.started && t <= it.alive }) put("phone.network", t, "over" to if (router == null) "mobile" else "wifi", "router" to router, "metered" to (router == null))
+        }
+        val starts = up.map { it.started + 300 }.toSet()
+        for (at in (turns + starts + quiet.flatMap { listOf(start + it * DAY, start + (it + 1) * DAY) }).sorted()) if (at < end) network(at, at in starts)
+        // The cells are looked at on a round, and written when the one that the phone is registered in has changed.
+        var cell = ""
+        var round = start + ms(3.0)
+        while (round < end) {
+            val life = up.firstOrNull { round >= it.started && round <= it.alive }
+            if (life != null) {
+                val spot = spot(round)
+                val name = spot?.let { if (near && it.name == "work") atHouse else it.name }?.let { if (it == atHouse && day(round) >= moved) "new home" else it }
+                val now = when {
+                    name == null -> "way ${dice.nextInt(12)}"
+                    p(strays) -> "way ${dice.nextInt(12)}"
+                    p(0.08) -> "beside $name"
+                    else -> name
+                }
+                if (now != cell) {
+                    cell = now
+                    put("phone.cells", round, "cells" to listOf(mapOf("kind" to "4G", "area" to 1, "cell" to now, "registered" to true)))
+                }
+            }
+            round += some(10.0, 20.0)
+        }
+        // On the charger through most nights at home, and now and then by day, at home or elsewhere.
+        for (s in sleeps) if (s.length > 3 * HOUR && p(0.75)) {
+            put("phone.power", s.from - some(0.0, 25.0), "charger" to true)
+            put("phone.power", s.to + some(0.0, 25.0), "charger" to false)
+        }
+        for (stay in stays) if (stay.to - stay.from > 2 * HOUR && p(if (stay.spot.name == atHouse) 0.15 else 0.1)) {
+            val from = stay.from + ms(dice.nextDouble() * (stay.to - stay.from - HOUR) / MIN)
+            if (sleeps.none { it.touches(Span(from - HOUR, from + HOUR)) }) {
+                put("phone.power", from, "charger" to true)
+                put("phone.power", from + some(20.0, 60.0), "charger" to false)
+            }
+        }
+        var id = 0L
+        val pages = said.mapValues { (_, some) -> some.sortedBy { it.t0 }.map { Page(++id, it) } }
+        return object : Book {
+            override fun read(stream: String, from: Long, to: Long): List<Page> = pages[stream].orEmpty().filter { it.t1 >= from && it.t0 <= to }
+            override fun lives() = up
+        }
+    }
+
+    /** Whether the phone, not its owner, is at home at [t]. */
+    fun phoneHome(t: Long): Boolean {
+        val trip = trips.lastOrNull { it.carried && it.from <= t } ?: return true
+        return t >= trip.to && trip.b.name == house.name
+    }
+
     private fun screen() {
         // Now and then it lights up by itself.
         val glances = ArrayList<Span>()

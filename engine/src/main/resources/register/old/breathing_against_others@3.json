@@ -1,0 +1,22 @@
+{
+  "chapter": "heart",
+  "id": "breathing_against_others", "title": "Your breathing beside other people's", "question": "Do you breathe faster or slower at night than others?",
+  "reads": ["night_breathing"], "compute": "among", "view": "week", "days": 14, "version": 3,
+  "with": {
+    "take": "mean", "far": { "below": 11, "above": 20 },
+    "words": {
+      "below": "At night you take {yours} breaths a minute, fewer than most. Of 100 people in the study, about {lower_in_100} took fewer",
+      "within": "At night you take {yours} breaths a minute, like most people. Of 100 in the study, about {lower_in_100} took fewer",
+      "above": "At night you take {yours} breaths a minute, more than most. Of 100 people in the study, about {lower_in_100} took fewer"
+    },
+    "caution": { "watch": "The study used another device than yours", "export": "The study used another device than yours" }
+  },
+  "yardstick": {
+    "source": "Miller and others, on changes in the rate of breathing, PLoS ONE 15(12), e0243693",
+    "people": "25,000 people who wore a WHOOP strap on 30 nights in a row", "year": 2020,
+    "stands": "table 1: the means of the single people were 15.53 ± 1.42 breaths a minute",
+    "numbers": { "mean": 15.53, "sd": 1.42 }
+  },
+  "expects": "The mean of the next seven days lies within one breath of this one.",
+  "origin": "The mean over all nights that were recorded alike. Aniki chose the limits for what it calls far out, about three spreads from the mean"
+}

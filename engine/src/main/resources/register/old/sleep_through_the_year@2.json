@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "sleep_through_the_year", "title": "Your sleep through the year", "question": "Do you sleep longer in some months, and more or less from year to year?",
+  "reads": ["sleep_hours"], "compute": "year", "view": "none", "version": 2, "days": 400,
+  "expects": "Nothing. It tells what was seen.",
+  "origin": "Aniki's own: a wave of a year and a steady drift, laid through the means of four weeks each"
+}

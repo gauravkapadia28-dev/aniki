@@ -301,6 +301,53 @@ class FiguresTest {
         }
     }
 
+    private fun wronged(one: Invented, kind: Kind, from: Long) = one.with(Invented.Said(Wrong.STREAM, one.end - HOUR, one.end - HOUR, "kind" to kind.name, "from" to from, "wrong" to true))
+
+    /** E24: a number lists what it rests on, and is as sure as that. A sleep called wrong takes its numbers with it and leaves the others exactly as they were. */
+    @Test
+    fun aSleepCalledWrongTakesItsNumbersWithIt() {
+        val one = Invented(605, 60)
+        val before = chapters(one)
+        val sleeps = before.flatMap { it.episodes }.filter { it.kind == Kind.SLEEP && it.length > 3 * HOUR }
+        val night = sleeps[30]
+        val slept = "SLEEP ${night.from}"
+        fun day(f: Figure) = f.measure to f.day
+        val had = before.flatMap { it.figures }
+        val on = had.filter { slept in it.rests }
+        assertTrue("${on.map { it.measure }}", on.map { it.measure }.containsAll(listOf("sleep_hours", "woke", "night_pulse")))
+        for (f in on.filter { it.measure == "sleep_hours" }) assertEquals(night.certainty, f.rests.getValue(slept), 0.0006)
+        val after = chapters(one, wronged(one, Kind.SLEEP, night.from))
+        assertTrue(after.flatMap { it.figures }.none { slept in it.rests })
+        val now = after.flatMap { it.figures }.associateBy(::day)
+        // The day before ends where this sleep began, and home is judged again with one night fewer.
+        val others = had.filter { f -> on.none { f.day in it.day - 1..it.day } && f.rests.keys.none { it.startsWith("HOME") } }
+        assertTrue("${others.size}", others.size > 500)
+        for (f in others) assertEquals("$f", "$f", "${now.getValue(day(f))}")
+        fun alone(book: Book) = chapters(one, Side.ALONE.of(book)).flatMap { it.figures }.map { "$it ${it.rests}" }
+        assertEquals("the version alone takes nobody's word", alone(one), alone(wronged(one, Kind.SLEEP, night.from)))
+    }
+
+    /** E24: a number about home rests on the stay and on the place being home, and both are judged again. */
+    @Test
+    fun whichPlaceIsHomeIsJudgedAgain() {
+        val one = Invented(605, 28)
+        val before = chapters(one)
+        val chapter = before.maxBy { it.roles.size }
+        val home = chapter.roles.entries.single { it.value.first == Role.HOME }
+        val number = before.flatMap { it.figures }.first { it.measure == "home_hours" && it.valid && it.rests.isNotEmpty() }
+        assertTrue("$number ${number.rests}", number.rests.keys.any { it.startsWith("STAY ") } && number.rests.keys.any { it.startsWith("HOME ") })
+        val (stay, sure) = number.rests.entries.first { it.key.startsWith("STAY ") }.toPair()
+        val from = stay.substringAfter(' ').toLong()
+        val there = before.flatMap { it.episodes }.filter { it.kind == Kind.STAY }.single { it.from == from }
+        assertEquals(there.certainty, sure, 0.0006)
+        assertTrue(chapters(one, wronged(one, Kind.STAY, from)).flatMap { it.figures }.none { stay in it.rests })
+        // Nights that were called wrong no longer say where home is.
+        val nights = chapter.episodes.filter { it.kind == Kind.SLEEP && it.length > 3 * HOUR }.take(8)
+        val book = one.with(*nights.map { Invented.Said(Wrong.STREAM, one.end - HOUR, one.end - HOUR, "kind" to it.kind.name, "from" to it.from, "wrong" to true) }.toTypedArray())
+        val then = Chronicle(book, one.start).write(chapter.number, one.end).roles.getValue(home.key)
+        assertTrue("${home.value.second} ${then.second}", then.first == Role.HOME && then.second < home.value.second)
+    }
+
     private fun entered(one: Invented, book: Book, stream: String, take: Take, field: String? = null, unless: Map<String, String> = emptyMap(), where: Map<String, String> = emptyMap()): Map<Long, Double> {
         val way = Way("guna", "what you entered", From.ENTRIES, take, listOf(Seen.Value), 0.0, stream = stream, field = field, where = where, unless = unless)
         return Chronicle(book, one.start, listOf(Measure("told", "Told", "times", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }
