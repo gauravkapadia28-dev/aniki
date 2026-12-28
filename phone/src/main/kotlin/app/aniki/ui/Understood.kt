@@ -45,7 +45,7 @@ class News(val one: Learned, val before: String?)
 class AreaStory(val area: Area, val some: List<Learned>)
 
 /** [about] says from how much all of it comes. [left] is what the owner doesn't want to have looked into. */
-class Understood(val about: String, val news: List<News>, val areas: List<AreaStory>, val left: List<Learned>, val score: String?, val scores: List<Pair<String, String>>)
+class Understood(val about: String, val news: List<News>, val areas: List<AreaStory>, val left: List<Learned>, val score: String?, val scores: List<Pair<String, String>>, val agreed: String? = null)
 
 /**
  * All that Aniki understands so far, from the first hour on: what it has simply seen, what it thinks and how sure it is, and
@@ -60,7 +60,7 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         val results = made.results()
         val verdicts = Verdict.all(ledger)
         fun date(day: Long) = story.date(day, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
-        val portrait = Portrait.of(results, null, story.side, register, ::date, nameOf, worked::sentence)
+        val portrait = Portrait.of(results, null, story.side, register, ::date, nameOf, verdicts.values, worked::sentence)
         val said = portrait.chapters.flatMap { it.said }.associateBy { it.method }
         val seen = facts(names, now)
         val known = made.dates()?.let { (it.last - it.first + 1).toInt() } ?: 0
@@ -79,7 +79,7 @@ class Learner(private val app: Aniki, private val story: Story, private val work
             // A sentence that was an opinion before and is one still has changed. One that has only just become one is new.
             news.mapNotNull { (id, before) -> by[id]?.let { News(it, before?.takeIf { b -> b != it.id && it.core != it.id }) } }.sortedByDescending { it.before != null },
             Area.entries.map { part -> AreaStory(part, here.filter { it.part == part }.sortedWith(compareBy({ it.ground }, { rank(it, results) }))) }.filter { it.some.isNotEmpty() },
-            left, portrait.score.takeIf { portrait.scores.isNotEmpty() }, portrait.scores,
+            left, portrait.score.takeIf { portrait.scores.isNotEmpty() }, portrait.scores, portrait.agreed,
         )
     }
 

@@ -4,6 +4,7 @@ import app.aniki.engine.Register
 import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
+import app.aniki.made.Verdict
 import app.aniki.ui.Portrait
 import app.aniki.ui.Results
 import org.junit.Assert.assertEquals
@@ -72,6 +73,29 @@ class PortraitTest {
         assertEquals("Phases of long and short nights: there are 2 phases that last. You are in the lowest, for 12 days now. In this one, \"Asleep at night\" is usually 6.0 hours. It usually lasts about 30 days", sleep.said.single().says)
         assertEquals("P3", "It is high. It lay below 40 over the last 14 days.", averages.also.single().about)
         assertTrue(told(emptyMap()).chapters[0].also.single().about.endsWith("\nDevices alone: nothing yet"))
+    }
+
+    /** V9: the last word on each sentence is counted with Guna only, and never moves a certainty or a score. */
+    @Test
+    fun howOftenWeAgreeIsCountedWithGunaOnly() {
+        val some = listOf(Verdict("a", Verdict.RIGHT), Verdict("b", Verdict.RIGHT), Verdict("c", Verdict.WRONG), Verdict("d", Verdict.LEAVE))
+        fun agreed(side: Side, verdicts: List<Verdict> = some) = Portrait.of(result("Short nights", 0.88), null, side, Register.own, { "day $it" }, { it }, verdicts).agreed
+        assertEquals("You called 2 of 3 sentences right.", agreed(Side.WITH))
+        assertNull(agreed(Side.ALONE))
+        assertNull(agreed(Side.WITH, listOf(Verdict("a", Verdict.LEAVE))))
+        assertNull(agreed(Side.WITH, emptyList()))
+    }
+
+    @Test
+    fun aVerdictNeverMovesACertaintyOrAScore() {
+        val before = portrait(result("Short nights", 0.88))
+        for (word in listOf(Verdict.RIGHT, Verdict.WRONG)) {
+            val after = Portrait.of(result("Short nights", 0.88), null, Side.WITH, Register.own, { "day $it" }, { it }, listOf(Verdict("short_nights", word)))
+            assertEquals(before.chapters.single().said.single().about, after.chapters.single().said.single().about)
+            assertEquals(before.chapters.single().said.single().says, after.chapters.single().said.single().says)
+            assertEquals(before.score, after.score)
+            assertEquals(before.scores, after.scores)
+        }
     }
 
     @Test
