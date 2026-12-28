@@ -63,7 +63,7 @@ class NowStory(val says: String, val lasted: String?, val about: String, val day
 }
 
 /** Finds the newest figures of one version and puts them into words (S5). */
-class Nows(private val app: Aniki, private val story: Story, private val worked: Worked, private val register: Register = Register.own) {
+class Nows(private val app: Aniki, private val story: Story, private val worked: Worked, private val register: Register = Register.own.on(story.side)) {
     suspend fun now(calendar: Long = LocalDate.now().toEpochDay()): NowStory = withContext(Dispatchers.IO) {
         val made = app.made.of(worked.side)
         val last = made.dates()?.last

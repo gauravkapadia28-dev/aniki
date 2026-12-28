@@ -72,6 +72,17 @@ class TableTest {
         assertEquals(28, table.raw.getValue("steps").size)
     }
 
+    /** What the search leaves alone is still there for the questions that were asked beforehand. */
+    @Test
+    fun theOpenSearchLeavesSomeAlone() {
+        val dates = (0 until 40L).map { 20_000L + it }
+        val figures = listOf("steps", "leaps").associateWith { id -> dates.map { Figure(id, it, 10.0 + it % 5, "watch", 1.0, emptyMap()) } }
+        val closed = measure("leaps").let { Measure(it.id, it.title, it.unit, it.ways, search = false) }
+        val table = Table.of(known(dates, figures), listOf(measure("steps"), closed))!!
+        assertEquals(setOf("steps", "leaps"), table.finished().keys)
+        assertEquals(setOf("steps"), table.searched().keys)
+    }
+
     @Test
     fun aSecondWayHasCleanedValuesFromItsTwentySecondDay() {
         val base = 20_000L

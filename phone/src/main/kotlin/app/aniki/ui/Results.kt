@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
  * writes a number in a unit.
  */
 internal class Results(private val register: Register, private val value: (Double, String) -> String) {
-    private fun measure(method: Method): Measure? = method.reads.first().firstNotNullOfOrNull { register.measure(it) }
+    private fun measure(method: Method): Measure? = method.reads.firstOrNull()?.firstNotNullOfOrNull { register.measure(it) }
 
     /** What came out, or null when there is nothing yet. */
     fun sentence(method: Method, result: Result?): String? {
