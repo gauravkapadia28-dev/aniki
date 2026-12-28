@@ -11,6 +11,9 @@ import java.util.UUID
 /**
  * What was heard and not fetched yet. Entries lie in the order in which they were made; a row without a stream closes
  * those before it and says from when to when was listened. What Aniki has stored is taken out when it asks for more.
+ *
+ * An entry that may still change lies here as well, under its door's name with ".open" behind it and under its key. It is
+ * never handed over, never closed and never trimmed until it is finished.
  */
 class Outbox(context: Context) : SQLiteOpenHelper(context, "outbox.db", null, 1) {
     /** A box that was made anew counts from one again. By its name Aniki knows that. */
@@ -29,18 +32,52 @@ class Outbox(context: Context) : SQLiteOpenHelper(context, "outbox.db", null, 1)
     override fun onUpgrade(db: SQLiteDatabase, before: Int, now: Int) = Unit
 
     fun put(door: Door, entries: List<Entry>) {
-        for (e in entries) insert(door, e.stream, e.t0, e.t1, e.zone, e.n, e.enc, e.body, e.key)
+        for (e in entries) insert(door.id, e.stream, e.t0, e.t1, e.zone, e.n, e.enc, e.body, e.key)
+    }
+
+    /** Everything that [work] writes, or nothing of it. */
+    fun <T> together(work: () -> T): T {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            return work().also { db.setTransactionSuccessful() }
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** [entries] are the open form of [key], in place of the one before. */
+    fun open(door: Door, key: String, entries: List<Entry>) = together {
+        dropOpen(door, key)
+        for (e in entries) insert(door.id + OPEN, e.stream, e.t0, e.t1, e.zone, e.n, e.enc, e.body, key)
+    }
+
+    fun dropOpen(door: Door, key: String) = writableDatabase.execSQL("DELETE FROM item WHERE door = ? AND key = ?", arrayOf(door.id + OPEN, key))
+
+    /**
+     * Makes what is open finished, and closes it. It gets new numbers, because Aniki may have asked past the old ones.
+     */
+    fun finish(door: Door) = together {
+        mend(door)
+        val open = arrayOf(door.id + OPEN)
+        writableDatabase.execSQL(
+            "INSERT INTO item(door, stream, t0, t1, zone, n, enc, body, key) SELECT '${door.id}', stream, t0, t1, zone, n, enc, body, key FROM item WHERE door = ? ORDER BY id",
+            open,
+        )
+        writableDatabase.execSQL("DELETE FROM item WHERE door = ?", open)
+        mend(door)
     }
 
     /** Closes what came before: it was heard between [from] and [to], out of [seen] in all. */
     fun close(door: Door, from: Long, to: Long, seen: Int) {
-        insert(door, null, from, to, 0, seen, 0, null, null)
-        // An app gone mad must not fill the phone while nobody fetches.
-        writableDatabase.execSQL("DELETE FROM item WHERE id <= (SELECT max(id) FROM item) - $MOST")
+        insert(door.id, null, from, to, 0, seen, 0, null, null)
+        // An app gone mad must not fill the phone while nobody fetches. Rows are counted, not numbers: an open entry
+        // that is written again and again uses up numbers.
+        writableDatabase.execSQL("DELETE FROM item WHERE id <= (SELECT id FROM item ORDER BY id DESC LIMIT 1 OFFSET $MOST) AND door NOT LIKE '%$OPEN'")
     }
 
-    private fun insert(door: Door, vararg rest: Any?) =
-        writableDatabase.execSQL("INSERT INTO item(door, stream, t0, t1, zone, n, enc, body, key) VALUES(?,?,?,?,?,?,?,?,?)", arrayOf(door.id, *rest))
+    private fun insert(door: String, vararg rest: Any?) =
+        writableDatabase.execSQL("INSERT INTO item(door, stream, t0, t1, zone, n, enc, body, key) VALUES(?,?,?,?,?,?,?,?,?)", arrayOf(door, *rest))
 
     /** Closes what an app that was ended has left open. */
     fun mend(door: Door) {
@@ -69,6 +106,7 @@ class Outbox(context: Context) : SQLiteOpenHelper(context, "outbox.db", null, 1)
 
     private companion object {
         const val MOST = 50_000
+        const val OPEN = ".open"
     }
 }
 
@@ -85,6 +123,28 @@ class Tally(private val outbox: Outbox, private val door: Door) {
         to = now
         seen++
         outbox.put(door, entries)
+    }
+
+    /** [entries] are what [key] holds so far. They stay here until [finish]. */
+    @Synchronized
+    fun open(key: String, entries: List<Entry>) = outbox.open(door, key, entries)
+
+    /** [key] is done: [entries] take the place of its open form, and are handed over like anything heard. */
+    @Synchronized
+    fun finish(key: String, entries: List<Entry>, now: Long = System.currentTimeMillis()) = outbox.together {
+        outbox.dropOpen(door, key)
+        if (entries.isNotEmpty()) heard(entries, now)
+    }
+
+    /** Nothing of [key] is kept. */
+    @Synchronized
+    fun drop(key: String) = outbox.dropOpen(door, key)
+
+    /** Finishes all that is open, as it stands. */
+    @Synchronized
+    fun finishOpen() {
+        close()
+        outbox.finish(door)
     }
 
     @Synchronized

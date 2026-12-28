@@ -160,14 +160,14 @@ object Doors {
         "text_messages", "texts", "The phone's text messages", listOf("the companion's right to read them, and on Android 17 the one for what the system keeps back"), listOf("phone.texts", "phone.text_words"),
         listOf("android.provider.Telephony", "android.content.ContentResolver.query"), listOf("Texts"), looked = true, provider = "sms", app = App.COMPANION,
     )
-    // The reader's. It reads nothing yet: these say what it may use once it does.
+    // The reader's.
     val SCREEN_PAGES = Door(
         "screen_pages", "pages", "The text on the screen, as Android hands it to an accessibility service", listOf("accessibility access for the reader"), listOf("screen.pages", "screen.text"),
         listOf(
             "android.accessibilityservice.AccessibilityService", "android.accessibilityservice.AccessibilityServiceInfo", "android.view.accessibility.AccessibilityEvent",
             "android.view.accessibility.AccessibilityNodeInfo", "android.view.accessibility.AccessibilityWindowInfo",
         ),
-        listOf("Eyes", "Walk"), app = App.READER,
+        listOf("Eyes", "Walk"), app = App.READER, announced = listOf("android.intent.action.SCREEN_OFF"),
     )
     val SCREEN_TYPED = Door(
         "screen_typed", "typed", "What you type, as Android tells an accessibility service of it", listOf("accessibility access for the reader"), listOf("screen.typed", "screen.keys"),
@@ -200,6 +200,7 @@ object Doors {
         Use("What Android calls out", listOf("android.content.Context.registerReceiver", "android.content.Context.unregisterReceiver"), listOf("Announced", "AnnouncedKt")),
         Use("Lists that the phone or another app keeps", listOf("android.content.ContentResolver.query"), listOf("KeptKt", "OwnersFolder")),
         Use("Reports of the system", listOf("java.lang.ProcessBuilder", "java.lang.Process"), listOf("SystemReport")),
+        Use("What Android calls out, to the reader", listOf("android.content.Context.registerReceiver", "android.content.Context.unregisterReceiver"), listOf("Eyes"), App.READER),
     )
 
     /** What the app looks at for its own running, whatever is switched off. None of it goes into the ledger but as words about the recorder. */
@@ -225,6 +226,12 @@ object Doors {
         Use("Whether Aniki is on the phone, and whether it is Aniki that asks", listOf("android.content.pm.PackageManager.checkSignatures", "android.content.pm.PackageManager.getPackageInfo"), listOf("Hatch", "Wants"), App.COMPANION),
         Use("Having Android bind the listener again, once Aniki wants it to listen", listOf("android.service.notification.NotificationListenerService.requestRebind"), listOf("Ears"), App.COMPANION),
         Use("Whether Aniki is on the phone, and whether it is Aniki that asks", listOf("android.content.pm.PackageManager.checkSignatures", "android.content.pm.PackageManager.getPackageInfo"), listOf("Hatch", "Wants"), App.READER),
+        Use("Whether the screen is on and unlocked, because nothing is read while it isn't", listOf("android.os.PowerManager.isInteractive", "android.app.KeyguardManager.isKeyguardLocked"), listOf("Eyes"), App.READER),
+        Use(
+            "Which app is the keyboard, which keep passwords and which are browsers, so that the first two are never read",
+            listOf("android.provider.Settings.Secure.getString", "android.content.pm.PackageManager.queryIntentActivities", "android.content.pm.PackageManager.queryIntentServices", "android.content.pm.ServiceInfo"),
+            listOf("Around"), App.READER,
+        ),
     )
 
     /** All that leaves the app, and only when its owner sets it going. */
@@ -259,8 +266,10 @@ object Doors {
         }
         if (app == App.READER) {
             appendLine()
-            appendLine("The reader has no screen of its own, and it doesn't read anything yet. The doors below are what it may use once it does. It")
-            appendLine("presses nothing and changes nothing on the screen, and hands what it keeps to Aniki alone.")
+            appendLine("The reader has no screen of its own. It reads only while it is switched on in Aniki and in Android's accessibility settings.")
+            appendLine("Then it keeps the text of the windows in front of you, and never that of a password field, of a password app or of an app you")
+            appendLine("left out. It takes out codes, passwords and card numbers before anything is stored, presses nothing and changes nothing on the")
+            appendLine("screen, and hands what it keeps to Aniki alone. What you type isn't kept yet.")
         }
         appendLine()
         appendLine("## Doors")

@@ -13,7 +13,7 @@ import app.aniki.core.Secrets
 /**
  * What one reading of a window gave. [lines], [title] and [address] are cleaned. [fields] are **not**: see [Input].
  * [whole]: nothing was cut off or failed. [buttons]: the pieces that can be clicked. [letters]: how much text stood
- * in the window, before anything was taken out.
+ * in the window, before anything was taken out. [named]: [title] is the window's own, not a heading inside it.
  */
 class Read(
     val lines: List<String>,
@@ -24,6 +24,7 @@ class Read(
     val whole: Boolean,
     val buttons: Int,
     val letters: Int,
+    val named: Boolean = false,
 )
 
 /**
@@ -315,7 +316,7 @@ class Walk(private val memory: Memory, private val window: Int, private val cloc
             }
             return Read(
                 lines, title?.let { head(it, TITLE) }?.ifBlank { null }, address?.let(Redact::address)?.ifBlank { null },
-                if (numbers) emptyList() else fields, numbers, whole, buttons, letters,
+                if (numbers) emptyList() else fields, numbers, whole, buttons, letters, own != null,
             )
         }
     }
