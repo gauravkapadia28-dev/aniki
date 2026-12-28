@@ -42,7 +42,7 @@ sealed interface Seen {
 class Way(
     val id: String, val title: String, val from: From, val take: Take, val seen: List<Seen>, val least: Double,
     val stream: String? = null, val kind: Kind? = null, val tie: Tie? = null, val field: String? = null, val role: String? = null,
-    val where: Map<String, String> = emptyMap(), val during: During = During.DAY, val times: Double = 1.0, /** What it is when somebody looked and there was nothing. */ val none: Double? = null,
+    val where: Map<String, String> = emptyMap(), /** An entry that fits all of it is left out. */ val unless: Map<String, String> = emptyMap(), val during: During = During.DAY, val times: Double = 1.0, /** What it is when somebody looked and there was nothing. */ val none: Double? = null,
 ) {
     /** The streams it rests on, apart from the recorder's word on when it was listening. */
     val reads: Set<String> = when (from) {
@@ -192,7 +192,7 @@ class Figures(
 
     private fun episodes(way: Way, day: Day, night: Episode?, window: Span): List<Drop> {
         val meant = (if (way.kind == Kind.SLEEP) sleeps else episodes).filter { e ->
-            e.kind == way.kind && way.where.all { (name, value) -> "${if (name == "what") e.what else e.detail[name]}" == value } && (way.role == null || role(e) == way.role)
+            e.kind == way.kind && way.takes { if (it == "what") e.what else e.detail[it] } && (way.role == null || role(e) == way.role)
         }
         // A sleep belongs to the day on which it ends, and anything else to the one in which it begins, unless its length can be shared out.
         val own = when {
@@ -217,9 +217,11 @@ class Figures(
         val stream = checkNotNull(way.stream)
         val told = ArrayList<Pair<String, Drop>>()
         for (page in last(stream)) {
-            if (page.yes("withdrawn") == true || !way.where.all { (name, value) -> "${field(page, name)}" == value }) continue
+            if (page.yes("withdrawn") == true || !way.takes { field(page, it) }) continue
+            // What sums up several days says nothing of any one of them.
+            if (page.text("precision") == SUMMARY && page.t1 - page.t0 >= ONE_DATE) continue
             val by = page.text("app").orEmpty()
-            val date = date(page)
+            val date = date(stream, page)
             val inside = way.field?.let { inside(page, it) }
             if (inside != null) told += inside.map { by to it } else when (val said = way.field?.let { field(page, it) }) {
                 null -> if (way.field == null) told += by to Drop(page.t0, page.t1, (page.t1 - page.t0) / HOUR.toDouble(), date = date)
@@ -245,10 +247,20 @@ class Figures(
         }
     }
 
-    /** The date that an entry tells of when it goes from one midnight to the next, as the weather does and Samsung's sums of a day. */
-    private fun date(page: Page): Long? {
-        val local = page.t0 + page.entry.zone * MIN
-        return if (Math.floorMod(local, DAY) == 0L && page.t1 - page.t0 in 22 * HOUR..26 * HOUR) Math.floorDiv(local, DAY) else null
+    /**
+     * The date that an entry belongs to, whatever hour it has, or null where its hour decides. That is so for a sleep that
+     * was entered, which belongs to the date on which it ends, and for what goes from one midnight to the next, as the
+     * weather does and Samsung's sums of a day. What was entered for one date in Guna may begin later than midnight.
+     */
+    private fun date(stream: String, page: Page): Long? {
+        val zone = page.entry.zone * MIN
+        if (stream == ENTERED_SLEEP) return Math.floorDiv(page.t1 + zone, DAY)
+        val local = page.t0 + zone
+        // Where the clocks are moved at midnight, a date can begin an hour late. Its middle is on it all the same.
+        if (page.text("precision") == SUMMARY) return Math.floorDiv(local + DAY / 2, DAY)
+        val whole = page.t1 - page.t0 in 22 * HOUR..26 * HOUR
+        val entered = stream.startsWith(Streams.GUNA) && page.text("precision") == "part_of_day"
+        return if (whole && (entered || Math.floorMod(local, DAY) == 0L)) Math.floorDiv(local, DAY) else null
     }
 
     /** Of everything that was stored in several versions, the last one. */
@@ -256,6 +268,12 @@ class Figures(
         val all = pages(stream)
         if (VERSIONED.none(stream::startsWith)) return all
         return all.sortedBy { it.id }.associateBy { it.entry.key?.substringBefore('@') ?: "${it.id}" }.values.toList()
+    }
+
+    /** Whether an entry, whose fields [said] gives, is one that [Way.where] and [Way.unless] let through. */
+    private fun Way.takes(said: (String) -> Any?): Boolean {
+        // A `where` can ask for "null", a field that isn't there. Nothing is left out for what it doesn't say.
+        return where.all { (name, value) -> "${said(name)}" == value } && (unless.isEmpty() || !unless.all { (name, value) -> said(name)?.toString() == value })
     }
 
     /** A field by its name. Samsung's tables put their own name before some of their columns, and Guna has an envelope around what was entered. */
@@ -329,6 +347,14 @@ class Figures(
 
         /** The field of a way through ties that has the minutes until each reply, on the day of the reply. */
         private const val REPLY = "reply_minutes"
+
+        private const val ENTERED_SLEEP = "${Streams.GUNA}sleep"
+
+        /** The precision of an entry that stands for whole days. */
+        private const val SUMMARY = "day_span"
+
+        /** A summary shorter than this is of one date, though the clocks may have been moved on it. */
+        private const val ONE_DATE = 36 * HOUR
 
         private val SHARED = setOf(Take.SUM, Take.LONGEST)
         private val VERSIONED = listOf(Streams.HEALTH, "samsung.", Streams.GUNA)

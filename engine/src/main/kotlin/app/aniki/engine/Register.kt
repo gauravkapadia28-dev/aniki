@@ -149,7 +149,7 @@ class Register private constructor(val measures: List<Measure>, val methods: Lis
             require((from == From.EPISODES) == (kind != null)) { "only a way through episodes has their kind" }
             require((from == From.TIES) == (tie != null)) { "only a way through ties says which" }
             return Way(
-                f.name(), f.need("title"), from, f.one("take"), seen, share, stream, kind, tie, field, f.text("role")?.also { r -> require(Role.entries.any { it.name.lowercase() == r }) { "\"$r\" is no role of a place" } }, f.map("where").mapValues { "${it.value}" }, f.oneOf<During>("during") ?: During.DAY,
+                f.name(), f.need("title"), from, f.one("take"), seen, share, stream, kind, tie, field, f.text("role")?.also { r -> require(Role.entries.any { it.name.lowercase() == r }) { "\"$r\" is no role of a place" } }, f.map("where").mapValues { "${it.value}" }, f.map("unless").mapValues { "${it.value}" }, f.oneOf<During>("during") ?: During.DAY,
                 f.number("times")?.toDouble() ?: 1.0, f.number("none")?.toDouble(),
             )
         }
