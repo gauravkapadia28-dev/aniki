@@ -75,6 +75,8 @@ class Measure(
     val family: String = id, val high: String = "", val low: String = "",
     /** Whether the open search looks at it. */ val search: Boolean = true,
     /** Whether only the version with what is entered knows it. */ val guna: Boolean = false,
+    /** The ideas it works out, as numbers with a space between them (E37). */
+    val idea: String? = null,
 ) {
     fun way(id: String?) = ways.firstOrNull { it.id == id }
 }

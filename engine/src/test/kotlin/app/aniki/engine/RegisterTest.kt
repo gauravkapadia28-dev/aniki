@@ -24,13 +24,13 @@ class RegisterTest {
         for (name in Register.CHAPTERS.keys) assertTrue(name, Register.own.methods.filter { it.chapter == name }.all { it.title.length < 60 })
         // Files that nobody reads would be lost without a word.
         val files = java.io.File(Register::class.java.getResource("/register/common.json")!!.toURI()).parentFile.listFiles()!!.filter { it.isFile && it.name.endsWith(".json") }.map { it.name.removeSuffix(".json") }
-        assertEquals(emptyList<String>(), files - Register.CHAPTERS.keys - setOf("questions"))
+        assertEquals(emptyList<String>(), files - Register.CHAPTERS.keys - setOf("questions", "ideas"))
         val old = java.io.File(Register::class.java.getResource("/register/old/${Register.OLD}")!!.toURI()).let { all -> all.readLines().filter { it.isNotBlank() }.sorted() to all.parentFile.list()!!.filter { it != Register.OLD }.sorted() }
         assertEquals("all.txt names every old version", old.second, old.first)
         assertEquals(old.first, Register.own.old.map { "${it.id}@${it.version}.json" }.sorted())
     }
 
-    private val six = mapOf("chapter" to "sleep", "measures" to listOf(steps + mapOf("id" to "leaps", "search" to false, "guna" to true)), "methods" to emptyList<Any>())
+    private val six = mapOf("chapter" to "sleep", "measures" to listOf(steps + mapOf("id" to "leaps", "search" to false, "guna" to true, "idea" to "1.1")), "methods" to emptyList<Any>())
     private fun six(vararg more: Pair<String, Any?>) = Register.of(mapOf("body" to file()), six = mapOf("r6z01.json" to Json.write(six + more)))
 
     /** Files and list can't drift apart, and no two parts bring the same name. */
@@ -51,8 +51,8 @@ class RegisterTest {
     fun aTaskHasAFileOfItsOwn() {
         val case = mapOf("id" to "after_leaps", "title" to "After leaps", "mark" to "leapt", "sign" to 0, "words" to "a day with leaps", "of" to listOf("figures:leaps"), "origin" to "made up", "idea" to "1.1")
         val register = six(
-            "methods" to listOf(method + mapOf("id" to "my_leaps", "reads" to emptyList<String>(), "of" to listOf("rows:looks"), "says" to "{n} leaps.", "foretells" to listOf("leaps", "*"), "guna" to true)),
-            "questions" to listOf(mapOf("x" to "leaps", "y" to "paces", "lag" to 1, "sign" to 0, "by" to "week", "origin" to "made up"), mapOf("x" to "paces", "y" to "leaps", "lag" to 0, "sign" to -1, "origin" to "made up", "guna" to true)),
+            "methods" to listOf(method + mapOf("id" to "my_leaps", "reads" to emptyList<String>(), "of" to listOf("rows:looks"), "says" to "{n} leaps.", "foretells" to listOf("leaps", "*"), "guna" to true, "idea" to "1.3")),
+            "questions" to listOf(mapOf("x" to "leaps", "y" to "paces", "lag" to 1, "sign" to 0, "by" to "week", "origin" to "made up", "idea" to "1.4"), mapOf("x" to "paces", "y" to "leaps", "lag" to 0, "sign" to -1, "origin" to "made up", "guna" to true)),
             "cases" to listOf(case + mapOf("shape" to "matched", "y" to "paces", "lag" to 1), case + mapOf("id" to "before_leaps", "shape" to "before", "x" to "paces", "begin" to 7, "end" to 1, "guna" to true)),
             "tools" to listOf(mapOf("id" to "counter", "title" to "Counter", "question" to "How many?", "idea" to "1.2")),
         )
@@ -63,6 +63,7 @@ class RegisterTest {
         assertEquals(listOf(listOf("leaps", 0, Pace.WEEK, false), listOf("paces", -1, Pace.DAY, true)), register.questions.map { listOf(it.x, it.sign, it.by, it.guna) })
         assertEquals(listOf(listOf(Shape.MATCHED, "paces", 1, null), listOf(Shape.BEFORE, "paces", 0, 7)), register.cases.map { listOf(it.shape, it.measure, it.lag, it.begin) })
         assertEquals("1.2", register.tools.single().idea)
+        assertEquals(listOf("1.1", "1.3", "1.4"), listOf(register.measure("leaps")!!.idea, it.idea, register.questions.first().idea))
         // The version alone knows nothing of what is Guna's.
         val alone = register.on(Side.ALONE)
         assertEquals(listOf(listOf("paces"), listOf("my_paces"), listOf("leaps"), listOf("after_leaps")), listOf(alone.measures.map { it.id }, alone.methods.map { it.id }, alone.questions.map { it.x }, alone.cases.map { it.id }))
@@ -83,8 +84,15 @@ class RegisterTest {
         assertEquals(emptyList<Refused>(), six("cases" to listOf(case)).refused)
         for (name in listOf("mark", "y", "begin", "end", "sign", "words", "shape")) assertTrue(name, name in why("cases" to listOf(case - name)))
         assertTrue(why("cases" to listOf(case, case)).contains("another case"))
-        assertTrue(why("tools" to listOf(mapOf("id" to "a", "title" to "A"), mapOf("id" to "a", "title" to "A"))).contains("another tool"))
-        assertTrue(why("methods" to listOf(method + mapOf("id" to "b", "foretells" to listOf("unheard_of")))).contains("unheard_of"))
+        assertTrue(why("tools" to listOf(mapOf("id" to "a", "title" to "A", "idea" to "1.1"), mapOf("id" to "a", "title" to "A", "idea" to "1.1"))).contains("another tool"))
+        assertTrue(why("methods" to listOf(method + mapOf("id" to "b", "foretells" to listOf("unheard_of"), "idea" to "1.1"))).contains("unheard_of"))
+        // A method, measure or tool of a file of six needs its idea; an old chapter doesn't, and questions and cases don't.
+        assertEquals(emptyList<Refused>(), six("methods" to listOf(method + mapOf("id" to "b", "idea" to "1.1"))).refused)
+        assertTrue("measure", why("measures" to listOf(steps + mapOf("id" to "leaps"))).contains("idea"))
+        assertTrue("method", why("methods" to listOf(method)).contains("idea"))
+        assertTrue("tool", why("tools" to listOf(mapOf("id" to "a", "title" to "A"))).contains("idea"))
+        assertEquals(emptyList<Refused>(), six("questions" to listOf(link), "cases" to listOf(case)).refused)
+        for (bad in listOf("", "1", "1.2 ", " 1.2", "1.2,3.4", "a.1")) assertTrue(bad, why("tools" to listOf(mapOf("id" to "a", "title" to "A", "idea" to bad))).contains("idea"))
     }
 
     @Test

@@ -156,10 +156,10 @@ class WorkingsTest {
     }
 
     private fun entry(id: String, vararg ways: String) =
-        """{"id":"$id","title":"Number $id","unit":"times","high":"much","low":"little","ways":[${ways.withIndex().joinToString { (i, w) -> """{"id":"${if (ways.size == 1) "worked" else "w$i"}","title":"worked out",$w}""" }}]}"""
+        """{"id":"$id","title":"Number $id","unit":"times","idea":"1.1","high":"much","low":"little","ways":[${ways.withIndex().joinToString { (i, w) -> """{"id":"${if (ways.size == 1) "worked" else "w$i"}","title":"worked out",$w}""" }}]}"""
 
     private fun worked(id: String, vararg by: String) =
-        """{"id":"$id","title":"Number $id","unit":"times","high":"much","low":"little","ways":[${by.joinToString { """{"id":"$it","title":"worked out","from":"worked","by":"$it","seen":["value"]}""" }}]}"""
+        """{"id":"$id","title":"Number $id","unit":"times","idea":"1.1","high":"much","low":"little","ways":[${by.joinToString { """{"id":"$it","title":"worked out","from":"worked","by":"$it","seen":["value"]}""" }}]}"""
 
     private fun file(vararg measures: String) = """{"chapter":"tools","measures":[${measures.joinToString()}]}"""
 }
