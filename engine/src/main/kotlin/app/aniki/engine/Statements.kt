@@ -228,7 +228,7 @@ object Statements {
     internal fun beta(a: Double, b: Double) = gamma(a) + gamma(b) - gamma(a + b)
 
     /** The logarithm of the gamma function, after Lanczos. */
-    private fun gamma(x: Double): Double {
+    internal fun gamma(x: Double): Double {
         val c = doubleArrayOf(76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5)
         val t = x + 5.5
         return (x + 0.5) * ln(t) - t + ln(sqrt(2 * Math.PI) * (1.000000000190015 + c.withIndex().sumOf { (i, v) -> v / (x + i + 1) }) / x)
