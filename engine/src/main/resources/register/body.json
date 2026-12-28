@@ -123,7 +123,7 @@
     {
       "id": "brisk_days", "title": "Whether you walk briskly on most days", "question": "Do most of your days have their share of brisk walking?",
       "reads": ["brisk_minutes"], "compute": "tendency", "view": "day", "version": 4, "days": 28,
-      "with": { "above": 21.43, "yes": "On most days, with the phone on you, you walk briskly for more than 21 minutes. That makes the 150 a week that the WHO advises", "no": "On most days, with the phone on you, you walk briskly for less than 21 minutes. It would take that much for the 150 a week that the WHO advises" },
+      "with": { "above": 21.43, "yes": "On most days, with the phone on you, you walk briskly for more than 21 minutes. That makes the 150 a week that the WHO advises", "no": "On most days, with the phone on you, you walk briskly for less than 21 minutes. That is less than the 150 a week that the WHO advises" },
       "yardstick": {
         "source": "Bull and others, World Health Organization 2020 guidelines on physical activity and sedentary behaviour, British Journal of Sports Medicine 54(24), 1451",
         "people": "adults of all countries, as advice drawn from many studies", "year": 2020,

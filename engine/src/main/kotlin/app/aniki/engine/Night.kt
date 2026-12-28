@@ -255,9 +255,11 @@ class Night(
         } catch (e: NotYet) {
             return Result(method.id, method.version, side, Standing.WAITS, more = e.days)
         }
+        // A result is read for as long as it is the newest one, so it says which date it calls tomorrow.
+        val next = if ("tomorrow" in says) known.days.lastOrNull()?.let { mapOf("tomorrow_is" to it.number + 1) }.orEmpty() else emptyMap()
         val figures = work.rests.values.flatten()
         return Result(
-            method.id, method.version, side, Standing.RUNS, says + more, figures.minOf { it.day }, figures.maxOf { it.day },
+            method.id, method.version, side, Standing.RUNS, says + next + more, figures.minOf { it.day }, figures.maxOf { it.day },
             work.rests.mapValues { (_, some) -> some.groupingBy { it.way!! }.eachCount().toSortedMap() },
         )
     }

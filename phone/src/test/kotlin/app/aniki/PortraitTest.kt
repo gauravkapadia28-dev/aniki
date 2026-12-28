@@ -34,6 +34,8 @@ class PortraitTest {
         assertEquals("Most of the next seven days will be like that", facts["What it expects"])
         val tomorrow = portrait(result("Short nights", 0.88, "tomorrow" to 0.7)).chapters.single().said.single().facts.toMap()
         assertEquals("Most of the next seven days will be like that. Tomorrow: 70% likely to be like that", tomorrow["What it expects"])
+        val dated = portrait(result("Short nights", 0.88, "tomorrow" to 0.7, "tomorrow_is" to 121L)).chapters.single().said.single().facts.toMap()
+        assertEquals("a result can be read the day after", "Most of the next seven days will be like that. Day 121: 70% likely to be like that", dated["What it expects"])
         assertEquals("90 days. Aniki is 97% sure of what happened on them", facts["What it rests on"])
         assertEquals("12 days in a row that go the other way", facts["What would change it"])
         assertEquals("Aniki couldn't tell", facts["Without \"health\""])
@@ -60,6 +62,18 @@ class PortraitTest {
         assertEquals("Devices alone: Long nights, 70% sure", about(result("Long nights", 0.70)))
         assertEquals("Devices alone: nothing yet", about(emptyMap()))
         assertEquals("Nothing yet" to "Devices alone: Long nights, 70% sure", portrait(emptyMap(), result("Long nights", 0.70)).chapters.single().said.single().let { it.says to it.about })
+    }
+
+    /** What was entered is unknown on the other days, a scale has points and no unit, and all days are not today. */
+    @Test
+    fun theSentencesFitWhatTheyAreAbout() {
+        val results = Results(Register.own) { x, unit -> "$x $unit" }
+        fun said(id: String, vararg says: Pair<String, Any?>) = results.sentence(Register.own.method(id)!!, Result(id, 1, Side.WITH, Standing.RUNS, mapOf(*says)))
+        assertEquals("On the days with an entry it is usually 2.0 times. Half of the days lie within 1.0 times of that.", said("told_meals_usual", "middle" to 2.0, "spread" to 1.5))
+        assertEquals("On the days with an entry it is usually 1.0 of 3. Half of the days lie within 0.5 of that.", said("told_heaviness_usual", "middle" to 1.0, "spread" to 0.75))
+        assertEquals("On the days with an entry it is usually 1.0 on a scale from -3 to 3. Half of the days lie within 0.5 of that.", said("told_mood_usual", "middle" to 1.0, "spread" to 0.75))
+        assertEquals("Over all your days, you sleep 7 hours.", said("sleep_against_others", "in_words" to "You sleep 7 hours"))
+        assertEquals("Over your last 7 days it was 118.", said("upper_pressure_week", "in_words" to "Over your last 7 days it was 118"))
     }
 
     /** What makes no statement stands in its chapter as well, and phases say in words whether there are any. */
