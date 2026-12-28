@@ -80,9 +80,9 @@ class NowTest {
     }
 
     @Test
-    fun whatLastsComesWithAdvice() {
+    fun whatLastsIsNamed() {
         val story = now(Invented(ORDINARY, 40, gaps = 0.0), 35, mapOf(31 to 111, 32 to 108, 33 to 112, 34 to 110))
-        assertEquals("Pulse at night: far from usual several times in a row. If it stays like that and you don't know why, show it to a doctor.", story.lasted)
+        assertEquals("Pulse at night: far from usual several times in a row.", story.lasted)
     }
 
     private companion object {
