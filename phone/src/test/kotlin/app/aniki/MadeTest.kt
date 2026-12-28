@@ -5,10 +5,16 @@ import android.text.format.DateUtils
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Entry
 import app.aniki.core.Json
+import app.aniki.engine.Chapter
 import app.aniki.engine.Chronicle
+import app.aniki.engine.Day
 import app.aniki.engine.Episode
+import app.aniki.engine.Figure
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
+import app.aniki.engine.Register
+import app.aniki.engine.Side
+import app.aniki.engine.Small
 import app.aniki.engine.Span
 import app.aniki.engine.Tie
 import app.aniki.engine.find.Check
@@ -38,6 +44,7 @@ import java.io.File
 
 private const val HOUR = 3_600_000L
 private const val DAY = 24 * HOUR
+private const val FIRST = 20_003L
 
 /** What the engine makes of a real ledger, and how the app keeps and tells it. The people in it don't exist. */
 @RunWith(RobolectricTestRunner::class)
@@ -284,6 +291,142 @@ class MadeTest {
         both.with.clear()
         assertNull(both.with.found())
         assertNull(both.with.foundStamp())
+    }
+
+    /** Puts days into a version as if the chapters had been written, [values] giving the figures of each measure by position. */
+    private fun Made.days(values: Map<String, DoubleArray>) {
+        val size = values.values.first().size
+        val figures = values.flatMap { (id, some) ->
+            val way = Register.own.measure(id)!!.ways.first().id
+            some.indices.filter { !some[it].isNaN() }.map { Figure(id, FIRST + it, some[it], way, 1.0, emptyMap()) }
+        }
+        val days = List(size) { Day(FIRST + it, (FIRST + it) * DAY, (FIRST + it + 1) * DAY, true) }
+        put(Chapter(1, FIRST * DAY, (FIRST + size) * DAY, false, days = days, zones = mapOf(0L to 0), figures = figures), 0, Register.own.print)
+    }
+
+    private fun some(size: Int): Map<String, DoubleArray> =
+        listOf("steps", "sleep_hours", "screen_hours", "night_pulse", "work_hours", "fell_asleep").zip(Small.invented(5, size).values.toList()).toMap()
+
+    private fun found(made: Both) = Side.entries.map { made.of(it).found()?.json() }
+
+    /** V4 and E1: what is entered changes nothing in the version alone, and what was found comes back after a clear. */
+    @Test
+    fun theVersionAloneFindsTheSameWhateverIsEntered() {
+        val one = Invented(505, 120)
+        fun night(name: String, more: List<Entry>): Pair<Both, List<String?>> {
+            val ledger = Ledger(app, "phone", "invented", "test", "$name.db")
+            ledger.fill(one)
+            ledger.append(more)
+            val both = Both(app, null)
+            val scribe = Scribe(app, ledger, both) { one.end }
+            assertTrue("${scribe.trouble}", scribe.write())
+            assertTrue("${scribe.trouble}", scribe.find())
+            val first = found(both)
+            both.clear()
+            assertEquals(listOf(null, null), found(both))
+            scribe.write()
+            assertTrue("${scribe.trouble}", scribe.find())
+            assertEquals("the same after everything was thrown away", first, found(both))
+            assertTrue("nothing has changed", scribe.find { false })
+            ledger.append(listOf(Entry.packed("said.question", one.end - 1, one.end - 1, 120, 1, Json.obj("x" to "steps", "y" to "sleep_hours"), "q")))
+            assertTrue("a question of your own is a change", !scribe.find { false })
+            assertEquals(first, found(both))
+            return both to first
+        }
+        val meals = (1L until 110).map { d ->
+            val t = one.start + d * DAY + 12 * HOUR
+            Entry.packed("guna.food", t, t, 120, 1, Json.obj("entry" to "m$d", "version" to 1, "payload" to Json.Raw("{}")), "m$d@1")
+        }
+        val without = night("without", emptyList()).second
+        val with = night("with", meals).second
+        assertTrue(without[0]!!, Found.of(without[0]!!).finished > 0)
+        assertEquals("to the last digit", without[Side.ALONE.ordinal], with[Side.ALONE.ordinal])
+    }
+
+    @Test
+    fun aNightThatIsCutShortKeepsWhatWasThere() {
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        val both = Both(app, null)
+        val scribe = Scribe(app, ledger, both) { (FIRST + 400) * DAY }
+        assertTrue("${scribe.trouble}", scribe.find())
+        for (side in Side.entries) assertEquals("too few days", listOf(0L, -1L), both.of(side).found()!!.run { listOf(first, finished) })
+        for (side in Side.entries) both.of(side).days(some(200))
+        assertTrue("${scribe.trouble}", scribe.find())
+        val before = found(both)
+        assertEquals(FIRST + 198, both.with.found()!!.finished)
+        for (side in Side.entries) both.of(side).days(some(230))
+        for (calls in listOf(0, 3)) {
+            var left = calls
+            assertTrue(!scribe.find { left-- > 0 })
+            assertEquals(before, found(both))
+        }
+        assertNull(scribe.trouble)
+
+        // The one that is further behind goes first.
+        both.with.put(Found(FIRST, FIRST + 1, emptyList(), emptyList(), null, 0), "old")
+        both.alone.put(Found(FIRST, FIRST + 2, emptyList(), emptyList(), null, 0), "old")
+        assertTrue(!scribe.find { both.with.foundStamp() == "old" })
+        assertEquals(FIRST + 228, both.with.found()!!.finished)
+        assertEquals("old", both.alone.foundStamp())
+
+        // What breaks is told, and what was there stays.
+        assertTrue(scribe.find())
+        val kept = found(both)
+        for (side in Side.entries) both.of(side).days(some(240))
+        for (side in Side.entries) both.of(side).writableDatabase.execSQL("DROP TABLE figure")
+        assertTrue(!scribe.find())
+        assertTrue("${scribe.trouble}", "figure" in scribe.trouble!!)
+        assertEquals(kept, found(both))
+    }
+
+    /** E16: what the ledger says of updates stands beside what was different after a trip. */
+    @Test
+    fun anUpdateNearATripIsNamed() {
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        fun said(stream: String, day: Int, vararg fields: Pair<String, Any?>) =
+            Entry.packed(stream, (FIRST + day) * DAY + HOUR, (FIRST + day) * DAY + HOUR, 0, 1, Json.obj(*fields), "$stream@$day")
+        fun device(day: Int, model: String, android: String, patch: String) = said("phone.device", day, "model" to model, "android" to android, "patch" to patch)
+        ledger.append(
+            listOf(
+                device(5, "One", "14", "a"), device(99, "Two", "14", "b"), device(102, "Two", "14", "c"), device(104, "Two", "15", "c"),
+                said("recorder.start", 5, "app" to "1"), said("recorder.start", 101, "app" to "2"), said("recorder.start", 150, "app" to "2"),
+            ),
+        )
+        val both = Both(app, null)
+        fun jitter(t: Int) = (t * 37 % 11).toDouble()
+        both.with.days(mapOf("home_hours" to DoubleArray(200) { if (it in 100..102) 0.0 else 12 + jitter(it) / 10 }, "steps" to DoubleArray(200) { (if (it < 100) 5_000 else 9_000) + 10 * jitter(it) }))
+        val scribe = Scribe(app, ledger, both) { (FIRST + 200) * DAY }
+        assertTrue("${scribe.trouble}", scribe.find())
+        val trip = both.with.found()!!.events.single()
+        assertEquals("another phone, an update of Aniki, an update of the phone", trip.explained["steps"])
+    }
+
+    /** E19 with 72 invented measures over five years, for both versions. The time is that of this thread's own work. */
+    @Test
+    fun fiveYearsOfFindingsAreNotTooMuch() {
+        val ids = Register.own.measures.map { it.id }.filter { it != "height" }
+        assertEquals(72, ids.size)
+        val days = ids.zip(Small.person(7, 0.3, 5 * 365, ids.size).values.toList()).toMap()
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        val both = Both(app, null)
+        for (side in Side.entries) both.of(side).days(days)
+        val scribe = Scribe(app, ledger, both) { (FIRST + 5 * 365) * DAY }
+        // As NightTest measures it. Android's classes lack this one, so it is asked for by name.
+        val clock = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
+        val time = Class.forName("java.lang.management.ThreadMXBean").getMethod("getCurrentThreadCpuTime")
+        fun seconds(): Double {
+            val began = time.invoke(clock) as Long
+            assertTrue("${scribe.trouble}", scribe.find())
+            return (time.invoke(clock) as Long - began) / 1e9
+        }
+        val checked = seconds()
+        val check = both.with.found()!!.check!!
+        for (side in Side.entries) both.of(side).days(days)
+        val plain = seconds()
+        assertEquals(check.week, both.with.found()!!.check!!.week)
+        println("findings took %.1f s with the weekly check and %.1f s without, %d links".format(checked, plain, both.with.found()!!.links.size))
+        assertTrue("$checked", checked < 60)
+        assertTrue("$plain", plain < 10)
     }
 
     @Test
