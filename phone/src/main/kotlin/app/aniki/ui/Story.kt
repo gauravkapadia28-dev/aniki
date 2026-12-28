@@ -63,6 +63,10 @@ class DayStory(
     val number: Long,
     val span: Span,
     val title: String,
+    /** The weekday of the day, as it stands above the timeline. */
+    val weekday: String,
+    /** The date of the day, without the weekday. */
+    val date: String,
     val summary: String,
     /** The weather and the air of the city that was nearest, or null when nobody knows. */
     val weather: String?,
@@ -94,7 +98,7 @@ class DayStory(
 class Strip(val number: Long, val label: String?, val parts: List<Triple<Double, Double, Tone>>)
 
 /** Some weeks at a glance. */
-class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?, /** On how many of these days the other version shows something else. */ val differing: Int)
+class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?, /** On how many of these days the other version shows something else. */ val differing: Int, /** The mean of the valid figures of these days, by measure, when there are seven of them. */ val means: List<Pair<String, Double>>)
 
 /** An episode by itself, with the entries it rests on. [subject] leads on to all about the place or the person in it. [wrong] when its owner says so. */
 class EpisodeStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Told>, val more: Int, val subject: Hit?, val wrong: Boolean)
@@ -377,6 +381,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val dates = open(names, now)
         DayStory(
             day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE),
+            date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY), date(day.number, DateUtils.FORMAT_SHOW_DATE),
             if (silent && early && (moments.isNotEmpty() || files.isNotEmpty())) "From before Aniki. What is here comes from your photos and files." else summary,
             weather(day), if (silent) emptyList() else lanes, heart(span), hours(span, names.zones), moments, some.ahead(), some.missed.map { Span(it.from, it.to) }, goes(day, names, now), now in day.from..day.to, files, others(day.number, names),
             (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last }, differs(day),
@@ -493,9 +498,13 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val out = all.of(Kind.STAY).filter { tone(it, names) != Tone.HOME && it.episode.what != null }.sumOf { it.episode.span().shared(Span(from, to)) }
         val some = strips.count { it.parts.isNotEmpty() }.coerceAtLeast(1)
         val said = listOfNotNull(nights.takeIf { it.isNotEmpty() }?.let { "asleep ${Checks.span(it.sum() / it.size)} a day" }, "away from home ${Checks.span(out / some)} a day")
+        val means = if (count == 7) listOf("sleep_hours", "screen_hours", "steps").mapNotNull { id ->
+            val values = numbers.mapNotNull { n -> made.figures(n).firstOrNull { it.measure == id && it.valid }?.value }
+            if (values.isEmpty()) null else id to values.average()
+        } else emptyList()
         Spread(
             if (count > 60) "The year to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}" else dates(numbers.first, numbers.last), strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}.",
-            (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last }, differing(from, to, names.zones),
+            (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last }, differing(from, to, names.zones), means,
         )
     }
 
@@ -716,7 +725,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val date = LocalDate.ofEpochDay(number)
         val here = java.util.Locale.getDefault()
         return when {
-            count <= 7 -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, here)
+            count <= 7 -> "${date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, here)} ${date.dayOfMonth}"
             count <= 60 -> if (date.dayOfWeek == java.time.DayOfWeek.MONDAY) written(number, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) else null
             else -> if (date.dayOfMonth == 1) date.month.getDisplayName(java.time.format.TextStyle.NARROW, here) else null
         }
