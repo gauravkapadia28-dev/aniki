@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "sleep_usual", "title": "Your usual night", "question": "How long do you usually sleep, and how much does it vary?",
+  "reads": ["sleep_hours"], "compute": "usual", "version": 2, "view": "day", "days": 14,
+  "expects": "Tomorrow lies within the range, 8 times in 10.",
+  "origin": "Aniki's own: the middle and the spread of all valid nights"
+}
