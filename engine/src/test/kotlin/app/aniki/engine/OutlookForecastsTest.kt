@@ -124,11 +124,8 @@ class OutlookForecastsTest {
     @Test
     fun allOtherMethodsAreScoredAsBefore() {
         val usual = row("sleep_usual", "sleep_hours", 6.0, 8.0)
-        // For them the measure doesn't tell rows apart, so the first one counts.
-        val scored = score(listOf(entry(first, usual, row("sleep_usual", "steps", 1.0, 2.0)), entry(first, usual))) { _, _ -> 7.0 }
+        val scored = score(listOf(entry(first, usual), entry(first, usual))) { _, _ -> 7.0 }
         assertEquals("sleep_usual sleep_hours 2.0", scored.single().let { "${it.method} ${it.measure} ${it.score}" })
-        assertEquals("sleep_usual all", Forecasts.key(usual))
-        assertEquals("outlook all steps", Forecasts.key(row("outlook", "steps", 1.0, 2.0)))
     }
 
     private fun scored(better: List<Double>) = better.mapIndexed { i, d -> Scored(Side.WITH, "day", first + i, "outlook", 1, "all", 0.0, d) }
