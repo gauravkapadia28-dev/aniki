@@ -1,0 +1,641 @@
+Current AppOps Service state:
+
+  All op active watchers:
+    23685e7 ->
+        [CAMERA]
+        ActiveCallback{8952cc8 watchinguid=-1 from uid=u0a196 pid=1762}
+    2563734 ->
+        [CAMERA, RECORD_AUDIO]
+        ActiveCallback{5d93161 watchinguid=-1 from uid=u0a185 pid=1109}
+    8e34311 ->
+        [COARSE_LOCATION, FINE_LOCATION, SYSTEM_ALERT_WINDOW, CAMERA, RECORD_AUDIO, MONITOR_HIGH_POWER_LOCATION, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA, RECEIVE_SOUNDTRIGGER_AUDIO, RECEIVE_EXPLICIT_USER_INTERACTION_AUDIO, RECEIVE_SANDBOX_TRIGGER_AUDIO]
+        ActiveCallback{eb58716 watchinguid=-1 from uid=u0a185 pid=1109}
+    f72cc5e ->
+        [CAMERA]
+        ActiveCallback{c8bc486 watchinguid=-1 from uid=1000 pid=681}
+  All op started watchers:
+    6b992a0 ->
+        [CAMERA, RECORD_AUDIO]
+        StartedCallback{307b147 watchinguid=-1 from uid=u0a185 pid=1109}
+    cbbe368 ->
+        [COARSE_LOCATION, FINE_LOCATION, CAMERA, RECORD_AUDIO]
+        StartedCallback{6344d74 watchinguid=-1 from uid=1000 pid=681}
+    d288405 ->
+        [CAMERA, RECORD_AUDIO, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA, RECEIVE_EXPLICIT_USER_INTERACTION_AUDIO]
+        StartedCallback{f96829d watchinguid=-1 from uid=1000 pid=681}
+  All op noted watchers:
+    faa370 ->
+        [COARSE_LOCATION, FINE_LOCATION]
+        NotedCallback{e383431 watchinguid=-1 from uid=1000 pid=681}
+    2b0e45a ->
+        [COARSE_LOCATION, FINE_LOCATION, CAMERA, RECORD_AUDIO]
+        NotedCallback{9fa6d30 watchinguid=-1 from uid=1000 pid=681}
+    758ec76 ->
+        [COARSE_LOCATION, FINE_LOCATION, SYSTEM_ALERT_WINDOW, CAMERA, RECORD_AUDIO, MONITOR_HIGH_POWER_LOCATION, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA, RECEIVE_SOUNDTRIGGER_AUDIO, RECEIVE_EXPLICIT_USER_INTERACTION_AUDIO, RECEIVE_SANDBOX_TRIGGER_AUDIO]
+        NotedCallback{cbb5716 watchinguid=-1 from uid=u0a185 pid=1109}
+    c41537c ->
+        [CAMERA, RECORD_AUDIO, PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA, RECEIVE_EXPLICIT_USER_INTERACTION_AUDIO]
+        NotedCallback{ef13ad4 watchinguid=-1 from uid=1000 pid=681}
+
+
+  User restrictions for token android.os.Binder@6ded0d:
+      Restricted ops:
+        user: 0 restricted ops: [PHONE_CALL_MICROPHONE, PHONE_CALL_CAMERA]
+    Excluded packages:
+      user: 0 packages: 
+        com.android.server.telecom[*]
+
+  History:  mode=HISTORICAL_MODE_ENABLED_ACTIVE
+
+      snapshot:
+        begin = 2026-12-28 21:46:54.255  (-4m35s700ms)
+        end = 2026-12-28 21:51:29.955  (0)
+
+        Uid 0:
+          Package root:
+            Attribution LocationService:
+              MOCK_LOCATION:
+                [cch-s] = access=6
+
+        Uid 1000:
+          Package android:
+            Attribution null:
+              MONITOR_LOCATION:
+                [pers-s] = access=1
+              COARSE_LOCATION:
+                [pers-s] = access=3
+              TURN_SCREEN_ON:
+                [pers-s] = access=2
+              GET_USAGE_STATS:
+                [pers-s] = access=426
+              READ_CONTACTS:
+                [pers-s] = access=13
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [pers-s] = access=291
+              FINE_LOCATION:
+                [pers-s] = access=1
+              VIBRATE:
+                [pers-s] = access=3, duration=+336ms
+              MANAGE_EXTERNAL_STORAGE:
+                [pers-s] = access=3
+              WAKE_LOCK:
+                [pers-s] = access=139, duration=+10s210ms
+              BLUETOOTH_CONNECT:
+                [pers-s] = access=7
+            Attribution LocationService:
+              FINE_LOCATION_SOURCE:
+                [pers-s] = access=17
+            Attribution SensorNotificationService:
+              MONITOR_LOCATION:
+                [pers-s] = access=1
+              FINE_LOCATION:
+                [pers-s] = access=1
+            Attribution GnssService:
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [pers-s] = access=18
+              FINE_LOCATION_SOURCE:
+                [pers-s] = access=2
+          Package com.android.server.telecom:
+            Attribution null:
+              READ_CALL_LOG:
+                [pers-s] = access=1
+          Package com.android.settings:
+            Attribution null:
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [pers-s] = access=84
+              MANAGE_EXTERNAL_STORAGE:
+                [pers-s] = access=3
+              MEDIA_ROUTING_CONTROL:
+                [pers-s] = access=2
+              BLUETOOTH_CONNECT:
+                [pers-s] = access=19
+
+        Uid 1001:
+          Package com.android.phone:
+            Attribution null:
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [pers-s] = reject=119
+              WAKE_LOCK:
+                [pers-s] = access=157, duration=+1s117ms
+
+        Uid 1002:
+          Package com.google.android.bluetooth:
+            Attribution null:
+              GET_USAGE_STATS:
+                [pers-s] = reject=14
+              READ_CONTACTS:
+                [pers-s] = access=5
+              BLUETOOTH_CONNECT:
+                [pers-s] = access=17
+
+        Uid 1041:
+          Package audioserver:
+            Attribution null:
+              GET_USAGE_STATS:
+                [cch-s] = reject=57
+              WAKE_LOCK:
+                [cch-s] = access=34, duration=+35s585ms
+
+        Uid 1073:
+          Package com.google.android.networkstack.tethering:
+            Attribution null:
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [pers-s] = reject=1
+          Package com.google.android.cellbroadcastservice:
+            Attribution null:
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [pers-s] = reject=1
+              WAKE_LOCK:
+                [pers-s] = access=3, duration=+3s56ms
+
+        Uid u0a96:
+          Package com.android.providers.contacts:
+            Attribution null:
+              READ_CALL_LOG:
+                [cch-s] = access=2
+              WRITE_CALL_LOG:
+                [cch-s] = access=2
+
+        Uid u0a98:
+          Package com.android.cellbroadcastreceiver:
+            Attribution null:
+              READ_CELL_BROADCASTS:
+                [cch-up] = reject=1
+
+        Uid u0a99:
+          Package com.android.providers.calendar:
+            Attribution null:
+              WAKE_LOCK:
+                [bg-s] = access=1, duration=+56ms
+
+        Uid u0a131:
+          Package com.android.imsserviceentitlement:
+            Attribution null:
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [bg-s] = reject=1
+
+        Uid u0a135:
+          Package com.google.android.dialer:
+            Attribution null:
+              SYSTEM_ALERT_WINDOW:
+                [bg-s] = access=2
+              GET_ACCOUNTS:
+                [bg-tpd] = access=48
+              ADD_VOICEMAIL:
+                [bg-s] = access=6
+              READ_CONTACTS:
+                [bg-s] = access=3
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [bg-s] = reject=15
+              READ_CALL_LOG:
+                [bg-s] = access=8
+              WAKE_LOCK:
+                [bg-s] = access=4, duration=+4s553ms
+
+        Uid u0a137:
+          Package com.google.android.apps.safetyhub:
+            Attribution null:
+              WAKE_LOCK:
+                [bg-s] = access=4, duration=+1s592ms
+
+        Uid u0a140:
+          Package com.google.android.apps.wellbeing:
+            Attribution null:
+              WAKE_LOCK:
+                [fgsvc-s] = access=2, duration=+1s293ms
+                [fg-s] = access=2, duration=+6s814ms
+              START_FOREGROUND:
+                [fgsvc-s] = access=2, duration=+455ms
+                [fg-s] = access=1, duration=+9ms
+
+        Uid u0a144:
+          Package com.google.android.gms:
+            Attribution network_location_provider:
+              WIFI_SCAN:
+                [fg-s] = access=2
+              FINE_LOCATION:
+                [fgsvc-s] = access=1
+                [fg-s] = access=3
+              FINE_LOCATION_SOURCE:
+                [fg-s] = access=135
+            Attribution gms_broadcast_receiver:
+              READ_CONTACTS:
+                [fg-s] = access=1
+            Attribution com.google.android.gms.people:
+              READ_CONTACTS:
+                [fg-s] = access=5
+              WRITE_CONTACTS:
+                [fg-s] = access=4
+            Attribution com.google.android.gms.personalsafety:
+              MONITOR_LOCATION:
+                [fgsvc-s] = access=3, duration=+2m16s388ms
+                [fg-s] = access=4, duration=+57s419ms
+              ACTIVITY_RECOGNITION:
+                [fgsvc-s] = access=3, duration=+2m16s388ms
+                [fg-s] = access=5, duration=+57s471ms
+              FINE_LOCATION:
+                [fg-s] = access=1
+            Attribution network_location_calibration:
+              WIFI_SCAN:
+                [fg-s] = access=1
+              FINE_LOCATION_SOURCE:
+                [fg-s] = access=1
+            Attribution com.google.android.gms.gcm:
+              WIFI_SCAN:
+                [fg-s] = access=2
+              FINE_LOCATION:
+                [fg-s] = access=2
+            Attribution com.google.android.gms.ipa:
+              READ_MEDIA_AUDIO:
+                [fg-s] = access=2
+              MANAGE_EXTERNAL_STORAGE:
+                [fg-s] = reject=2
+            Attribution com.google.android.gms.checkinbase:
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [fgsvc-s] = reject=3
+                [fg-s] = reject=21
+            Attribution com.google.android.gms.usagereporting:
+              GET_ACCOUNTS:
+                [fgsvc-tp] = access=16
+                [fg-tp] = access=34
+            Attribution com.google.android.gms.constellation:
+              READ_SMS:
+                [fg-s] = access=2
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [fg-s] = reject=4
+              READ_CALL_LOG:
+                [fg-s] = access=1
+            Attribution null:
+              WRITE_MEDIA_IMAGES:
+                [fg-s] = reject=6
+              WRITE_MEDIA_AUDIO:
+                [fg-s] = reject=3
+              WRITE_MEDIA_VIDEO:
+                [fg-s] = reject=6
+              READ_MEDIA_AUDIO:
+                [fg-s] = access=3
+              READ_MEDIA_VIDEO:
+                [fg-s] = access=3
+              GET_USAGE_STATS:
+                [top-s] = reject=9
+                [fgsvc-s] = reject=4
+                [fg-s] = reject=89
+              READ_MEDIA_VISUAL_USER_SELECTED:
+                [fg-s] = access=3
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [top-s] = reject=1
+                [fgsvc-s] = reject=2
+                [fg-s] = reject=13
+              MANAGE_EXTERNAL_STORAGE:
+                [fg-s] = reject=3
+              READ_MEDIA_IMAGES:
+                [fg-s] = access=3
+              WAKE_LOCK:
+                [top-s] = access=1, duration=+910ms
+                [fgsvc-s] = access=6, duration=+2s504ms
+                [fg-s] = access=27, duration=+15s374ms
+            Attribution apkappcontext:
+              BLUETOOTH_CONNECT:
+                [fg-s] = access=4
+            Attribution fused_location_provider:
+              ACTIVITY_RECOGNITION_SOURCE:
+                [top-s] = access=2, duration=+1s811ms
+                [fgsvc-s] = access=7, duration=+2m20s13ms
+                [fg-s] = access=13, duration=+1m16s896ms
+              FINE_LOCATION:
+                [fgsvc-s] = access=1
+                [fg-s] = access=1
+              FINE_LOCATION_SOURCE:
+                [fg-s] = access=34
+            Attribution nearby_fast_pair:
+              BLUETOOTH_SCAN:
+                [fgsvc-s] = access=4
+                [fg-s] = access=18
+              BLUETOOTH_CONNECT:
+                [fg-s] = access=3
+            Attribution nearby_connections:
+              FINE_LOCATION:
+                [fg-s] = access=1
+              NEARBY_WIFI_DEVICES:
+                [fg-s] = access=1
+              BLUETOOTH_CONNECT:
+                [fg-s] = access=18
+            Attribution com.google.android.gms.fido:
+              USE_BIOMETRIC:
+                [fgsvc-s] = access=2
+                [fg-s] = access=6
+            Attribution geofencer_provider:
+              WIFI_SCAN:
+                [fg-s] = access=3
+              FINE_LOCATION_SOURCE:
+                [fg-s] = access=3
+            Attribution com.google.android.gms.icing:
+              READ_CONTACTS:
+                [fgsvc-s] = access=2
+                [fg-s] = access=7
+            Attribution com.google.android.gms.droidguard:
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [fgsvc-s] = reject=4
+                [fg-s] = reject=20
+              BLUETOOTH_CONNECT:
+                [fgsvc-s] = access=1
+                [fg-s] = access=5
+
+        Uid u0a145:
+          Package com.google.android.as:
+            Attribution null:
+              MONITOR_LOCATION:
+                [fg-s] = access=2, duration=+19ms
+              RECEIVE_SENSITIVE_NOTIFICATIONS:
+                [fg-s] = access=2
+              READ_SMS:
+                [fg-s] = access=2
+              GET_USAGE_STATS:
+                [cch-s] = reject=1
+              READ_CONTACTS:
+                [fg-s] = access=12
+              FINE_LOCATION:
+                [fg-s] = access=1
+              READ_CALL_LOG:
+                [fg-s] = access=1
+
+        Uid u0a146:
+          Package com.google.android.apps.messaging:
+            Attribution null:
+              SYSTEM_ALERT_WINDOW:
+                [bg-s] = reject=1
+              READ_SMS:
+                [fgsvc-s] = access=25
+                [bg-s] = access=1
+              GET_USAGE_STATS:
+                [fgsvc-s] = reject=2
+              READ_CONTACTS:
+                [fg-s] = access=4
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [fgsvc-s] = reject=15
+                [fg-s] = reject=23
+                [bg-s] = reject=1
+              WRITE_SMS:
+                [fgsvc-s] = access=2
+              WAKE_LOCK:
+                [fgsvc-s] = access=6, duration=+3s95ms
+                [fg-s] = access=25, duration=+1s106ms
+                [bg-s] = access=8, duration=+1s97ms
+              START_FOREGROUND:
+                [fgsvc-s] = access=2, duration=+3s96ms
+                [bg-s] = access=1, duration=+12ms
+
+        Uid u0a147:
+          Package com.google.android.googlequicksearchbox:
+            Attribution assistant.mobile_assistant:
+              READ_PHONE_STATE:
+                [fgsvc-s] = access=2
+              RECORD_AUDIO:
+                [fgsvc-s] = access=1, duration=+8s376ms
+                [fg-s] = access=1, duration=+46ms
+            Attribution null:
+              GET_ACCOUNTS:
+                [fgsvc-tpd] = access=1
+                [fg-tpd] = access=1
+              ASSIST_STRUCTURE:
+                [fgsvc-s] = access=2
+              ASSIST_SCREENSHOT:
+                [fgsvc-s] = access=2
+              WAKE_LOCK:
+                [fg-s] = access=7, duration=+15s795ms
+              START_FOREGROUND:
+                [top-s] = access=1, duration=+57ms
+                [fgsvc-s] = access=1, duration=+185ms
+              BLUETOOTH_CONNECT:
+                [fgsvc-s] = access=1
+                [fg-s] = access=3
+            Attribution google_app.search:
+              FINE_LOCATION:
+                [fgsvc-s] = access=1
+
+        Uid u0a149:
+          Package com.google.android.tts:
+            Attribution null:
+              WAKE_LOCK:
+                [fg-s] = access=2, duration=+1s412ms
+
+        Uid u0a150:
+          Package com.google.android.apps.accessibility.voiceaccess:
+            Attribution null:
+              BIND_ACCESSIBILITY_SERVICE:
+                [cch-s] = access=66
+
+        Uid u0a153:
+          Package com.google.android.inputmethod.latin:
+            Attribution null:
+              READ_CLIPBOARD:
+                [bg-s] = access=1
+
+        Uid u0a154:
+          Package com.android.camera2:
+            Attribution null:
+              MONITOR_LOCATION:
+                [top-s] = access=2, duration=+29s975ms
+              WRITE_MEDIA_IMAGES:
+                [top-s] = reject=4
+              WRITE_MEDIA_AUDIO:
+                [top-s] = reject=1
+              WRITE_MEDIA_VIDEO:
+                [top-s] = reject=5
+              FINE_LOCATION:
+                [top-s] = access=17
+              MONITOR_HIGH_POWER_LOCATION:
+                [top-s] = access=2, duration=+29s975ms
+              MANAGE_EXTERNAL_STORAGE:
+                [top-s] = reject=8
+              TAKE_AUDIO_FOCUS:
+                [top-s] = access=1
+              GPS:
+                [top-s] = access=2, duration=+30s30ms
+              CONTROL_AUDIO:
+                [top-s] = access=1
+              RECORD_AUDIO:
+                [top-s] = access=1, duration=+3s170ms
+              CAMERA:
+                [top-s] = access=2, duration=+29s412ms
+
+        Uid u0a158:
+          Package com.google.android.apps.photos:
+            Attribution null:
+              WAKE_LOCK:
+                [fg-s] = access=2, duration=+13ms
+
+        Uid u0a166:
+          Package com.google.android.accessibility.switchaccess:
+            Attribution null:
+              BIND_ACCESSIBILITY_SERVICE:
+                [fg-s] = access=1
+                [bg-s] = access=10
+                [cch-s] = access=55
+
+        Uid u0a167:
+          Package com.google.android.marvin.talkback:
+            Attribution null:
+              BIND_ACCESSIBILITY_SERVICE:
+                [fg-s] = access=2
+                [bg-s] = access=20
+                [cch-s] = access=110
+
+        Uid u0a181:
+          Package com.google.android.googlesdksetup:
+            Attribution null:
+              CHANGE_WIFI_STATE:
+                [top-s] = access=3
+
+        Uid u0a184:
+          Package com.google.android.apps.nexuslauncher:
+            Attribution null:
+              RECEIVE_SENSITIVE_NOTIFICATIONS:
+                [top-s] = access=1
+
+        Uid u0a185:
+          Package com.android.systemui:
+            Attribution null:
+              CONTROL_AUDIO_PARTIAL:
+                [pers-s] = access=3, duration=+493ms
+              SYSTEM_ALERT_WINDOW:
+                [pers-s] = access=3, reject=1, duration=+4m6s950ms
+                [fg-s] = access=2, duration=+12s41ms
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [pers-s] = reject=33
+              VIBRATE:
+                [pers-s] = access=3, duration=+430ms
+              CONTROL_AUDIO:
+                [pers-s] = access=3, duration=+492ms
+              WAKE_LOCK:
+                [pers-s] = access=6, duration=+3s315ms
+              MEDIA_ROUTING_CONTROL:
+                [pers-s] = reject=1
+              BLUETOOTH_CONNECT:
+                [pers-s] = access=8
+
+        Uid u0a188:
+          Package com.android.systemui.accessibility.accessibilitymenu:
+            Attribution null:
+              BIND_ACCESSIBILITY_SERVICE:
+                [cch-s] = access=66
+
+        Uid u0a196:
+          Package com.google.android.providers.media.module:
+            Attribution null:
+              WRITE_SETTINGS:
+                [pers-s] = reject=6
+
+        Uid u0a200:
+          Package com.android.devicelockcontroller:
+            Attribution null:
+              SYSTEM_ALERT_WINDOW:
+                [bg-s] = reject=2
+
+        Uid u0a215:
+          Package com.google.android.cellbroadcastreceiver:
+            Attribution null:
+              USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER:
+                [bg-s] = reject=9
+
+        Uid u0a216:
+          Package app.aniki:
+            Attribution null:
+              MONITOR_LOCATION:
+                [top-s] = access=3, duration=+1m38s185ms
+                [fgsvc-s] = access=4, duration=+1m51s243ms
+              GET_USAGE_STATS:
+                [top-s] = access=121
+              FINE_LOCATION:
+                [top-s] = access=7
+                [fgsvc-s] = access=5
+              READ_CALENDAR:
+                [top-s] = access=1
+              READ_CALL_LOG:
+                [top-s] = access=1
+              WAKE_LOCK:
+                [top-s] = access=17, duration=+5s285ms
+              START_FOREGROUND:
+                [top-s] = access=4, duration=+1m38s991ms
+                [fgsvc-s] = access=3, duration=+1m51s243ms
+  Empty
+Discrete accesses: 
+  Largest chain id: 0
+  Uid: 1000
+    Package: android
+      COARSE_LOCATION
+        Device: default:0
+          Attribution: null
+            Access [pers-s] at 2026-12-28 21:46:57.809
+      FINE_LOCATION
+        Device: default:0
+          Attribution: null
+            Access [pers-s] at 2026-12-28 21:47:40.180
+          Attribution: SensorNotificationService
+            Access [pers-s] at 2026-12-28 21:47:40.180
+  Uid: 10144
+    Package: com.google.android.gms
+      FINE_LOCATION
+        Device: default:0
+          Attribution: network_location_provider
+            Access [fg-s] at 2026-12-28 21:47:06.785
+            Access [fg-s] at 2026-12-28 21:48:43.635
+            Access [fgsvc-s] at 2026-12-28 21:49:56.423
+          Attribution: com.google.android.gms.personalsafety
+            Access [fg-s] at 2026-12-28 21:47:40.291
+          Attribution: com.google.android.gms.gcm
+            Access [fg-s] at 2026-12-28 21:47:04.644
+          Attribution: fused_location_provider
+            Access [fg-s] at 2026-12-28 21:48:43.636
+            Access [fgsvc-s] at 2026-12-28 21:49:56.423
+          Attribution: nearby_connections
+            Access [fg-s] at 2026-12-28 21:47:18.283
+  Uid: 10145
+    Package: com.google.android.as
+      FINE_LOCATION
+        Device: default:0
+          Attribution: null
+            Access [fg-s] at 2026-12-28 21:48:43.635
+  Uid: 10147
+    Package: com.google.android.googlequicksearchbox
+      FINE_LOCATION
+        Device: default:0
+          Attribution: google_app.search
+            Access [fgsvc-s] at 2026-12-28 21:48:29.318
+      RECORD_AUDIO
+        Device: default:0
+          Attribution: assistant.mobile_assistant
+            Access [fg-s] at 2026-12-28 21:48:28.711
+            Access [fg-s] at 2026-12-28 21:48:28.711 for 46 milliseconds 
+            Access [fgsvc-s] at 2026-12-28 21:48:28.757
+            Access [fgsvc-s] at 2026-12-28 21:48:28.757 for 8376 milliseconds 
+  Uid: 10154
+    Package: com.android.camera2
+      FINE_LOCATION
+        Device: default:0
+          Attribution: null
+            Access [top-s] at 2026-12-28 21:47:40.179
+            Access [top-s] at 2026-12-28 21:48:00.185
+      CAMERA
+        Device: default:0
+          Attribution: null
+            Access [top-s] at 2026-12-28 21:47:36.870
+            Access [top-s] at 2026-12-28 21:47:36.870 for 5484 milliseconds 
+            Access [top-s] at 2026-12-28 21:47:47.837
+            Access [top-s] at 2026-12-28 21:47:47.837 for 23928 milliseconds 
+      RECORD_AUDIO
+        Device: default:0
+          Attribution: null
+            Access [top-s] at 2026-12-28 21:48:04.501
+            Access [top-s] at 2026-12-28 21:48:04.501 for 3170 milliseconds 
+  Uid: 10216
+    Package: app.aniki
+      FINE_LOCATION
+        Device: default:0
+          Attribution: null
+            Access [top-s] at 2026-12-28 21:47:20.606
+            Access [fgsvc-s] at 2026-12-28 21:47:40.180
+            Access [fgsvc-s] at 2026-12-28 21:48:43.635
+            Access [top-s] at 2026-12-28 21:49:49.485
+            Access [fgsvc-s] at 2026-12-28 21:50:56.130
+            Access [fgsvc-s] at 2026-12-28 21:51:13.976

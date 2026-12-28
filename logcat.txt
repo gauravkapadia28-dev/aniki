@@ -1,0 +1,488 @@
+12-28 21:47:16.224  1428  1476 I Launcher.IconCache: Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{app.aniki/app.aniki.MainActivity}
+12-28 21:47:16.392  1428  1476 D AlphabeticIndexCompat: computeSectionName: cs: Aniki sectionName: A
+12-28 21:47:16.447  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:16.447  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:16.645   681   773 D InstallDependencyHelper: No missing dependency for app.aniki
+12-28 21:47:16.651   681   752 I PackageManager: Update package app.aniki code path from /data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w== to /data/app/vmdl297644765.tmp; Retain data and using new
+12-28 21:47:16.732   681  2314 I ArtService: Adjusting the compiler filter for 'app.aniki' from 'speed-profile' to 'verify' because there is no valid profile
+12-28 21:47:16.732   830   834 I artd    : GetBestInfo: /data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/base.apk has no usable artifacts
+12-28 21:47:16.768   830   834 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/base.apk --oat-fd=8 --oat-location=/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-name:app.aniki,app-version-name:0.4.298,app-version-code:298,art-version:360527520
+12-28 21:47:16.768   830   834 I artd    : Opened FDs: 7:/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/base.apk 8:/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/oat/x86_64/base.odex.abgi2B.tmp 9:/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/oat/x86_64/base.vdex.n5wUdj.tmp 10:/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/oat/x86_64/base.odex.swap.Tmb9Hd.tmp 
+12-28 21:47:16.805  3254  3254 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/base.apk --oat-fd=8 --oat-location=/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-name:app.aniki,app-version-name:0.4.298,app-version-code:298,art-version:360527520
+12-28 21:47:16.819  3254  3254 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA== --compiler-filter=verify --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-name:app.aniki,app-version-name:0.4.298,app-version-code:298,art-version:360527520
+12-28 21:47:17.712   681  2314 I ArtService: Dexopt result: [packageName = app.aniki] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=913, dex2oatCpuTimeMillis=580, sizeBytes=548140, sizeBeforeBytes=0, extendedStatusFlags=[]}
+12-28 21:47:17.716   681   752 I AppsFilter: interaction: PackageSetting{1471d52 com.android.microdroid.empty_payload/10199} -> PackageSetting{1b424b6 app.aniki/10216} BLOCKED
+12-28 21:47:17.716   681   752 I AppsFilter: interaction: PackageSetting{1471d52 com.android.microdroid.empty_payload/10199} -> PackageSetting{44f65a app.aniki/10216} BLOCKED
+12-28 21:47:17.805   681   725 I ActivityManager: Force stopping app.aniki appid=10216 user=-1: installPackageLI
+12-28 21:47:17.840   681   752 I PackageManager: installation completed for package:app.aniki. Final code path: /data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==
+12-28 21:47:17.840   681   752 I AppsFilter: interaction: PackageSetting{985c1f4 com.android.microdroid.empty_payload/10199} -> PackageSetting{f4e11e4 app.aniki/10216} BLOCKED
+12-28 21:47:17.856   681   752 I ActivityManager: Force stopping app.aniki appid=10216 user=0: pkg removed
+12-28 21:47:17.920   681   824 W PackageConfigPersister: App-specific configuration not found for packageName: app.aniki and userId: 0
+12-28 21:47:17.936  1286  1522 I SatelliteAppTracker: onPackageUpdateFinished : app.aniki
+12-28 21:47:17.936  1286  1522 I SatelliteAppTracker: onPackageModified : app.aniki
+12-28 21:47:17.936  1428  1428 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.939  1801  1801 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.940  3300  3300 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.940  2716  2716 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.940  1615  1615 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.940  1942  1942 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.941  2830  2830 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.942  1598  1598 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  2266  2266 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  1634  1634 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  1724  1724 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  1762  1762 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  2951  2951 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  2096  2096 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  1371  1371 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  2973  2973 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  3036  3036 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  3215  3215 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.943  3079  3079 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.944  3260  3260 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.944  1681  1681 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.944  2198  2198 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.944  1740  1740 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.944  1668  1668 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.944  1764  1764 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.944  3009  3009 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.947  1110  1110 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.948  2885  2885 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.948  2920  2920 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.948  2846  2846 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.949  2373  2373 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.949  2090  2090 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.949  2514  2514 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.949  2566  2566 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.949  1898  1898 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.949  1317  1317 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.950   681   681 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.950  1226  1226 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.950  1764  2761 I AiAiEcho: AppIndexer Package:[app.aniki] UserProfile:[0] Enabled:[true].
+12-28 21:47:17.950  1764  2761 I AiAiEcho: AppFetcherImplV2 updateApps package:[app.aniki], userId:[0], reason:[package is updated.].
+12-28 21:47:17.951  1850  1850 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.952  1271  1271 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.956  1109  1109 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:17.956  1286  1286 D CarrierSvcBindHelper: onPackageUpdateFinished: app.aniki
+12-28 21:47:17.956  1286  1286 D CarrierSvcBindHelper: onPackageModified: app.aniki
+12-28 21:47:18.012  1286  1518 D ImsResolver: maybeAddedImsService, packageName: app.aniki
+12-28 21:47:18.012  1286  1518 V ImsResolver: searchForImsServices: package=app.aniki, users=[UserHandle{0}]
+12-28 21:47:18.014  1286  1518 V ImsResolver: searchForImsServices: package=app.aniki, users=[UserHandle{0}]
+12-28 21:47:18.023  1859  1859 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:18.049  1286  1286 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:18.083  1286  1286 W VvmPkgInstalledRcvr: carrierVvmPkgAdded: carrier vvm packages doesn't contain app.aniki
+12-28 21:47:18.086  3330  3330 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:18.089  1286  1286 D SatelliteController: packageStateChanged: package:app.aniki DefaultSmsPackageName:com.google.android.apps.messaging
+12-28 21:47:18.120   681  1076 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10216, mPackageName='app.aniki, mAppProcessToken='null'}
+12-28 21:47:18.120   681  1076 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10216, mPackageName='app.aniki, mAppProcessToken='null'}
+12-28 21:47:18.129   681   681 I Telecom : CarModeTracker: Package app.aniki is not tracked.: SSH.oR@AM4🔒
+12-28 21:47:18.136   681  1067 D ShortcutService: replacing package: app.aniki userId=0
+12-28 21:47:18.545  1414  1414 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:18.636   681  1218 V SplashScreenExceptionList: SplashScreen checking exception for package app.aniki (target sdk:35) -> false
+12-28 21:47:18.640  1109  1213 V WindowManagerShell: Transition requested (#11): android.os.BinderProxy@feb29c TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} numActivities=1 lastActiveTime=52157 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@785c4a5} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{27d307a app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 11 }
+12-28 21:47:18.641   681  1218 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x4 cmp=app.aniki/.MainActivity} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-28 21:47:18.645   681   752 I ActivityManager: Killing 1740:com.android.devicelockcontroller/u0a200 (adj 100): change com.android.devicelockcontroller
+12-28 21:47:18.652   681   752 W ActivityManager: Scheduling restart of crashed service com.android.devicelockcontroller/androidx.work.impl.background.systemjob.SystemJobService in 1000ms for connection
+12-28 21:47:18.652   681   752 W ActivityManager: Scheduling restart of crashed service com.android.devicelockcontroller/.DeviceLockControllerService in 11000ms for connection
+12-28 21:47:18.657   681  1085 I AppsFilter: interaction: PackageSetting{985c1f4 com.android.microdroid.empty_payload/10199} -> PackageSetting{d72ca84 app.aniki/10216} BLOCKED
+12-28 21:47:18.936   681  1095 D CoreBackPreview: Window{f0a2705 u0 Splash Screen app.aniki}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6977179, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-28 21:47:18.946   681   726 I ActivityManager: Start proc 3489:app.aniki/u0a216 for next-top-activity {app.aniki/app.aniki.MainActivity}
+12-28 21:47:18.988  3489  3489 I app.aniki: Using CollectorTypeCMC GC.
+12-28 21:47:18.991  3489  3489 W app.aniki: Unexpected CPU variant for x86: x86_64.
+12-28 21:47:18.991  3489  3489 W app.aniki: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-28 21:47:19.020  3489  3489 E app.aniki: Not starting debugger since process cannot load the jdwp agent.
+12-28 21:47:19.122   681  1052 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package app.aniki isStopped false
+12-28 21:47:19.255  3489  3489 D nativeloader: Configuring clns-9 for other apk /data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/lib/x86_64:/data/app/~~ZEdd104K3rA9oLYkjqv-8g==/app.aniki-crYrSTcZCexrMOU_tjXODA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.aniki
+12-28 21:47:19.272  3489  3489 I app.aniki: AssetManager2(0x786f1ad50fd8) locale list changing from [] to [en-US]
+12-28 21:47:19.301  3489  3489 V GraphicsEnvironment: app.aniki is not listed in per-application setting
+12-28 21:47:19.302  3489  3489 V GraphicsEnvironment: app.aniki is not listed in ANGLE allowlist or settings, returning default
+12-28 21:47:19.380  3489  3489 I app.aniki: AssetManager2(0x786f1ad5c838) locale list changing from [] to [en-US]
+12-28 21:47:19.399  2939  2939 D ActivityThread: Package [app.aniki] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-28 21:47:19.443   681   716 V WindowManager: Sent Transition (#11) createdAt=12-28 21:47:18.631 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} numActivities=1 lastActiveTime=52157 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{398dc81 Task{d9821af #8 type=standard A=10216:app.aniki}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{80b6126 app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 11 }
+12-28 21:47:19.443   681   716 V WindowManager:         {WCT{RemoteToken{398dc81 Task{d9821af #8 type=standard A=10216:app.aniki}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x387978b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+12-28 21:47:19.643   681  1964 I ActivityManager: Background started FGS: Allowed [callingPackage: app.aniki; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=app.aniki/.record.PhoneService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<,reasonCode:SYSTEM_ALLOW_LISTED,duration:9223372036854775807,callingUid:-1>; allowWiu:12; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-28 21:47:20.103   681  1222 D CoreBackPreview: Window{71f1778 u0 app.aniki/app.aniki.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@35f6412, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-28 21:47:20.139  3489  3489 W app.aniki: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-28 21:47:20.139  3489  3489 W app.aniki: Common causes for lock verification issues are non-optimized dex code
+12-28 21:47:20.139  3489  3489 W app.aniki: and incorrect proguard optimizations.
+12-28 21:47:20.139  3489  3489 W app.aniki: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-28 21:47:20.139  3489  3489 W app.aniki: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-28 21:47:20.139  3489  3489 W app.aniki: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-28 21:47:20.139  3489  3489 W app.aniki: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-28 21:47:20.174   681   752 I ActivityManager: Killing 3540:com.android.nfc/1027 (adj 0): change com.android.nfc
+12-28 21:47:20.521   681  1965 D ConnectivityService: requestNetwork for uid/pid:10216/3489 activeRequest: null callbackRequest: 105 [NetworkRequest [ REQUEST id=106, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-28 21:47:20.524   681  1016 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=106, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:20.525   681  1016 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=106, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:20.525   681  1016 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=106, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:20.525   681  1016 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=106, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:20.525   681  1016 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=106, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:20.575   681  1461 D ConnectivityService: requestNetwork for uid/pid:10216/3489 activeRequest: null callbackRequest: 107 [NetworkRequest [ REQUEST id=108, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-28 21:47:20.610   681  1016 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=108, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:20.610   681  1016 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=108, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:20.610   681  1016 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=108, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:20.610   681  1016 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=108, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:20.610   681  1016 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=108, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: app.aniki UnderlyingNetworks: Null] ]
+12-28 21:47:21.071   681   752 I ActivityManager: Killing 1668:com.google.android.ext.services/u0a191 (adj 0): change com.google.android.ext.services
+12-28 21:47:21.078   681   752 W ActivityManager: Scheduling restart of crashed service com.google.android.ext.services/android.ext.services.autofill.InlineSuggestionRenderServiceImpl in 1000ms for connection
+12-28 21:47:21.242   681   719 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{212534416 u0 app.aniki/.MainActivity t8}
+12-28 21:47:21.242   681   719 W ActivityTaskManager: Activity pause timeout for ActivityRecord{212534416 u0 app.aniki/.MainActivity t8}
+12-28 21:47:21.296   681  1963 D CoreBackPreview: Window{f0a2705 u0 Splash Screen app.aniki EXITING}: Setting back callback null
+12-28 21:47:21.347   681   716 I ActivityTaskManager: Displayed app.aniki/.MainActivity for user 0: +2s596ms
+12-28 21:47:21.347   681   716 V WindowManager:         {WCT{RemoteToken{398dc81 Task{d9821af #8 type=standard A=10216:app.aniki}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x387978b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}
+12-28 21:47:21.711  1428  1476 D SessionCommitReceiver: Removing unneeded PromiseIcon for package: app.aniki, install reason: 0, alreadyAddedPromiseIcon: false
+12-28 21:47:21.952   681   681 W Looper  : Slow dispatch took 369ms main app=system_server main=true group=FOREGROUND h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=runnable@df86c65(com.android.server.am.ActivityManagerService$LocalService@eeb1d3a,ComponentInfo{app.aniki/app.aniki.MainActivity},0,23,Token{ec37c9a ActivityRecord{212534416 u0 app.aniki/.MainActivity t8}},ComponentInfo{app.aniki/app.aniki.MainActivity},ActivityId { taskId = 8, activityId = android.os.Binder@1df4deb }) m=0
+12-28 21:47:22.074  1598  3294 I Blockstore: [DataStoreImpl] Clearing Blockstore Data for package app.aniki [CONTEXT service_id=258 ]
+12-28 21:47:22.254  1414  2850 I FontLog : Package app.aniki has no metadata [CONTEXT service_id=132 ]
+12-28 21:47:22.261   681   752 I ActivityManager: Killing 3696:com.google.android.healthconnect.controller/u0a207 (adj 0): change com.google.android.healthconnect.controller
+12-28 21:47:23.081   681   752 I ActivityManager: Killing 3761:com.google.android.nfc/1027 (adj 0): change com.google.android.nfc
+12-28 21:47:24.465  3489  3863 D ProfileInstaller: Installing profile for app.aniki
+12-28 21:47:25.021   681   752 I ActivityManager: Killing 3849:com.google.android.settings.intelligence/u0a136 (adj 0): change com.google.android.settings.intelligence
+12-28 21:47:25.109  1110  1110 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: app.aniki, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+12-28 21:47:25.141  1598  3001 W SQLiteLog: (28) double-quoted string literal: "app.aniki"
+12-28 21:47:25.378  1681  1845 W ziparchive: Unable to open '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk': No such file or directory
+12-28 21:47:25.378  1681  1845 E .apps.wellbeing: Failed to open APK '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk': I/O error
+12-28 21:47:25.378  1681  1845 W ResourcesManager: failed to preload asset path '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk'
+12-28 21:47:25.378  1681  1845 W ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk
+12-28 21:47:25.378  1681  1845 W ziparchive: Unable to open '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk': No such file or directory
+12-28 21:47:25.378  1681  1845 E .apps.wellbeing: Failed to open APK '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk': I/O error
+12-28 21:47:25.378  1681  1845 E ResourcesManager: failed to add asset path '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk'
+12-28 21:47:25.378  1681  1845 E ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk
+12-28 21:47:25.378  1681  1845 W PackageManager: Failure retrieving resources for app.aniki
+12-28 21:47:25.634  1414  3892 I FontLog : Package app.aniki has no metadata [CONTEXT service_id=132 ]
+12-28 21:47:29.304  1428  1476 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[app.aniki], user=UserHandle{0}
+12-28 21:47:29.390  1428  1476 D AlphabeticIndexCompat: computeSectionName: cs: Aniki sectionName: A
+12-28 21:47:29.391  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:29.391  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:29.466  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:29.466  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:29.695  4217  4217 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:47:29.735  4217  4217 I AndroidRuntime: Using default boot image
+12-28 21:47:29.735  4217  4217 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:47:29.952  4217  4217 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:47:31.026  1428  1476 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[app.aniki], user=UserHandle{0}
+12-28 21:47:31.080  1428  1476 D AlphabeticIndexCompat: computeSectionName: cs: Aniki sectionName: A
+12-28 21:47:31.087  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:31.087  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:31.113  4217  4217 D AndroidRuntime: Shutting down VM
+12-28 21:47:31.222  1428  1428 I NotificationListener: received notification removed event - app.aniki#UserHandle{0},category=-1
+12-28 21:47:32.923  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:32.923  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:32.987  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:32.988  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:33.486  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:33.486  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:33.662  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:33.662  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:33.675  1428  1428 I NotificationListener: received notification removed event - app.aniki#UserHandle{0},category=-1
+12-28 21:47:33.675  1428  1428 I NotificationListener: received notification removed event - app.aniki#UserHandle{0},category=-1
+12-28 21:47:33.676  1428  1428 I NotificationListener: received notification removed event - app.aniki#UserHandle{0},category=-1
+12-28 21:47:34.196  4425  4425 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:47:34.200  4425  4425 I AndroidRuntime: Using default boot image
+12-28 21:47:34.200  4425  4425 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:47:34.324  4425  4425 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:47:35.421  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:35.421  4425  4425 D AndroidRuntime: Shutting down VM
+12-28 21:47:35.422  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:40.082  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:40.083  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:40.251  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:40.253  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:40.611  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:40.612  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:41.439  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:41.439  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:42.068  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:42.068  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:42.078  1428  1476 W ziparchive: Unable to open '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk': No such file or directory
+12-28 21:47:42.078  1428  1476 E s.nexuslauncher: Failed to open APK '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk': I/O error
+12-28 21:47:42.078  1428  1476 W ResourcesManager: failed to preload asset path '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk'
+12-28 21:47:42.078  1428  1476 W ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk
+12-28 21:47:42.078  1428  1476 W ziparchive: Unable to open '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk': No such file or directory
+12-28 21:47:42.078  1428  1476 E s.nexuslauncher: Failed to open APK '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk': I/O error
+12-28 21:47:42.078  1428  1476 E ResourcesManager: failed to add asset path '/data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk'
+12-28 21:47:42.078  1428  1476 E ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~VxF_NH8LgmN0iiAheIOT4Q==/app.aniki-yTn_32rtDGe2rP-VcF7U4w==/base.apk
+12-28 21:47:42.149  1428  1476 W LauncherActivityCachingLogic: loadIcon: Default app icon returned from PackageManager. component=ComponentInfo{app.aniki/app.aniki.MainActivity}, user=UserHandle{0}
+12-28 21:47:43.895  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:43.895  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:53.934  4816  4816 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:47:53.943  4816  4816 I AndroidRuntime: Using default boot image
+12-28 21:47:53.943  4816  4816 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:47:54.185  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:54.185  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:47:54.185  4816  4816 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:47:55.585  4816  4816 D AndroidRuntime: Shutting down VM
+12-28 21:47:58.747  4841  4841 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:47:58.756  4841  4841 I AndroidRuntime: Using default boot image
+12-28 21:47:58.756  4841  4841 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:47:58.916  4841  4841 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:48:00.193  4841  4841 D AndroidRuntime: Shutting down VM
+12-28 21:48:01.336  4859  4859 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:48:01.350  4859  4859 I AndroidRuntime: Using default boot image
+12-28 21:48:01.350  4859  4859 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:48:01.563  4859  4859 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:48:02.713  4859  4859 D AndroidRuntime: Shutting down VM
+12-28 21:48:35.377   681   752 I ActivityManager: Killing 3911:com.google.android.settings.intelligence/u0a136 (adj 250): change com.google.android.settings.intelligence
+12-28 21:48:35.388   681   752 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 1000ms for connection
+12-28 21:48:35.388   681   752 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService in 11000ms for connection
+12-28 21:48:43.701   681  1961 I ActivityTaskManager: START u0 {flg=0x14000000 xflg=0x4 cmp=app.aniki/.MainActivity} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+12-28 21:48:43.701  1109  1213 V WindowManagerShell: Transition requested (#21): android.os.BinderProxy@116c6a9 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} numActivities=1 lastActiveTime=54254 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@6f0442e} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{2a73bcf app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 21 }
+12-28 21:48:43.705  1109  1213 D WindowManagerShell: onActivityRestartAttempt: topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity}, wasVisible=false
+12-28 21:48:43.718   681   716 V WindowManager: Sent Transition (#21) createdAt=12-28 21:48:43.699 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.aniki/.MainActivity } baseActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} topActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} origActivity=null realActivity=ComponentInfo{app.aniki/app.aniki.MainActivity} numActivities=1 lastActiveTime=54254 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{398dc81 Task{d9821af #8 type=standard A=10216:app.aniki}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{80b6126 app.aniki.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 21 }
+12-28 21:48:43.719   681   716 V WindowManager:         {WCT{RemoteToken{398dc81 Task{d9821af #8 type=standard A=10216:app.aniki}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0x387978b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+12-28 21:48:44.031  3489  3494 W app.aniki: Suspending all threads took: 20.891ms
+12-28 21:48:44.068  3489  3494 I app.aniki: NativeAlloc concurrent mark compact GC freed 2842KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5535KB/10MB, paused 22.166ms,5.530ms total 174.661ms
+12-28 21:48:44.095  1428  1428 I NotificationListener: received notification removed event - app.aniki#UserHandle{0},category=-1
+12-28 21:48:44.132   681   817 I ImeTracker: app.aniki:a069b99c: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-28 21:48:44.154  1615  1615 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=app.aniki, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-28 21:48:44.160   681  1961 W PackageConfigPersister: App-specific configuration not found for packageName: app.aniki and userId: 0
+12-28 21:48:44.160  3489  3489 I ImeTracker: app.aniki:a069b99c: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-28 21:48:51.935  5961  5961 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:48:51.937  5961  5961 I AndroidRuntime: Using default boot image
+12-28 21:48:51.937  5961  5961 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:48:52.002  5961  5961 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:48:53.092  5961  5961 D AndroidRuntime: Shutting down VM
+12-28 21:48:55.966  5977  5977 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:48:55.968  5977  5977 I AndroidRuntime: Using default boot image
+12-28 21:48:55.968  5977  5977 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:48:56.029  5977  5977 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:48:57.053  5977  5977 D AndroidRuntime: Shutting down VM
+12-28 21:48:59.928  5994  5994 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:48:59.932  5994  5994 I AndroidRuntime: Using default boot image
+12-28 21:48:59.932  5994  5994 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:48:59.997  5994  5994 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:01.022  5994  5994 D AndroidRuntime: Shutting down VM
+12-28 21:49:03.895  6010  6010 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:03.897  6010  6010 I AndroidRuntime: Using default boot image
+12-28 21:49:03.897  6010  6010 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:03.958  6010  6010 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:04.989  6010  6010 D AndroidRuntime: Shutting down VM
+12-28 21:49:07.860  6027  6027 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:07.862  6027  6027 I AndroidRuntime: Using default boot image
+12-28 21:49:07.862  6027  6027 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:07.926  6027  6027 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:08.957  6027  6027 D AndroidRuntime: Shutting down VM
+12-28 21:49:11.838  6065  6065 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:11.840  6065  6065 I AndroidRuntime: Using default boot image
+12-28 21:49:11.840  6065  6065 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:11.908  6065  6065 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:12.939  6065  6065 D AndroidRuntime: Shutting down VM
+12-28 21:49:15.828  6086  6086 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:15.831  6086  6086 I AndroidRuntime: Using default boot image
+12-28 21:49:15.831  6086  6086 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:15.892  6086  6086 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:16.926  6086  6086 D AndroidRuntime: Shutting down VM
+12-28 21:49:19.806  6102  6102 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:19.808  6102  6102 I AndroidRuntime: Using default boot image
+12-28 21:49:19.809  6102  6102 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:19.874  6102  6102 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:20.907  6102  6102 D AndroidRuntime: Shutting down VM
+12-28 21:49:27.617  6153  6153 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:27.620  6153  6153 I AndroidRuntime: Using default boot image
+12-28 21:49:27.620  6153  6153 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:27.683  6153  6153 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:28.708  6153  6153 D AndroidRuntime: Shutting down VM
+12-28 21:49:31.583  6173  6173 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:31.585  6173  6173 I AndroidRuntime: Using default boot image
+12-28 21:49:31.585  6173  6173 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:31.648  6173  6173 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:32.672  6173  6173 D AndroidRuntime: Shutting down VM
+12-28 21:49:35.544  6189  6189 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:35.547  6189  6189 I AndroidRuntime: Using default boot image
+12-28 21:49:35.547  6189  6189 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:35.609  6189  6189 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:36.634  6189  6189 D AndroidRuntime: Shutting down VM
+12-28 21:49:39.505  6205  6205 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:39.507  6205  6205 I AndroidRuntime: Using default boot image
+12-28 21:49:39.507  6205  6205 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:39.570  6205  6205 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:40.598  6205  6205 D AndroidRuntime: Shutting down VM
+12-28 21:49:43.494  6221  6221 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:43.496  6221  6221 I AndroidRuntime: Using default boot image
+12-28 21:49:43.496  6221  6221 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:43.560  6221  6221 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:44.590  6221  6221 D AndroidRuntime: Shutting down VM
+12-28 21:49:47.469  6261  6261 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:49:47.471  6261  6261 I AndroidRuntime: Using default boot image
+12-28 21:49:47.471  6261  6261 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:49:47.535  6261  6261 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:49:48.561  6261  6261 D AndroidRuntime: Shutting down VM
+12-28 21:49:49.579  3489  3527 I app.aniki: AssetManager2(0x786f1ad5af38) locale list changing from [] to [en-US]
+12-28 21:49:49.580  3489  3527 I app.aniki: AssetManager2(0x786f1ad670f8) locale list changing from [] to [en-US]
+12-28 21:49:49.580  3489  3527 I app.aniki: AssetManager2(0x786f1ad58058) locale list changing from [] to [en-US]
+12-28 21:49:49.581  3489  3527 I app.aniki: AssetManager2(0x786f1ad5c1f8) locale list changing from [] to [en-US]
+12-28 21:49:49.581  3489  3527 I app.aniki: AssetManager2(0x786f1ad60078) locale list changing from [] to [en-US]
+12-28 21:49:49.582  3489  3527 I app.aniki: AssetManager2(0x786f1ad64858) locale list changing from [] to [en-US]
+12-28 21:49:49.583  3489  3527 I app.aniki: AssetManager2(0x786f1ad62f58) locale list changing from [] to [en-US]
+12-28 21:49:49.583  3489  3527 I app.aniki: AssetManager2(0x786f1ad64e98) locale list changing from [] to [en-US]
+12-28 21:49:49.584  3489  3527 I app.aniki: AssetManager2(0x786f1ad5fa38) locale list changing from [] to [en-US]
+12-28 21:49:49.584  3489  3527 I app.aniki: AssetManager2(0x786f1ad60398) locale list changing from [] to [en-US]
+12-28 21:49:49.584  3489  3527 I app.aniki: AssetManager2(0x786f1ad654d8) locale list changing from [] to [en-US]
+12-28 21:49:49.585  3489  3527 I app.aniki: AssetManager2(0x786f1ad5fd58) locale list changing from [] to [en-US]
+12-28 21:49:49.586  3489  3527 I app.aniki: AssetManager2(0x786f1ad657f8) locale list changing from [] to [en-US]
+12-28 21:49:49.586  3489  3527 I app.aniki: AssetManager2(0x786f1ad64538) locale list changing from [] to [en-US]
+12-28 21:49:49.587  3489  3527 I app.aniki: AssetManager2(0x786f1ad6bf18) locale list changing from [] to [en-US]
+12-28 21:49:49.587  3489  3527 I app.aniki: AssetManager2(0x786f1ad6db38) locale list changing from [] to [en-US]
+12-28 21:49:49.588  3489  3527 I app.aniki: AssetManager2(0x786f1ad67738) locale list changing from [] to [en-US]
+12-28 21:49:49.588  3489  3527 I app.aniki: AssetManager2(0x786f1ad6c558) locale list changing from [] to [en-US]
+12-28 21:49:49.588  3489  3527 I app.aniki: AssetManager2(0x786f1ad6cb98) locale list changing from [] to [en-US]
+12-28 21:49:49.592  3489  3527 I app.aniki: AssetManager2(0x786f1ad69038) locale list changing from [] to [en-US]
+12-28 21:49:49.592  3489  3527 I app.aniki: AssetManager2(0x786f1ad6a618) locale list changing from [] to [en-US]
+12-28 21:49:49.592  3489  3527 I app.aniki: AssetManager2(0x786f1ad68098) locale list changing from [] to [en-US]
+12-28 21:49:49.593  3489  3527 I app.aniki: AssetManager2(0x786f1ad6d1d8) locale list changing from [] to [en-US]
+12-28 21:49:49.593  3489  3527 I app.aniki: AssetManager2(0x786f1ad69998) locale list changing from [] to [en-US]
+12-28 21:49:49.593  3489  3527 I app.aniki: AssetManager2(0x786f1ad6bbf8) locale list changing from [] to [en-US]
+12-28 21:49:49.595  3489  3527 I app.aniki: AssetManager2(0x786f1ad689f8) locale list changing from [] to [en-US]
+12-28 21:49:49.595  3489  3527 I app.aniki: AssetManager2(0x786f1ad6edf8) locale list changing from [] to [en-US]
+12-28 21:49:49.596  3489  3527 I app.aniki: AssetManager2(0x786f1ad6b8d8) locale list changing from [] to [en-US]
+12-28 21:49:49.596  3489  3527 I app.aniki: AssetManager2(0x786f1ad6c238) locale list changing from [] to [en-US]
+12-28 21:49:49.597  3489  3527 I app.aniki: AssetManager2(0x786f1ad6b5b8) locale list changing from [] to [en-US]
+12-28 21:49:49.597  3489  3527 I app.aniki: AssetManager2(0x786f1ad67d78) locale list changing from [] to [en-US]
+12-28 21:49:49.598  3489  3527 I app.aniki: AssetManager2(0x786f1ad76af8) locale list changing from [] to [en-US]
+12-28 21:49:49.599  3489  3527 I app.aniki: AssetManager2(0x786f1ad703d8) locale list changing from [] to [en-US]
+12-28 21:49:49.599  3489  3527 I app.aniki: AssetManager2(0x786f1ad6f758) locale list changing from [] to [en-US]
+12-28 21:49:49.599  3489  3527 I app.aniki: AssetManager2(0x786f1ad732b8) locale list changing from [] to [en-US]
+12-28 21:49:49.599  3489  3527 I app.aniki: AssetManager2(0x786f1ad706f8) locale list changing from [] to [en-US]
+12-28 21:49:49.600  3489  3527 I app.aniki: AssetManager2(0x786f1ad6fa78) locale list changing from [] to [en-US]
+12-28 21:49:49.600  3489  3527 I app.aniki: AssetManager2(0x786f1ad73c18) locale list changing from [] to [en-US]
+12-28 21:49:49.601  3489  3527 I app.aniki: AssetManager2(0x786f1ad70a18) locale list changing from [] to [en-US]
+12-28 21:49:49.603  3489  3527 I app.aniki: AssetManager2(0x786f1ad74ed8) locale list changing from [] to [en-US]
+12-28 21:49:49.603  3489  3527 I app.aniki: AssetManager2(0x786f1ad72318) locale list changing from [] to [en-US]
+12-28 21:49:49.603  3489  3527 I app.aniki: AssetManager2(0x786f1ad735d8) locale list changing from [] to [en-US]
+12-28 21:49:49.603  3489  3527 I app.aniki: AssetManager2(0x786f1ad75e78) locale list changing from [] to [en-US]
+12-28 21:49:49.603  3489  3527 I app.aniki: AssetManager2(0x786f1ad764b8) locale list changing from [] to [en-US]
+12-28 21:49:49.604  3489  3527 I app.aniki: AssetManager2(0x786f1ad72958) locale list changing from [] to [en-US]
+12-28 21:49:49.604  3489  3527 I app.aniki: AssetManager2(0x786f1ad7c598) locale list changing from [] to [en-US]
+12-28 21:49:49.605  3489  3527 I app.aniki: AssetManager2(0x786f1ad796b8) locale list changing from [] to [en-US]
+12-28 21:49:49.606  3489  3527 I app.aniki: AssetManager2(0x786f1ad79078) locale list changing from [] to [en-US]
+12-28 21:49:49.606  3489  3527 I app.aniki: AssetManager2(0x786f1ad88118) locale list changing from [] to [en-US]
+12-28 21:49:49.606  3489  3527 I app.aniki: AssetManager2(0x786f1ad8acd8) locale list changing from [] to [en-US]
+12-28 21:49:49.607  3489  3527 I app.aniki: AssetManager2(0x786f1ad913f8) locale list changing from [] to [en-US]
+12-28 21:49:49.607  3489  3527 I app.aniki: AssetManager2(0x786f1ad94c38) locale list changing from [] to [en-US]
+12-28 21:49:49.608  3489  3527 I app.aniki: AssetManager2(0x786f1ad98ab8) locale list changing from [] to [en-US]
+12-28 21:49:49.609  3489  3527 I app.aniki: AssetManager2(0x786f1ad9d5b8) locale list changing from [] to [en-US]
+12-28 21:49:49.609  3489  3527 I app.aniki: AssetManager2(0x786f1ad9b358) locale list changing from [] to [en-US]
+12-28 21:49:49.610  3489  3527 I app.aniki: AssetManager2(0x786f1ad9bfd8) locale list changing from [] to [en-US]
+12-28 21:49:49.610  3489  3527 I app.aniki: AssetManager2(0x786f1ada84b8) locale list changing from [] to [en-US]
+12-28 21:49:49.610  3489  3527 I app.aniki: AssetManager2(0x786f1ada87d8) locale list changing from [] to [en-US]
+12-28 21:49:49.610  3489  3527 I app.aniki: AssetManager2(0x786f1adaaa38) locale list changing from [] to [en-US]
+12-28 21:49:49.611  3489  3527 I app.aniki: AssetManager2(0x786f1ada7b58) locale list changing from [] to [en-US]
+12-28 21:49:49.612  3489  3527 I app.aniki: AssetManager2(0x786f1ada9a98) locale list changing from [] to [en-US]
+12-28 21:49:49.612  3489  3527 I app.aniki: AssetManager2(0x786f1ada9458) locale list changing from [] to [en-US]
+12-28 21:49:49.613  3489  3527 I app.aniki: AssetManager2(0x786f1ada9778) locale list changing from [] to [en-US]
+12-28 21:49:49.613  3489  3527 I app.aniki: AssetManager2(0x786f1adbef38) locale list changing from [] to [en-US]
+12-28 21:49:49.613  3489  3527 I app.aniki: AssetManager2(0x786f1adbe5d8) locale list changing from [] to [en-US]
+12-28 21:49:49.615  3489  3527 I app.aniki: AssetManager2(0x786f1adc30d8) locale list changing from [] to [en-US]
+12-28 21:49:49.615  3489  3527 I app.aniki: AssetManager2(0x786f1adbe8f8) locale list changing from [] to [en-US]
+12-28 21:49:49.616  3489  3527 I app.aniki: AssetManager2(0x786f1adc01f8) locale list changing from [] to [en-US]
+12-28 21:49:49.616  3489  3527 I app.aniki: AssetManager2(0x786f1adc2138) locale list changing from [] to [en-US]
+12-28 21:49:49.616  3489  3527 I app.aniki: AssetManager2(0x786f1adc0b58) locale list changing from [] to [en-US]
+12-28 21:49:49.617  3489  3527 I app.aniki: AssetManager2(0x786f1adc5338) locale list changing from [] to [en-US]
+12-28 21:49:49.617  3489  3527 I app.aniki: AssetManager2(0x786f1adcec58) locale list changing from [] to [en-US]
+12-28 21:49:49.633  3489  3527 I app.aniki: AssetManager2(0x786f1adcd998) locale list changing from [] to [en-US]
+12-28 21:49:49.634  3489  3527 I app.aniki: AssetManager2(0x786f1add8bb8) locale list changing from [] to [en-US]
+12-28 21:49:49.634  3489  3527 I app.aniki: AssetManager2(0x786f1add8898) locale list changing from [] to [en-US]
+12-28 21:49:49.634  3489  3527 I app.aniki: AssetManager2(0x786f1addcd58) locale list changing from [] to [en-US]
+12-28 21:49:49.634  3489  3527 I app.aniki: AssetManager2(0x786f1addd398) locale list changing from [] to [en-US]
+12-28 21:49:49.634  3489  3527 I app.aniki: AssetManager2(0x786f1adcaab8) locale list changing from [] to [en-US]
+12-28 21:49:49.635  3489  3527 I app.aniki: AssetManager2(0x786f1addd078) locale list changing from [] to [en-US]
+12-28 21:49:49.635  3489  3527 I app.aniki: AssetManager2(0x786f1adde658) locale list changing from [] to [en-US]
+12-28 21:49:49.635  3489  3527 I app.aniki: AssetManager2(0x786f1add8ed8) locale list changing from [] to [en-US]
+12-28 21:49:49.635  3489  3527 I app.aniki: AssetManager2(0x786f1add8258) locale list changing from [] to [en-US]
+12-28 21:49:49.635  3489  3527 I app.aniki: AssetManager2(0x786f1addd9d8) locale list changing from [] to [en-US]
+12-28 21:49:49.636  3489  3527 I app.aniki: AssetManager2(0x786f1addbdb8) locale list changing from [] to [en-US]
+12-28 21:49:49.636  3489  3527 I app.aniki: AssetManager2(0x786f1addae18) locale list changing from [] to [en-US]
+12-28 21:49:49.636  3489  3527 I app.aniki: AssetManager2(0x786f1addf2d8) locale list changing from [] to [en-US]
+12-28 21:49:49.636  3489  3527 I app.aniki: AssetManager2(0x786f1add8578) locale list changing from [] to [en-US]
+12-28 21:49:49.637  3489  3527 I app.aniki: AssetManager2(0x786f1add7f38) locale list changing from [] to [en-US]
+12-28 21:49:49.637  3489  3527 I app.aniki: AssetManager2(0x786f1add9838) locale list changing from [] to [en-US]
+12-28 21:49:49.638  3489  3527 I app.aniki: AssetManager2(0x786f1addba98) locale list changing from [] to [en-US]
+12-28 21:49:49.638  3489  3527 I app.aniki: AssetManager2(0x786f1add9518) locale list changing from [] to [en-US]
+12-28 21:49:49.638  3489  3527 I app.aniki: AssetManager2(0x786f1add9b58) locale list changing from [] to [en-US]
+12-28 21:49:49.638  3489  3527 I app.aniki: AssetManager2(0x786f1adddcf8) locale list changing from [] to [en-US]
+12-28 21:49:49.639  3489  3527 I app.aniki: AssetManager2(0x786f1addc718) locale list changing from [] to [en-US]
+12-28 21:49:49.639  3489  3527 I app.aniki: AssetManager2(0x786f1addca38) locale list changing from [] to [en-US]
+12-28 21:49:49.639  3489  3527 I app.aniki: AssetManager2(0x786f1adda7d8) locale list changing from [] to [en-US]
+12-28 21:49:49.639  3489  3527 I app.aniki: AssetManager2(0x786f1addb458) locale list changing from [] to [en-US]
+12-28 21:49:49.640  3489  3527 I app.aniki: AssetManager2(0x786f1addefb8) locale list changing from [] to [en-US]
+12-28 21:49:49.640  3489  3527 I app.aniki: AssetManager2(0x786f1ade0bd8) locale list changing from [] to [en-US]
+12-28 21:49:49.640  3489  3527 I app.aniki: AssetManager2(0x786f1addc3f8) locale list changing from [] to [en-US]
+12-28 21:49:49.640  3489  3527 I app.aniki: AssetManager2(0x786f1ade1218) locale list changing from [] to [en-US]
+12-28 21:49:49.641  3489  3527 I app.aniki: AssetManager2(0x786f1ade4a58) locale list changing from [] to [en-US]
+12-28 21:49:49.641  3489  3527 I app.aniki: AssetManager2(0x786f1ade6038) locale list changing from [] to [en-US]
+12-28 21:49:49.642  3489  3527 I app.aniki: AssetManager2(0x786f1ade1e98) locale list changing from [] to [en-US]
+12-28 21:49:49.642  3489  3527 I app.aniki: AssetManager2(0x786f1ade2b18) locale list changing from [] to [en-US]
+12-28 21:49:49.643  3489  3527 I app.aniki: AssetManager2(0x786f1ade21b8) locale list changing from [] to [en-US]
+12-28 21:49:49.643  3489  3527 I app.aniki: AssetManager2(0x786f1ade3ab8) locale list changing from [] to [en-US]
+12-28 21:49:49.643  3489  3527 I app.aniki: AssetManager2(0x786f1ade72f8) locale list changing from [] to [en-US]
+12-28 21:49:49.644  3489  3527 I app.aniki: AssetManager2(0x786f1ade3158) locale list changing from [] to [en-US]
+12-28 21:49:49.644  3489  3527 I app.aniki: AssetManager2(0x786f1ade1538) locale list changing from [] to [en-US]
+12-28 21:49:49.644  3489  3527 I app.aniki: AssetManager2(0x786f1ade08b8) locale list changing from [] to [en-US]
+12-28 21:49:49.644  3489  3527 I app.aniki: AssetManager2(0x786f1ade6678) locale list changing from [] to [en-US]
+12-28 21:49:49.644  3489  3527 I app.aniki: AssetManager2(0x786f1addff58) locale list changing from [] to [en-US]
+12-28 21:49:49.645  3489  3527 I app.aniki: AssetManager2(0x786f1ade0598) locale list changing from [] to [en-US]
+12-28 21:49:49.645  3489  3527 I app.aniki: AssetManager2(0x786f1ade24d8) locale list changing from [] to [en-US]
+12-28 21:49:49.645  3489  3527 I app.aniki: AssetManager2(0x786f1ade59f8) locale list changing from [] to [en-US]
+12-28 21:49:49.645  3489  3527 I app.aniki: AssetManager2(0x786f1ade6cb8) locale list changing from [] to [en-US]
+12-28 21:49:49.646  3489  3527 I app.aniki: AssetManager2(0x786f1ade0ef8) locale list changing from [] to [en-US]
+12-28 21:49:49.646  3489  3527 I app.aniki: AssetManager2(0x786f1ade4418) locale list changing from [] to [en-US]
+12-28 21:49:49.647  3489  3527 I app.aniki: AssetManager2(0x786f1ade1b78) locale list changing from [] to [en-US]
+12-28 21:49:49.647  3489  3527 I app.aniki: AssetManager2(0x786f1ade6fd8) locale list changing from [] to [en-US]
+12-28 21:49:49.648  3489  3527 I app.aniki: AssetManager2(0x786f1add6f98) locale list changing from [] to [en-US]
+12-28 21:49:49.648  3489  3527 I app.aniki: AssetManager2(0x786f1add6c78) locale list changing from [] to [en-US]
+12-28 21:49:49.649  3489  3527 I app.aniki: AssetManager2(0x786f1add78f8) locale list changing from [] to [en-US]
+12-28 21:49:49.649  3489  3527 I app.aniki: AssetManager2(0x786f1ade1858) locale list changing from [] to [en-US]
+12-28 21:49:49.650  3489  3527 I app.aniki: AssetManager2(0x786f1adeae58) locale list changing from [] to [en-US]
+12-28 21:49:49.650  3489  3527 I app.aniki: AssetManager2(0x786f1adea818) locale list changing from [] to [en-US]
+12-28 21:50:02.288   681   716 V WindowManager:         {WCT{RemoteToken{398dc81 Task{d9821af #8 type=standard A=10216:app.aniki}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x387978b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}
+12-28 21:50:04.199  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:50:04.199  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:50:07.390  6407  6407 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:50:07.392  6407  6407 I AndroidRuntime: Using default boot image
+12-28 21:50:07.392  6407  6407 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:50:07.454  6407  6407 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:50:08.504  6407  6407 D AndroidRuntime: Shutting down VM
+12-28 21:50:13.802  6441  6441 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:50:13.805  6441  6441 I AndroidRuntime: Using default boot image
+12-28 21:50:13.805  6441  6441 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:50:13.869  6441  6441 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:50:14.893  6441  6441 D AndroidRuntime: Shutting down VM
+12-28 21:50:19.019  6468  6468 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:50:19.022  6468  6468 I AndroidRuntime: Using default boot image
+12-28 21:50:19.022  6468  6468 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:50:19.089  6468  6468 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:50:20.109  6468  6468 D AndroidRuntime: Shutting down VM
+12-28 21:50:23.707  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:50:23.708  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:50:24.237  6548  6548 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:50:24.239  6548  6548 I AndroidRuntime: Using default boot image
+12-28 21:50:24.239  6548  6548 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:50:24.301  6548  6548 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:50:25.318  6548  6548 D AndroidRuntime: Shutting down VM
+12-28 21:50:29.099  6572  6572 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:50:29.103  6572  6572 I AndroidRuntime: Using default boot image
+12-28 21:50:29.104  6572  6572 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:50:29.245  6572  6572 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:50:30.323  6572  6572 D AndroidRuntime: Shutting down VM
+12-28 21:50:34.307  6596  6596 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:50:34.321  6596  6596 I AndroidRuntime: Using default boot image
+12-28 21:50:34.321  6596  6596 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:50:34.448  6596  6596 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:50:35.497  6596  6596 D AndroidRuntime: Shutting down VM
+12-28 21:50:39.242  6624  6624 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 21:50:39.245  6624  6624 I AndroidRuntime: Using default boot image
+12-28 21:50:39.245  6624  6624 I AndroidRuntime: Leaving lock profiling enabled
+12-28 21:50:39.312  6624  6624 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 21:50:40.330  6624  6624 D AndroidRuntime: Shutting down VM
+12-28 21:50:42.322   681   716 V WindowManager:         {WCT{RemoteToken{398dc81 Task{d9821af #8 type=standard A=10216:app.aniki}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0x387978b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+12-28 21:50:42.374   681   817 I ImeTracker: app.aniki:205941c4: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-28 21:50:42.387  1615  1615 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=app.aniki, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-28 21:50:42.389   681  1961 W PackageConfigPersister: App-specific configuration not found for packageName: app.aniki and userId: 0
+12-28 21:50:42.414  3489  3489 I ImeTracker: app.aniki:205941c4: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-28 21:50:42.531  3489  3494 I app.aniki: NativeAlloc concurrent mark compact GC freed 2592KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 6489KB/12MB, paused 11.033ms,23.472ms total 238.941ms
+12-28 21:50:42.575  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:50:42.575  1428  1428 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: A with appInfoTitle: Aniki
+12-28 21:50:44.487   681   716 V WindowManager:         {WCT{RemoteToken{398dc81 Task{d9821af #8 type=standard A=10216:app.aniki}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x387978b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+12-28 21:50:48.673  1428  1428 I NotificationListener: received notification removed event - app.aniki#UserHandle{0},category=-1
+12-28 21:51:00.781  1428  1428 I NotificationListener: received notification removed event - app.aniki#UserHandle{0},category=-1
+12-28 21:51:06.508  1428  1428 I NotificationListener: received notification removed event - app.aniki#UserHandle{0},category=-1
+12-28 21:51:27.209   681   725 I ActivityManager: Killing 1942:android.process.acore/u0a96 (adj 905): Sync transaction while frozen
