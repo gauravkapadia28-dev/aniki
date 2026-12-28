@@ -97,7 +97,7 @@ object Forecasts {
     fun row(method: Method, result: Result, view: String, figures: (String) -> List<Figure>, choice: String = ALL): Forecast? {
         if (result.standing != Standing.RUNS || result.method != method.id || view != DAY && view != WEEK) return null
         if (method.compute !in FORMS) return null
-        val measure = method.reads.first().firstOrNull { it in result.used } ?: return null
+        val measure = method.reads.firstOrNull()?.firstOrNull { it in result.used } ?: return null
         val days = rested(method, result, figures(measure))
         if (days.isEmpty()) return null
         val told = if (method.compute == "usual") range(days, view) else chance(method, result, view, days)

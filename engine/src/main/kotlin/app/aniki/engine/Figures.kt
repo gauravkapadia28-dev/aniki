@@ -71,6 +71,8 @@ class Way(
 class Measure(
     val id: String, val title: String, val unit: String, val ways: List<Way>, val words: List<String> = emptyList(),
     val family: String = id, val high: String = "", val low: String = "",
+    /** Whether the open search looks at it. */ val search: Boolean = true,
+    /** Whether only the version with what is entered knows it. */ val guna: Boolean = false,
 ) {
     fun way(id: String?) = ways.firstOrNull { it.id == id }
 }

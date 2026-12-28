@@ -29,7 +29,12 @@ class Chapter(
     val wrong: Wrong = Wrong.NOTHING,
     /** How far the finished days had come by some hours, for the measures that add up. */
     val parts: List<Part> = emptyList(),
-)
+) {
+    /** The same without the figures of some [measures]. */
+    fun without(measures: Set<String>) = if (measures.isEmpty()) this else Chapter(
+        number, from, to, settled, days, episodes, places, roles, zones, bonds, names, figures.filter { it.measure !in measures }, wrong, parts.filter { it.measure !in measures },
+    )
+}
 
 /**
  * The life in the ledger, written in chapters of four weeks.
