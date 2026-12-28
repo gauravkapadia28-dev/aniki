@@ -50,6 +50,35 @@ class NightTest {
         assertEquals(Standing.WAITS to 3, kept.result("picky").let { it.standing to it.more })
     }
 
+    /** A method can rest on something else than daily numbers. It is asked at once, and says itself what it lacks. */
+    @Test
+    fun oneWithoutNumbersRunsWaitsOrLacksSomething() {
+        val computes = mapOf(
+            "counts" to Computation { w -> w.over(w.today - 6, w.today); mapOf("today" to w.today, "sure" to w.sure) },
+            "waits" to Computation { throw NotYet(3) },
+            "lacks" to Computation { throw Lacking(listOf("the usual looks")) },
+        )
+        fun of(compute: String) = entry(compute, compute, days = 5, reads = emptyList()) + ("of" to listOf("rows:looks"))
+        val days = List(10) { Day(20_000L + it, 0, 1, true) }
+        val kept = Kept(listOf(Chapter(1, 0, 1, true, days = days)))
+        assertEquals(0, Night(register(of("counts"), of("waits"), of("lacks"), computes = computes.keys), kept, computes).work())
+        kept.result("counts").run { assertEquals(listOf(Standing.RUNS, 20_003L, 20_009L, emptyMap<String, Any>(), mapOf("today" to 20_009L, "sure" to 1.0)), listOf(standing, from, to, used, says)) }
+        assertEquals(Standing.WAITS to 3, kept.result("waits").let { it.standing to it.more })
+        assertEquals(Standing.LACKS to listOf("the usual looks"), kept.result("lacks").let { it.standing to it.lacks })
+    }
+
+    @Test
+    fun whatIsGunasRunsInOneVersionOnly() {
+        val computes = mapOf("mean" to mean)
+        val register = register(entry("told", "mean") + ("guna" to true), entry("noticed", "mean"), computes = computes.keys)
+        val kept = kept("numbers" to 10)
+        val night = Night(register, kept, computes)
+        assertEquals(0, night.work())
+        assertEquals(setOf("told" to Side.WITH, "noticed" to Side.WITH, "noticed" to Side.ALONE), kept.results.keys)
+        assertEquals(listOf("noticed"), night.current(Side.ALONE).map { it.id })
+        assertEquals(listOf("told", "noticed"), night.current(Side.WITH).map { it.id })
+    }
+
     @Test
     fun onlyWhatIsDueRunsAndTheRestGoesOnTheNextNight() {
         val ran = ArrayList<String>()

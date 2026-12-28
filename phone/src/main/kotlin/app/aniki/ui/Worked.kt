@@ -37,7 +37,7 @@ class MeasureStory(val title: String, val ways: List<Pair<String, String>>, val 
 class FigureStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Hit>)
 
 /** Tells of the figures and of what the methods of the register made of them, for one version. *Now*, *Portrait* and the question bar take what they show from here. */
-class Worked(private val app: Aniki, private val story: Story, private val register: Register = Register.own) {
+class Worked(private val app: Aniki, private val story: Story, private val register: Register = Register.own.on(story.side)) {
     val side: Side get() = story.side
     private val made get() = app.made.of(side)
     private val told = Results(register) { x, unit -> value(x, unit) }
