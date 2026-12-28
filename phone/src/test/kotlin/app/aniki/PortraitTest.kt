@@ -7,6 +7,7 @@ import app.aniki.engine.Standing
 import app.aniki.made.Verdict
 import app.aniki.ui.Portrait
 import app.aniki.ui.Results
+import app.aniki.ui.Said
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -100,6 +101,25 @@ class PortraitTest {
             assertEquals(before.score, after.score)
             assertEquals(before.scores, after.scores)
         }
+    }
+
+    /** V9 and E25: what else it could be stands at once beside a sentence called wrong, and only beside that very sentence. */
+    @Test
+    fun aSentenceCalledWrongShowsItsRivalAtOnce() {
+        val rival = "It depends on the day: it holds on 92 in 100 from Monday to Friday, and on 60 in 100 on Saturdays and Sundays"
+        val said = mapOf("short_nights" to Verdict("Short nights", Verdict.WRONG))
+        fun one(says: String = "Short nights", side: Side = Side.WITH, verdicts: Map<String, Verdict> = said): Said {
+            val here = result(says, 0.88, "rival" to rival)
+            return Portrait.of(here, null, side, Register.own, { "day $it" }, { it }, verdicts.values, Verdict.wrong(verdicts, here, Register.own)).chapters.single().said.single()
+        }
+        val before = one(verdicts = emptyMap())
+        assertNull("it is only 20% likely", before.doubt)
+        val after = one()
+        assertEquals("But maybe: $rival", after.doubt)
+        assertEquals(listOf(before.says, before.about, before.facts), listOf(after.says, after.about, after.facts))
+        assertNull("it says something else now", one("Long nights").doubt)
+        assertNull("the version alone", one(side = Side.ALONE).doubt)
+        for (word in listOf(Verdict.RIGHT, Verdict.LEAVE)) assertNull(one(verdicts = mapOf("short_nights" to Verdict("Short nights", word))).doubt)
     }
 
     /** E29: a method whose view is none tells what was seen, without a certainty, a rival or a score. */

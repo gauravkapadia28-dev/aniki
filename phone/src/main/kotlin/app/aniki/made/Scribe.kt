@@ -105,7 +105,11 @@ class Scribe(
         try {
             // Only this counts as a time on the charger. A screen that brings the days up to date doesn't put the methods off.
             if (may()) last = now()
-            val night = Night(register, made, without = Verdict.left(ledger))
+            val verdicts = Verdict.all(ledger)
+            val night = Night(
+                register, made, without = verdicts.filterValues { it.word == Verdict.LEAVE }.keys,
+                first = Verdict.wrong(verdicts, made.with.results(), register),
+            )
             val left = night.work(may)
             foresee(night)
             return left

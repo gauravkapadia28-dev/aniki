@@ -74,7 +74,7 @@ What was decided, why, and what would change it. The requirements themselves are
 
 36. **Methods are entries in files.** What a method reads, how many days it needs, what it is compared with and what would show it wrong stand in `engine/src/main/resources/register`, one file for each chapter. A measure can be described there as well. So most methods need no new code. An entry with a word that nobody knows is refused, because a misspelt yardstick would otherwise be passed over in silence. The others go on.
 
-37. **Results wait for the charger.** The chapters are brought up to date whenever somebody looks. The methods run after them, on the charger only, the one that waited longest first. Each is noted before it begins, so one that never ends goes to the back of the queue. One runs again when its entry or the chapters have changed.
+37. **Results wait for the charger.** The chapters are brought up to date whenever somebody looks. The methods run after them, on the charger only, the one that waited longest first. Each is noted before it begins, so one that never ends goes to the back of the queue. One runs again when its entry or the chapters have changed. With what you enter, one whose sentence you called wrong goes ahead of the queue for as long as the sentence stands, also one that never ends.
 
 38. **A statement is about days to come.** "Most of your nights are short" means that most of those of the next seven days will be. So the days that follow can show it wrong, and how often such statements were right can be counted. Nights that hang together count for fewer than they are; without that, the certainties came out too high.
 
