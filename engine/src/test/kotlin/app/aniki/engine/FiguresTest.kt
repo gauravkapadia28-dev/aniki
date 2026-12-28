@@ -1,5 +1,6 @@
 package app.aniki.engine
 
+import app.aniki.engine.find.MARKS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -87,6 +88,47 @@ class FiguresTest {
         val way = Way("export", "the export", From.ENTRIES, Take.MEAN, listOf(Seen.Value), 0.0, stream = "samsung.health.hrv", field = "binning_data.rmssd", during = During.NIGHT)
         val all = Chronicle(book, one.start, listOf(Measure("hrv", "Variation", "ms", listOf(way)))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).flatMap { c.write(it, one.end).figures } }
         assertEquals(listOf(35.5), all.mapNotNull { it.value })
+    }
+
+    /** E27, S13: how far a day had come at the same hour. */
+    @Test
+    fun thePartsOfADayNeverFall() {
+        val all = chapters(Invented(605, 60))
+        val figures = all.flatMap { it.figures }.associateBy { it.measure to it.day }
+        val parts = all.flatMap { it.parts }
+        assertEquals(setOf("steps", "screen_hours", "pickups", "notifications", "messages", "home_hours", "work_hours", "walk_hours"), parts.map { it.measure }.toSet())
+        for (p in parts) {
+            val whole = figures.getValue(p.measure to p.day)
+            assertTrue("$whole", whole.valid)
+            assertTrue("$whole ${p.values.toList()}", p.values.size == MARKS.size && p.values.toList().zipWithNext().all { (a, b) -> a <= b + 1e-9 } && p.values.last() <= whole.value!!)
+        }
+        val last = all.last().days.last().number
+        assertTrue("the day that isn't over has none", parts.none { it.day == last })
+    }
+
+    @Test
+    fun stepsByAnHourAreThoseOfTheEntriesUpToIt() {
+        val one = Invented(605, 40)
+        val way = Way("watch", "the watch", From.ENTRIES, Take.SUM, listOf(Seen.Value), 0.0, stream = "health.steps", field = "count")
+        // Something to count every fifty minutes, day and night, and more the later it is in the period.
+        val counted = (one.start until one.end step 50 * MIN).mapIndexed { i, t -> Invented.Said("health.steps", t, t + 5 * MIN, "app" to "com.example.watch", "count" to 1 + i % 97, key = "$i") }
+        val book = one.with(*counted.toTypedArray())
+        val chronicle = Chronicle(book, one.start, listOf(Measure("steps", "Steps", "steps", listOf(way))))
+        val all = (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).map { chronicle.write(it, one.end) }
+        val days = all.flatMap { it.days }.associateBy { it.number }
+        val parts = all.flatMap { it.parts }
+        assertTrue("${parts.size}", parts.size > 25)
+        for (p in parts) {
+            val day = days.getValue(p.day)
+            val told = MARKS.map { h -> counted.filter { it.from >= day.from && it.from < minOf(day.to, day.from + h * HOUR) }.sumOf { (it.fields.toMap().getValue("count") as Int).toDouble() } }
+            assertEquals("${p.day}", told, p.values.toList())
+        }
+    }
+
+    @Test
+    fun aDayWithoutAValueHasNoParts() {
+        val one = Invented(605, 30)
+        assertTrue(chapters(one, one.without("health.*", "phone.*")).all { it.parts.isEmpty() })
     }
 
     /** A plan that was called off stands in the calendar still. */

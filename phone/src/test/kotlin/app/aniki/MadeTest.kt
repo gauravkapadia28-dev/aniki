@@ -65,6 +65,11 @@ class MadeTest {
             val direct = chronicle.write(number, one.end)
             assertEquals(direct.episodes.map(::told).sorted(), episodes)
             assertEquals(direct.days.map { it.number to it.from }, made.with.days(direct.from, direct.to).map { it.number to it.from })
+            val dates = direct.days.map { it.number }.toSet()
+            for (measure in listOf("steps", "screen_hours")) {
+                assertEquals(direct.parts.filter { it.measure == measure }.map { it.day to it.values.toList() }, made.with.parts(measure).filter { it.day in dates }.map { it.day to it.values.toList() })
+            }
+            assertTrue(direct.parts.isNotEmpty())
         }
         assertTrue("nothing new, nothing written", !scribe.write(maxAge = HOUR))
         val before = all(made.with)
