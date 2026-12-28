@@ -52,7 +52,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
     private val ledger = app.ledger
     private val plain = Plain(Log::clock, app.labels::of)
     private val end = min(span.to, now)
-    private val names = ledger.names().filterTo(HashSet()) { !it.startsWith(Streams.MADE) && (side == Side.WITH || !Streams.entered(it)) }
+    private val names = ledger.names().filterTo(HashSet()) { !it.startsWith(Streams.MADE) && it != "said.question" && (side == Side.WITH || !Streams.entered(it)) }
     private val by = HashMap<String, List<Raw>>()
 
     /** The entries of this day that no episode of the engine holds, once it is known which those are. */

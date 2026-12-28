@@ -47,7 +47,10 @@ object Streams {
         event("said.name", "Names you gave", "A name for a place, with where it is. It is a label and changes nothing that is worked out"),
         event("said.wrong", "What you called wrong", "A stretch of time that Aniki got wrong, by its kind and its beginning. `wrong` is false when that is taken back"),
         event("said.verdict", "What you said about a sentence", "The owner's word on a sentence of Aniki's. `of` names what it rests on, `says` is the sentence. `verdict` is `right`, `wrong`, `leave` for not looking into it any more, or missing when that is taken back"),
+        event("said.question", "Questions you saved", "Two daily numbers that the owner wants to see tested together, with the days between them and the direction. `gone` takes it back"),
         event("made.forecast", "Forecasts", "What Aniki expected, written before its time and never changed. It is no reading. `side`, `view`, `from` and `to` say which version and which dates, and `all` holds one row for each method"),
+        event("made.review", "Reviews", "What Aniki gathered at the end of four weeks, never changed afterwards. It is no reading"),
+        event("made.looked", "Forecasts you looked at", "That a forecast was on the screen before its time, so that its score can be kept apart. It is no reading"),
 
         // Phone: about the instrument.
         snapshot("phone.device", "This phone", "Model, Android version, vendor version, security patch"),
@@ -79,6 +82,8 @@ object Streams {
         event("phone.cells", "Mobile cells", "Mobile cells in reach"),
         event("phone.bluetooth", "Bluetooth", "Bluetooth devices that connect and disconnect"),
         import("phone.apps", "App use", "Which app and screen came to the front, to the millisecond"),
+        import("phone.app_totals", "Android's totals of app use", "How long each app was in front in one stretch, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end, `rows` hold an app and its milliseconds. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself."),
+        import("phone.app_data", "The data of each app", "How many bytes each app received and sent in one stretch, as Android counted them. `rows` hold an app, `mobile` or `wifi`, the bytes received and the bytes sent. What was sent and to whom isn't known."),
         import("phone.diary", "Android's diary", "Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery"),
         import("phone.calls", "Calls", "The phone's call list"),
         event("phone.notices", "Notifications", "Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation"),

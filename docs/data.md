@@ -14,7 +14,10 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `said.name` | event | A name for a place, with where it is. It is a label and changes nothing that is worked out |  |
 | `said.wrong` | event | A stretch of time that Aniki got wrong, by its kind and its beginning. `wrong` is false when that is taken back |  |
 | `said.verdict` | event | The owner's word on a sentence of Aniki's. `of` names what it rests on, `says` is the sentence. `verdict` is `right`, `wrong`, `leave` for not looking into it any more, or missing when that is taken back |  |
+| `said.question` | event | Two daily numbers that the owner wants to see tested together, with the days between them and the direction. `gone` takes it back |  |
 | `made.forecast` | event | What Aniki expected, written before its time and never changed. It is no reading. `side`, `view`, `from` and `to` say which version and which dates, and `all` holds one row for each method |  |
+| `made.review` | event | What Aniki gathered at the end of four weeks, never changed afterwards. It is no reading |  |
+| `made.looked` | event | That a forecast was on the screen before its time, so that its score can be kept apart. It is no reading |  |
 | `phone.device` | snapshot | Model, Android version, vendor version, security patch |  |
 | `phone.sensors` | snapshot | Every sensor the phone lists, with its limits |  |
 | `phone.installed` | import | Apps with version and update time; shows when an instrument changed |  |
@@ -37,6 +40,8 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.cells` | event | Mobile cells in reach |  |
 | `phone.bluetooth` | event | Bluetooth devices that connect and disconnect |  |
 | `phone.apps` | import | Which app and screen came to the front, to the millisecond |  |
+| `phone.app_totals` | import | How long each app was in front in one stretch, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end, `rows` hold an app and its milliseconds. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself. |  |
+| `phone.app_data` | import | How many bytes each app received and sent in one stretch, as Android counted them. `rows` hold an app, `mobile` or `wifi`, the bytes received and the bytes sent. What was sent and to whom isn't known. |  |
 | `phone.diary` | import | Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery |  |
 | `phone.calls` | import | The phone's call list |  |
 | `phone.notices` | event | Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation |  |

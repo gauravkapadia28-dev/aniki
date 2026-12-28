@@ -39,6 +39,8 @@ fails when a class uses something that is listed for another, or that is listed 
 | `about_the_phone` | `device` | Model and software version | none | `phone.device` | `android.os.Build`, `java.lang.Class.getField`, `java.lang.reflect.Field` | `DeviceFacts` |
 | `guna_entries` | `guna` | What you entered in Guna, as far as Guna hands it over | the switch in Guna's settings | `guna.*` | the store `app.guna.tracker.handover` |  |
 | `your_files` | `files` | A file that you open with Aniki or share with it | the file you picked | `file.*` | `android.content.ContentResolver.openInputStream`, `android.content.ContentResolver.query`, `android.content.ContentResolver.getType`, `android.provider.OpenableColumns` | `Added` |
+| `usage_totals` | `app_totals` | Android's own totals of app use | usage access | `phone.app_totals` | `android.app.usage` | `AppTotals` |
+| `data_use` | `app_data` | Android's count of data for each app | usage access | `phone.app_data` | `android.app.usage`, `android.content.pm.PackageManager.getPackagesForUid` | `AppData` |
 
 The doors `notifications`, `players`, `text_messages` are opened by the companion. They have a page of their own, doors-companion.md.
 

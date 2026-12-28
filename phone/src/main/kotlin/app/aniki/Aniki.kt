@@ -25,6 +25,8 @@ import app.aniki.record.Rounds
 import app.aniki.record.Source
 import app.aniki.record.Whereabout
 import app.aniki.record.sources.AndroidsDiary
+import app.aniki.record.sources.AppData
+import app.aniki.record.sources.AppTotals
 import app.aniki.record.sources.Apps
 import app.aniki.record.sources.Audio
 import app.aniki.record.sources.Battery
@@ -124,6 +126,8 @@ class Aniki : Application(), Host {
             walk,
             Screen(),
             Apps(),
+            AppTotals(),
+            AppData(),
             AndroidsDiary(),
             Audio(),
             Hold("phone.hold"),

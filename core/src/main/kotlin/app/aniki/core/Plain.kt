@@ -111,6 +111,54 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "phone.calendar" -> plan(o, e.t0).let { Worded(text("title") ?: "A plan without a name", it) }
             "phone.photos" -> Worded("A ${text("kind") ?: "photo"}", listOfNotNull(if ("latitude" in o) "The camera noted where" else null, (e.t1 - e.t0).takeIf { it > 0 }?.let { "${Checks.span(it)} long" }))
             "phone.apps" -> Worded("Apps in front of you", listOf((o["names"] as? List<*>).orEmpty().map { app("$it".substringBefore('/')) }.distinct().joinToString(", ")))
+            "phone.app_totals" -> {
+                val period = when (text("span")) {
+                    "day" -> "1 day"
+                    "week" -> "7 days"
+                    "month" -> "30 days"
+                    "year" -> "365 days"
+                    else -> null
+                }
+                val rows = (o["rows"] as? List<*>).orEmpty().mapNotNull { row ->
+                    val pair = row as? List<*> ?: return@mapNotNull null
+                    val name = pair.getOrNull(0) as? String ?: return@mapNotNull null
+                    val ms = (pair.getOrNull(1) as? Number)?.toLong() ?: return@mapNotNull null
+                    name to ms
+                }.filter { it.second > 0 }.sortedByDescending { it.second }
+                val total = rows.sumOf { it.second }
+                Worded(
+                    if (period == null) spec.title else "Android's total for $period",
+                    listOfNotNull(total.takeIf { it > 0 }?.let { "In all, ${Checks.span(it)}" }) + rows.take(5).map { "${app(it.first)}: ${Checks.span(it.second)}" },
+                )
+            }
+            "phone.app_data" -> {
+                val rows = (o["rows"] as? List<*>).orEmpty().mapNotNull { row ->
+                    val pair = row as? List<*> ?: return@mapNotNull null
+                    val name = pair.getOrNull(0) as? String ?: return@mapNotNull null
+                    if (pair.getOrNull(1) !is String) return@mapNotNull null
+                    val received = (pair.getOrNull(2) as? Number)?.toLong() ?: return@mapNotNull null
+                    val sent = (pair.getOrNull(3) as? Number)?.toLong() ?: return@mapNotNull null
+                    Triple(name, received, sent)
+                }
+                val apps = LinkedHashMap<String, LongArray>()
+                var allReceived = 0L
+                var allSent = 0L
+                for ((name, received, sent) in rows) {
+                    allReceived += received
+                    allSent += sent
+                    val sum = apps.getOrPut(name) { LongArray(2) }
+                    sum[0] += received
+                    sum[1] += sent
+                }
+                if (apps.isEmpty()) Worded(spec.title) else {
+                    val top = apps.entries.sortedByDescending { it.value[0] + it.value[1] }.take(5)
+                    Worded(
+                        if (apps.size == 1) "Data of 1 app" else "Data of ${apps.size} apps",
+                        listOf("In all, ${Checks.size(allReceived.toDouble())} received and ${Checks.size(allSent.toDouble())} sent") +
+                            top.map { (name, sum) -> "${name.split('+').joinToString(" and ", transform = app)}: ${Checks.size(sum[0].toDouble())} received and ${Checks.size(sum[1].toDouble())} sent" },
+                    )
+                }
+            }
             "phone.diary" -> Worded("Android's own notes on the battery")
             "world.weather" -> Worded("Weather in ${text("city") ?: "the nearest city"}", listOfNotNull(
                 number("low")?.let { low -> number("high")?.let { between(low, it, "°C") } }, number("rain")?.let { if (it < 0.5) "No rain" else "${short(it)} mm of rain" }, number("pm2_5")?.let { "${short(it)} µg/m³ of fine dust" },
@@ -128,7 +176,10 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                 },
                 listOfNotNull(text("says")),
             )
+            "said.question" -> Worded(if (yes("gone")) "You took back a question" else "You saved a question")
             "made.forecast" -> Worded("Aniki wrote down what it expects")
+            "made.review" -> Worded("Aniki looked back on four weeks")
+            "made.looked" -> Worded("You looked at what Aniki expects")
             "file.chat" -> Worded(if (yes("own")) "You wrote${text("with")?.let { " to $it" } ?: ""}" else "A message from ${text("from") ?: text("with") ?: "somebody"}", listOfNotNull(text("chat")?.let { "In the group $it" }))
             "recorder.start" -> Worded("Aniki started recording", listOfNotNull(text("reason")?.let { "Because ${told(it)}" }, text("last_end")?.let { "Before that it had stopped: ${told(it)}" }))
             "recorder.source" -> Worded("${words(text("source") ?: "a source").replaceFirstChar { it.uppercase() }}: ${STATES[text("state")] ?: "changed"}", listOfNotNull(text("detail")))
