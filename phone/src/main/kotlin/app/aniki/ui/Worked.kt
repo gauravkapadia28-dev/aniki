@@ -68,7 +68,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         result?.from?.let { from -> "Days" to story.dates(from, checkNotNull(result.to)) },
         "Needs" to "${method.days} days", "Comes from" to method.origin,
         method.yardstick?.let { "Compared with" to "${it.people} (${it.year})" }, method.yardstick?.let { "Read in" to "${it.source}. There: ${it.stands}" },
-        "What it expects" to method.expects, "Version" to "${result?.version ?: method.version}",
+        "What it expects" to Results.expects(method), "Version" to "${result?.version ?: method.version}",
     )
 
     private fun used(measure: Measure, result: Result?): String {

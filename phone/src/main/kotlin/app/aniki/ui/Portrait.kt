@@ -30,6 +30,7 @@ import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.engine.Statement
+import app.aniki.engine.View
 import app.aniki.made.Verdict
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -48,7 +49,7 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
          * [date] writes a date, [nameOf] says what a source is called, and [sentence] what came of a method that makes no statement.
          */
         fun of(here: Map<String, Result>, there: Map<String, Result>?, side: Side, register: Register, date: (Long) -> String, nameOf: (String) -> String, verdicts: Collection<Verdict> = emptyList(), sentence: (Method, Result?) -> String? = { _, _ -> null }): Portrait {
-            fun all(some: Map<String, Result>) = register.methods.mapNotNull { m -> some[m.id]?.let(Statement::of)?.let { m to it } }
+            fun all(some: Map<String, Result>) = register.methods.filter { it.view != View.NONE }.mapNotNull { m -> some[m.id]?.let(Statement::of)?.let { m to it } }
             val own = all(here)
             val others = there?.let(::all)?.associate { (m, s) -> m.id to s }
             val missing = others.orEmpty().filterKeys { id -> own.none { it.first.id == id } }
@@ -85,7 +86,7 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
                 s.rival?.takeIf { s.rivalSure >= 0.5 }?.let { "But maybe: $it" },
                 listOfNotNull(
                     before?.let { "How that moved" to "${percent(it.sure)} on ${date(it.day)}, ${percent(s.sure)} now" },
-                    "What it expects" to (if ("yes" !in method.with) method.expects else (method.with["next"]?.let { "Most of the $it in the next seven days" } ?: "Most of the next seven days") + " will be like that") +
+                    "What it expects" to (if (method.view == View.NONE) Results.expects(method) else if ("yes" !in method.with) method.expects else (method.with["next"]?.let { "Most of the $it in the next seven days" } ?: "Most of the next seven days") + " will be like that") +
                         s.tomorrow?.let { "${if ("yes" in method.with) "." else ""} Tomorrow: ${percent(it)} likely to be like that" }.orEmpty(),
                     "What it rests on" to days(s.days) + if (s.rests < 0.995) ". Aniki is ${percent(s.rests)} sure of what happened on them" else "",
                     before?.let { "In the seven days after ${date(it.day)}" to "${number(it.held)} of ${it.came} were like that" },
