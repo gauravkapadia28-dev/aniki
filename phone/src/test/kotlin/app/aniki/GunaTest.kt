@@ -219,7 +219,7 @@ class GunaTest {
         val one = Invented(701, 120)
         for (life in one.lives()) ledger.alive(ledger.begin(life.started, "test"), life.alive)
         ledger.append(Chronicle.READS.flatMap { one.read(it, one.start, one.end) }.sortedBy { it.id }.map { it.entry })
-        val register = Register.of(mapOf("food" to """{ "measures": [ { "id": "meals", "title": "Meals entered", "unit": "meals", "ways": [ { "id": "guna", "title": "Guna", "from": "entries", "stream": "guna.food", "take": "count", "seen": ["value"] } ] } ], "methods": [] }"""))
+        val register = Register.of(mapOf("food" to """{ "measures": [ { "id": "meals", "title": "Meals entered", "unit": "meals", "high": "much of it", "low": "little of it", "ways": [ { "id": "guna", "title": "Guna", "from": "entries", "stream": "guna.food", "take": "count", "seen": ["value"] } ] } ], "methods": [] }"""))
         time.wall = one.end
         val both = Both(app, null)
         val scribe = Scribe(app, ledger, both, register) { one.end }

@@ -1,0 +1,24 @@
+{
+  "questions": [
+    { "x": "screen_hours", "y": "fell_asleep", "lag": 1, "sign": 1, "origin": "Doc 3 v2, Bedtime phone use and sleep" },
+    { "x": "screen_hours", "y": "deep_sleep", "lag": 1, "sign": -1, "origin": "Doc 3 v2, Evening screen and room light" },
+    { "x": "workout_hours", "y": "night_pulse", "lag": 1, "sign": 1, "origin": "Doc 3 v2, Evening training and sleep" },
+    { "x": "workout_hours", "y": "night_variability", "lag": 1, "sign": -1, "origin": "Doc 3 v2, Training volume and its after-effects" },
+    { "x": "night_outside", "y": "sleep_hours", "lag": 0, "sign": -1, "origin": "Doc 3 v2, Night heat and the air-conditioning set-point" },
+    { "x": "night_outside", "y": "night_awake", "lag": 0, "sign": 1, "origin": "Doc 3 v2, Night heat and the air-conditioning set-point" },
+    { "x": "night_outside", "y": "night_pulse", "lag": 0, "sign": 1, "origin": "Doc 3 v2, Night heart rate against night heat" },
+    { "x": "fine_dust", "y": "night_pulse", "lag": 1, "sign": 1, "origin": "Doc 3 v2, Daily fine dust against the body" },
+    { "x": "fine_dust", "y": "night_variability", "lag": 1, "sign": -1, "origin": "Doc 3 v2, Daily fine dust against the body" },
+    { "x": "fine_dust", "y": "night_breathing", "lag": 1, "sign": 1, "origin": "Doc 3 v2, Daily fine dust against the body" },
+    { "x": "travel_hours", "y": "sleep_hours", "lag": 1, "sign": -1, "origin": "Doc 3 v2, Commute load and its cost" },
+    { "x": "meeting_hours", "y": "night_variability", "lag": 1, "sign": -1, "origin": "Doc 3 v2, Calendar density and meeting load" },
+    { "x": "notifications", "y": "night_variability", "lag": 1, "sign": -1, "origin": "Doc 3 v2, Interruption cost" },
+    { "x": "work_hours", "y": "fell_asleep", "lag": 1, "sign": 1, "origin": "Doc 3 v2, Work-to-home spillover" },
+    { "x": "sleep_hours", "y": "longest_look", "lag": 0, "sign": -1, "origin": "Doc 3 v2, Binge sessions" },
+    { "x": "told_caffeine", "y": "fell_asleep", "lag": 1, "sign": 1, "origin": "Doc 3 v2, Caffeine cutoff" },
+    { "x": "told_alcohol", "y": "night_pulse", "lag": 1, "sign": 1, "origin": "Doc 3 v2, Alcohol dose and the night" },
+    { "x": "told_alcohol", "y": "night_variability", "lag": 1, "sign": -1, "origin": "Doc 3 v2, Alcohol dose and the night" },
+    { "x": "sleep_hours", "y": "told_libido", "lag": 0, "sign": 1, "origin": "Doc 3 v2, Libido against the night before" },
+    { "x": "told_daylight", "y": "told_mood", "lag": 0, "sign": 1, "origin": "Doc 3 v2, Morning outdoor light" }
+  ]
+}

@@ -1,0 +1,106 @@
+package app.aniki.engine.find
+
+import app.aniki.core.Json
+
+/** How a link came to be asked: named in advance, by the open search, or saved by the owner. */
+enum class Origin { ADVANCE, SEARCH, YOURS }
+
+/** When a link is stronger: while [z] is [above] usual, or while it is not. [named] is a date. */
+class FoundCondition(val z: String, val above: Boolean, val state: Stand, val sure: Double, val named: Long)
+
+/** A link and what is known of it. [named] is the date on which it was first suspected, null for [Origin.ADVANCE]. [moves] are by date. */
+class FoundLink(
+    val x: String, val y: String, val lag: Int, val sign: Int, val origin: Origin, val yours: Boolean, val held: Boolean,
+    val named: Long?,
+    val state: Stand, val small: Double, val large: Double, val days: Int,
+    val moves: List<Pair<Long, Stand>>,
+    val size: Size?, val thirds: Thirds?, val rival: Rival?,
+    val conditions: List<FoundCondition>,
+) {
+    val id get() = "$x>$y>$lag"
+    val sure get() = small + large
+}
+
+/** Links that say nearly the same. The first speaks for all. */
+class Group(val first: FoundLink, val also: List<FoundLink>)
+
+/** The last weekly check on shuffled days: how many of the copies were [wrong], and [since] when there were too many. */
+class Check(val week: Long, val wrong: Int, val since: Long?)
+
+/** What one night found in one version. [asked] is how many questions share the limit of [followAll]. */
+class Found(val first: Long, val finished: Long, val links: List<FoundLink>, val events: List<Event>, val check: Check?, val asked: Int) {
+    fun json(): String = Json.obj(
+        "first" to first,
+        "finished" to finished,
+        "links" to links.map(::write),
+        "events" to events.map(::write),
+        "check" to check?.let { mapOf("week" to it.week, "wrong" to it.wrong, "since" to it.since) },
+        "asked" to asked,
+    )
+
+    companion object {
+        /** Puts links together whose measures are of the same two families, with the same lag. */
+        fun groups(links: List<FoundLink>, families: Map<String, String>): List<Group> =
+            links.groupBy { Triple(families[it.x] ?: it.x, families[it.y] ?: it.y, it.lag) }
+                .values.map { Group(it.first(), it.drop(1)) }
+
+        fun of(json: String): Found {
+            val all = Json.fields(json)
+            return Found(
+                all.long("first"), all.long("finished"), all.each("links", ::link), all.each("events", ::event),
+                all.part("check")?.let { Check(it.long("week"), it.int("wrong"), (it["since"] as Number?)?.toLong()) },
+                all.int("asked"),
+            )
+        }
+
+        private fun write(link: FoundLink): Map<String, Any?> = with(link) {
+            mapOf(
+                "x" to x, "y" to y, "lag" to lag, "sign" to sign, "origin" to origin, "yours" to yours, "held" to held,
+                "named" to named, "state" to state, "small" to small, "large" to large, "days" to days,
+                "moves" to moves.map { listOf(it.first, it.second) },
+                "size" to size?.let { mapOf("r" to it.r, "low" to it.low, "high" to it.high, "days" to it.days) },
+                "thirds" to thirds?.let { mapOf("few" to it.few, "many" to it.many) },
+                "rival" to rival?.let { mapOf("kind" to it.kind, "other" to it.other) },
+                "conditions" to conditions.map {
+                    mapOf("z" to it.z, "above" to it.above, "state" to it.state, "sure" to it.sure, "named" to it.named)
+                },
+            )
+        }
+
+        private fun write(event: Event): Map<String, Any?> = with(event) {
+            mapOf(
+                "kind" to kind, "lastBefore" to lastBefore, "firstAfter" to firstAfter,
+                "changed" to changed.map {
+                    mapOf("measure" to it.measure, "chance" to it.chance, "shift" to it.shift, "lasted" to it.lasted)
+                },
+                "explained" to explained,
+            )
+        }
+
+        private fun link(all: Map<*, *>) = FoundLink(
+            all.text("x"), all.text("y"), all.int("lag"), all.int("sign"), Origin.valueOf(all.text("origin")),
+            all["yours"] as Boolean, all["held"] as Boolean, (all["named"] as Number?)?.toLong(),
+            Stand.valueOf(all.text("state")), all.double("small"), all.double("large"), all.int("days"),
+            (all["moves"] as List<*>).map { (it as List<*>).let { (date, to) -> (date as Number).toLong() to Stand.valueOf(to as String) } },
+            all.part("size")?.let { Size(it.double("r"), it.double("low"), it.double("high"), it.int("days")) },
+            all.part("thirds")?.let { Thirds(it.double("few"), it.double("many")) },
+            all.part("rival")?.let { Rival(Other.valueOf(it.text("kind")), it["other"] as String?) },
+            all.each("conditions") {
+                FoundCondition(it.text("z"), it["above"] as Boolean, Stand.valueOf(it.text("state")), it.double("sure"), it.long("named"))
+            },
+        )
+
+        private fun event(all: Map<*, *>) = Event(
+            What.valueOf(all.text("kind")), all.long("lastBefore"), all.long("firstAfter"),
+            all.each("changed") { Changed(it.text("measure"), it.double("chance"), it.double("shift"), it["lasted"] as Boolean) },
+            (all["explained"] as Map<*, *>).entries.associate { it.key as String to it.value as String },
+        )
+
+        private fun Map<*, *>.text(name: String) = this[name] as String
+        private fun Map<*, *>.long(name: String) = (this[name] as Number).toLong()
+        private fun Map<*, *>.int(name: String) = (this[name] as Number).toInt()
+        private fun Map<*, *>.double(name: String) = (this[name] as Number).toDouble()
+        private fun Map<*, *>.part(name: String) = this[name] as Map<*, *>?
+        private fun <T> Map<*, *>.each(name: String, one: (Map<*, *>) -> T) = (this[name] as List<*>).map { one(it as Map<*, *>) }
+    }
+}

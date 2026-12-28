@@ -2,24 +2,28 @@
   "measures": [
     {
       "id": "night_oxygen", "title": "Oxygen in the blood at night", "unit": "%", "words": ["oxygen", "blood oxygen"],
+      "family": "oxygen", "high": "more oxygen at night", "low": "less oxygen at night",
       "ways": [
         { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.oxygen_saturation", "field": "percent", "during": "night", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "travel_hours", "title": "On the way", "unit": "hours", "words": ["on the way", "travel", "commute"],
+      "family": "places", "high": "much time on the way", "low": "little time on the way",
       "ways": [
         { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "trip", "take": "sum", "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "fitness", "title": "Most oxygen you can use", "unit": "ml a minute for each kg", "words": ["fitness", "vo2max"],
+      "high": "a higher fitness value", "low": "a lower fitness value",
       "ways": [
         { "id": "watch", "title": "the watch's estimate", "from": "entries", "stream": "health.vo2max", "field": "ml_kg_min", "take": "median", "seen": ["value"] }
       ]
     },
     {
       "id": "weight", "title": "Weight", "unit": "kg", "words": ["weight", "weigh"],
+      "high": "a higher weight", "low": "a lower weight",
       "ways": [
         { "id": "health", "title": "your health apps", "from": "entries", "stream": "health.weight", "field": "kg", "take": "median", "seen": ["value"] },
         { "id": "export", "title": "Samsung Health's export", "from": "entries", "stream": "samsung.health.weight", "field": "weight", "take": "median", "seen": ["value"] }
@@ -27,6 +31,7 @@
     },
     {
       "id": "height", "title": "Height", "unit": "m", "words": ["height", "tall"],
+      "high": "a greater height", "low": "a smaller height",
       "ways": [
         { "id": "health", "title": "your health apps", "from": "entries", "stream": "health.height", "field": "m", "take": "last", "seen": ["value"] },
         { "id": "export", "title": "Samsung Health's export", "from": "entries", "stream": "samsung.health.weight", "field": "height", "take": "last", "times": 0.01, "seen": ["value"] }

@@ -142,7 +142,7 @@ class StatementsTest {
     }
 
     private fun entry(vararg with: Pair<String, Any?>): Method {
-        val hours = """{ "id": "hours", "title": "Hours", "unit": "hours", "ways": [ { "id": "watch", "title": "the watch", "from": "steps", "take": "sum", "seen": ["phone"] } ] }"""
+        val hours = """{ "id": "hours", "title": "Hours", "unit": "hours", "high": "much of it", "low": "little of it", "ways": [ { "id": "watch", "title": "the watch", "from": "steps", "take": "sum", "seen": ["phone"] } ] }"""
         val words = Json.write(mapOf("yes" to "yes", "no" to "no") + with)
         val there = """{ "id": "there", "title": "There", "question": "?", "reads": ["hours"], "compute": "tendency", "view": "day", "with": $words, "days": 28, "expects": "the same", "origin": "a test" }"""
         return Register.of(mapOf("mind" to """{ "measures": [ $hours ], "methods": [ $there ] }""")).also { assertEquals(emptyList<Refused>(), it.refused) }.methods.single()

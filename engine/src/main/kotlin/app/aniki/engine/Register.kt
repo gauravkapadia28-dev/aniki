@@ -164,7 +164,8 @@ class Register private constructor(
             val ways = f.objects("ways").map { entry -> Fields(entry).let { w -> way(w, least).also { w.done() } } }
             require(ways.isNotEmpty()) { "it has no way" }
             require(ways.map { it.id }.distinct().size == ways.size) { "two of its ways have the same name" }
-            return Measure(f.name(), f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" })
+            val id = f.name()
+            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"))
         }
 
         private fun way(f: Fields, least: Double): Way {

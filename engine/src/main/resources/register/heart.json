@@ -2,18 +2,21 @@
   "measures": [
     {
       "id": "day_pulse", "title": "Pulse by day", "unit": "beats a minute", "words": ["pulse by day", "daytime pulse"],
+      "family": "heart", "high": "a higher pulse by day", "low": "a lower pulse by day",
       "ways": [
         { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.heart_rate", "field": "samples", "during": "awake", "take": "mean", "seen": [{ "entries": "health.heart_rate", "minutes": 20 }], "least": 0.6 }
       ]
     },
     {
       "id": "resting_pulse", "title": "Pulse at rest", "unit": "beats a minute", "words": ["resting pulse", "resting heart rate"],
+      "family": "heart", "high": "a higher pulse at rest", "low": "a lower pulse at rest",
       "ways": [
         { "id": "health", "title": "your health app's own figure", "from": "entries", "stream": "health.resting_heart_rate", "field": "bpm", "take": "median", "seen": ["value"] }
       ]
     },
     {
       "id": "night_variability", "title": "Variation from beat to beat at night", "unit": "ms", "words": ["heart rate variability", "hrv", "rmssd"],
+      "family": "heart", "high": "more variation from beat to beat", "low": "less variation from beat to beat",
       "ways": [
         { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.heart_rate_variability", "field": "rmssd_ms", "during": "night", "take": "median", "seen": ["value"] },
         { "id": "export", "title": "Samsung Health's export", "from": "entries", "stream": "samsung.health.hrv", "field": "binning_data.rmssd", "during": "night", "take": "median", "seen": ["value"] }
@@ -21,6 +24,7 @@
     },
     {
       "id": "night_breathing", "title": "Breathing at night", "unit": "breaths a minute", "words": ["breathing", "breathing rate", "breaths"],
+      "high": "faster breathing at night", "low": "slower breathing at night",
       "ways": [
         { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.respiratory_rate", "field": "per_minute", "during": "night", "take": "median", "seen": ["value"] },
         { "id": "export", "title": "Samsung Health's export", "from": "entries", "stream": "samsung.health.respiratory_rate", "field": "average", "during": "night", "take": "median", "seen": ["value"] }
@@ -28,6 +32,7 @@
     },
     {
       "id": "night_skin_temperature", "title": "Skin temperature at night", "unit": "°C", "words": ["skin temperature"],
+      "high": "warmer skin at night", "low": "cooler skin at night",
       "ways": [
         { "id": "watch", "title": "the watch, as a difference from its own baseline", "from": "entries", "stream": "health.skin_temperature", "field": "samples", "during": "night", "take": "mean", "seen": ["value"] },
         { "id": "export", "title": "Samsung Health's export, as a temperature", "from": "entries", "stream": "samsung.health.skin_temperature", "field": "temperature", "during": "night", "take": "mean", "seen": ["value"] }
@@ -35,24 +40,28 @@
     },
     {
       "id": "night_oxygen_lowest", "title": "Lowest oxygen in the blood at night", "unit": "%", "words": ["lowest oxygen"],
+      "family": "oxygen", "high": "a higher lowest oxygen at night", "low": "a lower lowest oxygen at night",
       "ways": [
         { "id": "watch", "title": "the watch", "from": "entries", "stream": "health.oxygen_saturation", "field": "percent", "during": "night", "take": "low", "seen": ["value"] }
       ]
     },
     {
       "id": "upper_pressure", "title": "Blood pressure, upper value", "unit": "mmHg", "words": ["blood pressure", "upper blood pressure"],
+      "family": "pressure", "high": "a higher upper blood pressure", "low": "a lower upper blood pressure",
       "ways": [
         { "id": "health", "title": "your health apps", "from": "entries", "stream": "health.blood_pressure", "field": "systolic_mmhg", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "lower_pressure", "title": "Blood pressure, lower value", "unit": "mmHg", "words": ["lower blood pressure"],
+      "family": "pressure", "high": "a higher lower blood pressure", "low": "a lower lower blood pressure",
       "ways": [
         { "id": "health", "title": "your health apps", "from": "entries", "stream": "health.blood_pressure", "field": "diastolic_mmhg", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "stress_score", "title": "Samsung's stress score", "unit": "of 100", "words": ["stress", "stress score"],
+      "family": "heart", "high": "a higher stress score", "low": "a lower stress score",
       "ways": [
         { "id": "export", "title": "Samsung Health's export", "from": "entries", "stream": "samsung.shealth.stress", "field": "score", "during": "awake", "take": "mean", "seen": ["value"] }
       ]
