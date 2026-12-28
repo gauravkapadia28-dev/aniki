@@ -72,7 +72,8 @@ class ShowingTest {
         }
         val day = day()
         val shown = day.moments.flatMap { it.streams }.toSet() + day.files.map { it.page.substringAfter(':') } + if (day.weather != null) setOf("world.weather") else emptySet()
-        assertEquals("all but the words of messages, which stand behind the message", emptySet<String>(), streams.toSet() - words - shown - "world.weather" - "said.mark")
+        assertEquals("all but the words of messages, which stand behind the message, and forecasts, which stay off the timeline", emptySet<String>(), streams.toSet() - words - shown - "world.weather" - "said.mark" - "made.forecast")
+        assertTrue("a forecast is still found among the raw entries", runBlocking { Log(app).between("made.forecast", midnight, now) }.isNotEmpty())
         assertEquals(emptyList<String>(), day.moments.filter { it.title.isBlank() || "null" in it.title || '{' in it.title + it.about }.map { "${it.streams}: ${it.title}, ${it.about}" })
         // Each line opens on something.
         for (m in day.moments) runBlocking {

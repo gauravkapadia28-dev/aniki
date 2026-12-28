@@ -47,6 +47,7 @@ object Streams {
         event("said.name", "Names you gave", "A name for a place, with where it is. It is a label and changes nothing that is worked out"),
         event("said.wrong", "What you called wrong", "A stretch of time that Aniki got wrong, by its kind and its beginning. `wrong` is false when that is taken back"),
         event("said.verdict", "What you said about a sentence", "The owner's word on a sentence of Aniki's. `of` names what it rests on, `says` is the sentence. `verdict` is `right`, `wrong`, `leave` for not looking into it any more, or missing when that is taken back"),
+        event("made.forecast", "Forecasts", "What Aniki expected, written before its time and never changed. It is no reading. `side`, `view`, `from` and `to` say which version and which dates, and `all` holds one row for each method"),
 
         // Phone: about the instrument.
         snapshot("phone.device", "This phone", "Model, Android version, vendor version, security patch"),
@@ -119,6 +120,9 @@ object Streams {
 
     /** What the owner says inside the app. It comes through no door. */
     const val SAID = "said."
+
+    /** What Aniki itself wrote before the time it describes. It is no reading and comes through no door. */
+    const val MADE = "made."
 
     /** Whether [name] holds what the owner has entered, and not what a device has noticed (V3). */
     fun entered(name: String): Boolean = name.startsWith(GUNA) || name.startsWith(FILE) || name.startsWith(SAID)
