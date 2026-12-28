@@ -1,0 +1,9 @@
+Dumping for sensorId: 0, provider: Fingerprint21
+Fps state: 2
+{"service":"Fingerprint21","isUdfps":false,"isPowerbuttonFps":false,"prints":[{"id":0,"count":1,"accept":1,"reject":2,"acquire":3,"lockout":0,"permanentLockout":0,"acceptCrypto":0,"rejectCrypto":0,"acquireCrypto":0}]}
+HAL deaths since last reboot: 0
+Dump of BiometricScheduler BiometricScheduler/Fingerprint21
+Type: 3
+Current operation: {[13] FingerprintAuthenticationClient, proto=3, owner=com.android.systemui, cookie=0, userId=0}, State: 2
+Pending operations: 0
+
