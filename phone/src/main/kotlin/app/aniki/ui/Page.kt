@@ -59,4 +59,7 @@ object Page {
     const val PASSPHRASE = "passphrase:"
     const val TRY = "try:"
     const val BACK = "back:"
+    const val BACKUP = "backup:"
+    const val LOCK = "lock:"
+    const val FILES = "files:"
 }
