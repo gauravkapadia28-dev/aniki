@@ -180,9 +180,9 @@
     },
     {
       "id": "breathing_against_others", "title": "Your breathing beside other people's", "question": "Do you breathe faster or slower at night than others?",
-      "reads": ["night_breathing"], "compute": "among", "days": 14,
+      "reads": ["night_breathing"], "compute": "among", "days": 14, "version": 2,
       "with": {
-        "over": 60, "take": "mean", "doctor": { "below": 11, "above": 20 },
+        "over": 60, "take": "mean", "far": { "below": 11, "above": 20 },
         "words": {
           "below": "At night you take {yours} breaths a minute, fewer than most. Of 100 people in the study, about {lower_in_100} took fewer",
           "within": "At night you take {yours} breaths a minute, like most people. Of 100 in the study, about {lower_in_100} took fewer",
@@ -197,7 +197,7 @@
         "numbers": { "mean": 15.53, "sd": 1.42 }
       },
       "expects": "The mean of the next 60 nights lies within one breath of this one.",
-      "origin": "The mean over the last 60 nights that were recorded alike. Aniki chose the limits for its advice, about three spreads from the mean"
+      "origin": "The mean over the last 60 nights that were recorded alike. Aniki chose the limits for what it calls far out, about three spreads from the mean"
     },
     {
       "id": "breathing_steady", "title": "How steady your breathing is", "question": "Does your breathing change more from night to night than other people's?",
@@ -222,9 +222,9 @@
     },
     {
       "id": "lowest_oxygen_against_others", "title": "How low your oxygen goes at night", "question": "Does the oxygen in your blood fall lower at night than in healthy sleepers?",
-      "reads": ["night_oxygen_lowest"], "compute": "among", "days": 14,
+      "reads": ["night_oxygen_lowest"], "compute": "among", "days": 14, "version": 2,
       "with": {
-        "over": 60, "take": "mean", "doctor": { "below": 84 },
+        "over": 60, "take": "mean", "far": { "below": 84 },
         "words": {
           "below": "Its lowest reading of a night is {yours}% on average, lower than in most healthy sleepers. Of 100 in the study, about {lower_in_100} went lower",
           "within": "Its lowest reading of a night is {yours}% on average, as in most healthy sleepers. Of 100 in the study, about {lower_in_100} went lower",
@@ -239,13 +239,13 @@
         "numbers": { "mean": 90.4, "sd": 3.1 }
       },
       "expects": "The mean of the next 60 nights lies within two points of this one.",
-      "origin": "The mean of the lowest readings of the last 60 nights. Aniki chose the limit for its advice, two spreads below the mean"
+      "origin": "The mean of the lowest readings of the last 60 nights. Aniki chose the limit for what it calls far out, two spreads below the mean"
     },
     {
       "id": "upper_pressure_week", "title": "Your blood pressure, upper value", "question": "Where does your upper blood pressure lie over a week?",
-      "reads": ["upper_pressure"], "compute": "against", "days": 3, "version": 2,
+      "reads": ["upper_pressure"], "compute": "against", "days": 3, "version": 3,
       "with": {
-        "over": 7, "take": "mean", "doctor": { "below": 90, "above": 135, "says": "Show these readings to a doctor, best with some from a cuff around the upper arm." },
+        "over": 7, "take": "mean", "far": { "below": 90, "above": 135 },
         "words": {
           "below": "Over your last {days} days with a reading it was {yours} on average, below the 130 under which it was called normal at home",
           "within": "Over your last {days} days with a reading it was {yours} on average, between 130 and the 135 from which on it counts as high at home",
@@ -260,13 +260,13 @@
         "numbers": { "low": 130, "high": 135 }
       },
       "expects": "The mean of the next seven days with a reading lies on the same side of 135.",
-      "origin": "The mean of the last seven days with a reading. The paper asks for two readings each morning and evening, seated, after five minutes of rest. The 90 below which Aniki sends to a doctor is Aniki's own choice"
+      "origin": "The mean of the last seven days with a reading. The paper asks for two readings each morning and evening, seated, after five minutes of rest. The 90 below which Aniki calls it far out is Aniki's own choice"
     },
     {
       "id": "lower_pressure_week", "title": "Your blood pressure, lower value", "question": "Where does your lower blood pressure lie over a week?",
-      "reads": ["lower_pressure"], "compute": "against", "days": 3,
+      "reads": ["lower_pressure"], "compute": "against", "days": 3, "version": 2,
       "with": {
-        "over": 7, "take": "mean", "doctor": { "above": 85, "says": "Show these readings to a doctor, best with some from a cuff around the upper arm." },
+        "over": 7, "take": "mean", "far": { "above": 85 },
         "words": {
           "below": "Over your last {days} days with a reading it was {yours} on average, below the 80 under which it was called normal at home",
           "within": "Over your last {days} days with a reading it was {yours} on average, between 80 and the 85 from which on it counts as high at home",

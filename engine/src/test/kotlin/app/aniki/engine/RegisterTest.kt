@@ -65,6 +65,15 @@ class RegisterTest {
         assertTrue(why(way + ("take" to "guess")).contains("guess"))
     }
 
+    /** P5: no method sends anyone to a doctor. */
+    @Test
+    fun noMethodMentionsADoctor() {
+        val text = Register.own.methods.joinToString(" ") { m ->
+            listOf(m.title, m.question, m.with, m.origin, m.expects, m.yardstick?.source, m.yardstick?.people, m.yardstick?.stands, m.yardstick?.numbers).joinToString(" ")
+        }.lowercase()
+        assertTrue(text, "doctor" !in text)
+    }
+
     /** Whoever keeps results sees by this that they are out of date. */
     @Test
     fun aChangeShows() {

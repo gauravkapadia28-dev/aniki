@@ -37,7 +37,7 @@ internal fun MethodPage(id: String, model: MainModel, actions: Actions, inset: P
         item {
             Column(Modifier.padding(horizontal = EDGE)) {
                 story.words?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-                story.advice?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp)) }
+                story.lasts?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp)) }
                 elsewhere?.let { Quiet(it, Modifier.padding(top = 6.dp)) }
             }
         }

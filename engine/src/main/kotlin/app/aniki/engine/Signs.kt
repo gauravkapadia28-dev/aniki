@@ -41,7 +41,7 @@ object Signs {
     class Spell(val from: Long, val to: Long)
 
     val computes = mapOf(
-        /** Whether the pulse was far above its middle in two nights in a row. The yardstick has the `far` of the study, and `with` after how many such nights a doctor should hear of it. */
+        /** Whether the pulse was far above its middle in two nights in a row. The yardstick has the `far` of the study, and `with` after how many such nights it lasts. */
         "raised" to Computation { work ->
             val nights = nights(work)
             val last = nights.last()
@@ -60,7 +60,7 @@ object Signs {
                     last.far -> "In the night to $to your pulse was ${say(last.above)} beats above your usual. One such night says little, a second in a row says more"
                     else -> "In the night to $to your pulse was not raised"
                 },
-                "advice" to if (spell != null && high >= work.method.number("doctor", 7.0)) "It was that high in $high of the last ${spell.to - spell.from + 1} nights. If you don't know why, show it to a doctor." else null,
+                "lasts" to if (spell != null && high >= work.method.number("long", 7.0)) "It was that high in $high of the last ${spell.to - spell.from + 1} nights." else null,
                 "mind_that" to "Drink, stress, hard training, poor sleep, a journey, great heights and a vaccination raise it as well",
                 "usual" to last.usual, "above_usual" to last.above, "nights_in_a_row" to (row?.let { last.day - it + 1 } ?: 0L).toInt(), "raised_nights" to nights.count { it.raised }, "nights" to nights.size,
             ).filterValues { it != null }

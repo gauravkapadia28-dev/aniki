@@ -72,20 +72,24 @@ class FormulasTest {
         assertThrows("nobody entered a height", NotYet::class.java) { mass(90.0, 0.0) }
     }
 
-    /** P3: what lies far outside comes with the advice to show it to a doctor, and the rest without. */
+    /** P3: what lies far outside lasts as a sentence, and the rest without. */
     @Test
-    fun farOutsideItSendsToADoctor() {
-        for ((method, fine, far) in listOf(Triple("pulse_against_others", listOf(45.0, 85.0), listOf(35.0, 100.0)), Triple("oxygen_against_others", listOf(92.0, 99.0), listOf(88.0)))) {
-            for (x in fine) assertNull("$method $x", of(method, figures(List(14) { x }))["advice"])
-            for (x in far) assertTrue("$method $x", of(method, figures(List(14) { x }))["advice"].toString().contains("doctor"))
+    fun farOutsideItLasts() {
+        for ((method, fine, far) in listOf(
+            Triple("pulse_against_others", listOf(45.0, 85.0), listOf(35.0 to "below 40", 100.0 to "above 90")),
+            Triple("oxygen_against_others", listOf(92.0, 99.0), listOf(88.0 to "below 91")),
+        )) {
+            for (x in fine) assertNull("$method $x", of(method, figures(List(14) { x }))["lasts"])
+            for ((x, words) in far) assertEquals("$method $x", "Over the last 14 days with a reading it lay $words.", of(method, figures(List(14) { x }))["lasts"])
         }
         // One weighing can be mistyped, and what counts as high at home is nothing rare.
-        fun weighed(days: Int) = of("weight_against_others", figures(List(days) { 50.0 }), figures(listOf(1.8)))["advice"]
+        fun weighed(days: Int) = of("weight_against_others", figures(List(days) { 50.0 }), figures(listOf(1.8)))["lasts"]
         assertNull(weighed(1))
-        assertTrue("${weighed(3)}", "doctor" in "${weighed(3)}")
-        fun pressure(x: Double) = of("upper_pressure_week", figures(List(3) { x }))["advice"]?.toString()
+        assertEquals("Over the last 3 days with a reading it lay below 18.5.", weighed(3))
+        fun pressure(x: Double) = of("upper_pressure_week", figures(List(3) { x }))["lasts"]?.toString()
         assertNull(pressure(120.0))
-        for (x in listOf(85.0, 140.0)) assertTrue("$x", pressure(x)!!.let { "doctor" in it && "far from" !in it })
+        assertEquals("Over the last 3 days with a reading it lay below 90.", pressure(85.0))
+        assertEquals("Over the last 3 days with a reading it lay above 135.", pressure(140.0))
     }
 
     /** The study took the pulse at rest, so the figure for that comes first, and the pulse asleep says what it is. */

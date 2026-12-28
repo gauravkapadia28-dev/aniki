@@ -81,8 +81,8 @@ class HeartTest {
             assertEquals("$habit", 14.0, number("breathing_against_others", "yours"), 0.4)
             assertEquals("$habit", 0.5, number("breathing_steady", "yours"), 0.2)
             assertEquals("$habit", 90.0, number("lowest_oxygen_against_others", "yours"), 1e-9)
-            assertEquals("below" to null, kept.result("upper_pressure_week").says.let { it["side"] to it["advice"] })
-            assertEquals("P3: it says that it is high and whom to show it", "above" to true, kept.result("lower_pressure_week").says.let { it["side"] to ("doctor" in "${it["advice"]}") })
+            assertEquals("below" to null, kept.result("upper_pressure_week").says.let { it["side"] to it["lasts"] })
+            assertEquals("P3: it says that it is high and how long it lay so", "above" to true, kept.result("lower_pressure_week").says.let { it["side"] to ("lay above 85" in "${it["lasts"]}") })
         }
     }
 

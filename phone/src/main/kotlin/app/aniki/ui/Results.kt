@@ -32,8 +32,8 @@ internal class Results(private val register: Register, private val value: (Doubl
         }
     }
 
-    /** The advice to see a doctor, if there is one (P3). */
-    fun advice(result: Result?): String? = result?.says?.get("advice") as? String
+    /** What lasted far out, if anything did (P3). */
+    fun lasts(result: Result?): String? = result?.says?.get("lasts") as? String
 
     private fun usual(says: Map<String, Any?>, unit: String): String? {
         val (middle, spread) = says.number("middle") to says.number("spread")
@@ -136,7 +136,7 @@ internal class Results(private val register: Register, private val value: (Doubl
         private val DAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
         /** They stand in the sentence, or they are for the score that the portrait shows. */
-        private val INNER = setOf("in_words", "advice", "side", "nearest", "fullest_from", "emptiest_from", "index", "highest", "lowest", "apart", "swing", "drift", "score", "scored", "rests", "phases", "now", "now_for_days", "now_usually_lasts", "spreads_from_chance")
+        private val INNER = setOf("in_words", "lasts", "side", "nearest", "fullest_from", "emptiest_from", "index", "highest", "lowest", "apart", "swing", "drift", "score", "scored", "rests", "phases", "now", "now_for_days", "now_usually_lasts", "spreads_from_chance")
         private val SHARES = setOf("sure", "share")
         private val NAMES = mapOf(
             "says" to "It says", "sure" to "How sure", "share" to "Days that were so", "rival" to "What else it could be", "rival_sure" to "How likely that is", "change" to "Days in a row that would change it",

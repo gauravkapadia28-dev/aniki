@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /** A method with how it stands, what came of it in words, as a picture and in numbers, and what it rests on. */
-class MethodStory(val title: String, val question: String, val state: String, val words: String?, val advice: String?, val picture: Columns?, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>)
+class MethodStory(val title: String, val question: String, val state: String, val words: String?, val lasts: String?, val picture: Columns?, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>)
 
 /** What is known of a measure: its sources in the order in which they are trusted, and the last days. */
 class MeasureStory(val title: String, val ways: List<Pair<String, String>>, val days: List<Hit>)
@@ -58,7 +58,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         val method = register.method(id) ?: return@withContext null
         val result = made.results()[id]
         MethodStory(
-            method.title, method.question, state(result), told.sentence(method, result), told.advice(result), told.picture(method, result), told.numbers(method, result, ::plain),
+            method.title, method.question, state(result), told.sentence(method, result), told.lasts(result), told.picture(method, result), told.numbers(method, result, ::plain),
             method.reads.flatten().mapNotNull { register.measure(it) }.map { m -> Hit(Page.measure(m.id), m.title, used(m, result)) }, about(method, result),
         )
     }
@@ -155,8 +155,8 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     private fun percent(x: Double) = "${(x * 100).roundToInt()}%"
     private fun date(number: Long) = story.date(number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)
 
-    /** What came of the methods that make no statement, for *Portrait*: by the method, in a sentence and with the advice that goes with it. */
-    fun sentence(method: Method, result: Result?): String? = told.sentence(method, result)?.let { listOfNotNull(it, told.advice(result)).joinToString(" ") }
+    /** What came of the methods that make no statement, for *Portrait*: by the method, in a sentence and with what lasts beside it. */
+    fun sentence(method: Method, result: Result?): String? = told.sentence(method, result)?.let { listOfNotNull(it, told.lasts(result)).joinToString(" ") }
 
     /** What each method concludes, for the place where the versions are compared. How sure a statement is moves a little with every entry, and that alone is no other conclusion. */
     suspend fun sentences(): Map<String, String> = withContext(Dispatchers.IO) {

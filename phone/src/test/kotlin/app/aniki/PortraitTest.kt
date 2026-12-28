@@ -64,13 +64,13 @@ class PortraitTest {
         val here = mapOf(
             ran("sleep_usual", "middle" to 7.5, "spread" to 0.75, "days" to 60),
             ran("sleep_phases", "says" to "There are phases that last", "sure" to 0.9, "days" to 200, "phases" to 2, "now" to 1, "now_for_days" to 12, "now_usually_lasts" to 30.2, "middles" to listOf(listOf(6.0), listOf(8.0))),
-            ran("pulse_against_others", "in_words" to "It is high", "advice" to "Show it to a doctor."),
+            ran("pulse_against_others", "in_words" to "It is high", "lasts" to "It lay below 40 over the last 14 days."),
         )
-        fun told(there: Map<String, Result>?) = Portrait.of(here, there, Side.WITH, Register.own, { "day $it" }, { it }) { m, r -> results.sentence(m, r)?.let { listOfNotNull(it, results.advice(r)).joinToString(" ") } }
+        fun told(there: Map<String, Result>?) = Portrait.of(here, there, Side.WITH, Register.own, { "day $it" }, { it }) { m, r -> results.sentence(m, r)?.let { listOfNotNull(it, results.lasts(r)).joinToString(" ") } }
         val (sleep, averages) = told(null).chapters
         assertEquals("Usually 7.5 hours. Half of the days lie within 0.5 hours of that.", sleep.also.single().about)
         assertEquals("Phases of long and short nights: there are 2 phases that last. You are in the lowest, for 12 days now. In this one, \"Asleep at night\" is usually 6.0 hours. It usually lasts about 30 days", sleep.said.single().says)
-        assertEquals("P3", "It is high. Show it to a doctor.", averages.also.single().about)
+        assertEquals("P3", "It is high. It lay below 40 over the last 14 days.", averages.also.single().about)
         assertTrue(told(emptyMap()).chapters[0].also.single().about.endsWith("\nDevices alone: nothing yet"))
     }
 
