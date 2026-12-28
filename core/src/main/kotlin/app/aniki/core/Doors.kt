@@ -204,7 +204,7 @@ object Doors {
             listOf("Mate"),
         ),
         Use("Whether Aniki is on the phone, and whether it is Aniki that asks", listOf("android.content.pm.PackageManager.checkSignatures", "android.content.pm.PackageManager.getPackageInfo"), listOf("Hatch", "Wants"), App.COMPANION),
-        Use("Having Android bind the listener again, once Aniki wants it to listen", listOf("android.service.notification.NotificationListenerService.requestRebind"), listOf("Wants"), App.COMPANION),
+        Use("Having Android bind the listener again, once Aniki wants it to listen", listOf("android.service.notification.NotificationListenerService.requestRebind"), listOf("Ears"), App.COMPANION),
     )
 
     /** All that leaves the app, and only when its owner sets it going. */

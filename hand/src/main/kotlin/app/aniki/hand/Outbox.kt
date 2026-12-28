@@ -1,4 +1,4 @@
-package app.aniki.companion
+package app.aniki.hand
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
@@ -42,7 +42,7 @@ class Outbox(context: Context) : SQLiteOpenHelper(context, "outbox.db", null, 1)
     private fun insert(door: Door, vararg rest: Any?) =
         writableDatabase.execSQL("INSERT INTO item(door, stream, t0, t1, zone, n, enc, body, key) VALUES(?,?,?,?,?,?,?,?,?)", arrayOf(door.id, *rest))
 
-    /** Closes what a companion that was ended has left open. */
+    /** Closes what an app that was ended has left open. */
     fun mend(door: Door) {
         val open = writableDatabase.rawQuery(
             "SELECT min(t0), max(t0), count(*) FROM item WHERE door = ?1 AND stream IS NOT NULL AND id > coalesce((SELECT max(id) FROM item WHERE door = ?1 AND stream IS NULL), 0)",
