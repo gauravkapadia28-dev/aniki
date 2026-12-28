@@ -5,6 +5,7 @@ import app.aniki.engine.Method
 import app.aniki.engine.Register
 import app.aniki.engine.Result
 import app.aniki.engine.Standing
+import app.aniki.engine.View
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -75,7 +76,8 @@ internal class Results(private val register: Register, private val value: (Doubl
         val clock = method.with["clock"] == true
         fun size(x: Double) = value(abs(x), if (clock) "hours" else unit)
         val drift = says.number("drift")?.let { " From year to year it goes ${if (it > 0) (if (clock) "later" else "up") else if (clock) "earlier" else "down"} by ${size(it)}." }.orEmpty()
-        return (if (sure < CLEAR) "The seasons make no clear difference." else "${if (clock) "Latest" else "Most"} in ${says["highest"]}, ${if (clock) "earliest" else "least"} in ${says["lowest"]}, and ${size(swing)} apart, ${percent(sure)} sure.") + drift
+        val certain = if (method.view == View.NONE) "" else ", ${percent(sure)} sure"
+        return (if (sure < CLEAR) "The seasons make no clear difference." else "${if (clock) "Latest" else "Most"} in ${says["highest"]}, ${if (clock) "earliest" else "least"} in ${says["lowest"]}, and ${size(swing)} apart$certain.") + drift
     }
 
     /** Whether there are phases, and in which of them its owner is. */
@@ -112,7 +114,7 @@ internal class Results(private val register: Register, private val value: (Doubl
     /** The numbers behind the sentence, by names that can be read. What only the engine needs is left out. */
     fun numbers(method: Method, result: Result?, plain: (Any?) -> String?): List<Pair<String, String>> {
         val unit = measure(method)?.unit.orEmpty()
-        return result?.says.orEmpty().entries.filter { it.key !in INNER }.mapNotNull { (name, value) ->
+        return result?.says.orEmpty().entries.filter { it.key !in INNER && !(method.view == View.NONE && (it.key in STATED || it.key.endsWith("_sure"))) }.mapNotNull { (name, value) ->
             val said = when {
                 value !is Number -> plain(value)
                 name == "middle" -> value(value.toDouble(), unit)
@@ -138,6 +140,12 @@ internal class Results(private val register: Register, private val value: (Doubl
         /** They stand in the sentence, or they are for the score that the portrait shows. */
         private val INNER = setOf("in_words", "lasts", "side", "nearest", "fullest_from", "emptiest_from", "index", "highest", "lowest", "apart", "swing", "drift", "score", "scored", "rests", "phases", "now", "now_for_days", "now_usually_lasts", "spreads_from_chance")
         private val SHARES = setOf("sure", "share")
+
+        /** A method that only tells what was seen shows no certainty, score or rival (E29). */
+        private val STATED = setOf("sure", "score", "scored", "rival")
+
+        /** What a method expects of later days: for one whose view is none, nothing (E29). */
+        fun expects(method: Method): String = if (method.view == View.NONE) "Nothing. This is something seen, and too slow for a week to show it wrong." else method.expects
         private val NAMES = mapOf(
             "says" to "It says", "sure" to "How sure", "share" to "Days that were so", "rival" to "What else it could be", "rival_sure" to "How likely that is", "change" to "Days in a row that would change it",
             "middle" to "In the middle", "spread" to "How far the days spread", "days" to "Days it rests on", "weeks" to "Weeks it rests on", "years" to "Years it rests on", "yours" to "Your number", "low" to "Theirs, from", "high" to "Theirs, to",

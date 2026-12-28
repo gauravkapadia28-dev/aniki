@@ -102,6 +102,26 @@ class PortraitTest {
         }
     }
 
+    /** E29: a method whose view is none tells what was seen, without a certainty, a rival or a score. */
+    @Test
+    fun whatIsOnlySeenHasNoCertainty() {
+        val results = Results(Register.own) { x, unit -> "$x $unit" }
+        val method = Register.own.method("steps_year")!!
+        val says = mapOf("highest" to "October", "lowest" to "April", "swing" to 2000.0, "drift" to 100.0, "sure" to 0.88, "days" to 730, "years" to 2.0)
+        val one = Result("steps_year", 2, Side.WITH, Standing.RUNS, says)
+        val sentence = "Most in October, least in April, and 2000.0 steps apart. From year to year it goes up by 100.0 steps."
+        assertEquals(sentence, results.sentence(method, one))
+        assertTrue(sentence.none { it == '%' } && "sure" !in sentence)
+        assertEquals("Nothing. This is something seen, and too slow for a week to show it wrong.", Results.expects(method))
+        val claims = Result("steps_year", 2, Side.WITH, Standing.RUNS, says + mapOf("says" to "The seasons turn", "rival" to "It drifts", "rival_sure" to 0.4, "score" to 0.1, "scored" to 5.0, "kept" to listOf(listOf(100L, 0.9, 5.0, 7L))))
+        val numbers = results.numbers(method, claims) { it?.toString() }.map { it.first }
+        assertTrue("$numbers", "How sure" !in numbers && "What else it could be" !in numbers && "How likely that is" !in numbers)
+        val portrait = Portrait.of(mapOf("steps_year" to claims), null, Side.WITH, Register.own, { "day $it" }, { it }) { m, r -> results.sentence(m, r) }
+        val also = portrait.chapters.first { it.title == "Body and movement" }.also.single()
+        assertEquals("Your steps through the year" to sentence, also.title to also.about)
+        assertTrue(portrait.chapters.none { it.said.isNotEmpty() } && portrait.score.startsWith("No score yet"))
+    }
+
     @Test
     fun atTheBeginningNothingIsClaimed() {
         val waits = Result("short_nights", 1, Side.WITH, Standing.WAITS, more = 9)
