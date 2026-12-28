@@ -1,0 +1,21 @@
+{
+  "chapter": "heart",
+  "id": "breathing_steady", "title": "How steady your breathing is", "question": "Does your breathing change more from night to night than other people's?",
+  "reads": ["night_breathing"], "compute": "steady", "version": 2, "view": "week", "days": 21,
+  "with": {
+    "words": {
+      "below": "From night to night it varies by {yours} breaths a minute, less than in most people of the study. A small change shows sooner in you",
+      "within": "From night to night it varies by {yours} breaths a minute, as in most people of the study. In them, one breath more was already unusual",
+      "above": "From night to night it varies by {yours} breaths a minute, more than in most people of the study. A single night says less in you"
+    },
+    "caution": { "watch": "The study used another device than yours", "export": "The study used another device than yours" }
+  },
+  "yardstick": {
+    "source": "Miller and others, on changes in the rate of breathing, PLoS ONE 15(12), e0243693",
+    "people": "25,000 people who wore a WHOOP strap on 30 nights in a row", "year": 2020,
+    "stands": "table 1: the standard deviation within one person was 0.51 ± 0.20 breaths a minute",
+    "numbers": { "mean": 0.51, "sd": 0.20 }
+  },
+  "expects": "The next seven nights vary by the same, give or take half of it.",
+  "origin": "The standard deviation over all nights that were recorded alike"
+}

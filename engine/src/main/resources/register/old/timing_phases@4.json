@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "timing_phases", "title": "Phases of early and late nights", "question": "Are there weeks in which your nights lie earlier or later than in others?",
+  "reads": ["mid_sleep"], "compute": "phases", "view": "day", "with": { "clock": true }, "days": 100, "version": 4,
+  "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
+  "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
+}

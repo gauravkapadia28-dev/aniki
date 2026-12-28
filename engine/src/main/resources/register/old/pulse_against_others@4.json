@@ -1,0 +1,22 @@
+{
+  "chapter": "averages",
+  "id": "pulse_against_others", "title": "Your pulse at rest among others", "question": "Is your heart slower or faster at rest than other people's?",
+  "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "view": "week", "days": 14, "version": 4,
+  "with": {
+    "take": "mean", "far": { "below": 40, "above": 90 },
+    "words": {
+      "below": "Your pulse at rest is {yours}, slower than most. Of 100 people in the study, about {lower_in_100} had a slower one",
+      "within": "Your pulse at rest is {yours}, like that of most people. Of 100 in the study, about {lower_in_100} had a slower one",
+      "above": "Your pulse at rest is {yours}, faster than most. Of 100 people in the study, about {lower_in_100} had a slower one"
+    },
+    "caution": { "watch": "This is your pulse while you sleep. The study's is the pulse at rest, which is mostly some beats faster. So yours looks slower beside others than it is" }
+  },
+  "yardstick": {
+    "source": "Quer and others, Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year, PLoS ONE 15(2), e0227709",
+    "people": "92,457 adults who wore a Fitbit for at least 35 weeks", "year": 2020,
+    "stands": "the results, on the mean of all individuals: 65.5 ± 7.7 beats a minute",
+    "numbers": { "mean": 65.5, "sd": 7.7 }
+  },
+  "expects": "The mean of the next seven days lies within three beats of this one.",
+  "origin": "The mean over all days that were recorded alike: your health app's own figure of the pulse at rest, or else the middle of the pulse asleep. The study took Fitbit's own resting rate. Where another device looked at deep sleep alone, the mean of 25,000 people was 55.9 (Miller and others, PLoS ONE 15(12), e0243693, 2020, table 1). Aniki chose the limits for what it calls far out, about three spreads from the mean"
+}

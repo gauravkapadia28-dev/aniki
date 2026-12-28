@@ -1,0 +1,22 @@
+{
+  "chapter": "averages",
+  "id": "oxygen_against_others", "title": "Your oxygen at night beside others'", "question": "Is there as much oxygen in your blood at night as in other people's?",
+  "reads": ["night_oxygen"], "compute": "against", "view": "week", "days": 14, "version": 3,
+  "with": {
+    "take": "mean", "far": { "below": 91 },
+    "words": {
+      "below": "At night it is {yours}%, lower than usual among the people of the study",
+      "within": "At night it is {yours}%, as usual among the people of the study",
+      "above": "At night it is {yours}%, higher than usual among the people of the study"
+    },
+    "caution": { "watch": "A watch can be off by some points, and yours is another one than theirs" }
+  },
+  "yardstick": {
+    "source": "Shapiro and others, Pulse oximetry values from 33,080 participants in the Apple Heart & Movement Study, npj Digital Medicine 6, 134",
+    "people": "33,080 people who wore an Apple Watch", "year": 2023,
+    "stands": "the results, on the histograms: a mean of 95.38 with a standard deviation of 1.47 between one and five at night. The span reaches one of them to each side. It falls with age, weight and height above the sea",
+    "numbers": { "low": 93.91, "high": 96.85 }
+  },
+  "expects": "The mean of the next seven days lies on the same side of the span.",
+  "origin": "The mean over all nights. Aniki chose the limit for what it calls far out, three standard deviations below the mean"
+}

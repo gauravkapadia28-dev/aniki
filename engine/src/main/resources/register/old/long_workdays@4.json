@@ -1,0 +1,11 @@
+{
+  "chapter": "attention",
+  "id": "long_workdays", "title": "Whether your working days are long", "question": "Are you at work for more than eight hours from Monday to Friday?",
+  "reads": ["work_hours"], "compute": "tendency", "view": "day", "version": 4,
+  "with": {
+    "above": 8, "on": "weekdays", "next": "days from Monday to Friday", "yes": "On most days from Monday to Friday you are at work for more than eight hours", "no": "On most days from Monday to Friday you are at work for eight hours or less"
+  },
+  "days": 28,
+  "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
+  "origin": "Aniki's own: hours at the place that it takes for work, with breaks. Days off count as well. The limit is the eight hours a day of the first international convention on working hours"
+}

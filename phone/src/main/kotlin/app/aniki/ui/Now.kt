@@ -194,7 +194,7 @@ fun NowScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingVa
         if (now != null) item { Text(now.says, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
         if (both?.apart == true) item { Apart(Page.VERSIONS, actions) }
         if (now?.lasted != null) item { Text(now.lasted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
-        item { AskBar(model, actions) }
+        item { AskLine(actions) }
         if (now != null) item { Quiet(now.about, Modifier.padding(horizontal = EDGE)) }
         for ((title, some) in now?.days.orEmpty()) {
             item { Title(title) }

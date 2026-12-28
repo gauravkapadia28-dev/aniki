@@ -79,4 +79,5 @@ class Choices private constructor(private val since: Long, private val alike: Li
 internal class Chosen(private val all: Known, private val has: (Long) -> Boolean) : Known by all {
     override fun figures(measure: String) = all.figures(measure).filter { has(it.day) }
     override fun without(source: String, measure: String) = all.without(source, measure).filter { has(it.day) }
+    override val foretold get() = all.foretold
 }

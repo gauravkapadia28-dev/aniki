@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -122,6 +123,32 @@ fun AskBar(model: MainModel, actions: Actions, offer: Offer = Offer.ANY) = Colum
     if (reply == null) Quiet("Looking…", Modifier.padding(horizontal = EDGE)) else {
         ReplyOf(asked, reply, both.there?.takeIf { it.title != reply.title || it.about != reply.about }?.let { "${Side.ALONE.title}: ${it.title}\n${it.about}" }, reply.rests.besideHits(both.there?.rests), actions)
         if (both.apart && both.there == null) Apart(Page.VERSIONS, actions)
+    }
+}
+
+/** A line that leads to the question (S14). The example is one that can be asked about what this screen is about. */
+@Composable
+fun AskLine(actions: Actions, about: String = "") {
+    val example = when {
+        about == "long" -> "How do weekends differ from weekdays?"
+        about.startsWith("day:") -> Offer.day(about.substringAfter(':').toLong()).questions.first()
+        else -> "How long did I sleep last week?"
+    }
+    val page = if (LocalBoth.current) Page.both(Page.ask(about)) else Page.ask(about)
+    Into("Ask a question", example) { actions.open(page) }
+}
+
+/** Where a question is typed, about nothing in particular, about a long time, or about one day. What is asked is stored nowhere. */
+@Composable
+fun AskPage(about: String, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val offer = when {
+        about == "long" -> Offer.LONG
+        about.startsWith("day:") -> Offer.day(about.substringAfter(':').toLong())
+        else -> Offer.ANY
+    }
+    ListPage(inset) {
+        item { Heading("Ask a question", "What you ask is stored nowhere.") }
+        item { AskBar(model, actions, offer) }
     }
 }
 

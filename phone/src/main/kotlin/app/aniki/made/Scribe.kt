@@ -6,6 +6,7 @@ import app.aniki.core.Entry
 import app.aniki.core.Life
 import app.aniki.core.Streams
 import app.aniki.engine.Book
+import app.aniki.engine.Choices
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Figure
 import app.aniki.engine.Forecasts
@@ -17,7 +18,16 @@ import app.aniki.engine.Register
 import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Span
+import app.aniki.engine.TimeUp
 import app.aniki.engine.Wrong
+import app.aniki.engine.Zones
+import app.aniki.engine.find.Asked
+import app.aniki.engine.find.Change
+import app.aniki.engine.find.Check
+import app.aniki.engine.find.Dated
+import app.aniki.engine.find.Findings
+import app.aniki.engine.find.Found
+import app.aniki.engine.find.Table
 import app.aniki.record.Power
 import app.aniki.store.Ledger
 import app.aniki.store.Move
@@ -48,7 +58,7 @@ class LedgerBook(private val ledger: Ledger, private val now: Long) : Book {
 /**
  * Keeps what the engine makes of the ledger up to date, in both versions: on the charger, and when somebody opens a
  * screen that shows it. Only those chapters are written anew that something new touches. The methods of the register
- * follow on the charger, because they can take long.
+ * and the search for findings follow on the charger, because they can take long.
  */
 class Scribe(
     private val context: Context, private val ledger: Ledger, val made: Both, private val register: Register = Register.own, private val now: () -> Long = System::currentTimeMillis,
@@ -72,7 +82,7 @@ class Scribe(
         if (!battery.ample || now() - last in 0..REST || busy.get()) return
         Thread({
             val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aniki:scribe")
-            awake.acquire(PATIENCE)
+            awake.acquire(2 * PATIENCE)
             try {
                 val until = now() + PATIENCE
                 write(maxAge = 0) { now() < until }
@@ -80,6 +90,10 @@ class Scribe(
                 lessen { now() < until - PATIENCE / 2 }
                 // A screen that somebody has just opened may be bringing the days up to date.
                 while (work { now() < until } == null && now() < until) Thread.sleep(1_000)
+                // The search has minutes of its own, so that the methods can't use them up (E19).
+                val end = now() + PATIENCE
+                while (busy.get() && now() < end) Thread.sleep(1_000)
+                find { now() < end }
             } finally {
                 if (awake.isHeld) awake.release()
             }
@@ -124,6 +138,60 @@ class Scribe(
         } finally {
             busy.set(false)
         }
+    }
+
+    /**
+     * Looks through the days of each version for findings, for as long as it [may] go on, unless nothing that they rest on
+     * has changed. Returns whether both versions are up to date.
+     */
+    fun find(may: () -> Boolean = { true }): Boolean {
+        if (!busy.compareAndSet(false, true)) return false
+        try {
+            val go = { if (!may()) throw TimeUp() }
+            val question = ledger.lastOf("said.question")
+            // The one that is further behind goes first, so that a night that is cut short doesn't leave it behind for ever.
+            for (side in Side.entries.sortedBy { made.of(it).found()?.finished ?: Long.MIN_VALUE }) {
+                val kept = made.of(side)
+                val stamp = "${kept.changes()} ${register.print} ${kept.dates()?.last?.minus(1)} $question ${Findings.FINDINGS}"
+                val before = kept.found()
+                if (before != null && kept.foundStamp() == stamp) continue
+                go()
+                kept.put(findings(side, before?.check, go), stamp)
+            }
+            return true
+        } catch (e: TimeUp) {
+            return false
+        } catch (e: Exception) {
+            failed(e)
+            return false
+        } catch (e: OutOfMemoryError) {
+            failed(e)
+            return false
+        } finally {
+            busy.set(false)
+        }
+    }
+
+    private fun findings(side: Side, check: Check?, go: () -> Unit): Found {
+        val kept = made.of(side)
+        val known = made.known(side)
+        // Too few days: that is kept too, so that it isn't tried again before something changes.
+        val table = Table.of(known, register.on(side).measures) ?: return Found(0, -1, emptyList(), emptyList(), null, 0)
+        val events = Dated.of(known, table, changes(kept.zones()))
+        return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, emptyList(), events, check, go)
+    }
+
+    /** New devices and updates, each on the date from which the ledger has it (E16). A security patch alone is none. */
+    private fun changes(zones: Zones): List<Change> {
+        val book = LedgerBook(ledger, now())
+        fun between(stream: String, what: (Page, Page) -> List<String>) = book.read(stream, 0, Long.MAX_VALUE / 2)
+            .zipWithNext().flatMap { (a, b) -> what(a, b).map { Change(zones.day(b.t0), it) } }
+        return between("phone.device") { a, b ->
+            listOfNotNull(
+                "another phone".takeIf { a.text("model") != b.text("model") },
+                "an update of the phone".takeIf { a.text("android") != b.text("android") || a.text("one_ui") != b.text("one_ui") },
+            )
+        } + between("recorder.start") { a, b -> listOfNotNull("an update of Aniki".takeIf { a.text("app") != b.text("app") }) }
     }
 
     /**
@@ -177,10 +245,10 @@ class Scribe(
                     val last = if (view == Forecasts.WEEK) some.maxOfOrNull { it.first.from } else null
                     if (last != null && last != date && date - last < WEEK) continue
                     val before = some.filter { it.first.from == date }
-                    val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map { it.method to it.choice } }
+                    val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map { it.key } }
                     val rows = night.forecasts(
                         side, view, { choice -> results.getOrPut(choice) { if (choice == Forecasts.ALL) kept.all() else kept.others(choice) } }, { measure -> figures.getOrPut(measure) { kept.figures(measure) } },
-                    ).filterNot { it.method to it.choice in there }
+                    ).filterNot { it.key in there }
                     if (rows.isEmpty()) continue
                     val entry = NightForecasts.of(side, view, date, if (view == Forecasts.DAY) date else date + WEEK - 1, rows)
                     val number = (before.maxOfOrNull { it.second } ?: 0) + 1
