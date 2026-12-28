@@ -88,7 +88,7 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
                 listOfNotNull(
                     before?.let { "How that moved" to "${percent(it.sure)} on ${date(it.day)}, ${percent(s.sure)} now" },
                     "What it expects" to (if (method.view == View.NONE) Results.expects(method) else if ("yes" !in method.with) method.expects else (method.with["next"]?.let { "Most of the $it in the next seven days" } ?: "Most of the next seven days") + " will be like that") +
-                        s.tomorrow?.let { "${if ("yes" in method.with) "." else ""} Tomorrow: ${percent(it)} likely to be like that" }.orEmpty(),
+                        s.tomorrow?.let { "${if ("yes" in method.with) "." else ""} ${s.next?.let(date)?.replaceFirstChar(Char::uppercase) ?: "Tomorrow"}: ${percent(it)} likely to be like that" }.orEmpty(),
                     "What it rests on" to days(s.days) + s.of?.let { ", $it" }.orEmpty() + if (s.rests < 0.995) ". Aniki is ${percent(s.rests)} sure of what happened on them" else "",
                     before?.let { "In the seven days after ${date(it.day)}" to "${number(it.held)} of ${it.came} were like that" },
                     s.rival?.let { "What else it could be" to "$it. ${percent(s.rivalSure)} likely" },

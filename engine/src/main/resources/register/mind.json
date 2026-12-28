@@ -1,19 +1,19 @@
 {
   "measures": [
     {
-      "id": "told_mood", "title": "Mood, as you entered it", "unit": "from -3 to 3",
+      "id": "told_mood", "title": "Mood, as you entered it", "unit": "on a scale from -3 to 3",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mood_moment", "field": "mood", "take": "mean", "seen": ["value"] }
       ]
     },
     {
-      "id": "told_energy", "title": "Energy, as you entered it", "unit": "from -3 to 3",
+      "id": "told_energy", "title": "Energy, as you entered it", "unit": "on a scale from -3 to 3",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mood_moment", "field": "energy", "take": "mean", "seen": ["value"] }
       ]
     },
     {
-      "id": "told_phase", "title": "Phase, as you entered it", "unit": "from -4 to 4",
+      "id": "told_phase", "title": "Phase, as you entered it", "unit": "on a scale from -4 to 4",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.phase_rating", "field": "phase", "take": "last", "seen": ["value"] }
       ]
@@ -31,7 +31,7 @@
       ]
     },
     {
-      "id": "told_heavy_light", "title": "Heavy or light, as you entered it", "unit": "from -2 to 2",
+      "id": "told_heavy_light", "title": "Heavy or light, as you entered it", "unit": "on a scale from -2, light, to 2, heavy",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.cravings", "field": "heavy_light", "take": "mean", "seen": ["value"] }
       ]

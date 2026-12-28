@@ -6,6 +6,7 @@ import app.aniki.engine.Register
 import app.aniki.engine.Result
 import app.aniki.engine.Standing
 import app.aniki.engine.View
+import app.aniki.engine.Way
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -21,9 +22,10 @@ internal class Results(private val register: Register, private val value: (Doubl
     fun sentence(method: Method, result: Result?): String? {
         val says = result?.takeIf { it.standing == Standing.RUNS }?.says ?: return null
         val unit = measure(method)?.unit.orEmpty()
-        (says["in_words"] as? String)?.let { return "$it." }
+        // Those that lay all days beside a study speak as if it were about today.
+        (says["in_words"] as? String)?.let { return if (method.compute in BESIDE && (it.startsWith("You") || it.startsWith("At night"))) "Over all your days, ${it.replaceFirstChar(Char::lowercase)}." else "$it." }
         return when (method.compute) {
-            "usual" -> usual(says, unit)
+            "usual" -> usual(says, unit, measure(method)?.ways.orEmpty().let { it.isNotEmpty() && it.all(Way::entered) })
             "timing" -> timing(says)
             "day" -> day(method, says)
             "week" -> week(method, says, unit)
@@ -36,13 +38,17 @@ internal class Results(private val register: Register, private val value: (Doubl
     /** What lasted far out, if anything did (P3). */
     fun lasts(result: Result?): String? = result?.says?.get("lasts") as? String
 
-    private fun usual(says: Map<String, Any?>, unit: String): String? {
+    private fun usual(says: Map<String, Any?>, unit: String, entered: Boolean): String? {
         val (middle, spread) = says.number("middle") to says.number("spread")
         if (middle == null || spread == null) return null
         // In a bell curve, half of the days lie so near.
-        val near = value(spread * 2 / 3, if (unit == "clock") "hours" else unit)
-        return "Usually ${value(middle, unit)}" + if (spread > 0) ". Half of the days lie within $near of that." else "."
+        val near = far(spread * 2 / 3, unit)
+        // A day without an entry is unknown, so what is usual is about the others alone.
+        return "${if (entered) "On the days with an entry it is usually" else "Usually"} ${value(middle, unit)}" + if (spread > 0) ". Half of the days lie within $near of that." else "."
     }
+
+    /** How far apart two values are: hours for times of the clock, and points of a scale without its ends. */
+    private fun far(x: Double, unit: String) = value(x, if (unit == "clock") "hours" else if (unit.startsWith("of ") || unit.startsWith("on a scale")) "" else unit).trim()
 
     private fun timing(says: Map<String, Any?>): String? {
         val (middle, spread) = says.number("middle") to says.number("spread")
@@ -118,7 +124,7 @@ internal class Results(private val register: Register, private val value: (Doubl
             val said = when {
                 value !is Number -> plain(value)
                 name == "middle" -> value(value.toDouble(), unit)
-                name == "spread" -> value(value.toDouble(), if (unit == "clock") "hours" else unit)
+                name == "spread" -> far(value.toDouble(), unit)
                 name in SHARES || name.endsWith("_sure") -> percent(value.toDouble())
                 else -> plain(value)
             }
@@ -130,6 +136,9 @@ internal class Results(private val register: Register, private val value: (Doubl
     private fun percent(x: Double) = "${(x * 100).roundToInt()}%"
 
     companion object {
+        /** Those that lay the mean of all days beside a study. */
+        private val BESIDE = setOf("against", "among")
+
         /** The computations that look for phases. */
         val PHASES = setOf("phases", "phases_of")
 
@@ -138,7 +147,7 @@ internal class Results(private val register: Register, private val value: (Doubl
         private val DAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
         /** They stand in the sentence, or they are for the score that the portrait shows. */
-        private val INNER = setOf("in_words", "lasts", "side", "nearest", "fullest_from", "emptiest_from", "index", "highest", "lowest", "apart", "swing", "drift", "score", "scored", "rests", "phases", "now", "now_for_days", "now_usually_lasts", "spreads_from_chance", "of_days")
+        private val INNER = setOf("in_words", "lasts", "side", "nearest", "fullest_from", "emptiest_from", "index", "highest", "lowest", "apart", "swing", "drift", "score", "scored", "rests", "phases", "now", "now_for_days", "now_usually_lasts", "spreads_from_chance", "of_days", "tomorrow_is")
         private val SHARES = setOf("sure", "share")
 
         /** A method that only tells what was seen shows no certainty, score or rival (E29). */
