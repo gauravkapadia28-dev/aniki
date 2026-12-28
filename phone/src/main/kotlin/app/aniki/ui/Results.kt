@@ -18,8 +18,20 @@ import kotlin.math.roundToInt
 internal class Results(private val register: Register, private val value: (Double, String) -> String) {
     private fun measure(method: Method): Measure? = method.reads.firstOrNull()?.firstNotNullOfOrNull { register.measure(it) }
 
+    /** Whether a result that ran found anything, or only found no difference or no phases. */
+    fun found(method: Method, result: Result?): Boolean {
+        if (result == null || result.standing != Standing.RUNS) return true
+        val says = result.says
+        return when (method.compute) {
+            "week" -> (says["sure"] as? Number)?.toDouble()?.let { it >= CLEAR } ?: false
+            "year" -> ((says["sure"] as? Number)?.toDouble()?.let { it >= CLEAR } ?: false) || says["drift"] is Number
+            in PHASES -> says["phases"] != null
+            else -> true
+        }
+    }
+
     /** What came out, or null when there is nothing yet. */
-    fun sentence(method: Method, result: Result?): String? {
+    fun sentence(method: Method, result: Result?, bare: Boolean = false): String? {
         val says = result?.takeIf { it.standing == Standing.RUNS }?.says ?: return null
         val unit = measure(method)?.unit.orEmpty()
         // Those that lay all days beside a study speak as if it were about today.
@@ -28,8 +40,8 @@ internal class Results(private val register: Register, private val value: (Doubl
             "usual" -> usual(says, unit, measure(method)?.ways.orEmpty().let { it.isNotEmpty() && it.all(Way::entered) })
             "timing" -> timing(says)
             "day" -> day(method, says)
-            "week" -> week(method, says, unit)
-            "year" -> year(method, says, unit)
+            "week" -> week(method, says, unit, bare)
+            "year" -> year(method, says, unit, bare)
             in PHASES -> phases(method, says, unit)
             else -> (says["says"] as? String)?.let { "$it." }
         }
@@ -65,24 +77,25 @@ internal class Results(private val register: Register, private val value: (Doubl
         return "Most of it lies ${span(full, 10)}, and least ${span(empty, 5)}.$again"
     }
 
-    private fun week(method: Method, says: Map<String, Any?>, unit: String): String? {
+    private fun week(method: Method, says: Map<String, Any?>, unit: String, bare: Boolean): String? {
         val apart = says.number("apart") ?: return null
         val sure = says.number("sure") ?: 0.0
         val clock = method.with["clock"] == true
         val size = value(abs(apart), if (clock) "hours" else unit)
         val (up, down) = if (clock) "later" to "earlier" else "more" to "less"
         val ends = if (clock) "Latest on ${says["highest"]}s, earliest on ${says["lowest"]}s." else "Most on ${says["highest"]}s, least on ${says["lowest"]}s."
+        val certain = if (bare) "" else ", ${percent(sure)} sure"
         return if (sure < CLEAR) "Saturdays and Sundays are not clearly different from the other days."
-        else "$ends On Saturdays and Sundays it is $size ${if (apart > 0) up else down} than on the other days, ${percent(sure)} sure."
+        else "$ends On Saturdays and Sundays it is $size ${if (apart > 0) up else down} than on the other days$certain."
     }
 
-    private fun year(method: Method, says: Map<String, Any?>, unit: String): String? {
+    private fun year(method: Method, says: Map<String, Any?>, unit: String, bare: Boolean): String? {
         val swing = says.number("swing") ?: return null
         val sure = says.number("sure") ?: 0.0
         val clock = method.with["clock"] == true
         fun size(x: Double) = value(abs(x), if (clock) "hours" else unit)
         val drift = says.number("drift")?.let { " From year to year it goes ${if (it > 0) (if (clock) "later" else "up") else if (clock) "earlier" else "down"} by ${size(it)}." }.orEmpty()
-        val certain = if (method.view == View.NONE) "" else ", ${percent(sure)} sure"
+        val certain = if (method.view == View.NONE || bare) "" else ", ${percent(sure)} sure"
         return (if (sure < CLEAR) "The seasons make no clear difference." else "${if (clock) "Latest" else "Most"} in ${says["highest"]}, ${if (clock) "earliest" else "least"} in ${says["lowest"]}, and ${size(swing)} apart$certain.") + drift
     }
 

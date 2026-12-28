@@ -185,7 +185,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     private fun date(number: Long) = story.date(number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)
 
     /** What came of the methods that make no statement, for *Portrait*: by the method, in a sentence and with what lasts beside it. */
-    fun sentence(method: Method, result: Result?): String? = told.sentence(method, result)?.let { listOfNotNull(it, told.lasts(result)).joinToString(" ") }
+    fun sentence(method: Method, result: Result?, bare: Boolean = false): String? = told.sentence(method, result, bare)?.let { listOfNotNull(it, told.lasts(result)).joinToString(" ") }
 
     /** What each method concludes, for the place where the versions are compared. How sure a statement is moves a little with every entry, and that alone is no other conclusion. */
     suspend fun sentences(): Map<String, String> = withContext(Dispatchers.IO) {

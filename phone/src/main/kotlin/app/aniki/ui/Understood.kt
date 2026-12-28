@@ -22,10 +22,12 @@ import app.aniki.engine.Span
 import app.aniki.engine.Standing
 import app.aniki.engine.Statement
 import app.aniki.engine.Tie
+import app.aniki.engine.View
 import app.aniki.made.LedgerBook
 import app.aniki.made.Verdict
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /** How Aniki comes to say something. */
 enum class Ground(val title: String) { SEEN("Seen"), THINKS("Aniki thinks"), OPEN("Can't tell yet") }
@@ -39,7 +41,7 @@ enum class Area(val title: String, val chapters: Set<String>) {
  * One sentence of what Aniki understands. [core] is the part of it that is an opinion, without the numbers that move every
  * day, and [by] tells whether the phone, the watch or the owner said so.
  */
-class Learned(val id: String, val ground: Ground, val part: Area, val says: String, val about: String, val by: String?, val page: String?, val said: Said? = null, val core: String = id, val verdict: String? = null)
+class Learned(val id: String, val ground: Ground, val part: Area, val says: String, val about: String, val by: String?, val page: String?, val said: Said? = null, val core: String = id, val verdict: String? = null, val sure: Double? = null, val found: Boolean = true)
 
 /** Something that wasn't there the last time, or that said something else [before]. */
 class News(val one: Learned, val before: String?)
@@ -47,7 +49,7 @@ class News(val one: Learned, val before: String?)
 class AreaStory(val area: Area, val some: List<Learned>)
 
 /** [about] says from how much all of it comes. [left] is what the owner doesn't want to have looked into. */
-class Understood(val about: String, val news: List<News>, val areas: List<AreaStory>, val left: List<Learned>, val score: String?, val scores: List<Pair<String, String>>, val agreed: String? = null)
+class Understood(val about: String, val news: List<News>, val areas: List<AreaStory>, val left: List<Learned>, val score: String?, val scores: List<Pair<String, String>>, val agreed: String? = null, val nothing: List<Learned> = emptyList(), val open: List<Learned> = emptyList(), val next: String? = null)
 
 /**
  * All that Aniki understands so far, from the first hour on: what it has simply seen, what it thinks and how sure it is, and
@@ -56,6 +58,7 @@ class Understood(val about: String, val news: List<News>, val areas: List<AreaSt
 class Learner(private val app: Aniki, private val story: Story, private val worked: Worked, private val nameOf: (String) -> String, private val register: Register = Register.own.on(story.side)) {
     private val made get() = app.made.of(story.side)
     private val ledger get() = app.ledger
+    private val told = Results(register) { x, unit -> worked.value(x, unit) }
 
     suspend fun tell(now: Long = System.currentTimeMillis()): Understood = withContext(Dispatchers.IO) {
         val names = story.names()
@@ -68,10 +71,13 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         val known = made.dates()?.let { (it.last - it.first + 1).toInt() } ?: 0
         val all = (seen + register.methods.map { method(it, results[it.id], said[it.id], known) }).map { one ->
             val word = verdicts[one.id]?.takeIf { it.holds(one.id, one.core) }?.word
-            Learned(one.id, one.ground, one.part, one.says, one.about, one.by, one.page, one.said, one.core, word)
+            Learned(one.id, one.ground, one.part, one.says, one.about, one.by, one.page, one.said, one.core, word, one.sure, one.found)
         }
         val (left, here) = all.partition { it.verdict == Verdict.LEAVE }
-        val news = made.looked(here.filter { it.ground != Ground.OPEN }.associate { it.id to it.core }, now)
+        val nothing = here.filter { !it.found }
+        val open = here.filter { it.ground == Ground.OPEN }
+        val next = results.values.filter { it.standing == Standing.WAITS }.minByOrNull { it.more }?.let { if (it.more == 1) "The next one in 1 day" else "The next one in about ${it.more} days" }
+        val news = made.looked(here.filter { it.found && it.ground != Ground.OPEN }.associate { it.id to it.core }, now)
         val by = here.associateBy { it.id }
         val first = ledger.lives("phone").firstOrNull()?.started
         Understood(
@@ -79,8 +85,8 @@ class Learner(private val app: Aniki, private val story: Story, private val work
                 if (results.isEmpty()) "So far these are things that Aniki has seen. What it thinks is worked out while the phone charges." else "Tap a sentence for what is behind it.",
             // A sentence that was an opinion before and is one still has changed. One that has only just become one is new.
             news.mapNotNull { (id, before) -> by[id]?.let { News(it, before?.takeIf { b -> b != it.id && it.core != it.id }) } }.sortedByDescending { it.before != null },
-            Area.entries.map { part -> AreaStory(part, here.filter { it.part == part }.sortedWith(compareBy({ it.ground }, { rank(it, results) }))) }.filter { it.some.isNotEmpty() },
-            left, portrait.score.takeIf { portrait.scores.isNotEmpty() }, portrait.scores, portrait.agreed,
+            Area.entries.map { part -> AreaStory(part, here.filter { it.part == part && it.found && it.ground != Ground.OPEN }.sortedWith(compareBy({ it.ground }, { rank(it, results) }))) }.filter { it.some.isNotEmpty() },
+            left, portrait.score.takeIf { portrait.scores.isNotEmpty() }, portrait.scores, portrait.agreed, nothing, open, next,
         )
     }
 
@@ -104,12 +110,20 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         val part = Area.entries.firstOrNull { m.chapter in it.chapters } ?: part(measure)
         val page = Page.method(m.id)
         val streams = result?.used.orEmpty().flatMap { (id, ways) -> ways.keys.flatMap { register.measure(id)?.way(it)?.reads.orEmpty() } }.toSet()
-        if (said != null) return Learned(m.id, Ground.THINKS, part, "${said.says}.", said.about + said.facts.firstOrNull { it.first == "What would change it" }?.let { if (it.second.startsWith("Only")) ". ${it.second} would change that" else ". It would take ${it.second} to change that" }.orEmpty(), by(streams), page, said, result?.let(Statement::of)?.says ?: said.says)
-        val sentence = worked.sentence(m, result)
+        if (said != null) {
+            val sure = if (m.view == View.NONE) null else (result?.says?.get("sure") as? Number)?.toDouble()
+            if (!told.found(m, result)) return Learned(m.id, Ground.THINKS, part, m.question, worked.sentence(m, result, bare = true).orEmpty(), by(streams), page, sure = sure, found = false)
+            return Learned(m.id, Ground.THINKS, part, "${said.says}.", said.about + said.facts.firstOrNull { it.first == "What would change it" }?.let { if (it.second.startsWith("Only")) ". ${it.second} would change that" else ". It would take ${it.second} to change that" }.orEmpty(), by(streams), page, said, result?.let(Statement::of)?.says ?: said.says, sure = sure)
+        }
+        val sentence = worked.sentence(m, result, bare = true)
         if (sentence != null) {
             val nights = result?.used.orEmpty().values.maxOfOrNull { it.values.sum() }
             val thinks = "sure" in result!!.says
-            return Learned(m.id, if (thinks) Ground.THINKS else Ground.SEEN, part, "${m.title}: ${sentence.replaceFirstChar(Char::lowercase)}", nights?.let { "From ${days(it.toLong())}" }.orEmpty(), by(streams), page)
+            val ground = if (thinks) Ground.THINKS else Ground.SEEN
+            val sure = if (ground == Ground.THINKS && m.view != View.NONE) (result.says["sure"] as? Number)?.toDouble() else null
+            if (!told.found(m, result)) return Learned(m.id, ground, part, m.question, sentence, by(streams), page, sure = sure, found = false)
+            val about = listOfNotNull(nights?.let { "From ${days(it.toLong())}" }, sure?.let { "${percent(it)} sure" }).joinToString(", ")
+            return Learned(m.id, ground, part, "${m.title}: ${sentence.replaceFirstChar(Char::lowercase)}", about, by(streams), page, sure = sure, found = true)
         }
         return Learned(m.id, Ground.OPEN, part, m.question, waits(m, result, known), null, page)
     }
@@ -238,6 +252,7 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         return "You put the phone on the charger ${Plain.times(hours.size)}, ${if (part.value == hours.size) "" else "mostly "}${part.key}." to "In the last 30 days"
     }
 
+    private fun percent(x: Double) = "${(x * 100).roundToInt()}%"
     private fun days(n: Long) = if (n == 1L) "one day" else if (n <= 12) "${Plain.few(n.toInt())} days" else "${Plain.count(n)} days"
     private fun nights(n: Int) = if (n == 1) "one night" else "${Plain.few(n)} nights"
 
