@@ -47,6 +47,11 @@ object Pieces {
         R6c28, R6c29, R6c30, R6c31, R6c32, R6c33, R6c34, R6c35,
         R6c36, R6c37, R6c38, R6c39, R6c40, R6c41, R6c42, R6c43,
         R6c44, R6c45, R6c46,
+        R6d05, R6d06, R6d07, R6d08, R6d09, R6d10, R6d11, R6d12,
+        R6d13, R6d14, R6d15, R6d16, R6d17, R6d18, R6d19, R6d20,
+        R6d21, R6d22, R6d23, R6d24, R6d25, R6d26, R6d27, R6d28,
+        R6d29, R6d30, R6d31, R6d32, R6d33, R6d34, R6d35, R6d36,
+        R6d37, R6d38, R6d39, R6d40, R6d41, R6d42, R6d43, R6d44,
     )
 
     val computes: Map<String, Computation> get() = all.fold(emptyMap()) { some, it -> some + it.computes }
