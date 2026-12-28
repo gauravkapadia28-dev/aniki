@@ -1,6 +1,7 @@
 package app.aniki.ui
 
 import android.app.Activity
+import android.text.format.DateUtils
 import android.view.WindowManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +125,39 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "backup" -> BackupPage(model, actions, inset)
         "lock" -> LockPage(model, actions, inset)
         "files" -> FilesPage(model, actions, inset)
+        "ask" -> AskPage(id, model, actions, inset)
+        "ahead" -> AheadPage(page, model, actions, inset)
         else -> ReportPage(model, actions, inset)
+    }
+}
+
+/** What tomorrow or the next week holds (S13). */
+@Composable
+private fun AheadPage(page: String, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val week = page == Page.WEEK
+    val story = fresh(page, 60_000) {
+        val aheads = Aheads(model.getApplication(), model.story, model.worked(Side.WITH))
+        if (week) aheads.week() else aheads.tomorrow()
+    }
+    ListPage(inset) {
+        if (story == null) return@ListPage
+        item {
+            val dates = story.dates
+            val about = if (week) model.story.dates(dates.first, dates.last) else model.story.date(dates.first, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE)
+            Heading(story.title, about)
+        }
+        fun part(name: String, rows: List<AheadRow>) {
+            if (rows.isEmpty()) return
+            item { Title(name) }
+            itemsIndexed(rows, key = { i, _ -> "$name $i" }) { _, row -> Into(row.title, null, row.value) { actions.open(row.page) } }
+        }
+        part("Planned", story.plans)
+        part("Your usual range", story.usual)
+        if (story.usual.isNotEmpty()) item { Quiet("About 8 of 10 days lie within these ranges.", Modifier.padding(horizontal = EDGE)) }
+        part("How often so far", story.often)
+        if (story.plans.isEmpty() && story.usual.isEmpty() && story.often.isEmpty()) {
+            item { Quiet("Nothing is known of it yet. Your calendar appears here at once, and your usual ranges after 14 days.", Modifier.padding(horizontal = EDGE)) }
+        }
     }
 }
 

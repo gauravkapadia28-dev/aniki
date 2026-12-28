@@ -240,6 +240,7 @@ class ShowingTest {
         val facts = early.areas.flatMap { it.some }.filter { it.ground == Ground.SEEN }
         assertTrue("${facts.map { it.says }}", facts.any { Regex("You slept at the same place on \\w+ nights? out of \\w+, so Aniki calls it home\\.").matches(it.says) } && facts.size >= 8)
         assertTrue(facts.all { it.by != null && "null" !in it.says + it.about })
+        assertTrue("${facts.map { it.says }}", facts.single { it.id == "seen:athome" }.let { "the charger can't tell" in it.says && "can't say yet how sure" in it.about })
         assertTrue("nothing is new the first time", early.news.isEmpty())
         assertTrue(early.areas.all { a -> a.some.map { it.ground } == a.some.map { it.ground }.sorted() })
 

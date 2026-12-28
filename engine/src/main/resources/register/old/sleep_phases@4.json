@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "sleep_phases", "title": "Phases of long and short nights", "question": "Are there weeks in which you sleep longer or shorter than in others?",
+  "reads": ["sleep_hours"], "compute": "phases", "view": "day", "days": 100, "version": 4,
+  "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
+  "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
+}

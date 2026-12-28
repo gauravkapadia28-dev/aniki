@@ -1,0 +1,7 @@
+{
+  "chapter": "places",
+  "id": "home_week", "title": "Your week at home", "question": "On which days are you at home most, and on which least?",
+  "reads": ["home_hours"], "compute": "week", "view": "week", "version": 3, "days": 28,
+  "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
+  "origin": "Aniki's own: the middle of each weekday over all weeks"
+}

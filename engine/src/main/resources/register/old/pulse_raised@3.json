@@ -1,0 +1,13 @@
+{
+  "chapter": "illness",
+  "id": "pulse_raised", "title": "Whether your pulse at night is raised", "question": "Is your pulse at night higher than usual?",
+  "reads": ["night_pulse"], "compute": "raised", "view": "day", "days": 14, "version": 3, "with": { "long": 7 },
+  "yardstick": {
+    "source": "Alavi and others, Nature Medicine 28, 175, doi 10.1038/s41591-021-01593-2",
+    "people": "84 people with a watch who turned out to be ill, 18 of them without feeling it, and more than 2,000 others", "year": 2022,
+    "stands": "the methods, under NightSignal, for the 4 beats above the middle of all nights so far in two nights in a row. The results have the 67 of 84 who were warned by the day they felt it or were found to be ill, and the 87.7 in 100 of other days without a warning",
+    "numbers": { "far": 4, "warned_in_100": 80, "quiet_in_100": 87.7 }
+  },
+  "expects": "The pulse of the next night is raised again, or isn't, as it says.",
+  "origin": "The rule of the study, on the pulse while you sleep instead of between midnight and seven, and with the middle of the last 90 nights"
+}

@@ -1,0 +1,13 @@
+{
+  "chapter": "illness",
+  "id": "weeks_above_usual", "title": "Weeks with a higher pulse than usual", "question": "Was your pulse higher last week, and not only because you slept little?",
+  "reads": ["night_pulse", "sleep_hours"], "compute": "weeks", "version": 2, "view": "week", "days": 100,
+  "yardstick": {
+    "source": "Radin and others, The Lancet Digital Health 2(2), e85, doi 10.1016/S2589-7500(19)30222-5",
+    "people": "47,249 people who wore a Fitbit for at least 60 days", "year": 2020,
+    "stands": "the methods and figure 2 for the half of a standard deviation, above for the pulse and below for the sleep. The results have the 24.3% of all weeks that were like that",
+    "numbers": { "spreads": 0.5, "in_100": 24.3 }
+  },
+  "expects": "The next week is like that as often as it says.",
+  "origin": "The first model of the study, on the pulse while you sleep. Its methods and figure 2 ask for sleep that was no more than half a spread below the mean. One sentence in its results has it the other way round, but that would hardly give 24.3 in 100. A week with little sleep doesn't count, because that alone raises the pulse"
+}

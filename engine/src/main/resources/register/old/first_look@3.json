@@ -1,0 +1,8 @@
+{
+  "chapter": "mind",
+  "id": "first_look", "title": "How soon you take up the phone", "question": "Is the phone in your hand within a quarter of an hour of waking?",
+  "reads": ["woke", "screen_hours"], "compute": "first_look", "view": "day", "version": 3, "days": 28,
+  "with": { "next": "days that begin with a night the watch saw", "below": 15, "yes": "On most days you take up the phone within a quarter of an hour of waking", "no": "On most days you leave the phone alone for the first quarter of an hour" },
+  "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
+  "origin": "Aniki's own: the minutes from the waking that the watch saw to the first time at the phone. Nights without the watch are left out, because waking is then told from the phone itself"
+}
