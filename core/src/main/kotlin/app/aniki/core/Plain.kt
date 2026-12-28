@@ -111,6 +111,26 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "phone.calendar" -> plan(o, e.t0).let { Worded(text("title") ?: "A plan without a name", it) }
             "phone.photos" -> Worded("A ${text("kind") ?: "photo"}", listOfNotNull(if ("latitude" in o) "The camera noted where" else null, (e.t1 - e.t0).takeIf { it > 0 }?.let { "${Checks.span(it)} long" }))
             "phone.apps" -> Worded("Apps in front of you", listOf((o["names"] as? List<*>).orEmpty().map { app("$it".substringBefore('/')) }.distinct().joinToString(", ")))
+            "phone.app_totals" -> {
+                val period = when (text("span")) {
+                    "day" -> "1 day"
+                    "week" -> "7 days"
+                    "month" -> "30 days"
+                    "year" -> "365 days"
+                    else -> null
+                }
+                val rows = (o["rows"] as? List<*>).orEmpty().mapNotNull { row ->
+                    val pair = row as? List<*> ?: return@mapNotNull null
+                    val name = pair.getOrNull(0) as? String ?: return@mapNotNull null
+                    val ms = (pair.getOrNull(1) as? Number)?.toLong() ?: return@mapNotNull null
+                    name to ms
+                }.filter { it.second > 0 }.sortedByDescending { it.second }
+                val total = rows.sumOf { it.second }
+                Worded(
+                    if (period == null) spec.title else "Android's total for $period",
+                    listOfNotNull(total.takeIf { it > 0 }?.let { "In all, ${Checks.span(it)}" }) + rows.take(5).map { "${app(it.first)}: ${Checks.span(it.second)}" },
+                )
+            }
             "phone.diary" -> Worded("Android's own notes on the battery")
             "world.weather" -> Worded("Weather in ${text("city") ?: "the nearest city"}", listOfNotNull(
                 number("low")?.let { low -> number("high")?.let { between(low, it, "°C") } }, number("rain")?.let { if (it < 0.5) "No rain" else "${short(it)} mm of rain" }, number("pm2_5")?.let { "${short(it)} µg/m³ of fine dust" },

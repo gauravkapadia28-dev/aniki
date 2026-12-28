@@ -68,6 +68,10 @@ object Doors {
         ),
     )
     val APPS = Door("usage_log", "apps", "Android's log of app use", listOf("usage access"), listOf("phone.apps"), listOf("android.app.usage"), listOf("Apps"), looked = true)
+    val APP_TOTALS = Door(
+        "usage_totals", "app_totals", "Android's own totals of app use", listOf("usage access"), listOf("phone.app_totals"),
+        listOf("android.app.usage"), listOf("AppTotals"), looked = true,
+    )
     val AUDIO = Door(
         "sound", "audio", "Where sound goes, never the sound itself", brings = listOf("phone.audio"), by = listOf("android.media"), where = listOf("Audio"),
         announced = listOf("android.media.VOLUME_CHANGED_ACTION", "android.media.RINGER_MODE_CHANGED"),
@@ -175,6 +179,7 @@ object Doors {
     val all = listOf(
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
         TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS, CALLS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        APP_TOTALS,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */

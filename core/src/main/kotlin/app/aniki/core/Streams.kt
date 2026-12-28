@@ -79,6 +79,7 @@ object Streams {
         event("phone.cells", "Mobile cells", "Mobile cells in reach"),
         event("phone.bluetooth", "Bluetooth", "Bluetooth devices that connect and disconnect"),
         import("phone.apps", "App use", "Which app and screen came to the front, to the millisecond"),
+        import("phone.app_totals", "Android's totals of app use", "How long each app was in front in one stretch, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end, `rows` hold an app and its milliseconds. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself."),
         import("phone.diary", "Android's diary", "Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery"),
         import("phone.calls", "Calls", "The phone's call list"),
         event("phone.notices", "Notifications", "Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation"),
