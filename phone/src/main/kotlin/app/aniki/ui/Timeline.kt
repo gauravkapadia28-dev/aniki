@@ -170,7 +170,7 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
                 )
             }
             reach == Reach.DAY -> if (shown != null) dayOf(
-                shown, { to -> chosen = to.takeIf { it != dates?.second } }, actions, { item { AskBar(model, actions, Offer.day(shown.number)) } },
+                shown, { to -> chosen = to.takeIf { it != dates?.second } }, actions, { item { AskLine(actions, "day:${shown.number}") } },
                 { wide -> Narrow(shown, sort, name, wide) { s, n -> sort = s; name = n } }, sort, name,
             ) { picking = true }
             wide != null -> {
@@ -178,7 +178,7 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
                     chosen = picked
                     reach = Reach.DAY
                 }
-                item { AskBar(model, actions, Offer.LONG) }
+                item { AskLine(actions, "long") }
             }
         }
     }
