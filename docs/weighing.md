@@ -109,7 +109,7 @@ Positions from the network are made by Android out of Wi-Fi and cells (that is h
 
 **How it reads**
 
-- Home for the charger means that it was plugged in on most nights. From then on, plugged in says home and not plugged in says away. A charger that isn't used at night can't tell.
+- Home for the charger means that it was plugged in on most nights. From then on, plugged in says home and not plugged in says away. The weighing takes both. The sentence says "can't tell" for not plugged in, because by day a phone is mostly not plugged in at home either. A charger that isn't used at night can't tell.
 - One item a day, at an hour that is set by the date and by no source, from the last 200 days.
 - A source is silent when its own source was not listening. It is also silent where a left-out place hides the router: `phone.network` then says Wi-Fi without a router, and `phone.cells` is not written, so the last cell is not held on to. That holds until the phone is next on a Wi-Fi whose router it may know.
 - What the charger does isn't known after the recorder starts again until the phone is next plugged in or out.

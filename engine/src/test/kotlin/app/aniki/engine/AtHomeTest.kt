@@ -189,11 +189,11 @@ class AtHomeTest {
     fun fromThreeNightsOnItSaysWhoAgrees() {
         assertNull(told(2).guess())
         val three = told(3).guess()!!
-        assertEquals("The Wi-Fi and the mobile cells say home, the charger says away.", three.line)
+        assertEquals("The Wi-Fi and the mobile cells say home, the charger can't tell.", three.line)
         assertEquals("Aniki can't say yet how sure it is. This is about the phone, not about you.", three.about)
-        assertEquals("The Wi-Fi and the charger say away, the mobile cells say home.", told(3, "mobile", null).guess()!!.line)
+        assertEquals("The Wi-Fi says away, the mobile cells say home, the charger can't tell.", told(3, "mobile", null).guess()!!.line)
         // With no router to be had, neither the Wi-Fi nor the cells can tell: a place may be left out there.
-        assertEquals("The Wi-Fi and the mobile cells can't tell, the charger says away.", told(3, "wifi", null).guess()!!.line)
+        assertEquals("The Wi-Fi, the mobile cells and the charger can't tell.", told(3, "wifi", null).guess()!!.line)
     }
 
     @Test
@@ -210,7 +210,7 @@ class AtHomeTest {
     fun aSourceThatWasNotListeningSaysNothing() {
         val book = told(5)
         book.say("recorder.source", book.alive - HOUR, "source" to "network", "state" to "off")
-        assertEquals("The Wi-Fi can't tell, the mobile cells say home, the charger says away.", book.guess()!!.line)
+        assertEquals("The Wi-Fi and the charger can't tell, the mobile cells say home.", book.guess()!!.line)
         book.say("recorder.source", book.alive - HOUR, "source" to "cells", "state" to "off")
         book.say("recorder.source", book.alive - HOUR, "source" to "battery", "state" to "off")
         assertEquals("The Wi-Fi, the mobile cells and the charger can't tell.", book.guess()!!.line)
