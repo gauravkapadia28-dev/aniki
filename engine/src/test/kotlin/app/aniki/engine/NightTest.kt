@@ -229,7 +229,7 @@ class NightTest {
         fun text(path: String) = Register::class.java.getResourceAsStream("/register/$path")?.use { it.readBytes().toString(Charsets.UTF_8) }
         val ids = (1..20).map { "invented_$it" }
         val more = ids.joinToString(",", """{"chapter":"tools","measures":[""", "]}") {
-            """{"id":"$it","title":"Number $it","unit":"number","high":"much","low":"little","ways":[{"id":"worked","title":"worked out","from":"worked","by":"$it","seen":["value"]}]}"""
+            """{"id":"$it","title":"Number $it","unit":"number","idea":"1.1","high":"much","low":"little","ways":[{"id":"worked","title":"worked out","from":"worked","by":"$it","seen":["value"]}]}"""
         }
         val files = Register.CHAPTERS.keys.mapNotNull { name -> text("$name.json")?.let { name to it } }.toMap()
         val six = text("six/${Register.SIX}")!!.lines().filter { it.isNotBlank() }.associateWith { text("six/$it")!! } + ("invented.json" to more)

@@ -128,7 +128,7 @@ object Habits {
         }
         // Whoever reads the entry has to know that not every day is one in question.
         val words = with + listOfNotNull(work.method.with["next"]?.let { "next" to it })
-        val method = work.method.run { Method(id, chapter, title, question, reads, compute, view, words, days, yardstick, expects, origin, version, print) }
+        val method = work.method.run { Method(id, chapter, title, question, reads, compute, view, words, days, yardstick, expects, origin, version, print, idea = idea) }
         val inner = Work(method, listOf(some), known) { work.go(); true }
         return try {
             Statements.computes.getValue("tendency").of(inner)
