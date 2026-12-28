@@ -16,6 +16,7 @@ import app.aniki.engine.Span
 import app.aniki.engine.Wrong
 import app.aniki.record.Power
 import app.aniki.store.Ledger
+import app.aniki.store.Move
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 
@@ -27,7 +28,12 @@ class LedgerBook(private val ledger: Ledger, private val now: Long) : Book {
         lives.map { if (it === lives.last() && now - it.alive in 0..FRESH) Life(it.started, now, it.reason) else it }
     }
 
-    override fun read(stream: String, from: Long, to: Long): List<Page> = ledger.read(stream, from, minOf(to, now), Int.MAX_VALUE).map { Page(it.id, it.entry) }
+    override fun read(stream: String, from: Long, to: Long): List<Page> {
+        val until = minOf(to, now)
+        // An entry of Guna that was moved to another time would otherwise still be found where it was.
+        val found = if (stream.startsWith(Streams.GUNA)) ledger.current(stream, from, until) else ledger.read(stream, from, until, Int.MAX_VALUE)
+        return found.map { Page(it.id, it.entry) }
+    }
     override fun lives(): List<Life> = all
 
     private companion object {
@@ -149,6 +155,22 @@ class Scribe(
     }
 
     private val entered = reads.filter { it != Wrong.STREAM && Streams.entered(it) }
+    private val versioned = entered.filter { it.startsWith(Streams.GUNA) }
+
+    /** Where entries that have a newer version were before, as far as the record numbered [seen]. Only touched while [busy]. */
+    private val moves = ArrayList<Move>()
+    private var seen = 0L
+
+    private fun learnMoves() {
+        val top = ledger.newestId
+        // A damaged ledger that was set aside counts from the start again.
+        if (top < seen) {
+            moves.clear()
+            seen = 0
+        }
+        moves += ledger.moves(versioned, seen)
+        seen = top
+    }
 
     /** Since when there is something to tell for a [side]. */
     private fun began(side: Side): Long? = ledger.earliest(Chronicle.TELLS.filter { it != "recorder.source" && mayRead(side, it) }, OLDEST)
@@ -185,6 +207,7 @@ class Scribe(
             }
             if (views.isEmpty()) return changed
             val said = said()
+            learnMoves()
             for (number in (Chronicle.number(views.minOf { it.began })..Chronicle.number(t)).reversed()) {
                 if (!may()) return changed
                 val reach = Chronicle.reach(number)
@@ -220,11 +243,14 @@ class Scribe(
         if (before.measures != register.print) return true
         if (side == Side.WITH && told.any { it.id > before.through }) return true
         if (!before.settled && t - before.to in 0..maxAge) return false
-        return !before.settled && t >= reach.to || ledger.touched(reads, reach.from, reach.to, before.through)
+        if (!before.settled && t >= reach.to || ledger.touched(reads, reach.from, reach.to, before.through)) return true
+        // A day's allowance, as in reading: an entry can have begun before the reach and last into it.
+        return side == Side.WITH && moves.any { it.id > before.through && it.from in reach.from - DAY..reach.to && it.to >= reach.from }
     }
 
     private companion object {
         const val PATIENCE = 5 * 60_000L
+        const val DAY = 24 * 3_600_000L
 
         /** Between two times on the charger. */
         const val REST = 3 * 60 * 60_000L
