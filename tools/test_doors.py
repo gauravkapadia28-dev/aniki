@@ -34,6 +34,12 @@ class Doors(unittest.TestCase):
         self.assertIn("belongs to Ears", self.problems("companion/Texts", listens, page=COMPANION)[0])
         self.assertIn("on no list", self.problems("companion/Ears", "android/location/LocationManager.getProviders", page=COMPANION)[0], "nor the companion do anything else")
 
+    def test_what_the_helper_apps_share_counts_on_the_page_of_the_app_it_is_in(self):
+        asks = "android/content/pm/PackageManager.getPackageInfo"
+        self.assertEqual(self.problems("hand/Wants", asks, page=COMPANION), [])
+        self.assertIn("belongs to Hatch, Wants", self.problems("hand/Outbox", asks, page=COMPANION)[0])
+        self.assertIn("on no list", self.problems("hand/Wants", "android/location/LocationManager.getProviders", page=COMPANION)[0])
+
     def test_what_nobody_has_decided_on_stops_the_build(self):
         for use in ("android/content/ClipboardManager.getPrimaryClip", "android/provider/ContactsContract$Contacts.CONTENT_URI", "java/net/URL.openConnection",
                     "android/content/Context.sendBroadcast", "android/webkit/WebView.loadUrl", "java/lang/Runtime.exec", "android/hardware/camera2/CameraManager.openCamera"):

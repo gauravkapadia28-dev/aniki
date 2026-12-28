@@ -11,6 +11,7 @@ Notifications and text messages come by way of a companion, a second app without
 - `record`: what keeps a recorder going
 - `engine`: what turns the ledger into sleeps, places, trips and days, in plain Kotlin
 - `phone`: the app
+- `hand`: how a second app hands things over to Aniki, and to Aniki alone
 - `companion`: the second app, which hears notifications and reads texts
 - `tools`: the installer, and `ledger.py`, which reads a ledger without the app
 

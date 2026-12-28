@@ -13,6 +13,7 @@ import android.os.UserHandle
 import android.service.notification.StatusBarNotification
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Entry
+import app.aniki.hand.Outbox
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
