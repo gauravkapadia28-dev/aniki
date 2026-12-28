@@ -71,6 +71,36 @@ class NightTest {
         assertEquals(setOf("a", "b"), kept.results.keys.map { it.first }.toSet())
     }
 
+    /** V9: what was called wrong goes first, with what the owner enters. The version alone keeps its order and its results. */
+    @Test
+    fun whatWasCalledWrongGoesFirst() {
+        val ran = ArrayList<String>()
+        val computes = mapOf("noted" to Computation { ran += it.method.id; mapOf("mean" to it.first.map { f -> f.value!! }.average()) })
+        val register = register(entry("a", "noted"), entry("b", "noted"), entry("c", "noted"), computes = computes.keys)
+        fun night(first: Set<String>): Pair<List<String>, List<String>> {
+            val kept = kept("numbers" to 10)
+            val order = ArrayList<String>()
+            val noting = object : Results by kept {
+                override fun begin(method: String, side: Side) {
+                    order += "$side $method"
+                    kept.begin(method, side)
+                }
+            }
+            Night(register, noting, computes, first = first).work()
+            // The next night, with something new, takes them by how long they waited.
+            kept.state++
+            Night(register, noting, computes, first = first).work()
+            return order to register.methods.map { m -> kept.results.getValue(m.id to Side.ALONE).says.toString() }
+        }
+        val (plain, alone) = night(emptySet())
+        val (order, same) = night(setOf("c"))
+        assertEquals("WITH c", order.first())
+        assertEquals("WITH c", order[6])
+        assertEquals(plain.filter { it != "WITH c" }, order.filter { it != "WITH c" })
+        assertEquals(plain.filter { "ALONE" in it }, order.filter { "ALONE" in it })
+        assertEquals(alone, same)
+    }
+
     /** One that takes for ever gets its turn, but not before all others had theirs. */
     @Test
     fun aSlowOneHoldsNobodyUp() {

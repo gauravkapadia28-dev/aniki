@@ -1,0 +1,42 @@
+{
+  "measures": [
+    {
+      "id": "told_meals", "title": "Meals, as you entered it", "unit": "times",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.food", "take": "count", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_caffeine", "title": "Caffeine, as you entered it", "unit": "times",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.substance", "where": { "substance": "caffeine" }, "take": "count", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_alcohol", "title": "Alcohol, as you entered it", "unit": "times",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.substance", "where": { "substance": "alcohol" }, "take": "count", "seen": ["value"] }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "told_meals_usual", "title": "Your usual meals", "question": "How many meals do you usually enter a day?",
+      "reads": ["told_meals"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_caffeine_usual", "title": "Your usual caffeine", "question": "How often do you usually enter caffeine on a day?",
+      "reads": ["told_caffeine"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_alcohol_usual", "title": "Your usual alcohol", "question": "How often do you usually enter alcohol on a day?",
+      "reads": ["told_alcohol"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    }
+  ]
+}

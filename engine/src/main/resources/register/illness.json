@@ -1,7 +1,7 @@
 {
   "methods": [
     {
-      "id": "pulse_raised", "title": "Whether your pulse at night is raised", "question": "Is something coming?",
+      "id": "pulse_raised", "title": "Whether your pulse at night is raised", "question": "Is your pulse at night higher than usual?",
       "reads": ["night_pulse"], "compute": "raised", "view": "day", "days": 14, "version": 3, "with": { "long": 7 },
       "yardstick": {
         "source": "Alavi and others, Nature Medicine 28, 175, doi 10.1038/s41591-021-01593-2",
