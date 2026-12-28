@@ -185,10 +185,10 @@ private fun Export(numbers: Numbers) {
     val export = numbers.export
     Column(Modifier.padding(horizontal = EDGE)) {
         if (export == null) {
-            Quiet("None read yet. The watch measures your nights in more detail than Samsung shares with other apps, and the export holds all of it.")
+            Quiet("None read yet. An export holds your nights in more detail than Samsung shares with other apps.")
         } else {
             Text("The newest is from ${moment(export.made)}, ${ago(export.made)}", style = MaterialTheme.typography.bodyLarge)
-            if (export.from != null && export.to != null) Quiet("It covers ${date(export.from)} to ${date(export.to)}. One a month is enough.")
+            if (export.from != null && export.to != null) Quiet("It covers ${date(export.from)} to ${date(export.to)}.")
         }
     }
 }
