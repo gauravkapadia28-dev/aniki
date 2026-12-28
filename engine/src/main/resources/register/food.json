@@ -2,18 +2,21 @@
   "measures": [
     {
       "id": "told_meals", "title": "Meals, as you entered it", "unit": "times",
+      "high": "many meals", "low": "few meals",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.food", "take": "count", "seen": ["value"] }
       ]
     },
     {
       "id": "told_caffeine", "title": "Caffeine, as you entered it", "unit": "times",
+      "high": "much caffeine", "low": "little caffeine",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.substance", "where": { "substance": "caffeine" }, "take": "count", "seen": ["value"] }
       ]
     },
     {
       "id": "told_alcohol", "title": "Alcohol, as you entered it", "unit": "times",
+      "high": "much alcohol", "low": "little alcohol",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.substance", "where": { "substance": "alcohol" }, "take": "count", "seen": ["value"] }
       ]

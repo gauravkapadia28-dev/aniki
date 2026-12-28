@@ -2,42 +2,49 @@
   "measures": [
     {
       "id": "told_mood", "title": "Mood, as you entered it", "unit": "on a scale from -3 to 3",
+      "high": "a better mood", "low": "a lower mood",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mood_moment", "field": "mood", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_energy", "title": "Energy, as you entered it", "unit": "on a scale from -3 to 3",
+      "high": "more energy", "low": "less energy",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mood_moment", "field": "energy", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_phase", "title": "Phase, as you entered it", "unit": "on a scale from -4 to 4",
+      "high": "a higher phase", "low": "a lower phase",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.phase_rating", "field": "phase", "take": "last", "seen": ["value"] }
       ]
     },
     {
       "id": "told_racing", "title": "Racing, as you entered it", "unit": "of 3",
+      "high": "more racing thoughts", "low": "fewer racing thoughts",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mind", "field": "racing", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_irritation", "title": "Irritation, as you entered it", "unit": "of 3",
+      "high": "more irritation", "low": "less irritation",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mind", "field": "irritation", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_heavy_light", "title": "Heavy or light, as you entered it", "unit": "on a scale from -2, light, to 2, heavy",
+      "high": "cravings for heavy food", "low": "cravings for light food",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.cravings", "field": "heavy_light", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "told_measures", "title": "Measures done, as you entered it", "unit": "times",
+      "high": "many measures done", "low": "few measures done",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.measure_log", "where": { "status": "done" }, "take": "count", "seen": ["value"] }
       ]

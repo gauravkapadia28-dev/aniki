@@ -2,6 +2,7 @@
   "measures": [
     {
       "id": "mid_sleep", "title": "Middle of the night's sleep", "unit": "clock", "words": ["mid-sleep", "middle of the night", "middle of my sleep"],
+      "family": "sleep", "high": "a night that lies late", "low": "a night that lies early",
       "ways": [
         { "id": "watch", "title": "the watch's record of the night", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "middle", "seen": ["value"] },
         { "id": "phone", "title": "how the phone lay still", "from": "episodes", "kind": "sleep", "during": "night", "take": "middle", "seen": ["phone"], "least": 0.8 }
@@ -9,30 +10,35 @@
     },
     {
       "id": "night_awake", "title": "Awake during the night", "unit": "minutes", "words": ["awake at night", "awake during the night", "lay awake"],
+      "family": "sleep", "high": "long times awake in the night", "low": "short times awake in the night",
       "ways": [
         { "id": "watch", "title": "the watch's record of the night", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "awake_min", "seen": ["value"] }
       ]
     },
     {
       "id": "deep_sleep", "title": "Deep sleep", "unit": "minutes", "words": ["deep sleep"],
+      "family": "sleep", "high": "much deep sleep", "low": "little deep sleep",
       "ways": [
         { "id": "watch", "title": "the watch's guess at deep sleep", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "deep_min", "seen": ["value"] }
       ]
     },
     {
       "id": "rem_sleep", "title": "Dreaming sleep", "unit": "minutes", "words": ["rem", "rem sleep", "dreaming sleep"],
+      "family": "sleep", "high": "much dreaming sleep", "low": "little dreaming sleep",
       "ways": [
         { "id": "watch", "title": "the watch's guess at REM sleep", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "rem_min", "seen": ["value"] }
       ]
     },
     {
       "id": "night_screen", "title": "At the screen during the night", "unit": "minutes", "words": ["phone at night", "phone in the night", "screen at night"],
+      "family": "phone", "high": "much time at the screen in the night", "low": "little time at the screen in the night",
       "ways": [
         { "id": "phone", "title": "the phone's log of its screen", "from": "episodes", "kind": "session", "during": "night", "take": "sum", "times": 60, "seen": ["phone"], "least": 0.8, "none": 0 }
       ]
     },
     {
       "id": "told_sleep_quality", "title": "Sleep quality, as you entered it", "unit": "of 5",
+      "high": "a night you called good", "low": "a night you called bad",
       "ways": [
         { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.sleep", "field": "quality", "take": "mean", "seen": ["value"] }
       ]
