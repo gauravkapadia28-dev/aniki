@@ -1,5 +1,37 @@
 The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
 
+## New in build 5a
+
+**No advice, and nothing beyond next week**
+
+- What *Portrait* says is now about the next seven days, and it also says how likely tomorrow is to be like that. It is judged after each week.
+- No sentence sends you to a doctor. A reading that stays far out is told with how far and how long, and nothing more.
+- Slow things, such as your steps through the year, are told as something seen, without a certainty.
+
+**Your days**
+
+- A day counts in full, however old it is.
+- Aniki tries three choices of days: all of them, the present stretch of your life, and that stretch with similar ones and the same weeks of earlier years. It shows the one that has forecast best, and says which days that is.
+- Each night, while the phone charges, it writes down what it expects, before the time comes. What it wrote is not changed later. If you erase something, what was expected since then goes too.
+
+**What you enter in Guna**
+
+- More of it now has a number for each day, such as sleep quality, mood, meals or how heavy you feel. A day without an entry stays blank, so what is usual is about the days with one. These count only in the version with your entries.
+- An entry that you move to another day changes both days.
+
+**What you say**
+
+- *Portrait* counts how many sentences you called right and wrong. That changes no certainty.
+- A sentence you called wrong is looked at first, and shows at once what else it could be.
+
+**Places and the phone**
+
+- Aniki asks only the network's location service and never starts GPS. When another app has GPS on, a map for instance, Aniki takes along what Android has worked out for it, which costs next to nothing.
+- It no longer asks you to make a Samsung Health export.
+- It no longer lets a part of the screen library fetch an emoji font from outside.
+
+After the update, Aniki works everything out again. Until the phone has been on the charger, what it thinks can be missing.
+
 ## New in build 4.1
 
 - *Now* begins with what is being recorded: where you are, what plays, who wrote last, your steps, your pulse, each with its own time. It is kept fresh while you look. What should have come in and didn't stands above it, with the reason. The notification names what was noticed last, but only while the phone is unlocked.
@@ -61,7 +93,7 @@ The recorder, for the phone alone. It keeps what the phone notices, and what you
 
    The phone asks whether it may trust the computer. The script asks whether to install the companion as well, and whether to allow the apps everything they can use. The companion hears notifications and reads text messages; leave it out if you don't want that.
 5. Open Aniki and go through what stands under *To record more*. Health Connect always does, because Android has its own page for it.
-6. In Samsung Health, make an export: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
+6. If you like, make an export in Samsung Health: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
 7. In Aniki, under *Recorder, Backup and lock*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
 8. Switch *Developer options* off again and *Auto Blocker* on. Then open your bank and payment apps and see that they work as before.
 

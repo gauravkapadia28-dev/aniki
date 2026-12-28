@@ -35,7 +35,7 @@ import app.aniki.made.Verdict
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** A statement in words. [about] is all that there is room for while it is closed, [facts] and [moved] are the rest, and [doubt] is the rival when it comes close. */
+/** A statement in words. [about] is all that there is room for while it is closed, [facts] and [moved] are the rest, and [doubt] is the rival when it comes close, or when the sentence was called wrong. */
 class Said(val method: String, val says: String, val about: String, val doubt: String?, val facts: List<Pair<String, String>>, val moved: Columns?)
 
 /** A chapter with its statements, and with what else was worked out in it. */
@@ -47,13 +47,14 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
         /**
          * Puts the statements among the results [here] into words. [there] are those of the other version, if there is one.
          * [date] writes a date, [nameOf] says what a source is called, and [sentence] what came of a method that makes no statement.
+         * [wrong] are those whose sentence the owner called wrong: with Guna, their rival is said at once, however likely it is (V9).
          */
-        fun of(here: Map<String, Result>, there: Map<String, Result>?, side: Side, register: Register, date: (Long) -> String, nameOf: (String) -> String, verdicts: Collection<Verdict> = emptyList(), sentence: (Method, Result?) -> String? = { _, _ -> null }): Portrait {
+        fun of(here: Map<String, Result>, there: Map<String, Result>?, side: Side, register: Register, date: (Long) -> String, nameOf: (String) -> String, verdicts: Collection<Verdict> = emptyList(), wrong: Set<String> = emptySet(), sentence: (Method, Result?) -> String? = { _, _ -> null }): Portrait {
             fun all(some: Map<String, Result>) = register.methods.filter { it.view != View.NONE }.mapNotNull { m -> some[m.id]?.let(Statement::of)?.let { m to it } }
             val own = all(here)
             val others = there?.let(::all)?.associate { (m, s) -> m.id to s }
             val missing = others.orEmpty().filterKeys { id -> own.none { it.first.id == id } }
-            val said = own.map { (m, s) -> m to told(m, s, others?.let { beside(s, it[m.id], side) }, date, nameOf, here[m.id]?.let { if (m.compute in Results.PHASES) sentence(m, it) else null }) } +
+            val said = own.map { (m, s) -> m to told(m, s, others?.let { beside(s, it[m.id], side) }, date, nameOf, here[m.id]?.let { if (m.compute in Results.PHASES) sentence(m, it) else null }, side == Side.WITH && m.id in wrong) } +
                 missing.map { (id, s) -> register.method(id)!! to Said(id, "Nothing yet", "${side.other.title}: ${s.says}, ${percent(s.sure)} sure", null, emptyList(), null) }
             val statements = said.map { it.first.id }.toSet()
             val also = register.methods.filter { it.id !in statements }.mapNotNull { m ->
@@ -77,18 +78,18 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
             )
         }
 
-        private fun told(method: Method, s: Statement, beside: String?, date: (Long) -> String, nameOf: (String) -> String, phases: String?): Said {
+        private fun told(method: Method, s: Statement, beside: String?, date: (Long) -> String, nameOf: (String) -> String, phases: String?, wrong: Boolean): Said {
             val before = s.kept.lastOrNull()
             val sure = "${percent(s.sure)} sure" + if (s.sure < CLOSE) ", so it may well be the other way" else ""
             return Said(
                 method.id, if (phases != null) "${method.title}: ${phases.replaceFirstChar { it.lowercase() }.removeSuffix(".")}" else s.says,
                 listOfNotNull(sure, "from ${days(s.days)}", before?.let { "right ${number(s.right)} of ${times(s.kept.size)}" }).joinToString(", ") + beside?.let { "\n$it" }.orEmpty(),
-                s.rival?.takeIf { s.rivalSure >= 0.5 }?.let { "But maybe: $it" },
+                s.rival?.takeIf { wrong || s.rivalSure >= 0.5 }?.let { "But maybe: $it" },
                 listOfNotNull(
                     before?.let { "How that moved" to "${percent(it.sure)} on ${date(it.day)}, ${percent(s.sure)} now" },
                     "What it expects" to (if (method.view == View.NONE) Results.expects(method) else if ("yes" !in method.with) method.expects else (method.with["next"]?.let { "Most of the $it in the next seven days" } ?: "Most of the next seven days") + " will be like that") +
-                        s.tomorrow?.let { "${if ("yes" in method.with) "." else ""} Tomorrow: ${percent(it)} likely to be like that" }.orEmpty(),
-                    "What it rests on" to days(s.days) + if (s.rests < 0.995) ". Aniki is ${percent(s.rests)} sure of what happened on them" else "",
+                        s.tomorrow?.let { "${if ("yes" in method.with) "." else ""} ${s.next?.let(date)?.replaceFirstChar(Char::uppercase) ?: "Tomorrow"}: ${percent(it)} likely to be like that" }.orEmpty(),
+                    "What it rests on" to days(s.days) + s.of?.let { ", $it" }.orEmpty() + if (s.rests < 0.995) ". Aniki is ${percent(s.rests)} sure of what happened on them" else "",
                     before?.let { "In the seven days after ${date(it.day)}" to "${number(it.held)} of ${it.came} were like that" },
                     s.rival?.let { "What else it could be" to "$it. ${percent(s.rivalSure)} likely" },
                     "What would change it" to (s.change?.let { if (it == 1) "1 day that goes the other way" else "$it days in a row that go the other way" } ?: "Only a long time of other days"),

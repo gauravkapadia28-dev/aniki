@@ -29,6 +29,18 @@
       "ways": [
         { "id": "asked", "title": "texts, missed calls and the conversations you added", "from": "ties", "tie": "person", "field": "reply_minutes", "take": "median", "seen": ["value"] }
       ]
+    },
+    {
+      "id": "told_laughing", "title": "Laughing, as you entered it", "unit": "times",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.laughing", "take": "count", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_company", "title": "Minutes in company, as you entered it", "unit": "minutes",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.company", "field": "minutes", "take": "sum", "seen": ["value"] }
+      ]
     }
   ],
   "methods": [
@@ -149,6 +161,18 @@
       "reads": [["messages", "calls"]], "compute": "phases", "view": "day", "days": 84, "version": 4,
       "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
       "origin": "Aniki's own: messages to you alone, or calls where no messages are known. Four explanations are laid beside each other, and phases are told only if they explain the days better than the other three"
+    },
+    {
+      "id": "told_laughing_usual", "title": "Your usual laughing", "question": "How many times do you usually laugh a day?",
+      "reads": ["told_laughing"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_company_usual", "title": "Your usual time in company", "question": "How many minutes do you usually spend in company a day?",
+      "reads": ["told_company"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
     }
   ]
 }

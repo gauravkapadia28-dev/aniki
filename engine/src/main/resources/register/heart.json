@@ -77,9 +77,9 @@
       "reads": [["night_pulse", "resting_pulse"]], "compute": "lately", "view": "week", "days": 17, "version": 3,
       "with": {
         "words": {
-          "below": "Over the last seven nights your pulse was {yours}, slower than the {usual} of the weeks before",
-          "within": "Over the last seven nights your pulse was {yours}. The {usual} of the weeks before is no clear difference",
-          "above": "Over the last seven nights your pulse was {yours}, faster than the {usual} of the weeks before"
+          "below": "Over the last seven nights your pulse was {yours}, slower than the {usual} of all the weeks before",
+          "within": "Over the last seven nights your pulse was {yours}. The {usual} of all the weeks before is no clear difference",
+          "above": "Over the last seven nights your pulse was {yours}, faster than the {usual} of all the weeks before"
         }
       },
       "yardstick": {
@@ -97,9 +97,9 @@
       "with": {
         "log": true,
         "words": {
-          "below": "Over the last seven nights it was {yours} ms, less than the {usual} of the weeks before",
-          "within": "Over the last seven nights it was {yours} ms. The {usual} of the weeks before is no clear difference",
-          "above": "Over the last seven nights it was {yours} ms, more than the {usual} of the weeks before"
+          "below": "Over the last seven nights it was {yours} ms, less than the {usual} of all the weeks before",
+          "within": "Over the last seven nights it was {yours} ms. The {usual} of all the weeks before is no clear difference",
+          "above": "Over the last seven nights it was {yours} ms, more than the {usual} of all the weeks before"
         },
         "caution": { "watch": "A watch feels the pulse at the wrist and is less exact than a strap around the chest. Compare it with yourself only", "export": "A watch feels the pulse at the wrist and is less exact than a strap around the chest. Compare it with yourself only" }
       },

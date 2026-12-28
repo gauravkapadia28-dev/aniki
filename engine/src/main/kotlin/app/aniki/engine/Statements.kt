@@ -253,6 +253,10 @@ class Lesser(val source: String, val sure: Double?, val whole: Double, val right
 /** A statement as the screens show it. [rests] is how sure the days are that it rests on, and [tomorrow] how likely tomorrow is to be as it says. */
 class Statement(
     val method: String, val says: String, val sure: Double, val days: Int, val rests: Double, val rival: String?, val rivalSure: Double, val change: Int?, val kept: List<Verdict>, val without: List<Lesser>, val tomorrow: Double? = null,
+    /** Which days it rests on, where it isn't all of them (E31). */
+    val of: String? = null,
+    /** The date that [tomorrow] is about. */
+    val next: Long? = null,
 ) {
     /** How often the days bore it out so far. */
     val right get() = kept.sumOf { it.right }
@@ -269,7 +273,7 @@ class Statement(
                 // Results from before weeks were judged have no number of days that came, until a night works them out again.
                 rows("kept").filter { it.size == 4 }.map { (day, sure, held, came) -> Verdict((day as Number).toLong(), sure.number(), held.number(), came.number().toInt()) },
                 rows("without").map { (source, sure, whole, right, scored) -> Lesser("$source", (sure as? Number)?.toDouble(), whole.number(), right.number(), scored.number().toInt()) },
-                number("tomorrow"),
+                number("tomorrow"), all["of_days"] as? String, (all["tomorrow_is"] as? Number)?.toLong(),
             )
         }
 

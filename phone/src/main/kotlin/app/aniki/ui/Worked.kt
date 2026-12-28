@@ -22,6 +22,8 @@ import kotlinx.coroutines.withContext
 import java.util.Date
 import java.util.SimpleTimeZone
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -66,6 +68,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     /** T8 and E7: which method, in which version, over which days, by which yardstick. */
     private fun about(method: Method, result: Result?): List<Pair<String, String>> = listOfNotNull(
         result?.from?.let { from -> "Days" to story.dates(from, checkNotNull(result.to)) },
+        (result?.says?.get("of_days") as? String)?.let { "Which days" to it },
         "Needs" to "${method.days} days", "Comes from" to method.origin,
         method.yardstick?.let { "Compared with" to "${it.people} (${it.year})" }, method.yardstick?.let { "Read in" to "${it.source}. There: ${it.stands}" },
         "What it expects" to Results.expects(method), "Version" to "${result?.version ?: method.version}",
@@ -128,6 +131,32 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         "minutes" -> span(x * HOUR / 60)
         "clock" -> DateFormat.getTimeFormat(app).apply { timeZone = SimpleTimeZone(0, "there") }.format(Date(Math.floorMod((x * HOUR).roundToLong(), 24 * HOUR)))
         else -> number(x).let { n -> "$n ${if (n == "1" && unit in COUNTED) unit.removeSuffix("s") else unit}" }
+    }
+
+    /** A usual range as somebody would say it, whole for what is counted and with the unit said once when both ends share it. */
+    fun range(low: Double, high: Double, unit: String): String {
+        var lo = low
+        var hi = high
+        if (unit in COUNTED) {
+            lo = ceil(lo)
+            hi = floor(hi)
+        }
+        if (hi >= 1_000) {
+            lo = (lo / 100).roundToLong() * 100.0
+            hi = (hi / 100).roundToLong() * 100.0
+        }
+        val a = value(lo, unit)
+        val b = value(hi, unit)
+        if (a == b || lo > hi) return value((low + high) / 2, unit)
+        val plain = Regex("-?[0-9][0-9,]*(\\.[0-9]+)?")
+        val suffix = when (unit) {
+            "clock" -> null
+            "hours", "minutes" -> a.substringAfterLast(' ', "").takeIf { it in setOf("h", "min", "s", "days") && it == b.substringAfterLast(' ', "") }?.let { " $it" }
+            else -> (" $unit").takeIf { a.endsWith(it) && b.endsWith(it) }
+                ?: if (unit in COUNTED) (" ${unit.removeSuffix("s")}").takeIf { a.endsWith(it) && b.endsWith(it) } else null
+        }
+        val first = suffix?.takeIf { plain.matches(a.removeSuffix(it)) }?.let { a.removeSuffix(it) } ?: a
+        return "$first to $b"
     }
 
     private fun span(ms: Double) = if (ms.roundToLong() == 0L) "0 min" else Checks.span(ms.roundToLong())
