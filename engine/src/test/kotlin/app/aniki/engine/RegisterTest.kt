@@ -22,7 +22,7 @@ class RegisterTest {
         assertTrue(Register.own.methods.isNotEmpty())
         for (name in Register.CHAPTERS.keys) assertTrue(name, Register.own.methods.filter { it.chapter == name }.all { it.title.length < 60 })
         // Files that nobody reads would be lost without a word.
-        val files = java.io.File(Register::class.java.getResource("/register/common.json")!!.toURI()).parentFile.list()!!.map { it.removeSuffix(".json") }
+        val files = java.io.File(Register::class.java.getResource("/register/common.json")!!.toURI()).parentFile.listFiles()!!.filter { it.isFile && it.name.endsWith(".json") }.map { it.name.removeSuffix(".json") }
         assertEquals(emptyList<String>(), files - Register.CHAPTERS.keys)
     }
 
@@ -98,5 +98,34 @@ class RegisterTest {
         assertNotEquals(read().methods.single().print, read(method + ("days" to 15)).methods.single().print)
         assertEquals(read().print, read(method + ("days" to 15)).print)
         assertNotEquals(read().print, read(measure = steps + ("unit" to "paces")).print)
+    }
+
+    /** E34: an old version is kept, doesn't run at night, and gives its old result when run again. */
+    @Test
+    fun anOldVersionIsKeptAndStillGivesItsOldResult() {
+        val computes = mapOf(
+            "mean" to Computation { w -> mapOf("middle" to w.first.map { it.value!! }.average()) },
+            "twice" to Computation { w -> mapOf("middle" to w.first.map { it.value!! }.average() * 2) },
+        )
+        val first = method + ("compute" to "mean")
+        val data = listOf(1.0, 2.0, 6.0).mapIndexed { i, v -> Figure("paces", 20_000L + i, v, "phone", 1.0, emptyMap()) }
+        fun run(m: Method) = computes.getValue(m.compute).of(Work(m, listOf(data), Kept(emptyList()).known(Side.WITH)))["middle"]
+
+        val before = run(Register.of(mapOf("body" to file(steps, first)), computes.keys).method("my_paces")!!)
+        val second = first + ("compute" to "twice") + ("version" to 2)
+        val oldFile = Json.write(first + ("chapter" to "body"))
+        val register = Register.of(mapOf("body" to file(steps, second)), computes.keys, mapOf("my_paces@1.json" to oldFile))
+        assertEquals(emptyList<Refused>(), register.refused)
+        assertEquals(listOf("my_paces", 2), register.methods.single().let { listOf(it.id, it.version) })
+        assertEquals(listOf("my_paces", "body", 1), register.old.single().let { listOf(it.id, it.chapter, it.version) })
+        assertEquals(register.old.single(), register.method("my_paces", 1))
+        assertEquals(register.methods.single(), register.method("my_paces", 2))
+        assertEquals(before, run(register.method("my_paces", 1)!!))
+        assertNotEquals(before, run(register.method("my_paces")!!))
+
+        val duplicate = Register.of(mapOf("body" to file(steps, second)), computes.keys, mapOf("my_paces@2.json" to Json.write(second + ("chapter" to "body"))))
+        assertEquals(1, duplicate.refused.size)
+        assertTrue(duplicate.old.isEmpty())
+        assertTrue(duplicate.methods.single().version == 2)
     }
 }

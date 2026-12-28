@@ -35,10 +35,15 @@ class Refused(val chapter: String, val id: String, val why: String) {
  * app. An entry that is not in order is refused: one that doesn't say what it expects could never be contradicted (E25),
  * and a yardstick without its source, its people and its year can't be checked (E8).
  */
-class Register private constructor(val measures: List<Measure>, val methods: List<Method>, val refused: List<Refused>, /** Changes with every change of a measure. */ val print: String) {
+class Register private constructor(
+    val measures: List<Measure>, val methods: List<Method>, val old: List<Method>, val refused: List<Refused>, /** Changes with every change of a measure. */ val print: String,
+) {
     private val byName = measures.associateBy { it.id }
     fun measure(id: String): Measure? = byName[id]
     fun method(id: String): Method? = methods.firstOrNull { it.id == id }
+
+    /** An old version of a method, or the present one, by its id and version (E34). */
+    fun method(id: String, version: Int): Method? = methods.firstOrNull { it.id == id && it.version == version } ?: old.firstOrNull { it.id == id && it.version == version }
 
     /** The streams that its measures rest on. */
     val streams: Set<String> = measures.flatMap { m -> m.ways.flatMap { it.reads } }.toSet()
@@ -52,11 +57,29 @@ class Register private constructor(val measures: List<Measure>, val methods: Lis
 
         /** The one that comes with the app. */
         val own: Register by lazy {
-            of(CHAPTERS.keys.mapNotNull { name -> Register::class.java.getResourceAsStream("/register/$name.json")?.use { name to it.readBytes().toString(Charsets.UTF_8) } }.toMap())
+            of(
+                CHAPTERS.keys.mapNotNull { name -> Register::class.java.getResourceAsStream("/register/$name.json")?.use { name to it.readBytes().toString(Charsets.UTF_8) } }.toMap(),
+                old = oldFiles(),
+            )
         }
 
-        /** Reads the files of some chapters. [computes] are the computations that a method can ask for. */
-        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys): Register {
+        /** Every old version in `register/old`, by its file name. */
+        private fun oldFiles(): Map<String, String> {
+            val url = Register::class.java.getResource("/register/old") ?: return emptyMap()
+            val found = LinkedHashMap<String, String>()
+            when (url.protocol) {
+                "file" -> java.io.File(url.toURI()).listFiles { f -> f.isFile && f.name.endsWith(".json") }?.sortedBy { it.name }?.forEach { found[it.name] = it.readText() }
+                "jar" -> {
+                    val jar = (url.openConnection() as java.net.JarURLConnection).jarFile
+                    jar.entries().asSequence().filter { !it.isDirectory && it.name.startsWith("register/old/") && !it.name.removePrefix("register/old/").contains('/') && it.name.endsWith(".json") }
+                        .sortedBy { it.name }.forEach { entry -> found[entry.name.removePrefix("register/old/")] = jar.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) } }
+                }
+            }
+            return found
+        }
+
+        /** Reads the files of some chapters and old versions whose file names are `<id>@<version>.json` (E34). [computes] are the computations that a method can ask for. */
+        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap()): Register {
             val refused = ArrayList<Refused>()
             val measures = LinkedHashMap<String, Measure>()
             val methods = LinkedHashMap<String, Method>()
@@ -95,7 +118,34 @@ class Register private constructor(val measures: List<Measure>, val methods: Lis
                 require(method.compute in computes) { "nothing computes \"${method.compute}\"" }
                 methods[method.id] = method
             }
-            return Register(measures.values.toList(), methods.values.toList(), refused, print(prints.joinToString("\n")))
+            val oldMethods = LinkedHashMap<String, Method>()
+            for ((fileName, text) in old.toSortedMap()) {
+                val base = fileName.substringAfterLast('/')
+                try {
+                    val method = oldMethod(fileName, text, measures, computes)
+                    require(methods.values.none { it.id == method.id && it.version == method.version } && oldMethods.values.none { it.id == method.id && it.version == method.version }) { "another method has this id and version" }
+                    oldMethods["${method.id}@${method.version}"] = method
+                } catch (e: IllegalArgumentException) {
+                    val entry = runCatching { Json.fields(text) }.getOrNull()
+                    refused += Refused((entry?.get("chapter") as? String) ?: "old", (entry?.get("id") as? String) ?: base.substringBefore('@'), e.message ?: "it can't be read")
+                }
+            }
+            return Register(measures.values.toList(), methods.values.toList(), oldMethods.values.toList(), refused, print(prints.joinToString("\n")))
+        }
+
+        private fun oldMethod(fileName: String, text: String, measures: Map<String, Measure>, computes: Set<String>): Method {
+            val base = fileName.substringAfterLast('/')
+            require(base.endsWith(".json")) { "its file is not named with .json" }
+            val all = Json.fields(text)
+            val chapter = (all["chapter"] as? String)?.takeIf { it.isNotBlank() } ?: throw IllegalArgumentException("it names no \"chapter\"")
+            val f = Fields(all - "chapter")
+            val method = method(chapter, f)
+            f.done()
+            val expected = "${method.id}@${method.version}.json"
+            require(base == expected) { "the file is named $base, not $expected" }
+            method.reads.flatten().firstOrNull { it !in measures }?.let { throw IllegalArgumentException("nobody measures \"$it\"") }
+            require(method.compute in computes) { "nothing computes \"${method.compute}\"" }
+            return method
         }
 
         private fun method(chapter: String, f: Fields): Method {

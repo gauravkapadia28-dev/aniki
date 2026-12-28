@@ -82,7 +82,7 @@ How an entry is written:
 - `reads` names measures. A list in the place of a name holds those that stand in for each other, the best first.
 - `view` is `day`, `week` or `none`: how far ahead what `expects` describes reaches, a day, a week, or nothing at all. Anything else, or nothing, is refused.
 - A measure that reads a stream beginning with `guna.`, `said.` or `file.` is blank in the version alone, or takes the next way.
-- A word that nobody knows is an error, and `RegisterTest` shows it. `version` goes up when a computation changes and the same readings give something else.
+- A word that nobody knows is an error, and `RegisterTest` shows it. `version` goes up when a computation changes and the same readings give something else. Whoever raises a version puts the old entry, exactly as it was with its `chapter`, in `engine/src/main/resources/register/old/<id>@<version>.json`. Whoever changes what a computation gives adds a new name for it, such as `usual_2`, and leaves the old one in the code. Old versions don't run at night; their results are their stored forecasts, and only erasing removes those (E34).
 - "Doc 3 v2" holds private details beside its methods. Take the method, the paper and its numbers, and nothing about the owner.
 
 What it doesn't do yet: when a later version of an entry in Guna moves it to another day, the day it came from isn't worked out again. No measure reads Guna so far. Whoever adds the first one says so in the report, and the floor's thread does it.
