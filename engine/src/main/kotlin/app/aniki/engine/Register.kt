@@ -65,10 +65,11 @@ class Register private constructor(
 
         /** Every old version in `register/old`, by its file name. */
         private fun oldFiles(): Map<String, String> {
-            val url = Register::class.java.getResource("/register/old") ?: return emptyMap()
+            // An app has no entry for a folder, so the way there goes by a file beside it.
+            val url = Register::class.java.getResource("/register/common.json") ?: return emptyMap()
             val found = LinkedHashMap<String, String>()
             when (url.protocol) {
-                "file" -> java.io.File(url.toURI()).listFiles { f -> f.isFile && f.name.endsWith(".json") }?.sortedBy { it.name }?.forEach { found[it.name] = it.readText() }
+                "file" -> java.io.File(url.toURI()).resolveSibling("old").listFiles { f -> f.isFile && f.name.endsWith(".json") }?.sortedBy { it.name }?.forEach { found[it.name] = it.readText() }
                 "jar" -> {
                     val jar = (url.openConnection() as java.net.JarURLConnection).jarFile
                     jar.entries().asSequence().filter { !it.isDirectory && it.name.startsWith("register/old/") && !it.name.removePrefix("register/old/").contains('/') && it.name.endsWith(".json") }
