@@ -1,6 +1,7 @@
 package app.aniki.engine
 
 import app.aniki.core.Json
+import app.aniki.engine.six.Pieces
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -27,6 +28,63 @@ class RegisterTest {
         val old = java.io.File(Register::class.java.getResource("/register/old/${Register.OLD}")!!.toURI()).let { all -> all.readLines().filter { it.isNotBlank() }.sorted() to all.parentFile.list()!!.filter { it != Register.OLD }.sorted() }
         assertEquals("all.txt names every old version", old.second, old.first)
         assertEquals(old.first, Register.own.old.map { "${it.id}@${it.version}.json" }.sorted())
+    }
+
+    private val six = mapOf("chapter" to "sleep", "measures" to listOf(steps + mapOf("id" to "leaps", "search" to false, "guna" to true)), "methods" to emptyList<Any>())
+    private fun six(vararg more: Pair<String, Any?>) = Register.of(mapOf("body" to file()), six = mapOf("r6z01.json" to Json.write(six + more)))
+
+    /** Files and list can't drift apart, and no two parts bring the same name. */
+    @Test
+    fun everyTaskHasItsFilesAndItsNames() {
+        val list = java.io.File(Register::class.java.getResource("/register/six/${Register.SIX}")!!.toURI())
+        val named = list.readLines().filter { it.isNotBlank() }
+        assertEquals(list.parentFile.listFiles()!!.map { it.name }.filter { it.startsWith("r6") }.sorted(), named.sorted())
+        assertEquals(named.map { it.removeSuffix(".json").replaceFirstChar(Char::uppercase) }, Pieces.all.map { it.javaClass.simpleName })
+        val computes = listOf(Usual.computes, Rhythms.computes, Formulas.computes, Statements.computes, Trends.computes, Heart.computes, Habits.computes, Signs.computes, People.computes, Haunts.computes) + Pieces.all.map { it.computes }
+        for (some in listOf(computes, Pieces.all.map { it.workings }, Pieces.all.map { it.derivings }, Pieces.all.map { it.markings })) {
+            assertEquals("a name that two bring", emptyList<String>(), some.flatMap { it.keys }.groupBy { it }.filterValues { it.size > 1 }.keys.toList())
+        }
+        assertEquals(Computations.all.size, computes.sumOf { it.size })
+    }
+
+    @Test
+    fun aTaskHasAFileOfItsOwn() {
+        val case = mapOf("id" to "after_leaps", "title" to "After leaps", "mark" to "leapt", "sign" to 0, "words" to "a day with leaps", "of" to listOf("figures:leaps"), "origin" to "made up", "idea" to "1.1")
+        val register = six(
+            "methods" to listOf(method + mapOf("id" to "my_leaps", "reads" to emptyList<String>(), "of" to listOf("rows:looks"), "says" to "{n} leaps.", "foretells" to listOf("leaps", "*"), "guna" to true)),
+            "questions" to listOf(mapOf("x" to "leaps", "y" to "paces", "lag" to 1, "sign" to 0, "by" to "week", "origin" to "made up"), mapOf("x" to "paces", "y" to "leaps", "lag" to 0, "sign" to -1, "origin" to "made up", "guna" to true)),
+            "cases" to listOf(case + mapOf("shape" to "matched", "y" to "paces", "lag" to 1), case + mapOf("id" to "before_leaps", "shape" to "before", "x" to "paces", "begin" to 7, "end" to 1, "guna" to true)),
+            "tools" to listOf(mapOf("id" to "counter", "title" to "Counter", "question" to "How many?", "idea" to "1.2")),
+        )
+        assertEquals(emptyList<String>(), register.refused.map { "$it" })
+        val it = register.method("my_leaps")!!
+        assertEquals(listOf("sleep", emptyList<Any>(), listOf("rows:looks"), "{n} leaps.", listOf("leaps", "*"), true), listOf(it.chapter, it.reads, it.of, it.says, it.foretells, it.guna))
+        assertEquals(listOf(true to false, false to true), listOf("paces", "leaps").map { id -> register.measure(id)!!.let { it.search to it.guna } })
+        assertEquals(listOf(listOf("leaps", 0, Pace.WEEK, false), listOf("paces", -1, Pace.DAY, true)), register.questions.map { listOf(it.x, it.sign, it.by, it.guna) })
+        assertEquals(listOf(listOf(Shape.MATCHED, "paces", 1, null), listOf(Shape.BEFORE, "paces", 0, 7)), register.cases.map { listOf(it.shape, it.measure, it.lag, it.begin) })
+        assertEquals("1.2", register.tools.single().idea)
+        // The version alone knows nothing of what is Guna's.
+        val alone = register.on(Side.ALONE)
+        assertEquals(listOf(listOf("paces"), listOf("my_paces"), listOf("leaps"), listOf("after_leaps")), listOf(alone.measures.map { it.id }, alone.methods.map { it.id }, alone.questions.map { it.x }, alone.cases.map { it.id }))
+        assertTrue(register.on(Side.WITH) === register)
+    }
+
+    @Test
+    fun aTasksFileThatIsNotInOrderIsRefused() {
+        fun why(vararg more: Pair<String, Any?>) = six(*more).refused.single().let { "${it.id}: ${it.why}" }
+        assertEquals("the whole file: there is no chapter \"magic\"", why("chapter" to "magic"))
+        assertTrue(why("chapter" to null).contains("chapter"))
+        assertTrue(why("spells" to emptyList<Any>()).contains("spells"))
+        val link = mapOf("x" to "leaps", "y" to "paces", "lag" to 1, "sign" to 1, "origin" to "made up")
+        for ((name, wrong) in listOf("x" to "unheard_of", "y" to "leaps", "lag" to -1, "lag" to 0.5, "sign" to 2, "by" to "year", "origin" to "", "guna" to "yes", "logic" to 1)) {
+            assertTrue("$name", why("questions" to listOf(link + (name to wrong))).let { name in it || "$wrong" in it })
+        }
+        val case = mapOf("id" to "after_leaps", "title" to "After leaps", "shape" to "after", "mark" to "leapt", "y" to "paces", "begin" to 0, "end" to 3, "sign" to 1, "words" to "leaps", "origin" to "made up")
+        assertEquals(emptyList<Refused>(), six("cases" to listOf(case)).refused)
+        for (name in listOf("mark", "y", "begin", "end", "sign", "words", "shape")) assertTrue(name, name in why("cases" to listOf(case - name)))
+        assertTrue(why("cases" to listOf(case, case)).contains("another case"))
+        assertTrue(why("tools" to listOf(mapOf("id" to "a", "title" to "A"), mapOf("id" to "a", "title" to "A"))).contains("another tool"))
+        assertTrue(why("methods" to listOf(method + mapOf("id" to "b", "foretells" to listOf("unheard_of")))).contains("unheard_of"))
     }
 
     @Test

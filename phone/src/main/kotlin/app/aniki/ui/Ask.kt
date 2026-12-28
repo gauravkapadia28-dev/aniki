@@ -147,7 +147,7 @@ private const val MANY = 60
 class Reply(val title: String, val about: String, val rests: List<Hits> = emptyList(), /** Whether that is an answer, and not a word on why there is none. */ val well: Boolean = true)
 
 /** Asks one version, and puts into words what comes back. */
-class Asker(private val app: Aniki, private val story: Story, private val worked: Worked, private val register: Register = Register.own) {
+class Asker(private val app: Aniki, private val story: Story, private val worked: Worked, private val register: Register = Register.own.on(story.side)) {
     private val made get() = app.made.of(story.side)
 
     /** The first few of some [questions] that there is an answer to. */
