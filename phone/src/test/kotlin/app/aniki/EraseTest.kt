@@ -113,6 +113,22 @@ class EraseTest {
     private fun all() = (1..ledger.newestId).mapNotNull { ledger.record(it) }
     private fun counts() = ledger.totals("phone").filterNot { it.stream.startsWith("recorder.") }.associate { it.stream to it.records }
 
+    /** S20: what was worked out from each source by itself doesn't outlive an erasure either. */
+    @Test
+    fun whatEachSourceToldByItselfIsMadeAnew() {
+        fun work() {
+            scribe.write()
+            scribe.lessen()
+            scribe.leftAlone()
+        }
+        work()
+        assertTrue("${scribe.trouble}", made.alone().isNotEmpty())
+        erasure.erase(Meant.Person(listOf("Quentin Zebulon", "0555 7654321")), one.end)
+        assertTrue(made.alone().isEmpty() && made.aloneSpan() == null)
+        work()
+        assertTrue("${scribe.trouble}", made.alone().isNotEmpty())
+    }
+
     @Test
     fun aPersonIsGoneFromEveryByte() {
         val before = all()

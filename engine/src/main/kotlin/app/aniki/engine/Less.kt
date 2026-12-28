@@ -29,6 +29,12 @@ class Less(private val book: Book, private val off: Set<String>, private val gon
             return Doors.all.filter { door -> door.brings.any { b -> reads.any { matches(b, it) } } }.map { it.source }.distinct()
         }
 
+        /** Nothing but what [source] brings, and what the recorder says about itself. All other [sources] read as switched off. */
+        fun only(book: Book, source: String, sources: Collection<String>): Book {
+            val brings = Doors.of(source).flatMap { it.brings }
+            return Less(book, sources.toSet() - source) { stream -> !stream.startsWith("recorder.") && brings.none { matches(it, stream) } }
+        }
+
         /** Those of the figures in [less] that aren't as they were in [all]. What nobody could tell any more is blank. */
         fun differing(all: List<Figure>, less: List<Figure>): List<Figure> {
             val had = all.associateBy { it.measure to it.day }
