@@ -13,7 +13,7 @@ private const val HOUR = 60 * MIN
 private const val DAY = 24 * HOUR
 
 /** Where a way gets its values from. */
-enum class From { EPISODES, ENTRIES, SERIES, STEPS, TIES }
+enum class From { EPISODES, ENTRIES, SERIES, STEPS, TIES, WORKED }
 
 /** What becomes of the values of a day. [BEGINS], [ENDS] and [MIDDLE], which lies halfway between them, are those of the longest and in hours after the midnight with which the date begins, so eleven in the evening before is -1. */
 enum class Take { SUM, MEAN, MEDIAN, LOW, HIGH, SPREAD, COUNT, FIRST, LAST, LONGEST, BEGINS, ENDS, MIDDLE }
@@ -44,12 +44,14 @@ class Way(
     val id: String, val title: String, val from: From, val take: Take, val seen: List<Seen>, val least: Double,
     val stream: String? = null, val kind: Kind? = null, val tie: Tie? = null, val field: String? = null, val role: String? = null,
     val where: Map<String, String> = emptyMap(), /** An entry that fits all of it is left out. */ val unless: Map<String, String> = emptyMap(), val during: During = During.DAY, val times: Double = 1.0, /** What it is when somebody looked and there was nothing. */ val none: Double? = null,
+    /** For [From.WORKED]: the name of the working, and the working itself. */ val by: String? = null, val working: Reading? = null,
 ) {
     /** The streams it rests on, apart from the recorder's word on when it was listening. */
     val reads: Set<String> = when (from) {
         From.EPISODES -> Chronicle.USES.getValue(checkNotNull(kind))
         From.TIES -> Chronicle.TIES.getValue(checkNotNull(tie))
         From.STEPS -> setOf("phone.steps")
+        From.WORKED -> checkNotNull(working).streams
         else -> setOf(checkNotNull(stream))
     } + seen.flatMap { s ->
         when (s) {
@@ -61,7 +63,7 @@ class Way(
     }
 
     /** Whether it can tell anything to the version alone. */
-    val entered get() = stream?.let(Streams::entered) == true
+    val entered get() = stream?.let(Streams::entered) == true || working?.streams?.any { it.startsWith(Streams.GUNA) } == true
 }
 
 /**
@@ -136,6 +138,11 @@ class Figures(
     private val views = HashMap<Seen, List<Span>>()
     private val together = HashMap<Way, List<Span>>()
     private val steps by lazy { Steps.of(book, span.from, span.to) }
+    private val around by lazy { Around(book, span, zones, looks, this.sleeps, episodes, roles, { s -> if (Streams.find(s)?.kind == Form.SERIES) last(s) else last(s).filter { it.yes("withdrawn") != true } }, { steps }) }
+    private val broke = LinkedHashMap<String, String>()
+
+    /** What couldn't be worked out, one sentence for each working that failed, however many days it failed on. */
+    val trouble: List<String> get() = broke.values.toList()
 
     /** Where the recorder went slowly. Before its first word on that it is taken to have gone at full speed. */
     private val sparing: List<Span> by lazy {
@@ -154,7 +161,7 @@ class Figures(
      * but where a measure was never seen at all there is nothing to say about it.
      */
     fun of(measures: List<Measure>, days: List<Day>, now: Long): List<Figure> =
-        measures.flatMap { m -> days.map { one(m, it, open = it.to >= now) }.takeIf { some -> some.any { it.seen.isNotEmpty() } }.orEmpty() }
+        measures.flatMap { m -> days.map { one(m, it, open = it.to >= now, now) }.takeIf { some -> some.any { it.seen.isNotEmpty() } }.orEmpty() }
 
     /**
      * For each finished day of the measures that add up over a day, what each was at the [MARKS]. A day is left out unless the
@@ -162,11 +169,11 @@ class Figures(
      */
     fun parts(measures: List<Measure>, days: List<Day>, now: Long): List<Part> = measures.filter { it.id in PARTED }.flatMap { m ->
         days.filter { it.to < now }.mapNotNull { day ->
-            val whole = one(m, day, open = false)
+            val whole = one(m, day, open = false, now)
             if (!whole.valid) return@mapNotNull null
             val values = DoubleArray(MARKS.size)
             for ((i, hours) in MARKS.withIndex()) {
-                val part = one(m, Day(day.number, day.from, min(day.to, day.from + hours * HOUR), day.woke), open = false)
+                val part = one(m, Day(day.number, day.from, min(day.to, day.from + hours * HOUR), day.woke), open = false, now)
                 if (part.way != whole.way) return@mapNotNull null
                 values[i] = min(part.value!!, whole.value!!)
             }
@@ -174,7 +181,7 @@ class Figures(
         }
     }
 
-    private fun one(measure: Measure, day: Day, open: Boolean): Figure {
+    private fun one(measure: Measure, day: Day, open: Boolean, now: Long): Figure {
         val night = sleeps.filter { it.length >= 3 * HOUR && it.certainty >= 0.5 && it.to >= day.from - HOUR && it.to < day.to }.minByOrNull { it.to }
         val seen = LinkedHashMap<String, Double>()
         var used: Way? = null
@@ -186,14 +193,17 @@ class Figures(
             if (way.role != null && roles.values.none { it.first.name.lowercase() == way.role }) continue
             val window = window(way, day, night) ?: continue
             if (window.length <= 0) continue
-            val some = drops(way, day, night, window)
-            val share = share(way, window, some.isNotEmpty())
+            val worked = if (way.from == From.WORKED) work(measure, way, day, night, now) ?: continue else null
+            val some = if (worked == null) drops(way, day, night, window) else emptyList()
+            val share = if (worked == null) share(way, window, some.isNotEmpty()) else min(worked.share, share(way, window, true))
             if (share <= 0) continue
             seen[way.id] = share
             if (used != null || share < way.least) continue
-            value = (take(way, day, some) ?: way.none)?.times(way.times) ?: continue
+            value = (if (worked != null) worked.value else take(way, day, some) ?: way.none)?.times(way.times) ?: continue
             used = way
-            if (some.isNotEmpty()) {
+            if (worked != null) {
+                sure = worked.sure
+            } else if (some.isNotEmpty()) {
                 sure = some.map { it.sure }.average()
                 rests = some.flatMap { it.rests.entries }.associate { it.key to it.value }
             }
@@ -217,6 +227,19 @@ class Figures(
         return Figure(measure.id, day.number, value, used?.id, share, seen, marks, sure, rests)
     }
 
+    /** What the working of [way] makes of [day]. A day that it still needs isn't over yet makes a gap, and so does a working that fails (E18). */
+    private fun work(measure: Measure, way: Way, day: Day, night: Episode?, now: Long): Amount? {
+        val reading = checkNotNull(way.working)
+        if (reading.after > 0 && day.to + reading.after * DAY >= now) return null
+        return try {
+            reading.of.of(around.day(day, night, reading))?.takeIf { it.value.isFinite() && it.share > 0 && it.sure >= 0 }?.let { Amount(it.value, min(it.share, 1.0), min(it.sure, 1.0)) }
+        } catch (e: Throwable) {
+            if (e is OutOfMemoryError) throw e
+            broke.getOrPut(checkNotNull(way.by)) { "Aniki couldn't work out the number “${measure.title}” for some days." }
+            null
+        }
+    }
+
     private fun window(way: Way, day: Day, night: Episode?): Span? = when (way.during) {
         During.NIGHT -> night?.let { Span(it.from, it.to) }
         During.AWAKE -> Span(day.from, sleeps.filter { it.length >= 3 * HOUR && it.to >= day.to && it.from < day.to }.minByOrNull { it.from }?.from ?: day.to)
@@ -233,6 +256,7 @@ class Figures(
             .map { Drop(it.from, it.to, if (way.field == "hours") it.long / HOUR.toDouble() else it.often.toDouble()) }
         From.STEPS -> steps.count(window.from, window.to)?.let { listOf(Drop(window.from, window.to, it)) }.orEmpty()
         From.EPISODES -> episodes(way, day, night, window)
+        From.WORKED -> emptyList()
         else -> drops.getOrPut(way) { (if (way.from == From.SERIES) samples(way) else fields(way)).sortedBy { it.from } }.let { all ->
             // What is told of a date belongs to the day of that date, whenever somebody woke.
             if (all.any { it.date != null }) return all.filter { if (it.date != null) it.date == day.number else it.from >= window.from && it.from < window.to }

@@ -29,10 +29,12 @@ class Chapter(
     val wrong: Wrong = Wrong.NOTHING,
     /** How far the finished days had come by some hours, for the measures that add up. */
     val parts: List<Part> = emptyList(),
+    /** What couldn't be worked out in it. */
+    val trouble: List<String> = emptyList(),
 ) {
     /** The same without the figures of some [measures]. */
     fun without(measures: Set<String>) = if (measures.isEmpty()) this else Chapter(
-        number, from, to, settled, days, episodes, places, roles, zones, bonds, names, figures.filter { it.measure !in measures }, wrong, parts.filter { it.measure !in measures },
+        number, from, to, settled, days, episodes, places, roles, zones, bonds, names, figures.filter { it.measure !in measures }, wrong, parts.filter { it.measure !in measures }, trouble,
     )
 }
 
@@ -47,15 +49,17 @@ class Chapter(
  * days, and agree. Nothing is written about the time before the ledger [began].
  */
 class Chronicle(private val book: Book, private val began: Long, private val measures: List<Measure> = Register.own.measures) {
+    private val ahead = ahead(measures)
+
     /** Writes chapter [number], as far as [now] allows. */
     fun write(number: Long, now: Long): Chapter {
         val from = max(border(number, now), began)
-        val whole = now >= nominal(number + 1) + AFTER
+        val whole = now >= nominal(number + 1) + ahead
         // As soon as the next one has begun, this one ends there, or both would tell of the same days.
         val to = if (now >= nominal(number + 1)) border(number + 1, now) else now
         if (to <= from) return Chapter(number, from, from, false)
         val a = max(nominal(number) - BEFORE, began)
-        val b = min(nominal(number + 1) + AFTER, now)
+        val b = min(nominal(number + 1) + ahead, now)
         val zones = Zones.of(book, a, b)
         val looks = Looks.of(book, a, b)
         val sleeps = Sleeps.find(book, a, b, zones, looks)
@@ -74,7 +78,9 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         val wrong = Wrong.of(book)
         val roles = Roles.of(inOrder.filterNot(wrong::holds), own, zones)
         val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong)
-        return Chapter(number, from, to, whole, days, inOrder, where.places, roles, zones.within(from, to), bonds, heard.names, figures.of(measures, days, now), wrong, figures.parts(measures, days, now))
+        val all = figures.of(measures, days, now)
+        val parts = figures.parts(measures, days, now)
+        return Chapter(number, from, to, whole, days, inOrder, where.places, roles, zones.within(from, to), bonds, heard.names, all, wrong, parts, figures.trouble)
     }
 
     private fun Episode.within(span: Span): Episode? = when {
@@ -97,7 +103,7 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
 
     companion object {
         /** Goes up whenever the engine would make something else of the same ledger. Then everything is written anew. */
-        const val VERSION = 4
+        const val VERSION = 5
 
         /** The streams that tell of a life. Where none of them says anything there is no chapter. */
         val TELLS = listOf(
@@ -133,8 +139,13 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         private const val BEFORE = 14 * DAY
         private const val AFTER = 2 * DAY
 
-        /** The time whose entries chapter [number] rests on. */
-        fun reach(number: Long) = Span(nominal(number) - BEFORE, nominal(number + 1) + AFTER)
+        /** A chapter can end a day and a half after its four weeks, and its last day may still need the two that follow. */
+        private const val LATER = 4 * DAY
+
+        private fun ahead(measures: List<Measure>) = if (measures.any { m -> m.ways.any { (it.working?.after ?: 0) > 0 } }) LATER else AFTER
+
+        /** The time whose entries chapter [number] rests on, for [measures]. */
+        fun reach(number: Long, measures: List<Measure> = Register.own.measures) = Span(nominal(number) - BEFORE, nominal(number + 1) + ahead(measures))
 
         private fun nominal(number: Long) = number * LENGTH
         fun number(t: Long) = Math.floorDiv(t, LENGTH)

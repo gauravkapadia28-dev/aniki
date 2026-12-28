@@ -1,6 +1,7 @@
 package app.aniki.engine
 
 import app.aniki.core.Json
+import app.aniki.engine.six.Pieces
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -221,7 +222,24 @@ class NightTest {
      * so a night in six seconds here is one in a minute there.
      */
     @Test
-    fun fiveYearsAreNotTooMany() {
+    fun fiveYearsAreNotTooMany() = fiveYears(Register.own)
+
+    @Test
+    fun fiveYearsAreNotTooManyWithTwentyWorkedNumbers() {
+        fun text(path: String) = Register::class.java.getResourceAsStream("/register/$path")?.use { it.readBytes().toString(Charsets.UTF_8) }
+        val ids = (1..20).map { "invented_$it" }
+        val more = ids.joinToString(",", """{"chapter":"tools","measures":[""", "]}") {
+            """{"id":"$it","title":"Number $it","unit":"number","high":"much","low":"little","ways":[{"id":"worked","title":"worked out","from":"worked","by":"$it","seen":["value"]}]}"""
+        }
+        val files = Register.CHAPTERS.keys.mapNotNull { name -> text("$name.json")?.let { name to it } }.toMap()
+        val six = text("six/${Register.SIX}")!!.lines().filter { it.isNotBlank() }.associateWith { text("six/$it")!! } + ("invented.json" to more)
+        val old = text("old/${Register.OLD}").orEmpty().lines().filter { it.isNotBlank() }.associateWith { text("old/$it")!! }
+        val register = Register.of(files, old = old, six = six, workings = Pieces.workings + ids.associateWith { Reading(setOf("phone.notices")) { null } })
+        assertEquals(Register.own.measures.size + 20, register.measures.size)
+        fiveYears(register)
+    }
+
+    private fun fiveYears(register: Register) {
         val r = java.util.Random(613)
         val dates = 20_000L until 20_000L + 5 * 365
         val all = Chapter(
@@ -230,16 +248,16 @@ class NightTest {
                 (0 until 24).flatMap { h -> (Kind.entries - Kind.SESSION).map { Episode(it, d * DAY + h * HOUR, d * DAY + h * HOUR + HOUR / 4, 0.9, "1") } } +
                     (0 until 100).map { Episode(Kind.SESSION, d * DAY + it * DAY / 100, d * DAY + it * DAY / 100 + 30_000 * (1 + it % 4), 0.9, "1") }
             }.sortedBy { it.from },
-            figures = Register.own.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, m.ways.first().id, it.share, it.seen) } },
+            figures = register.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, m.ways.first().id, it.share, it.seen) } },
         )
         val less = Chapter(1, 0, 1, true, figures = all.figures.filter { it.day > dates.last - Less.CHAPTERS * 28 }.map { Figure(it.measure, it.day, it.value!! + 0.1, it.way, it.share, it.seen) })
-        val years = Kept(Side.entries.associateWith { listOf(all) }, Less.sources(Register.own.measures)) { _, _ -> listOf(less) }
+        val years = Kept(Side.entries.associateWith { listOf(all) }, Less.sources(register.measures)) { _, _ -> listOf(less) }
         // The time of this thread's own work, so a machine that is busy with something else makes no difference.
         val clock = java.lang.management.ManagementFactory.getThreadMXBean()
         val began = clock.currentThreadCpuTime
         repeat(3) {
             years.state++
-            assertEquals(0, Night(Register.own, years).work())
+            assertEquals(0, Night(register, years).work())
         }
         val seconds = (clock.currentThreadCpuTime - began) / 1e9
         println("three nights' work took %.1f s".format(seconds))

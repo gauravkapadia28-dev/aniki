@@ -2,6 +2,7 @@ package app.aniki.engine
 
 import app.aniki.core.Json
 import app.aniki.core.Streams
+import app.aniki.engine.six.Pieces
 import java.security.MessageDigest
 
 /** What a published source says about others (E8). [people] is whom it looked at, and [stands] where in the source the [numbers] are. */
@@ -80,8 +81,14 @@ class Register private constructor(
     fun method(id: String, version: Int): Method? = methods.firstOrNull { it.id == id && it.version == version } ?: old.firstOrNull { it.id == id && it.version == version }
 
     private val alone by lazy {
-        if (measures.none { it.guna } && methods.none { it.guna } && questions.none { it.guna } && cases.none { it.guna }) this
-        else Register(measures.filter { !it.guna }, methods.filter { !it.guna }, old.filter { !it.guna }, refused, print, questions.filter { !it.guna }, cases.filter { !it.guna }, tools)
+        if (measures.none { m -> m.guna || m.ways.any { it.from == From.WORKED && it.entered } } && methods.none { it.guna } && questions.none { it.guna } && cases.none { it.guna }) this
+        else Register(measures.filter { !it.guna }.map { it.withoutWorkedFromEntries() }, methods.filter { !it.guna }, old.filter { !it.guna }, refused, print, questions.filter { !it.guna }, cases.filter { !it.guna }, tools)
+    }
+
+    /** A working that reads what was entered would take its absence for nothing there, so the version alone doesn't run it. */
+    private fun Measure.withoutWorkedFromEntries(): Measure {
+        val some = ways.filterNot { it.from == From.WORKED && it.entered }
+        return if (some.size == ways.size) this else Measure(id, title, unit, some, words, family, high, low, search, guna)
     }
 
     /** What the version of [side] knows of it. */
@@ -121,7 +128,7 @@ class Register private constructor(
          * Reads the files of some chapters and old versions whose file names are `<id>@<version>.json` (E34).
          * [computes] are the computations that a method can ask for. The files of [six], by their names, say themselves which chapter they belong to.
          */
-        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap(), six: Map<String, String> = emptyMap()): Register {
+        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap(), six: Map<String, String> = emptyMap(), workings: Map<String, Reading> = Pieces.workings): Register {
             val refused = ArrayList<Refused>()
             val measures = LinkedHashMap<String, Measure>()
             val methods = LinkedHashMap<String, Method>()
@@ -155,7 +162,7 @@ class Register private constructor(
             }
             // First all measures, because a method can read those of another chapter.
             for (c in chapters) each(c.chapter, c.measures) { f ->
-                val measure = measure(f)
+                val measure = measure(f, workings)
                 f.done()
                 require(measure.id !in measures) { "another measure has this name" }
                 measures[measure.id] = measure
@@ -266,18 +273,24 @@ class Register private constructor(
             )
         }
 
-        private fun measure(f: Fields): Measure {
+        private fun measure(f: Fields, workings: Map<String, Reading>): Measure {
             val least = f.number("least")?.toDouble() ?: 0.5
-            val ways = f.objects("ways").map { entry -> Fields(entry).let { w -> way(w, least).also { w.done() } } }
+            val ways = f.objects("ways").map { entry -> Fields(entry).let { w -> way(w, least, workings).also { w.done() } } }
             require(ways.isNotEmpty()) { "it has no way" }
             require(ways.map { it.id }.distinct().size == ways.size) { "two of its ways have the same name" }
             val id = f.name()
-            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"), f.yes("search", true), f.yes("guna", false))
+            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"), f.yes("search", true), f.yes("guna", false) || ways.all { it.from == From.WORKED && it.entered })
         }
 
-        private fun way(f: Fields, least: Double): Way {
+        private fun way(f: Fields, least: Double, workings: Map<String, Reading>): Way {
             val from = f.one<From>("from")
             val stream = f.text("stream")
+            val by = f.text("by")
+            require((from == From.WORKED) == (by != null)) { "only a worked way names its working in \"by\"" }
+            if (from == From.WORKED) {
+                require(by in workings) { "nothing works out \"$by\"" }
+                listOf("stream", "kind", "tie", "field", "role", "where", "unless", "none").firstOrNull { it in f.all }?.let { throw IllegalArgumentException("a worked way has no \"$it\"") }
+            }
             require((from == From.ENTRIES || from == From.SERIES) == (stream != null)) { "a way through ${from.name.lowercase()} ${if (stream == null) "names its stream" else "has no stream"}" }
             val field = f.text("field")
             if (from == From.SERIES) require(Streams.find(stream!!)?.columns?.any { it.name == field } == true) { "$stream has no column \"$field\"" }
@@ -304,8 +317,8 @@ class Register private constructor(
             require((from == From.EPISODES) == (kind != null)) { "only a way through episodes has their kind" }
             require((from == From.TIES) == (tie != null)) { "only a way through ties says which" }
             return Way(
-                f.name(), f.need("title"), from, f.one("take"), seen, share, stream, kind, tie, field, f.text("role")?.also { r -> require(Role.entries.any { it.name.lowercase() == r }) { "\"$r\" is no role of a place" } }, f.map("where").mapValues { "${it.value}" }, f.map("unless").mapValues { "${it.value}" }, f.oneOf<During>("during") ?: During.DAY,
-                f.number("times")?.toDouble() ?: 1.0, f.number("none")?.toDouble(),
+                f.name(), f.need("title"), from, if (from == From.WORKED) f.oneOf<Take>("take") ?: Take.LAST else f.one("take"), seen, share, stream, kind, tie, field, f.text("role")?.also { r -> require(Role.entries.any { it.name.lowercase() == r }) { "\"$r\" is no role of a place" } }, f.map("where").mapValues { "${it.value}" }, f.map("unless").mapValues { "${it.value}" }, f.oneOf<During>("during") ?: During.DAY,
+                f.number("times")?.toDouble() ?: 1.0, f.number("none")?.toDouble(), by, workings[by],
             )
         }
 
