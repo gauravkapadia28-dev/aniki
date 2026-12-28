@@ -125,6 +125,7 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "backup" -> BackupPage(model, actions, inset)
         "lock" -> LockPage(model, actions, inset)
         "files" -> FilesPage(model, actions, inset)
+        "ask" -> AskPage(id, model, actions, inset)
         "ahead" -> AheadPage(page, model, actions, inset)
         else -> ReportPage(model, actions, inset)
     }

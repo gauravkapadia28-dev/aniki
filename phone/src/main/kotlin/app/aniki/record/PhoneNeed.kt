@@ -4,11 +4,16 @@ import android.Manifest.permission
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Process
 import android.provider.Settings
 import app.aniki.record.sources.Health
 import app.aniki.record.sources.Mate
+
+/** Android has no constant for this one in [android.Manifest.permission]. */
+private const val READ_CELL_BROADCASTS = "android.permission.READ_CELL_BROADCASTS"
 
 /**
  * What the phone app asks for. [HEALTH] has a page of its own, in Health Connect; for [EXPORT] the owner picks a folder,
@@ -30,6 +35,9 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     PHOTOS("See when and where you took photos", "It tells of days before Aniki, too. If Android asks which photos, choose all of them. The pictures themselves aren't looked at."),
     BLUETOOTH("See Bluetooth devices", "When earbuds, the car or the watch connect and disconnect."),
     HEALTH("Read Health Connect", "Sleep, heart rate and the rest, as your health apps share them on the phone."),
+    CONTACTS("Know names for numbers", "To see that a caller and a sender are the same person. Only for people you had contact with."),
+    FILES("See the list of your files", "What you downloaded, sent and saved, and when. With this, Aniki reads the list and opens only an export from Samsung Health. It changes nothing."),
+    WARNINGS("See public warnings", "Warnings that the phone received for your area, with their time."),
     DUMP("Read Android's own diary", "Only the install script can give this, over the cable. Run it once more if it is missing."),
     EXPORT("Read Samsung Health's export", "Make one first: in Samsung Health, Settings, Download personal data. Then choose the folder Samsung Health, under Download."),
     ;
@@ -49,13 +57,15 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
 
     override val permissions: List<String>
         get() = when (this) {
-            BATTERY, NEVER_SLEEP, KEEP, USAGE, HEALTH, EXPORT, DUMP, NOTICES, TEXTS -> emptyList()
+            BATTERY, NEVER_SLEEP, KEEP, USAGE, HEALTH, EXPORT, DUMP, NOTICES, TEXTS, FILES -> emptyList()
             NOTIFY -> if (Build.VERSION.SDK_INT >= 33) listOf(permission.POST_NOTIFICATIONS) else emptyList()
             LOCATION -> listOf(permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION)
             LOCATION_ALWAYS -> listOf(permission.ACCESS_BACKGROUND_LOCATION)
             ACTIVITY -> listOf(permission.ACTIVITY_RECOGNITION)
             CALLS -> listOf(permission.READ_CALL_LOG)
+            CONTACTS -> listOf(permission.READ_CONTACTS)
             CALENDAR -> listOf(permission.READ_CALENDAR)
+            WARNINGS -> listOf(READ_CELL_BROADCASTS)
             PHOTOS -> (if (Build.VERSION.SDK_INT >= 33) listOf(permission.READ_MEDIA_IMAGES, permission.READ_MEDIA_VIDEO) else listOf(permission.READ_EXTERNAL_STORAGE)) + permission.ACCESS_MEDIA_LOCATION
             BLUETOOTH -> listOf(permission.BLUETOOTH_CONNECT)
         }
@@ -66,6 +76,8 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
         NOTICES -> Mate.hears(context)
         TEXTS -> Mate.readsTexts(context)
         USAGE -> usageAccess(context)
+        // A storage Android can't tell about is no access, not a crash.
+        FILES -> runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
         // The switch in the settings is enough for the list of apps in use, but the diary wants the right behind it as well.
         DUMP -> context.has(permission.DUMP) && context.has(permission.PACKAGE_USAGE_STATS)
         HEALTH -> Health.allowed(context)
@@ -82,6 +94,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
         // As Samsung describes it for the makers of apps. The number stands for the list of apps that never sleep.
         NEVER_SLEEP -> Intent("com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY").setPackage("com.samsung.android.lool").putExtra("activity_type", 2)
         USAGE -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        FILES -> Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
         NOTICES -> Mate.hearingPage()
         TEXTS -> Mate.ownPage()
         // Android 14 and later have a page for what one app may read. Before that, Health Connect shows all of them.

@@ -1,0 +1,7 @@
+{
+  "chapter": "heart",
+  "id": "pulse_phases", "title": "Phases of your pulse", "question": "Are there stretches of weeks in which your heart runs higher or lower?",
+  "reads": ["night_pulse"], "compute": "phases_of", "view": "day", "with": { "about": "Your pulse at night" }, "days": 60, "version": 4,
+  "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
+  "origin": "Four explanations of all days laid beside each other: all days alike, a drift, kinds of days in no order, and phases that last"
+}

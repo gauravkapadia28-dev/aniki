@@ -1,0 +1,13 @@
+{
+  "chapter": "sleep",
+  "id": "waking_rhythm", "title": "How regular your waking is", "question": "How far apart are the times at which you wake?",
+  "reads": ["woke"], "compute": "timing", "view": "week", "with": { "over": 14 }, "days": 10,
+  "yardstick": {
+    "source": "Phillips and others, Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing, Scientific Reports 7, 3216",
+    "people": "the 12 most regular and the 12 least regular of 61 students between 18 and 24, over 30 days", "year": 2017,
+    "stands": "the results, under irregular sleepers having delayed sleep timing: the standard deviation of the times of waking in the two groups",
+    "numbers": { "regular": 1.10, "irregular": 2.08 }
+  },
+  "expects": "The next seven nights give a spread closer to this one than to the study's.",
+  "origin": "The standard deviation on the circle of the clock, over 14 days"
+}

@@ -1,0 +1,14 @@
+{
+  "chapter": "heart",
+  "id": "pulse_falls", "title": "How far your pulse falls at night", "question": "Does your heart slow down by a tenth when you sleep?",
+  "reads": ["night_pulse", "day_pulse"], "compute": "fall", "view": "day", "version": 4, "days": 28,
+  "with": { "above": 10, "yes": "On most nights your pulse falls by more than a tenth", "no": "On most nights your pulse falls by a tenth at most" },
+  "yardstick": {
+    "source": "Ben-Dov and others, Blunted heart rate dip during sleep and all-cause mortality, Archives of Internal Medicine 167(19), 2116",
+    "people": "3,957 patients around 55 whose blood pressure was measured over a day and a night, more than half of them under treatment", "year": 2007,
+    "stands": "the abstract, under methods: a heart that slows by less than a tenth of its waking rate counts as one that doesn't dip. By the results, those with the smallest falls died more often than those with the largest",
+    "numbers": { "fall": 10 }
+  },
+  "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
+  "origin": "The middle of the pulse asleep beside its mean over the waking day before. The study's patients wore a cuff, which measures a few times an hour. A day with much walking makes the fall larger"
+}

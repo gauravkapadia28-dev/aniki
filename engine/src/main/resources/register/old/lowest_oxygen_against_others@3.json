@@ -1,0 +1,22 @@
+{
+  "chapter": "heart",
+  "id": "lowest_oxygen_against_others", "title": "How low your oxygen goes at night", "question": "Does the oxygen in your blood fall lower at night than in healthy sleepers?",
+  "reads": ["night_oxygen_lowest"], "compute": "among", "view": "week", "days": 14, "version": 3,
+  "with": {
+    "take": "mean", "far": { "below": 84 },
+    "words": {
+      "below": "Its lowest reading of a night is {yours}% on average, lower than in most healthy sleepers. Of 100 in the study, about {lower_in_100} went lower",
+      "within": "Its lowest reading of a night is {yours}% on average, as in most healthy sleepers. Of 100 in the study, about {lower_in_100} went lower",
+      "above": "Its lowest reading of a night is {yours}% on average, higher than in most healthy sleepers. Of 100 in the study, about {lower_in_100} went lower"
+    },
+    "caution": { "watch": "A watch measures now and then and can miss the lowest moment. Loose, or with your weight on that arm, it can also read too low" }
+  },
+  "yardstick": {
+    "source": "Gries and Brooks, Normal oxyhemoglobin saturation during sleep: how low does it go?, Chest 110(6), 1489",
+    "people": "350 healthy sleepers from one month to 85 years old, measured all night in a laboratory", "year": 1996,
+    "stands": "the abstract: the lowest saturation of the night was 90.4% ± 3.1%",
+    "numbers": { "mean": 90.4, "sd": 3.1 }
+  },
+  "expects": "The mean of the next seven days lies within two points of this one.",
+  "origin": "The mean of the lowest readings of all nights. Aniki chose the limit for what it calls far out, two spreads below the mean"
+}

@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "waking_through_the_year", "title": "Your waking through the year", "question": "Do you wake later in some months?",
+  "reads": ["woke"], "compute": "year", "view": "none", "version": 2, "with": { "clock": true }, "days": 400,
+  "expects": "Nothing. It tells what was seen.",
+  "origin": "Aniki's own: a wave of a year and a steady drift, laid through the means of four weeks each. It goes by the clock on the wall, so a change to summer time is part of it"
+}

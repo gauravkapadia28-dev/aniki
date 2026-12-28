@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "after_midnight", "title": "Whether you fall asleep after midnight", "question": "Do most of your nights begin after midnight?",
+  "reads": ["fell_asleep"], "compute": "tendency", "view": "day", "version": 4, "with": { "above": 0, "yes": "On most nights you fall asleep after midnight", "no": "On most nights you fall asleep before midnight" }, "days": 28,
+  "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
+  "origin": "Aniki's own: the share of such nights, with the range it may have in the long run"
+}
