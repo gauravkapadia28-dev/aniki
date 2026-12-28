@@ -103,7 +103,7 @@ class ReaderTest {
         assertEquals(AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT, info.capabilities)
         assertEquals(0L, info.notificationTimeout)
         assertEquals(false, info.isAccessibilityTool)
-        assertEquals(0, info.feedbackType)
+        assertEquals(AccessibilityServiceInfo.FEEDBACK_GENERIC, info.feedbackType)
         assertNull(info.packageNames)
         assertNull(info.settingsActivityName)
         assertEquals(
@@ -117,7 +117,7 @@ class ReaderTest {
         val xml = context.resources.getXml(R.xml.eyes)
         while (xml.next() != org.xmlpull.v1.XmlPullParser.START_TAG) Unit
         val named = List(xml.attributeCount, xml::getAttributeName).toSet()
-        assertEquals(setOf("accessibilityEventTypes", "accessibilityFlags", "canRetrieveWindowContent", "description", "isAccessibilityTool", "notificationTimeout"), named)
+        assertEquals(setOf("accessibilityEventTypes", "accessibilityFeedbackType", "accessibilityFlags", "canRetrieveWindowContent", "description", "isAccessibilityTool", "notificationTimeout"), named)
     }
 
     @Test
