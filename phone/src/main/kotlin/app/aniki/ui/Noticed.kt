@@ -133,8 +133,13 @@ class Noticed(private val app: Aniki, private val story: Story? = null) {
 
     private fun steps(book: LedgerBook, midnight: Long, now: Long): Thing? {
         val last = listOf("phone.steps", "health.steps").mapNotNull { ledger.newest(it) }.maxByOrNull { it.entry.t1 } ?: return null
-        val count = Steps.of(book, midnight, now).count(midnight, now)
-        return Thing("Steps today", count?.takeIf { last.entry.t1 >= midnight }?.let { Plain.count(Math.round(it)) } ?: "None counted yet", last.entry.t1, Page.entries("phone.steps,health.steps", midnight, now))
+        return Thing("Steps today", stepsCount(book, midnight, now)?.let { Plain.count(Math.round(it)) } ?: "None counted yet", last.entry.t1, Page.entries("phone.steps,health.steps", midnight, now))
+    }
+
+    /** The steps counted since [midnight], or null when nobody counted any. */
+    internal fun stepsCount(book: LedgerBook, midnight: Long, now: Long): Double? {
+        val last = listOf("phone.steps", "health.steps").mapNotNull { ledger.newest(it) }.maxByOrNull { it.entry.t1 } ?: return null
+        return Steps.of(book, midnight, now).count(midnight, now)?.takeIf { last.entry.t1 >= midnight }
     }
 
     private fun pulse(): Thing? = last("health.heart_rate")?.let { (s, o) ->

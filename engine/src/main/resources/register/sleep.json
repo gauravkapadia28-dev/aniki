@@ -30,6 +30,12 @@
       "ways": [
         { "id": "phone", "title": "the phone's log of its screen", "from": "episodes", "kind": "session", "during": "night", "take": "sum", "times": 60, "seen": ["phone"], "least": 0.8, "none": 0 }
       ]
+    },
+    {
+      "id": "told_sleep_quality", "title": "Sleep quality, as you entered it", "unit": "of 5",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.sleep", "field": "quality", "take": "mean", "seen": ["value"] }
+      ]
     }
   ],
   "methods": [
@@ -160,6 +166,12 @@
       "reads": ["night_screen"], "compute": "tendency", "view": "day", "version": 4, "with": { "above": 3, "yes": "On most nights you are at the phone for more than three minutes before the night is over", "no": "On most nights you leave the phone alone until you wake" }, "days": 28,
       "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: the share of nights with more than three minutes at the screen. Less than that can come from not knowing to the minute when a night began and ended"
+    },
+    {
+      "id": "told_sleep_quality_usual", "title": "Your usual sleep quality", "question": "How well do you usually sleep?",
+      "reads": ["told_sleep_quality"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
     }
   ]
 }

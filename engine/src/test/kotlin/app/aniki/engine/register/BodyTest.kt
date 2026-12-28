@@ -18,6 +18,10 @@ private const val DAYS = 100
 class BodyTest {
     private val methods = Register.own.methods.filter { it.chapter == "body" }
 
+    /** Those that read what was entered in Guna, and so have nothing to say without it. */
+    private val fromGuna = methods.filter { m -> m.reads.flatten().any { name -> Register.own.measure(name)?.ways?.all { it.entered } == true } }
+    private val device = methods - fromGuna.toSet()
+
     /** What scales and a watch would have written: from the 72nd day on heavier, and fitter all along. Heavier on weekends as well. */
     private fun body(one: Invented): Array<Said> = one.sleeps.filter { it.length > 3 * HOUR }.flatMapIndexed { i, night ->
         fun at(stream: String, field: String, value: Double) = (night.to + HOUR.toLong()).let { Said(stream, it, it, "app" to "com.example.watch", field to value) }
@@ -30,7 +34,8 @@ class BodyTest {
         for (habit in listOf(Invented.Habit.OFFICE, Invented.Habit.SHIFTS, Invented.Habit.HOME)) {
             val one = Invented(691, DAYS, habit)
             val kept = Kept.of(one, one.with(*body(one)))
-            for (m in methods) kept.result(m.id).let { r ->
+            for (m in fromGuna) assertEquals("$habit, ${m.id}", Standing.LACKS, kept.result(m.id).standing)
+            for (m in device) kept.result(m.id).let { r ->
                 println("$habit ${m.id}: ${r.standing} ${r.more} ${r.trouble} ${r.says - "hours" - "kept" - "without"}")
                 val waits = m.id == "steps_year" || m.id == "pace_trend" && r.standing == Standing.WAITS
                 assertEquals("$habit, ${m.id}: ${r.trouble}", if (waits) Standing.WAITS else Standing.RUNS, r.standing)
