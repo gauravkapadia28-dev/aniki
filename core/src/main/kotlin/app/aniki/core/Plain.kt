@@ -131,6 +131,34 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                     listOfNotNull(total.takeIf { it > 0 }?.let { "In all, ${Checks.span(it)}" }) + rows.take(5).map { "${app(it.first)}: ${Checks.span(it.second)}" },
                 )
             }
+            "phone.app_data" -> {
+                val rows = (o["rows"] as? List<*>).orEmpty().mapNotNull { row ->
+                    val pair = row as? List<*> ?: return@mapNotNull null
+                    val name = pair.getOrNull(0) as? String ?: return@mapNotNull null
+                    if (pair.getOrNull(1) !is String) return@mapNotNull null
+                    val received = (pair.getOrNull(2) as? Number)?.toLong() ?: return@mapNotNull null
+                    val sent = (pair.getOrNull(3) as? Number)?.toLong() ?: return@mapNotNull null
+                    Triple(name, received, sent)
+                }
+                val apps = LinkedHashMap<String, LongArray>()
+                var allReceived = 0L
+                var allSent = 0L
+                for ((name, received, sent) in rows) {
+                    allReceived += received
+                    allSent += sent
+                    val sum = apps.getOrPut(name) { LongArray(2) }
+                    sum[0] += received
+                    sum[1] += sent
+                }
+                if (apps.isEmpty()) Worded(spec.title) else {
+                    val top = apps.entries.sortedByDescending { it.value[0] + it.value[1] }.take(5)
+                    Worded(
+                        if (apps.size == 1) "Data of 1 app" else "Data of ${apps.size} apps",
+                        listOf("In all, ${Checks.size(allReceived.toDouble())} received and ${Checks.size(allSent.toDouble())} sent") +
+                            top.map { (name, sum) -> "${name.split('+').joinToString(" and ", transform = app)}: ${Checks.size(sum[0].toDouble())} received and ${Checks.size(sum[1].toDouble())} sent" },
+                    )
+                }
+            }
             "phone.diary" -> Worded("Android's own notes on the battery")
             "world.weather" -> Worded("Weather in ${text("city") ?: "the nearest city"}", listOfNotNull(
                 number("low")?.let { low -> number("high")?.let { between(low, it, "°C") } }, number("rain")?.let { if (it < 0.5) "No rain" else "${short(it)} mm of rain" }, number("pm2_5")?.let { "${short(it)} µg/m³ of fine dust" },

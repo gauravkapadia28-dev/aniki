@@ -557,6 +557,10 @@ def everything_allowed() -> None:
     expect("The ledger has phone.location", until(located, 300, 15), sh("dumpsys location")[:3000])
     for stream in ("phone.apps", "phone.screen", "phone.battery", "phone.network", "phone.installed", "phone.sensors", "phone.device", "phone.light"):
         expect(f"The ledger has {stream}", len(events(stream)) > 0)
+    # A phone that has just begun has no stretch that is over, so there may be nothing in the ledger yet.
+    for source in ("app_totals", "app_data"):
+        troubles = query("SELECT trouble FROM read WHERE source = ?", source)
+        expect(f"Reading {source} is logged and makes no trouble", bool(troubles) and not any(t for t, in troubles), troubles[-3:])
 
 
 def refused_by_the_ledger() -> None:
@@ -596,7 +600,7 @@ BEHIND = {
     # Up to Android 12 one right stands for pictures, films and sound, and whoever asks for the first is noted for all three.
     "READ_EXTERNAL_STORAGE": {"photos"}, "READ_MEDIA_AUDIO": {"photos"},
     "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
-    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "battery_diary"},
+    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "data_use", "battery_diary"},
     "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"},
 }
 # Accesses that read nothing about anyone.

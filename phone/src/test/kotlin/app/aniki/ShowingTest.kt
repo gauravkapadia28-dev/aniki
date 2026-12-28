@@ -198,7 +198,7 @@ class ShowingTest {
         val sources = app.recorder.state.value.sources.map { Standing(it.source, State.WORKING) }
         val told = runBlocking { Noticed(app, story).story(Board(true, 0, midnight, sources), midnight + 8 * HOUR) }
         assertEquals(emptyList<String>(), told.causes.map { it.title })
-        assertEquals("Nothing yet today: places, music, podcasts and videos, devices, notifications, text messages, calls, app use, steps, sleep, pulse and steps from the watch and health apps, plans, photos, and entries from Guna.", told.quiet)
+        assertEquals("Nothing yet today: places, music, podcasts and videos, devices, notifications, text messages, calls, app use, Android's totals and the data of each app, steps, sleep, pulse and steps from the watch and health apps, plans, photos, and entries from Guna.", told.quiet)
     }
 
     /** What stands on a locked phone can be read by anybody. */
