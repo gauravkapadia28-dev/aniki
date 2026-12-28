@@ -36,6 +36,8 @@ class Door(
     val provider: String? = null,
     /** The one report of the system that is asked for. */
     val report: String? = null,
+    /** What is asked of the report. Fixed here, so that no other question can be put. */
+    val words: List<String> = emptyList(),
     /** The app that opens it. What the companion hears, it hands to the recorder. */
     val app: App = App.ANIKI,
 )
@@ -205,7 +207,7 @@ object Doors {
         Use("Its own rights, and asking for them", listOf("android.app.AppOpsManager", "android.os.PowerManager.isIgnoringBatteryOptimizations", "android.content.pm.PackageManager.isAutoRevokeWhitelisted", "androidx.health.connect.client.PermissionController"), listOf("PhoneNeedKt", "NeedKt", "MainActivity")),
         Use("Which file you have just opened with it or shared with it. It is read by the door for your files, and stored once you say so", listOf("android.content.Intent.getData"), listOf("MainActivity")),
         Use("Which phone this is, for the name of the ledger and for a page of Samsung's", listOf("android.os.Build.MANUFACTURER", "android.os.Build.MODEL"), listOf("Aniki", "PhoneNeed")),
-        Use("Which software it runs, to keep one copy of a diary that can't be read", listOf("android.os.Build.DISPLAY"), listOf("AndroidsDiary")),
+        Use("Which software it runs, to keep one copy of a report that can't be read", listOf("android.os.Build.DISPLAY"), listOf("SystemReport")),
         Use("Whether Samsung Health is installed, for the first screen", listOf("android.content.pm.PackageManager.getPackageInfo"), listOf("MainModel")),
         Use("Whether Guna is installed, and whether it hands anything over", listOf("android.content.pm.PackageManager.getPackageInfo", "android.content.pm.PackageManager.resolveContentProvider"), listOf("Guna")),
         Use(
@@ -234,6 +236,17 @@ object Doors {
 
     fun find(id: String): Door? = all.firstOrNull { it.id == id }
 
+    /** One line of the table in docs/doors.md, for a door. */
+    internal fun line(d: Door): String {
+        val names = listOfNotNull(
+            d.sensor?.let { "sensor number $it" }, d.provider?.let { "the store `$it`" },
+            d.report?.let { "the report `${(listOf(it) + d.words).joinToString(" ")}`" },
+            d.announced.takeIf { it.isNotEmpty() }?.joinToString(", ") { "the call `$it`" },
+        )
+        val uses = names + d.by.map { "`$it`" }
+        return "| `${d.id}` | `${d.source}` | ${d.title} | ${d.rights.joinToString(", ").ifEmpty { "none" }} | ${d.brings.joinToString(", ") { "`$it`" }} | ${uses.joinToString(", ")} | ${d.where.joinToString(", ") { "`$it`" }} |"
+    }
+
     /** docs/doors.md and docs/doors-companion.md are this text; a test keeps them the same, and the build reads them when it takes the apps apart. */
     fun markdown(app: App): String = buildString {
         appendLine(if (app == App.ANIKI) "# What Aniki can read, and through what" else "# What Aniki's companion can read, and through what")
@@ -250,14 +263,7 @@ object Doors {
         appendLine()
         appendLine("| Door | Source | What it is | Right | Fills | Uses | In |")
         appendLine("| --- | --- | --- | --- | --- | --- | --- |")
-        for (d in all.filter { it.app == app }) {
-            val names = listOfNotNull(
-                d.sensor?.let { "sensor number $it" }, d.provider?.let { "the store `$it`" }, d.report?.let { "the report `$it`" },
-                d.announced.takeIf { it.isNotEmpty() }?.joinToString(", ") { "the call `$it`" },
-            )
-            val uses = names + d.by.map { "`$it`" }
-            appendLine("| `${d.id}` | `${d.source}` | ${d.title} | ${d.rights.joinToString(", ").ifEmpty { "none" }} | ${d.brings.joinToString(", ") { "`$it`" }} | ${uses.joinToString(", ")} | ${d.where.joinToString(", ") { "`$it`" }} |")
-        }
+        for (d in all.filter { it.app == app }) appendLine(line(d))
         if (app == App.ANIKI) {
             val others = all.filter { it.app != app }
             appendLine()

@@ -416,7 +416,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         for ((tie, name) in listOf(Tie.PERSON to "people", Tie.GROUP to "groups", Tie.APP to "apps", Tie.DEVICE to "devices")) if (others(with, tie) != others(alone, tie)) said += name
         fun figures(made: Made) = made.figures(date).associate { it.measure to it.value }
         val (x, y) = figures(with) to figures(alone)
-        for (measure in Register.own.measures) if (x[measure.id] != y[measure.id]) said += "\"${measure.title}\""
+        for (measure in Register.own.on(Side.ALONE).measures) if (x[measure.id] != y[measure.id]) said += "\"${measure.title}\""
         if (app.marks.all().any { it.at in day.from until day.to }) said += "marks"
         if (app.ledger.names().any { it.startsWith(Streams.FILE) && it != "file.chat" && it != Adding.WORDS && app.ledger.touched(listOf(it), day.from, day.to) }) said += "files"
         return said.takeIf { it.isNotEmpty() }?.joinToString(", ")
