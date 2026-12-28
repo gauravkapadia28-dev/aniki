@@ -52,7 +52,7 @@ jobs:
         run: |
           mkdir -p out && set -o pipefail
           gradle --no-daemon --continue :core:test :engine:test :store:testDebugUnitTest :record:testDebugUnitTest :phone:testDebugUnitTest :companion:testDebugUnitTest \
-            :phone:lintRelease :companion:lintRelease :phone:assembleRelease :companion:assembleRelease :invented:assembleRelease :guna:assembleRelease :neighbour:assembleRelease 2>&1 | tee out/build.log
+            :phone:lintRelease :hand:lintRelease :companion:lintRelease :phone:assembleRelease :companion:assembleRelease :invented:assembleRelease :guna:assembleRelease :neighbour:assembleRelease 2>&1 | tee out/build.log
 
       - name: The reader outside the app, and the rights the installer gives
         run: |

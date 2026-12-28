@@ -8,7 +8,7 @@ import kotlin.math.sqrt
 /** What the chapter on heart and strain works out beside the computations for all. Its words stand in the register, as those for [Formulas] do. */
 object Heart {
     val computes = mapOf(
-        /** The last seven days beside the sixty before them. With `log` the days are compared by their logarithms, as is usual for the variation from beat to beat. */
+        /** The last seven days beside all before them. With `log` the days are compared by their logarithms, as is usual for the variation from beat to beat. */
         "lately" to Computation { work ->
             val shift = shift(work, 0, work.today, work.method.with["log"] == true)
             Formulas.told(work, shift.now, shift.days, shift.side, "usual" to shift.usual)
@@ -24,7 +24,7 @@ object Heart {
 
         /** How far apart the last days are, as a standard deviation, beside the `mean` of what others have and its `sd`. */
         "steady" to Computation { work ->
-            val some = work.only(Usual.like(work.first).takeLast(work.method.number("over", 30.0).toInt()))
+            val some = work.only(Usual.like(work.first))
             if (some.size < work.method.days) throw NotYet(work.method.days - some.size)
             val own = spread(some.map { checkNotNull(it.value) })
             val numbers = requireNotNull(work.method.yardstick) { "it has nothing to compare with" }.numbers
@@ -45,7 +45,6 @@ object Heart {
     // This week and before
 
     private const val WEEK = 7
-    private const val BEFORE = 60
 
     /** A week needs so many days, and what was before it so many. */
     private const val FEW = 3
@@ -59,7 +58,7 @@ object Heart {
      * count for fewer than they are.
      */
     private fun shift(work: Work, input: Int, last: Long, log: Boolean): Shift {
-        val some = Usual.like(work.inputs[input]).filter { it.day > last - WEEK - BEFORE && (!log || it.value!! > 0) }
+        val some = Usual.like(work.inputs[input]).filter { !log || it.value!! > 0 }
         val (week, before) = some.partition { it.day > last - WEEK }
         if (week.size < FEW || before.size < LEAST) throw NotYet(maxOf(FEW - week.size, LEAST - before.size))
         work.only(some)

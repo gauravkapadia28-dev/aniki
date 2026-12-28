@@ -12,7 +12,7 @@ private const val HOUR = 3_600_000L
 private const val EARTH = 6_371.0
 
 /**
- * What the places of some weeks say together: how regular they are, how many are familiar, how far apart they lie and how
+ * What the places of some weeks or months say together: how regular they are, how many are familiar, how far apart they lie and how
  * evenly time is spread over them. The first measure that an entry reads tells on which days it was known where somebody
  * was. Hours of which that isn't known count for nothing, and neither do stays at a place that couldn't be told.
  */
@@ -34,7 +34,7 @@ object Haunts {
         return out
     }
 
-    /** The valid days of the last [over], and when they were. */
+    /** The valid days of the last [over] dates, as long as the study of a number looked, and when they were. */
     private fun last(work: Work, over: Int): List<Span> {
         val end = work.first.last().day
         val some = work.only(work.first.filter { it.day > end - over })
@@ -142,7 +142,7 @@ object Haunts {
         val end = work.first.last().day
         val stays = stays(work)
         val spans = work.known.days.associate { it.number to it.span }
-        val valid = work.first.map { it.day }.filter { it > end - 14 * STRETCHES }.groupBy { (end - it) / 14 }
+        val valid = work.first.map { it.day }.groupBy { (end - it) / 14 }
         if (valid.getValue(0).size < work.method.days) throw NotYet(work.method.days - valid.getValue(0).size)
         val told = valid.toSortedMap().filterValues { it.size >= work.method.days }.mapValues { (_, days) -> even(stays.hours(days.mapNotNull(spans::get).merged()).values) }.filterValues { it != null }
         work.only(work.first.filter { (end - it.day) / 14 in told })
@@ -169,5 +169,4 @@ object Haunts {
     /** So often an hour of the week has to have been seen. */
     private const val FEW = 4
     private const val WEEKS = 20
-    private const val STRETCHES = 7
 }

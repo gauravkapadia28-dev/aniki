@@ -53,7 +53,13 @@ object Page {
     fun figure(measure: String, day: Long) = "figure:$measure:$day"
     const val FIND = "find:"
     const val REPORT = "report:"
+    const val GAPS = "gaps:"
+    const val BATTERY = "battery:"
+    const val STORAGE = "storage:"
     const val PASSPHRASE = "passphrase:"
     const val TRY = "try:"
     const val BACK = "back:"
+    const val BACKUP = "backup:"
+    const val LOCK = "lock:"
+    const val FILES = "files:"
 }

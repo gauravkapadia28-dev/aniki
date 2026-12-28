@@ -499,6 +499,44 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         )
     }
 
+    /** Today from midnight to midnight, as far as it is known, with what is still to come of it. */
+    suspend fun band(now: Long = System.currentTimeMillis()): DayBand = withContext(Dispatchers.IO) {
+        val names = names()
+        val date = names.zones.day(now)
+        val from = names.zones.time(date, 0.0)
+        val to = names.zones.time(date + 1, 0.0)
+        val all = made.episodes(from, to, listOf(Kind.STAY, Kind.SLEEP, Kind.TRIP, Kind.SESSION))
+        fun cut(k: Kept): Bar? {
+            val a = max(k.episode.from, from)
+            val b = min(k.episode.to, now)
+            if (b <= a) return null
+            val one = bar(k, names)
+            return Bar(one.page, a, b, one.label, one.tone, one.sure)
+        }
+        // Sleep comes last, because it lies on top of the place where it happened.
+        val parts = all.of(Kind.STAY).mapNotNull(::cut) + all.of(Kind.SLEEP).mapNotNull(::cut)
+        val ways = all.of(Kind.TRIP).mapNotNull(::cut)
+        val phone = all.of(Kind.SESSION).mapNotNull { k ->
+            val a = max(k.episode.from, from)
+            val b = min(k.episode.to, now)
+            if (b <= a) null else Span(a, b)
+        }
+        val plans = Noticed.plans(app.ledger.read("phone.calendar", now, to)).mapNotNull { s ->
+            val o = runCatching { Json.fields(Entry.text(s.entry.enc, s.entry.body)) }.getOrDefault(emptyMap())
+            if (o["all_day"] == true || s.entry.t0 <= now || s.entry.t0 >= to) null
+            else Bar(Page.entry(s.id), s.entry.t0, s.entry.t1, o["title"] as? String ?: "A plan without a name", Tone.INK, 1.0)
+        }
+        val unknown = Happenings.gaps(app.ledger, from, min(to, now), now).map { Span(it.from, it.to) }
+        val first = app.ledger.lives("phone").firstOrNull()?.started
+        val before = first?.takeIf { it > from && it < to && parts.none { p -> p.from < it } }?.let { Span(from, it) }
+        val axis = listOf(0, 6, 12, 18).map { names.zones.time(date, it.toDouble()) to hour(it) }
+        val said = parts.map { "${it.label} from ${time(it.from, names.zones)} to ${time(it.to, names.zones)}" } + plans.map { "${it.label} at ${time(it.from, names.zones)}" }
+        DayBand(
+            from, to, now, parts, ways, phone, plans, unknown, before, axis,
+            if (parts.isEmpty()) "Nothing is known of today yet." else "Today so far: ${said.joinToString(", ")}",
+        )
+    }
+
     suspend fun episode(kind: Kind, from: Long, what: String?): EpisodeStory? = withContext(Dispatchers.IO) {
         val kept = made.at(kind, from, what) ?: return@withContext null
         val names = names()

@@ -12,9 +12,6 @@ object Trends {
     /** So many of the last valid days are held against those before. */
     private const val LATE = 28
 
-    /** What is usual before comes from at most so many valid days. Like [LATE] it is whole weeks, so that no weekday weighs more in it. */
-    private const val BEFORE = 84
-
     /**
      * What was usual before is itself known from some weeks only, and a level that has just moved often moves back. So the
      * odds are taken for less than the late days alone would give. Found on invented days, and tested on others.
@@ -38,7 +35,7 @@ object Trends {
 
     val computes = mapOf(
         /**
-         * Whether the last 28 valid days lie above or below the middle of up to 84 before them. The entry has the words
+         * Whether the last 28 valid days lie above or below the middle of all before them. The entry has the words
          * for `up` and for `down`. `before` and `late` are the two middles, in the unit of the measure. `tomorrow` is how
          * likely the date after the newest one is to lie on the side that the statement says.
          */
@@ -52,7 +49,7 @@ object Trends {
             val today = work.today
             val now = moved(days, today)
             val up = now.sure >= 0.5
-            work.only(days.takeLast(BEFORE + LATE))
+            work.only(days)
             // What it would have said at the end of every seventh day, and what came of it once the week was over.
             val newest = work.first.last().day
             val kept = generateSequence(days[least - 1].day) { it + Statements.AHEAD }.takeWhile { it + Statements.AHEAD <= newest || it + Statements.AHEAD < today }.mapNotNull { day ->
@@ -73,7 +70,7 @@ object Trends {
 
     private fun moved(days: List<Figure>, day: Long): Moved {
         val late = days.takeLast(LATE).map { checkNotNull(it.value) }
-        val before = days.dropLast(LATE).takeLast(BEFORE).map { checkNotNull(it.value) }.median()
+        val before = days.dropLast(LATE).map { checkNotNull(it.value) }.median()
         // Scales and step counts are round numbers. A day that is just as before speaks for neither side.
         val above = late.filter { it != before }.map { it > before }
         val expected = Statements.expected(days.map { it.day }, day)

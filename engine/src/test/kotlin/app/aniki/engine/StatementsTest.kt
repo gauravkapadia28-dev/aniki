@@ -51,9 +51,13 @@ class StatementsTest {
     @Test
     fun itIsRightAsOftenAsItSays() = Random(5_000).let { r -> assertKept("steady", (10_000L..10_999L).flatMap { score(nights(it, 130), r) }) }
 
-    /** Half way through, their life becomes another one. */
+    /** Half way through, their life becomes another one. It takes many more of them than of the steady ones, or the luck of the draw decides. */
     @Test
-    fun itIsRightAboutThoseWhoChange() = Random(5_300).let { r -> assertKept("changed", (20_000L..20_999L).flatMap { score(nights(it, 100) + nights(it + 1_000, 130), r) }) }
+    fun itIsRightAboutThoseWhoChange() {
+        val lives = (20_000L..23_999L).toList().parallelStream().map { nights(it, 100) + nights(it + 1_000, 130) }.toList()
+        val r = Random(5_300)
+        assertKept("changed", lives.flatMap { score(it, r) })
+    }
 
     @Test
     fun tomorrowIsRightAsOftenAsItSays() {
@@ -85,7 +89,8 @@ class StatementsTest {
     /** What it once said the other way counts as what it was then. */
     @Test
     fun itShowsHowItsMindChanged() {
-        val turned = says(List(84) { 8.5 + 0.5 * r.nextGaussian() } + List(168) { 6 + 0.5 * r.nextGaussian() })
+        // No day fades, so it is only sure of the new life once that is most of the days there are.
+        val turned = says(List(84) { 8.5 + 0.5 * r.nextGaussian() } + List(504) { 6 + 0.5 * r.nextGaussian() })
         assertEquals("Most of your nights are shorter than seven hours", turned.says)
         assertTrue("${turned.kept.map { it.sure }}", turned.kept.first().sure < 0.05 && turned.sure > 0.8)
         assertEquals("right before, wrong when it turned", listOf(1.0, 0.0), turned.kept.map { it.right }.let { listOf(it[7], it[8]) })
@@ -137,7 +142,7 @@ class StatementsTest {
     }
 
     private fun entry(vararg with: Pair<String, Any?>): Method {
-        val hours = """{ "id": "hours", "title": "Hours", "unit": "hours", "ways": [ { "id": "watch", "title": "the watch", "from": "steps", "take": "sum", "seen": ["phone"] } ] }"""
+        val hours = """{ "id": "hours", "title": "Hours", "unit": "hours", "high": "much of it", "low": "little of it", "ways": [ { "id": "watch", "title": "the watch", "from": "steps", "take": "sum", "seen": ["phone"] } ] }"""
         val words = Json.write(mapOf("yes" to "yes", "no" to "no") + with)
         val there = """{ "id": "there", "title": "There", "question": "?", "reads": ["hours"], "compute": "tendency", "view": "day", "with": $words, "days": 28, "expects": "the same", "origin": "a test" }"""
         return Register.of(mapOf("mind" to """{ "measures": [ $hours ], "methods": [ $there ] }""")).also { assertEquals(emptyList<Refused>(), it.refused) }.methods.single()
@@ -193,7 +198,8 @@ class StatementsTest {
         // What the days as they really were would score is the best there is, and a week leaves less to win than a month.
         val best = score(both.map { it.third })
         println("weighed %.4f, taken at its word %.4f, as the days were %.4f".format(with, without, best))
-        assertTrue("$with $without $best", without - with >= 0.75 * (without - best) && without - best > 0.008)
+        // No day fades, so those of a stand-in are a smaller part of all, and there is less to gain than among the last months.
+        assertTrue("$with $without $best", without - with >= 0.75 * (without - best) && without - best > 0.004)
     }
 
     /** E9: the same statement with one source taken out at a time, judged by the days as all sources know them. */

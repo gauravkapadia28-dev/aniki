@@ -1,8 +1,59 @@
 {
+  "measures": [
+    {
+      "id": "told_mood", "title": "Mood, as you entered it", "unit": "on a scale from -3 to 3",
+      "high": "a better mood", "low": "a lower mood",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mood_moment", "field": "mood", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_energy", "title": "Energy, as you entered it", "unit": "on a scale from -3 to 3",
+      "high": "more energy", "low": "less energy",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mood_moment", "field": "energy", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_phase", "title": "Phase, as you entered it", "unit": "on a scale from -4 to 4",
+      "high": "a higher phase", "low": "a lower phase",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.phase_rating", "field": "phase", "take": "last", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_racing", "title": "Racing, as you entered it", "unit": "of 3",
+      "high": "more racing thoughts", "low": "fewer racing thoughts",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mind", "field": "racing", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_irritation", "title": "Irritation, as you entered it", "unit": "of 3",
+      "high": "more irritation", "low": "less irritation",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.mind", "field": "irritation", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_heavy_light", "title": "Heavy or light, as you entered it", "unit": "on a scale from -2, light, to 2, heavy",
+      "high": "cravings for heavy food", "low": "cravings for light food",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.cravings", "field": "heavy_light", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_measures", "title": "Measures done, as you entered it", "unit": "times",
+      "high": "many measures done", "low": "few measures done",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.measure_log", "where": { "status": "done" }, "take": "count", "seen": ["value"] }
+      ]
+    }
+  ],
   "methods": [
     {
       "id": "brief_checks", "title": "Whether you mostly just check", "question": "Are most of your times at the phone over within half a minute?",
-      "reads": ["screen_hours"], "compute": "brief", "view": "day", "version": 2, "days": 28,
+      "reads": ["screen_hours"], "compute": "brief", "view": "day", "version": 3, "days": 28,
       "with": { "seconds": 30, "above": 0.5, "yes": "On most days, more than half of your times at the phone are over within half a minute", "no": "On most days, at least half of your times at the phone last longer than half a minute" },
       "yardstick": {
         "source": "Andrews and others, Beyond self-report: tools to compare estimated and real-world smartphone use, PLoS ONE 10(10), e0139004",
@@ -15,30 +66,30 @@
     },
     {
       "id": "first_look", "title": "How soon you take up the phone", "question": "Is the phone in your hand within a quarter of an hour of waking?",
-      "reads": ["woke", "screen_hours"], "compute": "first_look", "view": "day", "version": 2, "days": 28,
+      "reads": ["woke", "screen_hours"], "compute": "first_look", "view": "day", "version": 3, "days": 28,
       "with": { "next": "days that begin with a night the watch saw", "below": 15, "yes": "On most days you take up the phone within a quarter of an hour of waking", "no": "On most days you leave the phone alone for the first quarter of an hour" },
       "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: the minutes from the waking that the watch saw to the first time at the phone. Nights without the watch are left out, because waking is then told from the phone itself"
     },
     {
       "id": "walk_days", "title": "Whether you walk most days", "question": "Do you walk for ten minutes or more on most days?",
-      "reads": ["walk_hours"], "compute": "tendency", "view": "day", "version": 3, "days": 28,
+      "reads": ["walk_hours"], "compute": "tendency", "view": "day", "version": 4, "days": 28,
       "with": { "above": 0.1666, "yes": "On most days you walk for ten minutes or more", "no": "On most days you walk for less than ten minutes" },
       "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: the share of days on which stretches of walking come to ten minutes, with the range it may have in the long run"
     },
     {
       "id": "walk_return", "title": "Whether you walk again after a miss", "question": "After a day without a walk, do you walk the next day?",
-      "reads": ["walk_hours"], "compute": "return", "view": "day", "version": 2, "days": 28,
+      "reads": ["walk_hours"], "compute": "return", "view": "day", "version": 3, "days": 28,
       "with": { "next": "days after a day without a walk", "above": 0.1666, "yes": "After a day without a walk you mostly walk again the next day", "no": "After a day without a walk there is mostly another one without" },
       "expects": "The next such day goes as it says, if it comes within seven days.",
       "origin": "Aniki's own: a walk is ten minutes in a day. That one miss matters little is what Lally and others found, How are habits formed, European Journal of Social Psychology 40, 998, 2010. Only the abstract could be read"
     },
     {
       "id": "walk_runs", "title": "Whether your walks come in runs", "question": "Does a day with a walk bring on another one?",
-      "reads": ["walk_hours"], "compute": "runs", "view": "day", "days": 42,
+      "reads": ["walk_hours"], "compute": "runs", "version": 2, "view": "day", "days": 42,
       "with": {
-        "over": 84, "above": 0.1666,
+        "above": 0.1666,
         "words": {
           "runs": "Your days with a walk come in runs, more than chance and the days of the week would have it. Whether one day brings on the next, or something else lasts behind them, this can't tell",
           "chance": "Your days with a walk don't come in runs. What looks like a streak is what chance and the days of the week would bring",
@@ -51,7 +102,7 @@
     },
     {
       "id": "walk_part", "title": "Whether your walks have their time", "question": "Do you mostly walk in the same part of the day?",
-      "reads": ["walk_hours"], "compute": "part_of_day", "view": "day", "version": 2, "days": 28,
+      "reads": ["walk_hours"], "compute": "part_of_day", "view": "day", "version": 3, "days": 28,
       "with": { "next": "days with a walk", "kind": "walk", "above": 0.1666, "yes": "When you walk, it is mostly in the {part}", "no": "You walk at changing times of the day" },
       "yardstick": {
         "source": "Schumacher and others, Sustaining regular exercise during weight loss maintenance: the role of consistent exercise timing, Journal of Physical Activity and Health 18(10), 1253",
@@ -64,14 +115,14 @@
     },
     {
       "id": "workout_gap", "title": "How soon the next workout follows", "question": "Do you work out again within three days?",
-      "reads": ["workout_hours"], "compute": "gap", "view": "day", "version": 2, "days": 28,
+      "reads": ["workout_hours"], "compute": "gap", "view": "day", "version": 3, "days": 28,
       "with": { "next": "workouts", "below": 3.5, "yes": "After a workout, the next one mostly follows within three days", "no": "After a workout, it is mostly more than three days until the next" },
       "expects": "The next such day goes as it says, if it comes within seven days.",
       "origin": "Aniki's own: the days between days with a workout. A pause that is still going on counts as soon as it is longer than three days"
     },
     {
       "id": "workout_part", "title": "Whether your workouts have their time", "question": "Do you mostly work out in the same part of the day?",
-      "reads": ["workout_hours"], "compute": "part_of_day", "view": "day", "version": 2, "days": 28,
+      "reads": ["workout_hours"], "compute": "part_of_day", "view": "day", "version": 3, "days": 28,
       "with": { "next": "days with a workout", "kind": "workout", "yes": "When you work out, it is mostly in the {part}", "no": "You work out at changing times of the day" },
       "yardstick": {
         "source": "Schumacher and others, Sustaining regular exercise during weight loss maintenance: the role of consistent exercise timing, Journal of Physical Activity and Health 18(10), 1253",
@@ -84,9 +135,51 @@
     },
     {
       "id": "phases_of_life", "title": "Whether your days come in phases", "question": "Are there stretches of days or weeks in which you sleep, move, stay at home and use the phone differently?",
-      "reads": ["sleep_hours", "steps", "screen_hours", "home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 3,
+      "reads": ["sleep_hours", "steps", "screen_hours", "home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 4,
       "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
       "origin": "Aniki's own: four explanations of the same days, of which each pays for its numbers after Schwarz, Estimating the dimension of a model, The Annals of Statistics 6(2), 461, 1978"
+    },
+    {
+      "id": "told_mood_usual", "title": "Your usual mood", "question": "How do you usually feel?",
+      "reads": ["told_mood"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_energy_usual", "title": "Your usual energy", "question": "How much energy do you usually have?",
+      "reads": ["told_energy"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_phase_usual", "title": "Your usual phase", "question": "Which phase do you usually enter, from -4 to 4?",
+      "reads": ["told_phase"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_racing_usual", "title": "Your usual racing thoughts", "question": "How much do your thoughts usually race?",
+      "reads": ["told_racing"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_irritation_usual", "title": "Your usual irritation", "question": "How irritable do you usually feel?",
+      "reads": ["told_irritation"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_heavy_light_usual", "title": "Your usual craving, heavy or light", "question": "Do you usually crave heavy or light things?",
+      "reads": ["told_heavy_light"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_measures_usual", "title": "Your usual measures done", "question": "How many measures do you usually do a day?",
+      "reads": ["told_measures"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
     }
   ]
 }

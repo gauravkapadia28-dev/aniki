@@ -58,19 +58,23 @@ What the computations take and say. `usual` and `against` are described in their
 | `compute` | Reads | `with` | Says |
 | --- | --- | --- | --- |
 | `timing` (as before) | a time of the clock | `over` (14) | `middle`, `spread`, `days`, `nearest` |
-| `day` | a measure that shows on which days somebody was looking, such as `screen_hours` or `sleep_hours` | `kind` of episode (required), `over` (28) | `hours` (24 shares), `fullest_from`, `emptiest_from`, `stability`, `variability`, `amplitude`, `index` (sleep regularity), `days` |
-| `week` | one measure | `over` (84), `clock` | `weekdays` (7 middles from Monday), `highest`, `lowest`, `apart` (weekend less Monday to Friday), `sure`, `weeks`, `days` |
+| `day` | a measure that shows on which days somebody was looking, such as `screen_hours` or `sleep_hours` | `kind` of episode (required) | `hours` (24 shares), `fullest_from`, `emptiest_from`, `stability`, `variability`, `amplitude`, `index` (sleep regularity), `days` |
+| `week` | one measure | `clock` | `weekdays` (7 middles from Monday), `highest`, `lowest`, `apart` (weekend less Monday to Friday), `sure`, `weeks`, `days` |
 | `year` | one measure, two years of it | `clock` | `highest`, `lowest`, `swing`, `drift` a year, `sure`, `years`, `days` |
-| `phases` | one or more measures | `over` (365), `clock` | `says`, `sure`, `rival`, `rival_sure`, `days`, and if there are phases: `phases`, `now`, `now_sure`, `now_for_days`, `now_usually_lasts`, `share`, `lasts`, `middles`, `began` |
+| `phases` | one or more measures | `clock` | `says`, `sure`, `rival`, `rival_sure`, `days`, and if there are phases: `phases`, `now`, `now_sure`, `now_for_days`, `now_usually_lasts`, `share`, `lasts`, `middles`, `began` |
 | `trend` | one measure, 56 valid days or more. Not for one that is the same on most days | the words for `up` and `down` | a statement: `says`, `sure`, `before`, `late`, and the rest that `tendency` has |
 
 `"clock": true` is for measures in hours of the clock, and holds for all that the method reads.
+
+A day counts in full however old it is (E30). `over` is only for a question about the last days, or a number that depends on how long its stretch is.
 
 `phases` lays four explanations beside each other: every day alike, a drift, kinds of days in no order, or phases that last. The week is taken out first. It says there are phases only if they explain the days better than the other three.
 
 `Formulas.kt` also has `among` (a place among 100 people), `curve` (between published points), `age` and `body_mass`. `Witnesses.learn` tells from their agreement alone how reliable several sources are, and `Witnesses.judge` works out a web of inferences in which doubt is handed on. Nothing uses these two so far: no number for a day has three sources that err apart, and no method reads the result of another. A result may carry `in_words`, `mind_that` and `advice`, which the page of a method shows first. A measure stands in one file only: `night_oxygen`, `travel_hours`, `fitness`, `weight` and `height` are in `averages.json`, and any chapter may read them.
 
 Give each measure the words that somebody would type for it, under `words`: the question bar finds it only by those and by its title. The page of a method shows whatever its result says, with `_` as a space, so choose names that can be read.
+
+Each measure also has `high` and `low`: what a day with much or little of it is called in a sentence about a finding, such as "many steps" and "few steps". Both are needed, and no two measures share one. `family` names the measures that rest partly on the same readings, such as `sleep` for the length and the end of a night. That they go together on the same day is no finding. Leave it out for a measure that shares its readings with no other.
 
 How an entry is written:
 
@@ -80,10 +84,10 @@ How an entry is written:
 - `reads` names measures. A list in the place of a name holds those that stand in for each other, the best first.
 - `view` is `day`, `week` or `none`: how far ahead what `expects` describes reaches, a day, a week, or nothing at all. Anything else, or nothing, is refused.
 - A measure that reads a stream beginning with `guna.`, `said.` or `file.` is blank in the version alone, or takes the next way.
-- A word that nobody knows is an error, and `RegisterTest` shows it. `version` goes up when a computation changes and the same readings give something else.
+- A word that nobody knows is an error, and `RegisterTest` shows it. `version` goes up when a computation changes and the same readings give something else. Whoever raises a version puts the old entry, exactly as it was with its `chapter`, in `engine/src/main/resources/register/old/<id>@<version>.json`, and its file name on a line of `all.txt` there. Whoever changes what a computation gives adds a new name for it, such as `usual_2`, and leaves the old one in the code. Old versions don't run at night; their results are their stored forecasts, and only erasing removes those (E34).
 - "Doc 3 v2" holds private details beside its methods. Take the method, the paper and its numbers, and nothing about the owner.
 
-What it doesn't do yet: when a later version of an entry in Guna moves it to another day, the day it came from isn't worked out again. No measure reads Guna so far. Whoever adds the first one says so in the report, and the floor's thread does it.
+Some kinds of entry in Guna feed no daily number in 5a: `food_after` is a list of words, which a daily number can't hold, and waits for build 6; `effect_check` only means something beside what it was about, and waits for Findings; `season_mark` and `stay` say what a time was like, and can join the choice of days later; `hunch` and `hunch_outcome` are forecasts of yours, and can be scored beside Aniki's once 5c is there; `note` is free text, and stays on the timeline.
 
 ## Then side by side
 

@@ -2,51 +2,76 @@
   "measures": [
     {
       "id": "trip_km", "title": "How far you went", "unit": "km", "words": ["km", "far", "distance"],
+      "family": "places", "high": "far trips", "low": "short trips",
       "ways": [
         { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "trip", "field": "metres", "take": "sum", "times": 0.001, "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "trips", "title": "Trips", "unit": "trips", "words": ["trips", "went out", "go out"],
+      "family": "places", "high": "many trips", "low": "few trips",
       "ways": [
         { "id": "places", "title": "where the phone was", "from": "episodes", "kind": "trip", "take": "count", "seen": [{ "episodes": ["stay", "trip"] }], "least": 0.6, "none": 0 }
       ]
     },
     {
       "id": "night_outside", "title": "Outside at night", "unit": "°C", "words": ["night temperature", "warm night"],
+      "high": "a warm night outside", "low": "a cool night outside",
       "ways": [
         { "id": "city", "title": "the weather of the nearest city", "from": "entries", "stream": "world.weather", "field": "night", "take": "mean", "seen": ["value"] }
       ]
     },
     {
       "id": "fine_dust", "title": "Fine dust in the air", "unit": "µg/m³", "words": ["fine dust", "air", "pm2.5"],
+      "high": "much fine dust in the air", "low": "little fine dust in the air",
       "ways": [
         { "id": "city", "title": "the air of the nearest city", "from": "entries", "stream": "world.weather", "field": "pm2_5", "take": "mean", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_daylight", "title": "Minutes outdoors, as you entered it", "unit": "minutes",
+      "high": "much time outdoors", "low": "little time outdoors",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.daylight", "field": "minutes_outdoors", "take": "sum", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_fresh_air", "title": "Minutes of fresh air, as you entered it", "unit": "minutes",
+      "high": "much fresh air", "low": "little fresh air",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.fresh_air", "field": "minutes", "take": "sum", "seen": ["value"] }
+      ]
+    },
+    {
+      "id": "told_ac", "title": "Temperature set on the AC, as you entered it", "unit": "°C",
+      "high": "a warmer setting on the AC", "low": "a cooler setting on the AC",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.ac_fan", "where": { "device": "ac" }, "field": "setting_c", "take": "mean", "seen": ["value"] }
       ]
     }
   ],
   "methods": [
     {
       "id": "going_out", "title": "Whether you go out", "question": "Do you leave the place you wake up in on most days?",
-      "reads": ["trips"], "compute": "tendency", "view": "day", "version": 3, "with": { "above": 0.5, "yes": "You go out on most days", "no": "On most days you stay where you are" }, "days": 28,
+      "reads": ["trips"], "compute": "tendency", "view": "day", "version": 4, "with": { "above": 0.5, "yes": "You go out on most days", "no": "On most days you stay where you are" }, "days": 28,
       "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: the share of days with a trip, with the range it may have in the long run. A trip on which the phone stayed behind isn't seen"
     },
     {
       "id": "distance_usual", "title": "How far you usually go", "question": "How many kilometres do you cover in a day, and how much does that vary?",
-      "reads": ["trip_km"], "compute": "usual", "view": "day", "days": 14,
+      "reads": ["trip_km"], "compute": "usual", "version": 2, "view": "day", "days": 14,
       "expects": "Tomorrow lies within the range, 8 times in 10.",
       "origin": "The total distance of Saeb and others, Journal of Medical Internet Research 17(7), e175, 2015: the way between one position and the next, added up. The middle and the spread are Aniki's own"
     },
     {
       "id": "home_week", "title": "Your week at home", "question": "On which days are you at home most, and on which least?",
-      "reads": ["home_hours"], "compute": "week", "view": "week", "version": 2, "days": 28,
+      "reads": ["home_hours"], "compute": "week", "view": "week", "version": 3, "days": 28,
       "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
-      "origin": "Aniki's own: the middle of each weekday over twelve weeks"
+      "origin": "Aniki's own: the middle of each weekday over all weeks"
     },
     {
       "id": "home_phases", "title": "Phases at home and phases outside", "question": "Are there stretches in which you stay at home more, and stretches in which you are out more?",
-      "reads": ["home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 3,
+      "reads": ["home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 4,
       "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
       "origin": "Aniki's own: a hidden Markov model of the hours at home, beside three simpler explanations"
     },
@@ -88,13 +113,13 @@
     },
     {
       "id": "evenness", "title": "How your time is spread over places", "question": "Do you spend your time in one place, or evenly in several?",
-      "reads": ["travel_hours"], "compute": "evenness", "view": "week", "days": 10,
+      "reads": ["travel_hours"], "compute": "evenness", "version": 2, "view": "week", "days": 10,
       "expects": "The next seven days lie between the lowest and the highest of the stretches before.",
       "origin": "The normalised entropy of Saeb and others, Journal of Medical Internet Research 17(7), e175, 2015, over two weeks as there. They put together what lies within 500 metres, Aniki tells it apart. It is held only against your own weeks"
     },
     {
       "id": "warm_nights", "title": "Nights too warm for sleep", "question": "Is it warm enough outside at night to cost people sleep?",
-      "reads": ["night_outside"], "compute": "tendency", "view": "day", "version": 3, "with": { "above": 25, "yes": "On most nights it is warmer than 25 °C outside. In the study people slept less than seven hours more often on such nights", "no": "On most nights it is 25 °C or cooler outside" }, "days": 28,
+      "reads": ["night_outside"], "compute": "tendency", "view": "day", "version": 4, "with": { "above": 25, "yes": "On most nights it is warmer than 25 °C outside. In the study people slept less than seven hours more often on such nights", "no": "On most nights it is 25 °C or cooler outside" }, "days": 28,
       "yardstick": {
         "source": "Minor and others, Rising temperatures erode human sleep globally, One Earth 5, 534",
         "people": "47,628 adults in 68 countries who wore a wristband that tells sleep", "year": 2022,
@@ -106,7 +131,7 @@
     },
     {
       "id": "fine_dust_days", "title": "Fine dust on most days", "question": "Is the air around you within what the WHO advises for a day?",
-      "reads": ["fine_dust"], "compute": "tendency", "view": "day", "version": 3, "with": { "above": 15, "yes": "On most days the air of the city nearest to you has more fine dust than the WHO advises", "no": "On most days the air of the city nearest to you has no more fine dust than the WHO advises" }, "days": 28,
+      "reads": ["fine_dust"], "compute": "tendency", "view": "day", "version": 4, "with": { "above": 15, "yes": "On most days the air of the city nearest to you has more fine dust than the WHO advises", "no": "On most days the air of the city nearest to you has no more fine dust than the WHO advises" }, "days": 28,
       "yardstick": {
         "source": "World Health Organization, WHO global air quality guidelines",
         "people": "a guideline for everybody, from reviews of studies on air and health", "year": 2021,
@@ -118,9 +143,9 @@
     },
     {
       "id": "fine_dust_year", "title": "Fine dust over a year", "question": "How much fine dust is in the air around you in the long run?",
-      "reads": ["fine_dust"], "compute": "against", "view": "none", "days": 180,
+      "reads": ["fine_dust"], "compute": "against", "version": 2, "view": "none", "days": 180,
       "with": {
-        "over": 365, "take": "mean",
+        "take": "mean",
         "words": {
           "within": "The air of the cities nearest to you had {yours} µg/m³ of fine dust on average, within the {high} that the WHO advises for a year",
           "above": "The air of the cities nearest to you had {yours} µg/m³ of fine dust on average, more than the {high} that the WHO advises for a year"
@@ -133,7 +158,25 @@
         "numbers": { "low": 0, "high": 5 }
       },
       "expects": "Nothing. It tells what was seen.",
-      "origin": "The mean of up to 365 days, from 180 on, from a model of the air over the city nearest to you. Less than a full year leaves out a season, and seasons differ"
+      "origin": "The mean of all days, from 180 on, from a model of the air over the city nearest to you. Less than a full year leaves out a season, and seasons differ"
+    },
+    {
+      "id": "told_daylight_usual", "title": "Your usual time outdoors", "question": "How many minutes do you usually spend outdoors a day?",
+      "reads": ["told_daylight"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_fresh_air_usual", "title": "Your usual fresh air", "question": "How many minutes of fresh air do you usually get a day?",
+      "reads": ["told_fresh_air"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
+    },
+    {
+      "id": "told_ac_usual", "title": "Your usual setting on the AC", "question": "What temperature do you usually set on the AC?",
+      "reads": ["told_ac"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
     }
   ]
 }

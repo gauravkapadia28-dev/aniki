@@ -19,6 +19,7 @@ import app.aniki.engine.Span
 import app.aniki.engine.Steps
 import app.aniki.engine.Zones
 import app.aniki.made.LedgerBook
+import app.aniki.store.Ledger
 import app.aniki.store.Stored
 import kotlin.math.abs
 import kotlin.math.max
@@ -94,22 +95,10 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
 
     // What the recorder missed
 
-    private fun lives(): List<Life> = ledger.lives("phone").let { all -> all.map { if (it === all.last() && now - it.alive in 0..FRESH) Life(it.started, now, it.reason) else it } }
-
-    val missed: List<Gap> by lazy { if (end <= span.from) emptyList() else lives().let { all -> if (all.isEmpty() || all.first().started >= end) emptyList() else Coverage.of(all, max(span.from, all.first().started), end, slack = SHORT).gaps } }
+    val missed: List<Gap> by lazy { gaps(ledger, span.from, end, now) }
 
     private fun gaps() = missed.map { g ->
         Moment(Page.moment(g.from), time(g.from), "Not recorded, ${Checks.span(g.length)}", why(g.why), Tone.INK, Sort.GAP, g.from, g.to, streams = setOf("recorder.start"))
-    }
-
-    private fun why(ended: String?): String = when {
-        ended == null -> "The recorder didn't run, and nobody told it why. This says nothing about what you did."
-        ended.startsWith("the device restarted") -> "The phone was off or starting up."
-        ended == "paused" -> "You had paused it."
-        ended.startsWith("held back") -> "Android let the phone sleep and held Aniki back."
-        ended.startsWith("the clock") -> "The phone's clock was moved."
-        ended.startsWith("the app was updated") || ended.startsWith("closed or updated") -> "Aniki was updated or closed."
-        else -> "Aniki was ended: ${Plain.told(ended)}."
     }
 
     // The phone in hand
@@ -502,6 +491,17 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         /** A gap shorter than this is a restart. */
         private const val SHORT = 3 * MIN
 
+        /** Why the recorder stopped, in words for the owner. */
+        internal fun why(ended: String?): String = when {
+            ended == null -> "The recorder didn't run, and nobody told it why. This says nothing about what you did."
+            ended.startsWith("the device restarted") -> "The phone was off or starting up."
+            ended == "paused" -> "You had paused it."
+            ended.startsWith("held back") -> "Android let the phone sleep and held Aniki back."
+            ended.startsWith("the clock") -> "The phone's clock was moved."
+            ended.startsWith("the app was updated") || ended.startsWith("closed or updated") -> "Aniki was updated or closed."
+            else -> "Aniki was ended: ${Plain.told(ended)}."
+        }
+
         /** So many entries are named one by one in the address of a page. */
         private const val MANY = 120
 
@@ -516,6 +516,13 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         private val SUMS = mapOf("health.steps" to ("count" to "steps"), "health.distance" to ("m" to "metres"), "health.active_calories" to ("kcal" to "kcal by moving"), "health.total_calories" to ("kcal" to "kcal in all"), "health.floors" to ("count" to "floors"), "health.elevation" to ("m" to "metres climbed"), "health.hydration" to ("ml" to "ml drunk"))
         private val NAMES = mapOf("health.heart_rate" to "pulse", "health.resting_heart_rate" to "resting pulse", "health.oxygen_saturation" to "blood oxygen", "health.respiratory_rate" to "breaths a minute", "health.steps_cadence" to "steps a minute", "health.skin_temperature" to "skin temperature against usual")
         private val UNITS = mapOf("health.oxygen_saturation" to "%", "health.heart_rate_variability" to " ms", "health.skin_temperature" to " °C", "health.speed" to " m/s", "health.weight" to " kg")
+
+        /** The stretches from [from] to [end] in which the recorder of [ledger] wasn't running. */
+        internal fun gaps(ledger: Ledger, from: Long, end: Long, now: Long): List<Gap> {
+            if (end <= from) return emptyList()
+            val all = ledger.lives("phone").let { some -> some.map { if (it === some.last() && now - it.alive in 0..FRESH) Life(it.started, now, it.reason) else it } }
+            return if (all.isEmpty() || all.first().started >= end) emptyList() else Coverage.of(all, max(from, all.first().started), end, slack = SHORT).gaps
+        }
 
         private fun sortOf(stream: String): Sort = when {
             stream.startsWith("recorder.") -> Sort.ANIKI

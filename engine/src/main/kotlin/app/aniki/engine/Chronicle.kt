@@ -27,6 +27,8 @@ class Chapter(
     val figures: List<Figure> = emptyList(),
     /** What the owner has called wrong. It stays among the episodes, but nothing further rests on it. */
     val wrong: Wrong = Wrong.NOTHING,
+    /** How far the finished days had come by some hours, for the measures that add up. */
+    val parts: List<Part> = emptyList(),
 )
 
 /**
@@ -66,8 +68,8 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         val bonds = Ties.of(heard, looks, calls, Ties.devices(book, a, b), where.stays + where.trips, days, zones, own)
         val roles = Roles.of(inOrder, own, zones)
         val wrong = Wrong.of(book)
-        val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong).of(measures, days, now)
-        return Chapter(number, from, to, whole, days, inOrder, where.places, roles, zones.within(from, to), bonds, heard.names, figures, wrong)
+        val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong)
+        return Chapter(number, from, to, whole, days, inOrder, where.places, roles, zones.within(from, to), bonds, heard.names, figures.of(measures, days, now), wrong, figures.parts(measures, days, now))
     }
 
     private fun Episode.within(span: Span): Episode? = when {
@@ -90,7 +92,7 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
 
     companion object {
         /** Goes up whenever the engine would make something else of the same ledger. Then everything is written anew. */
-        const val VERSION = 2
+        const val VERSION = 3
 
         /** The streams that tell of a life. Where none of them says anything there is no chapter. */
         val TELLS = listOf(

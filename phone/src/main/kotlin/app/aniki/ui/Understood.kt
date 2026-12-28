@@ -60,13 +60,12 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         val results = made.results()
         val verdicts = Verdict.all(ledger)
         fun date(day: Long) = story.date(day, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
-        val portrait = Portrait.of(results, null, story.side, register, ::date, nameOf, verdicts.values, worked::sentence)
+        val portrait = Portrait.of(results, null, story.side, register, ::date, nameOf, verdicts.values, Verdict.wrong(verdicts, results, register), worked::sentence)
         val said = portrait.chapters.flatMap { it.said }.associateBy { it.method }
         val seen = facts(names, now)
         val known = made.dates()?.let { (it.last - it.first + 1).toInt() } ?: 0
         val all = (seen + register.methods.map { method(it, results[it.id], said[it.id], known) }).map { one ->
-            // What was said about a sentence holds for that sentence, and not for what Aniki thinks later.
-            val word = verdicts[one.id]?.takeIf { it.word == Verdict.LEAVE || one.core == one.id || it.says == one.core }?.word
+            val word = verdicts[one.id]?.takeIf { it.holds(one.id, one.core) }?.word
             Learned(one.id, one.ground, one.part, one.says, one.about, one.by, one.page, one.said, one.core, word)
         }
         val (left, here) = all.partition { it.verdict == Verdict.LEAVE }
@@ -218,7 +217,7 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         charges(names, now)?.let { (says, about) -> seen("charging", Area.HABITS, says, about, setOf("phone.power"), Page.source("battery")) }
         // In the first hours there are no days yet, and still there is something to say.
         if (days < 2) {
-            val counted = ledger.totals("phone").filter { !it.stream.startsWith("recorder.") && it.stream != "phone.installed" }
+            val counted = ledger.totals("phone").filter { !it.stream.startsWith("recorder.") && !it.stream.startsWith(Streams.MADE) && it.stream != "phone.installed" }
             ledger.newest("phone.network")?.let { s -> seen("network", Area.PLACES, "Now you are ${Plain({ "" }).of(s.entry).title.replaceFirstChar(Char::lowercase)}.", "The names of networks help to tell your places apart", setOf("phone.network"), Page.entry(s.id)) }
             counted.sumOf { it.samples }.takeIf { it > 0 }?.let { seen("readings", Area.PHONE, "Aniki has noted ${Plain.count(it)} things so far.", "Of ${counted.size} kinds", setOf("phone."), Page.day(names.zones.day(now))) }
             ledger.names().filter { it == "phone.installed" }.firstOrNull()?.let { ledger.numbers(it).size }?.takeIf { it > 0 }?.let { seen("installed", Area.PHONE, "${Plain.count(it.toLong())} apps are on your phone.", "Those of Android itself among them", setOf("phone.installed"), Page.source("installed")) }

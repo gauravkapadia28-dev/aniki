@@ -10,7 +10,7 @@ What was decided, why, and what would change it. The requirements themselves are
 
 4. **Blocks of readings, in a format with a second reader.** One row per reading would cost ten times the space. A block holds a few hundred readings as differences, compressed. `tools/ledger.py` reads the same bytes without the app, and a test pins the format, because the data has to outlive the app.
 
-5. **No Google services.** Location and activity use what Android itself has. The app keeps working on phones without Google.
+5. **No Google services.** Location and activity use what Android itself has. The app keeps working on phones without Google. Positions are asked of the network's service alone. Aniki never starts GPS, but takes along the positions Android has worked out for other apps, at most one in 30 seconds, because they cost next to nothing.
 
 6. **Battery before detail.** The recorder lives on what the phone and its health apps keep anyway, takes what arrives by itself, and asks for the rest in single readings. It makes a round every quarter of an hour while the phone is in use or moving, once an hour while it rests, and leaves long work for the charger. Positions are asked for only after a sign that the phone has moved, because they cost more than everything else together. It counts what each source takes and holds the dearest back when the whole goes over 2% of the battery on two days running.
 
@@ -74,7 +74,7 @@ What was decided, why, and what would change it. The requirements themselves are
 
 36. **Methods are entries in files.** What a method reads, how many days it needs, what it is compared with and what would show it wrong stand in `engine/src/main/resources/register`, one file for each chapter. A measure can be described there as well. So most methods need no new code. An entry with a word that nobody knows is refused, because a misspelt yardstick would otherwise be passed over in silence. The others go on.
 
-37. **Results wait for the charger.** The chapters are brought up to date whenever somebody looks. The methods run after them, on the charger only, the one that waited longest first. Each is noted before it begins, so one that never ends goes to the back of the queue. One runs again when its entry or the chapters have changed.
+37. **Results wait for the charger.** The chapters are brought up to date whenever somebody looks. The methods run after them, on the charger only, the one that waited longest first. Each is noted before it begins, so one that never ends goes to the back of the queue. One runs again when its entry or the chapters have changed. With what you enter, one whose sentence you called wrong goes ahead of the queue for as long as the sentence stands, also one that never ends.
 
 38. **A statement is about days to come.** "Most of your nights are short" means that most of those of the next seven days will be. So the days that follow can show it wrong, and how often such statements were right can be counted. Nights that hang together count for fewer than they are; without that, the certainties came out too high.
 

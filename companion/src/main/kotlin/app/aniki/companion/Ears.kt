@@ -3,6 +3,7 @@ package app.aniki.companion
 import android.app.Notification
 import android.app.Person
 import android.content.ComponentName
+import android.content.Context
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -128,6 +129,16 @@ class Ears : NotificationListenerService() {
         /** The listener that Android has bound, if it has. */
         @Volatile var current: Ears? = null
             private set
+
+        /** Has Android bind the listener, or has it do as Aniki now says. The listener keeps to the main thread. */
+        fun rouse(context: Context) {
+            val ears = current
+            when {
+                ears != null -> ears.follow()
+                Aide.of(context).wants.listening -> requestRebind(ComponentName(context, Ears::class.java))
+            }
+        }
+
         private val OWN = App.entries.map { it.id }.toSet()
     }
 }

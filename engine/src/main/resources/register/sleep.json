@@ -2,6 +2,7 @@
   "measures": [
     {
       "id": "mid_sleep", "title": "Middle of the night's sleep", "unit": "clock", "words": ["mid-sleep", "middle of the night", "middle of my sleep"],
+      "family": "sleep", "high": "a night that lies late", "low": "a night that lies early",
       "ways": [
         { "id": "watch", "title": "the watch's record of the night", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "middle", "seen": ["value"] },
         { "id": "phone", "title": "how the phone lay still", "from": "episodes", "kind": "sleep", "during": "night", "take": "middle", "seen": ["phone"], "least": 0.8 }
@@ -9,35 +10,46 @@
     },
     {
       "id": "night_awake", "title": "Awake during the night", "unit": "minutes", "words": ["awake at night", "awake during the night", "lay awake"],
+      "family": "sleep", "high": "long times awake in the night", "low": "short times awake in the night",
       "ways": [
         { "id": "watch", "title": "the watch's record of the night", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "awake_min", "seen": ["value"] }
       ]
     },
     {
       "id": "deep_sleep", "title": "Deep sleep", "unit": "minutes", "words": ["deep sleep"],
+      "family": "sleep", "high": "much deep sleep", "low": "little deep sleep",
       "ways": [
         { "id": "watch", "title": "the watch's guess at deep sleep", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "deep_min", "seen": ["value"] }
       ]
     },
     {
       "id": "rem_sleep", "title": "Dreaming sleep", "unit": "minutes", "words": ["rem", "rem sleep", "dreaming sleep"],
+      "family": "sleep", "high": "much dreaming sleep", "low": "little dreaming sleep",
       "ways": [
         { "id": "watch", "title": "the watch's guess at REM sleep", "from": "episodes", "kind": "sleep", "where": { "watch": "true" }, "during": "night", "take": "sum", "field": "rem_min", "seen": ["value"] }
       ]
     },
     {
       "id": "night_screen", "title": "At the screen during the night", "unit": "minutes", "words": ["phone at night", "phone in the night", "screen at night"],
+      "family": "phone", "high": "much time at the screen in the night", "low": "little time at the screen in the night",
       "ways": [
         { "id": "phone", "title": "the phone's log of its screen", "from": "episodes", "kind": "session", "during": "night", "take": "sum", "times": 60, "seen": ["phone"], "least": 0.8, "none": 0 }
+      ]
+    },
+    {
+      "id": "told_sleep_quality", "title": "Sleep quality, as you entered it", "unit": "of 5",
+      "high": "a night you called good", "low": "a night you called bad",
+      "ways": [
+        { "id": "guna", "title": "what you entered in Guna", "from": "entries", "stream": "guna.sleep", "field": "quality", "take": "mean", "seen": ["value"] }
       ]
     }
   ],
   "methods": [
     {
       "id": "sleep_usual", "title": "Your usual night", "question": "How long do you usually sleep, and how much does it vary?",
-      "reads": ["sleep_hours"], "compute": "usual", "view": "day", "days": 14,
+      "reads": ["sleep_hours"], "compute": "usual", "version": 2, "view": "day", "days": 14,
       "expects": "Tomorrow lies within the range, 8 times in 10.",
-      "origin": "Aniki's own: the middle and the spread of the last 60 valid nights"
+      "origin": "Aniki's own: the middle and the spread of all valid nights"
     },
     {
       "id": "waking_rhythm", "title": "How regular your waking is", "question": "How far apart are the times at which you wake?",
@@ -53,7 +65,7 @@
     },
     {
       "id": "short_nights", "title": "Whether you sleep short", "question": "Are most of your nights shorter than seven hours?",
-      "reads": ["sleep_hours"], "compute": "tendency", "view": "day", "version": 3, "with": { "below": 7, "yes": "Most of your nights are shorter than seven hours", "no": "Most of your nights are seven hours or longer" }, "days": 28,
+      "reads": ["sleep_hours"], "compute": "tendency", "view": "day", "version": 4, "with": { "below": 7, "yes": "Most of your nights are shorter than seven hours", "no": "Most of your nights are seven hours or longer" }, "days": 28,
       "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: the share of short nights, with the range it may have in the long run"
     },
@@ -71,7 +83,7 @@
     },
     {
       "id": "sleep_regularity", "title": "How alike your days and nights are", "question": "How often are you asleep or awake as you were 24 hours before?",
-      "reads": ["sleep_hours"], "compute": "day", "view": "week", "with": { "kind": "sleep", "over": 28 }, "days": 14,
+      "reads": ["sleep_hours"], "compute": "day", "version": 2, "view": "week", "with": { "kind": "sleep" }, "days": 14,
       "yardstick": {
         "source": "Phillips and others, Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing, Scientific Reports 7, 3216",
         "people": "61 students between 18 and 24, who kept a diary of their sleep for 30 days", "year": 2017,
@@ -79,17 +91,17 @@
         "numbers": { "all": 73, "most_regular": 84, "least_regular": 52 }
       },
       "expects": "The index of the next seven days lies within ten points of this one.",
-      "origin": "The sleep regularity index of that study, from minute to minute over 28 days, naps included. Stability, variability and amplitude follow Witting and others, 1990, by the formulas in Blume and others, MethodsX 3, 430, 2016, and are laid on sleep here instead of movement"
+      "origin": "The sleep regularity index of that study, from minute to minute over all days that were seen, naps included. Stability, variability and amplitude follow Witting and others, 1990, by the formulas in Blume and others, MethodsX 3, 430, 2016, and are laid on sleep here instead of movement"
     },
     {
       "id": "social_jet_lag", "title": "Your social jet lag", "question": "How much later do your nights lie before Saturdays and Sundays?",
-      "reads": ["mid_sleep"], "compute": "week", "view": "week", "version": 2, "with": { "clock": true, "over": 84 }, "days": 28,
+      "reads": ["mid_sleep"], "compute": "week", "view": "week", "version": 3, "with": { "clock": true }, "days": 28,
       "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
       "origin": "Roenneberg and others, Chronotype and social jetlag: a (self-)critical review, Biology 8(3), 54, 2019, equation 3: the middle of sleep on free days less that on workdays. Aniki takes Saturdays and Sundays for the free days, which is wrong for whoever works on them"
     },
     {
       "id": "sleep_by_weekday", "title": "Your sleep through the week", "question": "Do you sleep longer into Saturdays and Sundays?",
-      "reads": ["sleep_hours"], "compute": "week", "view": "week", "version": 2, "with": { "over": 84 }, "days": 28,
+      "reads": ["sleep_hours"], "compute": "week", "view": "week", "version": 3, "days": 28,
       "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
       "origin": "Aniki's own: the nights into Saturday and Sunday against the five others, week by week"
     },
@@ -107,21 +119,21 @@
     },
     {
       "id": "sleep_phases", "title": "Phases of long and short nights", "question": "Are there weeks in which you sleep longer or shorter than in others?",
-      "reads": ["sleep_hours"], "compute": "phases", "view": "day", "with": { "over": 365 }, "days": 100, "version": 3,
+      "reads": ["sleep_hours"], "compute": "phases", "view": "day", "days": 100, "version": 4,
       "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
       "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
     },
     {
       "id": "timing_phases", "title": "Phases of early and late nights", "question": "Are there weeks in which your nights lie earlier or later than in others?",
-      "reads": ["mid_sleep"], "compute": "phases", "view": "day", "with": { "clock": true, "over": 365 }, "days": 100, "version": 3,
+      "reads": ["mid_sleep"], "compute": "phases", "view": "day", "with": { "clock": true }, "days": 100, "version": 4,
       "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
       "origin": "Aniki's own: four explanations beside each other, each of which pays for its numbers after Schwarz, 1978"
     },
     {
       "id": "awake_at_night", "title": "How long you are awake at night", "question": "Are you awake for longer than in a good night?",
-      "reads": ["night_awake"], "compute": "against", "view": "week", "days": 14,
+      "reads": ["night_awake"], "compute": "against", "version": 2, "view": "week", "days": 14,
       "with": {
-        "over": 60, "take": "mean",
+        "take": "mean",
         "words": {
           "within": "Your watch sees you awake for {yours} minutes a night on average. The panel took {high} or less for a sign of good sleep, but the watch misses part of it",
           "above": "Your watch sees you awake for {yours} minutes a night on average, more than the {high} that the panel took for a sign of good sleep"
@@ -135,31 +147,37 @@
         "numbers": { "low": 0, "high": 20 }
       },
       "expects": "The mean of the next seven days lies on the same side of 20 minutes.",
-      "origin": "The mean of the last 60 nights that the watch saw, each with its minutes awake between falling asleep and waking for good"
+      "origin": "The mean of all nights that the watch saw, each with its minutes awake between falling asleep and waking for good"
     },
     {
       "id": "deep_usual", "title": "Your usual deep sleep", "question": "How much deep sleep does your watch usually see?",
-      "reads": ["deep_sleep"], "compute": "usual", "view": "day", "days": 14,
+      "reads": ["deep_sleep"], "compute": "usual", "version": 2, "view": "day", "days": 14,
       "expects": "Tomorrow lies within the range, 8 times in 10.",
-      "origin": "Aniki's own: the middle and the spread of the last 60 valid nights. Compare it with your own nights alone: beside a sleep laboratory, the best watches told the stages apart only moderately well (Lee and others, JMIR mHealth and uHealth 11, e50983, 2023)"
+      "origin": "Aniki's own: the middle and the spread of all valid nights. Compare it with your own nights alone: beside a sleep laboratory, the best watches told the stages apart only moderately well (Lee and others, JMIR mHealth and uHealth 11, e50983, 2023)"
     },
     {
       "id": "rem_usual", "title": "Your usual dreaming sleep", "question": "How much REM sleep does your watch usually see?",
-      "reads": ["rem_sleep"], "compute": "usual", "view": "day", "days": 14,
+      "reads": ["rem_sleep"], "compute": "usual", "version": 2, "view": "day", "days": 14,
       "expects": "Tomorrow lies within the range, 8 times in 10.",
-      "origin": "Aniki's own: the middle and the spread of the last 60 valid nights. Compare it with your own nights alone: beside a sleep laboratory, the best watches told the stages apart only moderately well (Lee and others, JMIR mHealth and uHealth 11, e50983, 2023)"
+      "origin": "Aniki's own: the middle and the spread of all valid nights. Compare it with your own nights alone: beside a sleep laboratory, the best watches told the stages apart only moderately well (Lee and others, JMIR mHealth and uHealth 11, e50983, 2023)"
     },
     {
       "id": "after_midnight", "title": "Whether you fall asleep after midnight", "question": "Do most of your nights begin after midnight?",
-      "reads": ["fell_asleep"], "compute": "tendency", "view": "day", "version": 3, "with": { "above": 0, "yes": "On most nights you fall asleep after midnight", "no": "On most nights you fall asleep before midnight" }, "days": 28,
+      "reads": ["fell_asleep"], "compute": "tendency", "view": "day", "version": 4, "with": { "above": 0, "yes": "On most nights you fall asleep after midnight", "no": "On most nights you fall asleep before midnight" }, "days": 28,
       "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: the share of such nights, with the range it may have in the long run"
     },
     {
       "id": "phone_at_night", "title": "Whether you take up the phone at night", "question": "Are you at the phone between falling asleep and waking?",
-      "reads": ["night_screen"], "compute": "tendency", "view": "day", "version": 3, "with": { "above": 3, "yes": "On most nights you are at the phone for more than three minutes before the night is over", "no": "On most nights you leave the phone alone until you wake" }, "days": 28,
+      "reads": ["night_screen"], "compute": "tendency", "view": "day", "version": 4, "with": { "above": 3, "yes": "On most nights you are at the phone for more than three minutes before the night is over", "no": "On most nights you leave the phone alone until you wake" }, "days": 28,
       "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: the share of nights with more than three minutes at the screen. Less than that can come from not knowing to the minute when a night began and ended"
+    },
+    {
+      "id": "told_sleep_quality_usual", "title": "Your usual sleep quality", "question": "How well do you usually sleep?",
+      "reads": ["told_sleep_quality"], "compute": "usual", "days": 14, "view": "day",
+      "expects": "Tomorrow lies within the range, 8 times in 10.",
+      "origin": "Aniki's own: the middle and the spread of the days with an entry in Guna"
     }
   ]
 }

@@ -16,6 +16,7 @@ import app.aniki.engine.Figure
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
 import app.aniki.engine.Mark
+import app.aniki.engine.Part
 import app.aniki.engine.Place
 import app.aniki.engine.Result
 import app.aniki.engine.Role
@@ -98,6 +99,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         }
         for ((t, minutes) in chapter.zones) execSQL("INSERT INTO zone(chapter, t0, minutes) VALUES(?,?,?)", arrayOf(number, t, minutes))
         compileStatement("INSERT OR REPLACE INTO figure(measure, day, chapter, value, way, share, seen, marks, sure) VALUES(?,?,?,?,?,?,?,?,?)").use { insert -> for (f in chapter.figures) insert.figure(f, number) }
+        for (p in chapter.parts) execSQL("INSERT OR REPLACE INTO part(measure, day, chapter, says) VALUES(?,?,?,?)", arrayOf(p.measure, p.day, number, p.values.joinToString(" ")))
         for ((n, name) in chapter.names) execSQL("INSERT OR REPLACE INTO alias(chapter, number, name) VALUES(?,?,?)", arrayOf(number, n, name))
         compileStatement("INSERT INTO touch(chapter, tie, name, day, t0, t1, often, long) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
             for (b in chapter.bonds) {
@@ -154,6 +156,10 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     /** All figures of one date. */
     fun figures(date: Long): List<Figure> = readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE day = ? ORDER BY measure", arrayOf("$date")).map { figure() }
 
+    /** How far a measure had come by some hours, on each finished day of which that is known, the oldest first. */
+    fun parts(measure: String): List<Part> = readableDatabase.rawQuery("SELECT day, says FROM part WHERE measure = ? ORDER BY day", arrayOf(measure))
+        .map { Part(measure, getLong(0), getString(1).split(' ').map { it.toDouble() }.toDoubleArray()) }
+
     // The same with one source taken out (E9). Only what differs is kept, and it goes when its chapter is written anew.
 
     /** The last finished chapters for which that wasn't worked out yet, the newest first. */
@@ -188,20 +194,48 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         Mark.entries.filter { getInt(6) and (1 shl it.ordinal) != 0 }.toSet(), getDouble(7),
     )
 
-    /** What came of the methods, by their names. Those that were never begun are missing. */
-    fun results(): Map<String, Result> = readableDatabase.rawQuery("SELECT method, version, standing, says, t0, t1, used, more, lacks, trouble FROM result", null).map {
+    /**
+     * What came of the methods, by their names, each with the choice of days that leads (E31). Those that were never begun
+     * are missing.
+     */
+    fun results(): Map<String, Result> {
+        val lead = readableDatabase.rawQuery("SELECT method, choice FROM lead", null).map { getString(0) to getString(1) }.toMap()
+        if (lead.isEmpty()) return all()
+        return all() + lead.mapNotNull { (method, choice) -> others(choice)[method]?.let { method to it } }
+    }
+
+    /** The same over all days, whatever leads. */
+    fun all(method: String? = null): Map<String, Result> =
+        readableDatabase.rawQuery("SELECT $RESULT FROM result" + if (method == null) "" else " WHERE method = ?", method?.let { arrayOf(it) }).map { result() }.associateBy { it.method }
+
+    /** What came of the methods with one other choice of days. */
+    fun others(choice: String): Map<String, Result> = readableDatabase.rawQuery("SELECT $RESULT FROM other WHERE choice = ?", arrayOf(choice)).map { result() }.associateBy { it.method }
+
+    private fun Cursor.result(): Result {
         @Suppress("UNCHECKED_CAST")
         val used = Json.fields(getString(6)).mapValues { (_, some) -> (some as Map<String, Any?>).mapValues { (it.value as Number).toInt() } }
-        Result(
+        return Result(
             getString(0), getInt(1), side, Standing.valueOf(getString(2)), Json.fields(getString(3)), if (isNull(4)) null else getLong(4), if (isNull(5)) null else getLong(5), used, getInt(7),
             getString(8).split(' ').filter { it.isNotEmpty() }, if (isNull(9)) null else getString(9),
         )
-    }.associateBy { it.method }
+    }
 
-    fun put(result: Result, stamp: String) = writableDatabase.execSQL(
-        "INSERT OR REPLACE INTO result(method, version, standing, says, t0, t1, used, more, lacks, trouble, stamp) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-        arrayOf(result.method, result.version, result.standing.name, Json.write(result.says), result.from, result.to, Json.write(result.used), result.more, result.lacks.joinToString(" "), result.trouble, stamp),
+    private fun values(result: Result): Array<Any?> = arrayOf(
+        result.method, result.version, result.standing.name, Json.write(result.says), result.from, result.to, Json.write(result.used), result.more, result.lacks.joinToString(" "), result.trouble,
     )
+
+    fun put(result: Result, stamp: String) = writableDatabase.execSQL("INSERT OR REPLACE INTO result($RESULT, stamp) VALUES(?,?,?,?,?,?,?,?,?,?,?)", arrayOf(*values(result), stamp))
+
+    fun others(method: String, results: Map<String, Result>) = writableDatabase.atomically {
+        execSQL("DELETE FROM other WHERE method = ?", arrayOf(method))
+        for ((choice, result) in results) execSQL("INSERT INTO other($RESULT, choice) VALUES(?,?,?,?,?,?,?,?,?,?,?)", arrayOf(*values(result), choice))
+    }
+
+    /** Which choice of days leads for each method, where it isn't all of them. */
+    fun lead(leads: Map<String, String>) = writableDatabase.atomically {
+        execSQL("DELETE FROM lead")
+        for ((method, choice) in leads) execSQL("INSERT INTO lead(method, choice) VALUES(?,?)", arrayOf(method, choice))
+    }
 
     fun stamps(): Map<String, String> = readableDatabase.rawQuery("SELECT method, stamp FROM result", null).map { getString(0) to getString(1) }.toMap()
     fun begun(): Map<String, Long> = readableDatabase.rawQuery("SELECT method, turn FROM begun", null).map { getString(0) to getLong(1) }.toMap()
@@ -209,7 +243,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     /** Drops what came of all methods but these. */
     fun keep(methods: Set<String>) {
-        for (gone in (stamps().keys + begun().keys) - methods) for (table in listOf("result", "begun")) writableDatabase.execSQL("DELETE FROM $table WHERE method = ?", arrayOf(gone))
+        for (gone in (stamps().keys + begun().keys) - methods) for (table in listOf("result", "begun", "other", "lead")) writableDatabase.execSQL("DELETE FROM $table WHERE method = ?", arrayOf(gone))
     }
 
     /**
@@ -360,13 +394,14 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY ifnull(what, '') = ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what.orEmpty())).map { kept() }.firstOrNull()
 
     private companion object {
-        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "removed", "lesser")
-        val ALL = BY_CHAPTER + listOf("result", "begun", "note", "seen")
-        const val SHAPE = 5
+        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "removed", "lesser")
+        val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen")
+        const val SHAPE = 7
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
         const val FIGURE = "measure, day, value, way, share, seen, marks, sure"
+        const val RESULT = "method, version, standing, says, t0, t1, used, more, lacks, trouble"
         const val EPISODE = "id, chapter, kind, t0, t1, certainty, what, detail, entries"
 
         /** Nothing here is longer: a stay is cut where a chapter ends. */
@@ -392,6 +427,8 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE INDEX touch_by_chapter ON touch(chapter)",
             """CREATE TABLE figure(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL, marks INTEGER NOT NULL,
                 sure REAL NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID""",
+            "CREATE TABLE part(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, says TEXT NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID",
+            "CREATE INDEX part_by_chapter ON part(chapter)",
             """CREATE TABLE removed(source TEXT NOT NULL, measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL,
                 marks INTEGER NOT NULL, sure REAL NOT NULL, PRIMARY KEY(source, measure, day)) WITHOUT ROWID""",
             "CREATE INDEX removed_by_chapter ON removed(chapter)",
@@ -400,6 +437,9 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE INDEX figure_by_chapter ON figure(chapter)",
             """CREATE TABLE result(method TEXT PRIMARY KEY, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL, more INTEGER NOT NULL,
                 lacks TEXT NOT NULL, trouble TEXT, stamp TEXT NOT NULL) WITHOUT ROWID""",
+            """CREATE TABLE other(method TEXT NOT NULL, choice TEXT NOT NULL, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL,
+                more INTEGER NOT NULL, lacks TEXT NOT NULL, trouble TEXT, PRIMARY KEY(method, choice)) WITHOUT ROWID""",
+            "CREATE TABLE lead(method TEXT PRIMARY KEY, choice TEXT NOT NULL) WITHOUT ROWID",
             "CREATE TABLE begun(method TEXT PRIMARY KEY, turn INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE note(name TEXT PRIMARY KEY, value INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE alias(chapter INTEGER NOT NULL, number TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(chapter, number)) WITHOUT ROWID",

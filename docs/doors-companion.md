@@ -21,7 +21,7 @@ Also while every source is off. It reaches the ledger only as words about the re
 | What | Uses | In |
 | --- | --- | --- |
 | Whether Aniki is on the phone, and whether it is Aniki that asks | `android.content.pm.PackageManager.checkSignatures`, `android.content.pm.PackageManager.getPackageInfo` | `Hatch`, `Wants` |
-| Having Android bind the listener again, once Aniki wants it to listen | `android.service.notification.NotificationListenerService.requestRebind` | `Wants` |
+| Having Android bind the listener again, once Aniki wants it to listen | `android.service.notification.NotificationListenerService.requestRebind` | `Ears` |
 
 ## What can leave
 

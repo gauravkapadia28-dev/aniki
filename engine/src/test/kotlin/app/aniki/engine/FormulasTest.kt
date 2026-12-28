@@ -17,7 +17,7 @@ class FormulasTest {
     fun aNumberBesideASpan() {
         sleep(*DoubleArray(9) { 6.0 }, *DoubleArray(5) { 9.0 }).run { assertEquals(listOf(6.0, 7.0, 8.0, "below", 9, 5), listOf(get("yours"), get("low"), get("high"), get("side"), get("days_below"), get("days_above"))) }
         assertEquals("within", sleep(*DoubleArray(14) { 7.5 })["side"])
-        assertEquals("only the last 60 count", "above", sleep(*DoubleArray(100) { 5.0 }, *DoubleArray(60) { 9.0 })["side"])
+        assertEquals("old days count like new ones", "below", sleep(*DoubleArray(100) { 5.0 }, *DoubleArray(60) { 9.0 })["side"])
         assertTrue(sleep(*DoubleArray(14) { 6.04 })["in_words"].toString().startsWith("You sleep 6 hours, less"))
     }
 
@@ -80,7 +80,7 @@ class FormulasTest {
             Triple("oxygen_against_others", listOf(92.0, 99.0), listOf(88.0 to "below 91")),
         )) {
             for (x in fine) assertNull("$method $x", of(method, figures(List(14) { x }))["lasts"])
-            for ((x, words) in far) assertEquals("$method $x", "Over the last 14 days with a reading it lay $words.", of(method, figures(List(14) { x }))["lasts"])
+            for ((x, words) in far) assertEquals("$method $x", "Over the last 7 days with a reading it lay $words.", of(method, figures(List(14) { x }))["lasts"])
         }
         // One weighing can be mistyped, and what counts as high at home is nothing rare.
         fun weighed(days: Int) = of("weight_against_others", figures(List(days) { 50.0 }), figures(listOf(1.8)))["lasts"]
@@ -90,6 +90,23 @@ class FormulasTest {
         assertNull(pressure(120.0))
         assertEquals("Over the last 3 days with a reading it lay below 90.", pressure(85.0))
         assertEquals("Over the last 3 days with a reading it lay above 135.", pressure(140.0))
+    }
+
+    /** The comparison takes all days. What lasts is about the last ones. */
+    @Test
+    fun whatLastsIsAboutTheLastDays() {
+        fun pulse(then: Double, now: Double) = of("pulse_against_others", figures(List(1_000) { then } + List(7) { now }))
+        pulse(60.0, 100.0).run {
+            assertEquals("within", get("side"))
+            assertEquals("Over the last 7 days with a reading it lay above 90.", get("lasts"))
+        }
+        pulse(100.0, 60.0).run {
+            assertEquals("above", get("side"))
+            assertNull(get("lasts"))
+        }
+        fun weighed(then: Double, now: Double) = of("weight_against_others", figures(List(1_000) { then } + List(7) { now }), figures(listOf(1.8)))["lasts"]
+        assertEquals("Over the last 7 days with a reading it lay below 18.5.", weighed(70.0, 50.0))
+        assertNull(weighed(50.0, 70.0))
     }
 
     /** The study took the pulse at rest, so the figure for that comes first, and the pulse asleep says what it is. */
@@ -107,7 +124,7 @@ class FormulasTest {
             "id" to "one", "title" to "One", "question" to "?", "reads" to listOf("numbers"), "compute" to "against", "view" to "week", "days" to 1, "expects" to "something", "origin" to "a test", "with" to mapOf("words" to mapOf("within" to "{yours} of {low}")),
             "yardstick" to mapOf("source" to "Nobody", "people" to "nobody", "year" to 1999, "stands" to "nowhere", "numbers" to mapOf("low" to 1, "high" to 3)),
         )
-        val measure = mapOf("id" to "numbers", "title" to "Numbers", "unit" to "1", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
+        val measure = mapOf("id" to "numbers", "title" to "Numbers", "unit" to "1", "high" to "much of it", "low" to "little of it", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
         fun run(entry: Map<String, Any?>) = Formulas.computes.getValue("against").of(Work(Register.of(mapOf("averages" to Json.write(mapOf("measures" to listOf(measure), "methods" to listOf(entry))))).methods.single(), listOf(figures(listOf(2.0))), Kept(emptyList()).known(Side.WITH)))
         assertEquals("2 of 1", run(whole)["in_words"])
         for (part in listOf("yardstick", "with")) assertThrows(part, IllegalArgumentException::class.java) { run(whole - part) }

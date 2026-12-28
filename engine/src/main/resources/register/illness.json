@@ -1,7 +1,7 @@
 {
   "methods": [
     {
-      "id": "pulse_raised", "title": "Whether your pulse at night is raised", "question": "Is something coming?",
+      "id": "pulse_raised", "title": "Whether your pulse at night is raised", "question": "Is your pulse at night higher than usual?",
       "reads": ["night_pulse"], "compute": "raised", "view": "day", "days": 14, "version": 3, "with": { "long": 7 },
       "yardstick": {
         "source": "Alavi and others, Nature Medicine 28, 175, doi 10.1038/s41591-021-01593-2",
@@ -20,7 +20,7 @@
     },
     {
       "id": "weeks_above_usual", "title": "Weeks with a higher pulse than usual", "question": "Was your pulse higher last week, and not only because you slept little?",
-      "reads": ["night_pulse", "sleep_hours"], "compute": "weeks", "view": "week", "days": 100,
+      "reads": ["night_pulse", "sleep_hours"], "compute": "weeks", "version": 2, "view": "week", "days": 100,
       "yardstick": {
         "source": "Radin and others, The Lancet Digital Health 2(2), e85, doi 10.1016/S2589-7500(19)30222-5",
         "people": "47,249 people who wore a Fitbit for at least 60 days", "year": 2020,
@@ -32,7 +32,7 @@
     },
     {
       "id": "signs_together", "title": "Whether several signs go together", "question": "Are your pulse, your breathing and the warmth of your skin out of line in the same night?",
-      "reads": ["night_pulse", ["night_breathing", "night_skin_temperature", "night_variability", "night_oxygen"]], "compute": "together", "view": "day", "days": 21, "version": 2,
+      "reads": ["night_pulse", ["night_breathing", "night_skin_temperature", "night_variability", "night_oxygen"]], "compute": "together", "view": "day", "days": 21, "version": 3,
       "with": { "far": 2, "signs": { "night_pulse": 1, "night_breathing": 1, "night_skin_temperature": 1, "night_variability": -1, "night_oxygen": -1 } },
       "yardstick": {
         "source": "Smarr and others, Scientific Reports 10, 21640, doi 10.1038/s41598-020-78355-6",

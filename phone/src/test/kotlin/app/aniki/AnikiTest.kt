@@ -292,6 +292,32 @@ class AnikiTest {
         settle()
     }
 
+    /** R15: a position that GPS worked out for another app is taken along, without a request of its own. */
+    @Test
+    fun aGpsPositionOfAnotherAppIsKept() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LOCATION, true)
+        val locations = shadowOf(app.getSystemService(LocationManager::class.java))
+        locations.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
+        locations.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        app.recorder.start("test")
+        settle()
+        assertEquals(1, locations.getLocationRequests(LocationManager.PASSIVE_PROVIDER).size)
+        locations.simulateLocation(Location(LocationManager.GPS_PROVIDER).apply {
+            latitude = 10.0
+            longitude = 20.0
+            accuracy = 5f
+            time = System.currentTimeMillis()
+            elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+        })
+        settle()
+        assertTrue(locations.getLocationRequests(LocationManager.GPS_PROVIDER).isEmpty())
+        app.recorder.stop("test")
+        settle()
+        val kept = app.ledger.read("phone.location", 0, Long.MAX_VALUE / 2).map { SeriesCodec.decode(it.entry.body, it.entry.t0).channels }
+        assertEquals("latitude, and 1 for a satellite", listOf(10.0 to 1.0), kept.flatMap { c -> c[0].indices.map { c[0][it] to c[5][it] } })
+    }
+
     /** The date was days ahead for a while. Android has moved its log back with the clock, and Aniki goes on with it. */
     @Test
     fun aClockThatIsSetBackLosesNoAppUse() {

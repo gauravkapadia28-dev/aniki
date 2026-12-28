@@ -81,7 +81,7 @@ class Nows(private val app: Aniki, private val story: Story, private val worked:
                 "${list(some.map { it.measure.title })}: far from usual several times in a row."
             },
             when {
-                ready.isNotEmpty() -> "Your latest figures, each held against up to ${Usual.WINDOW} of your own days before it. The bar is where about 8 of 10 days lie."
+                ready.isNotEmpty() -> "Your latest figures, each held against your own days before it. The bar is where about 8 of 10 days lie."
                 all.isNotEmpty() -> "What is usual for you can be told after ${Usual.LEAST} days with a figure."
                 else -> "The numbers of each day are being gathered."
             },
@@ -168,23 +168,25 @@ fun NowScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingVa
     // Its times go on, so it is asked again also when nothing has come in.
     val here = fresh(board.recording to board.since, 5_000) { System.currentTimeMillis().let { it to model.noticed.story(board, it) } }
     val now = both?.here
-    val lacks = here?.second?.lacks.orEmpty()
+    val causes = here?.second?.causes.orEmpty()
     // More than two would push away what is there.
-    val loud = lacks.filter { it.loud }.take(2)
-    val (more, quiet) = (lacks - loud.toSet()).partition { it.loud || "because" in it.title }
+    val loud = causes.filter { it.loud }.take(2)
+    val more = causes - loud.toSet()
     ListPage(inset) {
         item { Recording(board, actions) }
         items(board.troubles, key = { "trouble $it" }) { Notice(it) }
         // One thing that should be there and isn't deserves more room than twenty that are.
-        items(loud, key = { "loud ${it.title}" }) { LackCard(it, actions) }
+        items(loud, key = { "loud ${it.title}" }) { CauseCard(it, actions) }
         if (here != null && here.second.things.isEmpty()) item {
             Quiet(if (board.recording) "Nothing has come in yet. The first things appear here within a minute or two." else "Nothing has been recorded yet.", Modifier.padding(horizontal = EDGE, vertical = 8.dp))
         }
         items(here?.second?.things.orEmpty(), key = { it.title }) { ThingLine(it, here!!.first, actions) }
         if (more.isNotEmpty()) item { Title("Missing as well") }
-        items(more, key = { "more ${it.title}" }) { LackCard(it, actions) }
-        if (quiet.isNotEmpty()) item { Title("Not today") }
-        items(quiet, key = { "quiet ${it.title}" }) { HitLine(Hit(it.page, "${it.title}.", it.why), actions) }
+        items(more, key = { "more ${it.title}" }) { CauseCard(it, actions) }
+        here?.second?.quiet?.let { quiet ->
+            item { Title("Not today") }
+            item { Quiet(quiet, Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+        }
         here?.second?.off?.takeIf { it.isNotEmpty() }?.let { off ->
             item { Quiet("Switched off by you, and not read: ${off.joinToString(", ")}.", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
         }
@@ -245,13 +247,13 @@ private fun since(thing: Thing, now: Long): String {
 }
 
 @Composable
-private fun LackCard(lack: Lack, actions: Actions) = Card(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 5.dp)) {
-    Row(Modifier.clickable { actions.open(lack.page) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun CauseCard(cause: Cause, actions: Actions) = Card(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 5.dp)) {
+    Row(Modifier.clickable { actions.open(cause.page) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
-            Text("${lack.title}.", style = MaterialTheme.typography.titleMedium)
-            Quiet(lack.why, Modifier.padding(top = 2.dp))
+            Text(cause.title, style = MaterialTheme.typography.titleMedium)
+            Quiet(cause.about, Modifier.padding(top = 2.dp))
         }
-        lack.need?.let { need -> need.action?.let { FilledTonalButton(onClick = { actions.allow(need) }) { Text(it) } } }
+        cause.need?.let { need -> need.action?.let { FilledTonalButton(onClick = { actions.allow(need) }) { Text(it) } } }
     }
 }
 

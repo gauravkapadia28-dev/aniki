@@ -14,7 +14,7 @@ class NightTest {
     private fun entry(id: String, compute: String, days: Int = 5, reads: List<Any> = listOf("numbers")) =
         mapOf("id" to id, "title" to id, "question" to "?", "reads" to reads, "compute" to compute, "view" to "day", "days" to days, "expects" to "something", "origin" to "a test")
 
-    private fun measure(id: String) = mapOf("id" to id, "title" to id, "unit" to "1", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
+    private fun measure(id: String) = mapOf("id" to id, "title" to id, "unit" to "1", "high" to "much of it", "low" to "little of it", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
     private fun register(vararg entries: Map<String, Any?>, computes: Set<String>) =
         Register.of(mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers"), measure("others")), "methods" to entries.toList()))), computes).also { assertEquals(emptyList<Refused>(), it.refused) }
 
@@ -71,6 +71,36 @@ class NightTest {
         assertEquals(setOf("a", "b"), kept.results.keys.map { it.first }.toSet())
     }
 
+    /** V9: what was called wrong goes first, with what the owner enters. The version alone keeps its order and its results. */
+    @Test
+    fun whatWasCalledWrongGoesFirst() {
+        val ran = ArrayList<String>()
+        val computes = mapOf("noted" to Computation { ran += it.method.id; mapOf("mean" to it.first.map { f -> f.value!! }.average()) })
+        val register = register(entry("a", "noted"), entry("b", "noted"), entry("c", "noted"), computes = computes.keys)
+        fun night(first: Set<String>): Pair<List<String>, List<String>> {
+            val kept = kept("numbers" to 10)
+            val order = ArrayList<String>()
+            val noting = object : Results by kept {
+                override fun begin(method: String, side: Side) {
+                    order += "$side $method"
+                    kept.begin(method, side)
+                }
+            }
+            Night(register, noting, computes, first = first).work()
+            // The next night, with something new, takes them by how long they waited.
+            kept.state++
+            Night(register, noting, computes, first = first).work()
+            return order to register.methods.map { m -> kept.results.getValue(m.id to Side.ALONE).says.toString() }
+        }
+        val (plain, alone) = night(emptySet())
+        val (order, same) = night(setOf("c"))
+        assertEquals("WITH c", order.first())
+        assertEquals("WITH c", order[6])
+        assertEquals(plain.filter { it != "WITH c" }, order.filter { it != "WITH c" })
+        assertEquals(plain.filter { "ALONE" in it }, order.filter { "ALONE" in it })
+        assertEquals(alone, same)
+    }
+
     /** One that takes for ever gets its turn, but not before all others had theirs. */
     @Test
     fun aSlowOneHoldsNobodyUp() {
@@ -91,7 +121,7 @@ class NightTest {
     @Test
     fun anEntryIsAllThatANewMethodNeeds() {
         val one = Invented(611, 40)
-        val light = """{ "measures": [ { "id": "brightest", "title": "Brightest light", "unit": "lux", "ways": [
+        val light = """{ "measures": [ { "id": "brightest", "title": "Brightest light", "unit": "lux", "high": "much of it", "low": "little of it", "ways": [
             { "id": "phone", "title": "light on the phone", "from": "series", "stream": "phone.light", "field": "light", "during": "awake", "take": "high", "seen": [ { "source": "light" } ] } ] } ],
             "methods": [ { "id": "usual_light", "title": "Light", "question": "How bright are your days?", "reads": ["brightest"], "compute": "usual", "view": "day", "days": 14, "expects": "the same", "origin": "a test" } ] }"""
         val result = Kept.of(one, register = Register.of(mapOf("mind" to light))).result("usual_light")
@@ -119,7 +149,7 @@ class NightTest {
         val diary = Register.of(
             mapOf(
                 "common" to Register::class.java.getResource("/register/common.json")!!.readText(), "sleep" to Register::class.java.getResource("/register/sleep.json")!!.readText(),
-                "mind" to """{ "measures": [ { "id": "told_sleep", "title": "Sleep as told", "unit": "hours", "ways": [
+                "mind" to """{ "measures": [ { "id": "told_sleep", "title": "Sleep as told", "unit": "hours", "high": "much of it", "low": "little of it", "ways": [
                     { "id": "diary", "title": "what you entered", "from": "entries", "stream": "guna.sleep", "field": "hours", "take": "last", "seen": ["value"] },
                     { "id": "watch", "title": "the night", "from": "episodes", "kind": "sleep", "during": "night", "take": "sum", "field": "asleep_min", "times": 0.0167, "seen": ["phone"] } ] } ],
                     "methods": [ { "id": "told", "title": "As told", "question": "?", "reads": ["told_sleep"], "compute": "usual", "view": "day", "days": 14, "expects": "the same", "origin": "a test" } ] }""",
@@ -149,7 +179,7 @@ class NightTest {
             listOf(Chapter(1, 0, 1, true, days = List(200) { Day(20_000L + it, (20_000L + it) * DAY, (20_001L + it) * DAY, true) }, zones = mapOf(0L to 0), figures = figures.toList().flatten())),
         ).also { Night(Register.own, it).work() }
         val put = night(some("night_pulse", 100))
-        assertEquals("it needs two weeks to compare with again", Standing.WAITS to 14, put.result("pulse_lately").let { it.standing to it.more })
+        assertEquals("what was before still counts, and this week has to be seen", Standing.WAITS to 3, put.result("pulse_lately").let { it.standing to it.more })
         assertEquals("no advice from last spring", Standing.WAITS, put.result("pulse_raised").standing)
         assertEquals(setOf("resting_pulse"), night(some("night_pulse", 100), some("resting_pulse", 100, 100)).result("pulse_lately").used.keys)
         val both = night(some("night_pulse", 197), some("resting_pulse", 200))
