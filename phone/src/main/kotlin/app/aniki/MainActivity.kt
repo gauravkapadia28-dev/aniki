@@ -222,6 +222,10 @@ class MainActivity : ComponentActivity() {
                 isOn = model::isOn,
                 change = { need -> if (need == PhoneNeed.EXPORT) exports.launch(onPhone("Download/Samsung Health")) else open(need.page(this)) },
                 open = { pages = pages + it },
+                timeline = {
+                    tab = TIMELINE
+                    pages = emptyList()
+                },
                 back = { pages = pages.dropLast(1) },
                 home = { pages = emptyList() },
                 copied = model::copied,
