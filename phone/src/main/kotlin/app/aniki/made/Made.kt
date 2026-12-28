@@ -16,6 +16,7 @@ import app.aniki.engine.Figure
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
 import app.aniki.engine.Mark
+import app.aniki.engine.Part
 import app.aniki.engine.Place
 import app.aniki.engine.Result
 import app.aniki.engine.Role
@@ -98,6 +99,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         }
         for ((t, minutes) in chapter.zones) execSQL("INSERT INTO zone(chapter, t0, minutes) VALUES(?,?,?)", arrayOf(number, t, minutes))
         compileStatement("INSERT OR REPLACE INTO figure(measure, day, chapter, value, way, share, seen, marks, sure) VALUES(?,?,?,?,?,?,?,?,?)").use { insert -> for (f in chapter.figures) insert.figure(f, number) }
+        for (p in chapter.parts) execSQL("INSERT OR REPLACE INTO part(measure, day, chapter, says) VALUES(?,?,?,?)", arrayOf(p.measure, p.day, number, p.values.joinToString(" ")))
         for ((n, name) in chapter.names) execSQL("INSERT OR REPLACE INTO alias(chapter, number, name) VALUES(?,?,?)", arrayOf(number, n, name))
         compileStatement("INSERT INTO touch(chapter, tie, name, day, t0, t1, often, long) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
             for (b in chapter.bonds) {
@@ -153,6 +155,10 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     /** All figures of one date. */
     fun figures(date: Long): List<Figure> = readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE day = ? ORDER BY measure", arrayOf("$date")).map { figure() }
+
+    /** How far a measure had come by some hours, on each finished day of which that is known, the oldest first. */
+    fun parts(measure: String): List<Part> = readableDatabase.rawQuery("SELECT day, says FROM part WHERE measure = ? ORDER BY day", arrayOf(measure))
+        .map { Part(measure, getLong(0), getString(1).split(' ').map { it.toDouble() }.toDoubleArray()) }
 
     // The same with one source taken out (E9). Only what differs is kept, and it goes when its chapter is written anew.
 
@@ -388,9 +394,9 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY ifnull(what, '') = ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what.orEmpty())).map { kept() }.firstOrNull()
 
     private companion object {
-        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "removed", "lesser")
+        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "removed", "lesser")
         val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen")
-        const val SHAPE = 6
+        const val SHAPE = 7
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
@@ -421,6 +427,8 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE INDEX touch_by_chapter ON touch(chapter)",
             """CREATE TABLE figure(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL, marks INTEGER NOT NULL,
                 sure REAL NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID""",
+            "CREATE TABLE part(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, says TEXT NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID",
+            "CREATE INDEX part_by_chapter ON part(chapter)",
             """CREATE TABLE removed(source TEXT NOT NULL, measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL,
                 marks INTEGER NOT NULL, sure REAL NOT NULL, PRIMARY KEY(source, measure, day)) WITHOUT ROWID""",
             "CREATE INDEX removed_by_chapter ON removed(chapter)",
