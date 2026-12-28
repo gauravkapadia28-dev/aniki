@@ -15,6 +15,9 @@ class ForecastsTest {
     private fun days(values: List<Double?>, measure: String = "sleep_hours") =
         values.mapIndexed { i, v -> Figure(measure, first + i, v, if (v == null) null else "watch", 1.0, emptyMap()) }
 
+    private fun one(method: Method, result: Result, view: String, figures: (String) -> List<Figure>) =
+        Forecasts.rows(method, result, view, figures).also { assertTrue(it.size <= 1) }.firstOrNull()
+
     private fun method(id: String) = Register.own.method(id)!!
 
     private fun result(method: Method, figures: List<Figure>, vararg says: Pair<String, Any?>) = Result(
@@ -93,22 +96,22 @@ class ForecastsTest {
         val method = method("short_nights")
         val figures = days(List(28) { if (it % 4 == 0) 8.0 else 6.0 })
         val result = result(method, figures, "says" to method.with["no"], "sure" to 0.9, "tomorrow" to 0.7)
-        val day = Forecasts.row(method, result, "day", { figures })!!
+        val day = one(method, result, "day", { figures })!!
         assertEquals("it says no, so a yes is the rest", 0.3, day.yes!!, 1e-9)
         assertEquals(7.0, day.below!!, 0.0)
         assertNull(day.above)
         assertEquals("21 of 28 and half a day to either side", 21.5 / 29, day.fields["base"] as Double, 1e-9)
-        val week = Forecasts.row(method, result, "week", { figures })!!
+        val week = one(method, result, "week", { figures })!!
         assertEquals(0.1, week.yes!!, 1e-9)
         assertEquals("all four weeks had mostly short nights", 4.5 / 5, week.fields["base"] as Double, 1e-9)
-        assertNull("no tomorrow, no row for a day", Forecasts.row(method, result(method, figures, "says" to method.with["no"], "sure" to 0.9), "day", { figures }))
+        assertNull("no tomorrow, no row for a day", one(method, result(method, figures, "says" to method.with["no"], "sure" to 0.9), "day", { figures }))
     }
 
     @Test
     fun aTrendsYesIsADayAboveWhatWasUsualBefore() {
         val method = method("steps_trend")
         val figures = days(List(60) { 100.0 + it % 3 }, "steps")
-        val row = Forecasts.row(method, result(method, figures, "says" to method.with["down"], "sure" to 0.8, "tomorrow" to 0.6, "before" to 101.0), "day", { figures })!!
+        val row = one(method, result(method, figures, "says" to method.with["down"], "sure" to 0.8, "tomorrow" to 0.6, "before" to 101.0), "day", { figures })!!
         assertEquals(0.4, row.yes!!, 1e-9)
         assertEquals(101.0, row.above!!, 0.0)
         assertNull(row.below)
@@ -122,11 +125,11 @@ class ForecastsTest {
         val r = Random(3)
         val figures = days(List(56) { 7 + r.nextGaussian() })
         val result = result(method, figures)
-        val day = Forecasts.row(method, result, "day", { figures })!!
+        val day = one(method, result, "day", { figures })!!
         val usual = Usual.of(figures)!!
         assertEquals(usual.low, day.low!!, 0.0)
         assertEquals(usual.high, day.high!!, 0.0)
-        val week = Forecasts.row(method, result, "week", { figures })!!
+        val week = one(method, result, "week", { figures })!!
         assertTrue("${day.low} ${day.high} ${week.low} ${week.high}", week.high!! - week.low!! < (day.high!! - day.low!!) / 2)
         val base = week.fields["base"] as List<*>
         assertTrue("$base", (base[1] as Double) - (base[0] as Double) < (day.high!! - day.low!!) / 2)
@@ -141,7 +144,7 @@ class ForecastsTest {
                 var v = r.nextGaussian()
                 val values = List(63) { v.also { v = alike * v + sqrt(1 - alike * alike) * r.nextGaussian() } }
                 val before = days(values.take(56))
-                val row = Forecasts.row(method, result(method, before), "week", { before })!!
+                val row = one(method, result(method, before), "week", { before })!!
                 values.drop(56).average() in row.low!!..row.high!!
             } / 2000.0
             println("a week, days alike by $alike: held $held")
@@ -161,7 +164,7 @@ class ForecastsTest {
     fun whatFitsNeitherFormWritesNoRow() {
         val figures = days(List(60) { 7.0 })
         for (method in Register.own.methods.filterNot { it.compute in setOf("tendency", "trend", "usual") })
-            assertNull(method.id, Forecasts.row(method, result(method, figures, "says" to "so", "sure" to 0.8, "tomorrow" to 0.8), "day", { figures }))
+            assertNull(method.id, one(method, result(method, figures, "says" to "so", "sure" to 0.8, "tomorrow" to 0.8), "day", { figures }))
     }
 
     private fun scored(better: List<Double>) = better.mapIndexed { i, d -> Scored(Side.WITH, "day", first + i, "a", 1, "all", 0.0, d) }

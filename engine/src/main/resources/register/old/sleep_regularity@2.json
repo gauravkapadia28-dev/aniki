@@ -1,0 +1,13 @@
+{
+  "chapter": "sleep",
+  "id": "sleep_regularity", "title": "How alike your days and nights are", "question": "How often are you asleep or awake as you were 24 hours before?",
+  "reads": ["sleep_hours"], "compute": "day", "version": 2, "view": "week", "with": { "kind": "sleep" }, "days": 14,
+  "yardstick": {
+    "source": "Phillips and others, Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing, Scientific Reports 7, 3216",
+    "people": "61 students between 18 and 24, who kept a diary of their sleep for 30 days", "year": 2017,
+    "stands": "the results: a mean index of 73 with a standard deviation of 11 among all, and means of 84 and 52 in the most and the least regular fifth after two weeks. The formula stands in the methods",
+    "numbers": { "all": 73, "most_regular": 84, "least_regular": 52 }
+  },
+  "expects": "The index of the next seven days lies within ten points of this one.",
+  "origin": "The sleep regularity index of that study, from minute to minute over all days that were seen, naps included. Stability, variability and amplitude follow Witting and others, 1990, by the formulas in Blume and others, MethodsX 3, 430, 2016, and are laid on sleep here instead of movement"
+}

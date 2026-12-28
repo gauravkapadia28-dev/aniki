@@ -1,8 +1,8 @@
 # Weighing sources: a plan
 
-For E23 and E24. Nothing here is built. Part 5c builds what you say yes to.
+For E23 and E24. You said yes to both proposals, and both are built.
 
-## What is proposed, and what is asked of you
+## What was proposed
 
 Falling asleep and waking should **not** be weighed this way. Only your watch reads your body. Everything on the phone follows the same acts, such as putting it down and turning off the light, so it goes wrong together when you lie awake. A watch can take that for sleep too.
 
@@ -11,7 +11,7 @@ Two smaller places can be tried:
 1. **Doubt along a chain** (`judge`): a number that rests on a night or on "this place is home" lists what it rests on, and is judged again when any of it falls. The numbers hardly change today. It is the footing for longer chains.
 2. **Being at home** (`learn`): the Wi-Fi, the mobile cells and the charger each answer alone. It runs beside what Aniki does now and changes no number. It may well find that it can't tell, because the charger is a weak third source.
 
-**Your answer:** yes or no to 1, and yes or no to 2.
+**Your answer:** yes to both. Proposal 2 doesn't wait 28 days.
 
 ## What `learn` assumes
 
@@ -19,7 +19,7 @@ Two smaller places can be tried:
 | --- | --- |
 | Each item is one thing that was so or wasn't | A time such as "fell asleep at" must become a question: "asleep at this moment?" |
 | The items don't hang on each other | One item a day, never every five minutes, or it gets far too sure |
-| At least 28 items (`LEAST`) | Any source that answered once counts towards the three, so each of the three must have answered on 28 days |
+| At least 28 items (`LEAST`, unless fewer are asked for) | Any source that answered once counts towards the three, so each of the three must have answered on that many days |
 | Three or more groups that look at different things | It trusts `rests`. Any shared name there makes two sources one, so it can name a shared cause as well as a stream |
 | Errors come apart | With three sources this **can't be checked** from their answers. It has to be argued from how they read |
 | Each source is as good on one day as on another | A new watch or phone, or a move, breaks it. Days that are hard for all of them break the line above |
@@ -77,7 +77,7 @@ Positions from the network are made by Android out of Wi-Fi and cells (that is h
 
 ## Proposal 1: `judge` on the chains that exist
 
-Today `Figures` multiplies: a night number by the sleep's certainty, a home number by the stay's certainty and by how sure it is which place is home. Instead, each chapter calls `judge` once with these inferences, and every number takes `sure` and `rests` from it.
+`Figures` used to multiply: a night number by the sleep's certainty, a home number by the stay's certainty and by how sure it is which place is home. Now each chapter calls `judge` once with these inferences, and every number takes `sure` and `rests` from it.
 
 | Inference | `sure` | Rests on |
 | --- | --- | --- |
@@ -87,28 +87,41 @@ Today `Figures` multiplies: a night number by the sleep's certainty, a home numb
 | A night number | 1 | its sleep |
 | A home number's stay | 1 | the stay and "place N is home" |
 
-`before` is 0, so it gives today's result to within the noise of its thousand versions. Names are built from kind and start, so they don't move. Two things to do with it:
+`before` is 0, so it gives the same result as before to within the noise of its thousand versions. Names are built from kind and start, so they don't move. Two things to do with it:
 
-- `Roles` counts sleeps and stays that you have called wrong. It should leave them out, so that what rests on them is judged again.
-- The register version goes up for the methods that read these numbers.
+- `Roles` leaves out sleeps and stays that you have called wrong, so what rests on them is judged again, and so is which place is home.
+- The register version went up for the methods that read these numbers. `Chronicle.VERSION` went up, so all chapters are worked out anew.
+- A walk, a call and the like are not in the table. They keep their own certainty.
 
 `learn` and `weigh` are not used here.
 
 **Tests:** invented chains with a known truth come out as sure as they are right. A sleep called wrong takes its numbers with it and leaves all others exactly as they were. The version alone does not change. `NightTest` stays within its time.
 
-## Proposal 2: `learn` on being at home, beside the rest
+## Proposal 2: being at home, beside the rest
 
-- One item a day, at an hour that is set by the date and by no source.
-- A source is silent when its own source was not listening. It is also silent where a left-out place hides the router: `phone.network` then says Wi-Fi without a router, and `phone.cells` is not written, so the last cell must not be held on to.
-- A source is used once it has answered on 28 days. With fewer than three, nothing is said.
+`AtHome` in the engine. It changes no number. The line stands under "What Aniki understands", with the places.
+
+**When it says something**
+
+- A source says where home is once it has seen three nights and was at one place on most of them, counting its latest 14. The nights are the sleeps you haven't called wrong. They say when, and each source finds where from its own readings.
+- From then on the line says who says what, such as "The Wi-Fi and the mobile cells say home, the charger can't tell." It is about the phone and not about you.
+- A percentage, and how often each source is right, come as soon as `learn` gives an answer. Each of the three must have answered on 14 days (`learn` takes the least number as a parameter; 28 stays for everything else). Until then the line says that Aniki can't say yet how sure it is.
+
+**How it reads**
+
+- Home for the charger means that it was plugged in on most nights. From then on, plugged in says home and not plugged in says away. The weighing takes both. The sentence says "can't tell" for not plugged in, because by day a phone is mostly not plugged in at home either. A charger that isn't used at night can't tell.
+- One item a day, at an hour that is set by the date and by no source, from the last 200 days.
+- A source is silent when its own source was not listening. It is also silent where a left-out place hides the router: `phone.network` then says Wi-Fi without a router, and `phone.cells` is not written, so the last cell is not held on to. That holds until the phone is next on a Wi-Fi whose router it may know.
+- What the charger does isn't known after the recorder starts again until the phone is next plugged in or out.
+- When two of the last three nights were both at one other place, that source can't tell, and there is no percentage. It may be a move or a while away, and nothing tells them apart. Without this, it was far surer than right in the first week in a new home.
 - The answer is `Learnt.sure`. A separate `weigh` with the same records would take them as certain and be too sure, so it is not called.
-- It is shown with how reliable each source was found, and changes no number. Using it for a number needs your yes again.
-- With location refused there is no Wi-Fi address and no cells, so it says nothing. It does not fill that gap.
+- Using it for a number needs your yes again.
+- With location refused there is no Wi-Fi address and no cells, so it says nothing of them and gives no percentage. It does not fill that gap.
 
-**Tests**, on invented people (`Invented` needs mobile cells added):
+**Tests**, on invented people (`Invented.radio`):
 
-- Calibrated at 28, 60 and 200 days: of what it calls 80% sure, about 80% is so.
-- A cell that also covers a place near home where somebody often is: still no surer than right, or nothing.
-- Night work, a move to a new home, a router that is off for a week: the same.
-- Everything refused, or two sources only: nothing is said, and nothing fails.
-- The first build reports how often it says anything. If that is seldom, or it is surer than right, it is dropped.
+- Calibrated at 14, 28, 60 and 200 days.
+- A cell that also covers a place near home where somebody often is, night work, a move, a router that is off: still no surer than right, or nothing.
+- Everything refused: nothing is said. Two sources only: no percentage.
+
+**How often it says something** (invented people): at 14 and 15 days of recording hardly anybody has a percentage, because one silent day is one too few. At 16 days about 6 in 100 have one, at 28 days about 30, at 60 about 60 and at 200 about 95. The plain line comes from the fourth day or so.

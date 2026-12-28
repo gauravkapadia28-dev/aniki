@@ -497,6 +497,15 @@ def nothing_allowed() -> None:
 def everything_allowed() -> None:
     said = script()
     expect("The installer does its part (Q4)", not said.startswith("FAILED"), said[-600:])
+    known = rights.on_phone(sh("pm list permissions -f"))
+    package = sh(f"dumpsys package {APP}")
+    for right in ("READ_CONTACTS", "READ_CELL_BROADCASTS"):
+        if f"android.permission.{right}" in known:
+            expect(f"The script gives {right} over the cable (Q4)", re.search(rf"{right}: granted=true", package), package[-1200:])
+    if "android.permission.MANAGE_EXTERNAL_STORAGE" in known:
+        ops = sh(f"appops get {APP}")
+        allowed = re.search(r"MANAGE_EXTERNAL_STORAGE:\s*allow", ops) or re.search(r"MANAGE_EXTERNAL_STORAGE:\s*allow", sh(f"appops get --uid {APP} MANAGE_EXTERNAL_STORAGE"))
+        expect("The script gives access to the list of files over the cable (Q4)", allowed, ops[-1200:])
     for kind in ("SLEEP", "HEART_RATE", "STEPS", "WEIGHT", "HEALTH_DATA_HISTORY", "HEALTH_DATA_IN_BACKGROUND"):
         sh(f"pm grant {APP} android.permission.health.READ_{kind}")
     sh("cmd location set-location-enabled true")
@@ -561,6 +570,10 @@ def everything_allowed() -> None:
     expect("The ledger has phone.location", until(located, 300, 15), sh("dumpsys location")[:3000])
     for stream in ("phone.apps", "phone.screen", "phone.battery", "phone.network", "phone.installed", "phone.sensors", "phone.device", "phone.light"):
         expect(f"The ledger has {stream}", len(events(stream)) > 0)
+    # A phone that has just begun has no stretch that is over, so there may be nothing in the ledger yet.
+    for source in ("app_totals", "app_data"):
+        troubles = query("SELECT trouble FROM read WHERE source = ?", source)
+        expect(f"Reading {source} is logged and makes no trouble", bool(troubles) and not any(t for t, in troubles), troubles[-3:])
 
 
 def refused_by_the_ledger() -> None:
@@ -600,7 +613,7 @@ BEHIND = {
     # Up to Android 12 one right stands for pictures, films and sound, and whoever asks for the first is noted for all three.
     "READ_EXTERNAL_STORAGE": {"photos"}, "READ_MEDIA_AUDIO": {"photos"},
     "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
-    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "battery_diary"},
+    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "data_use", "battery_diary"},
     "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"},
 }
 # Accesses that read nothing about anyone.
@@ -1254,12 +1267,13 @@ def two_versions() -> None:
     picture("now")
     scroll(1)
     picture("now-further-down")
-    seek(lambda n: is_it(n, "Ask"))
+    seek(lambda n: is_it(n, "Ask a question")) and tap("Ask a question")
     asked = fill(0, "How long did I sleep last week?") and tap("Ask", 5) and until(lambda: shows("Asleep at night: the middle of"), 20)
     expect("A question is answered from the ledger (S7)", asked, [n.get("text") for n in nodes()][:20])
     picture("an-answer")
     asked = fill(0, "How much cheese do I eat?") and tap("Ask", 5) and until(lambda: shows("Aniki doesn't understand that"), 20)
     expect("What isn't understood is said (S7)", asked, [n.get("text") for n in nodes()][:20])
+    sh("input keyevent KEYCODE_BACK")
     to_timeline()
     expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: shows("so Aniki calls it home"), 60), [n.get("text") for n in nodes()][:30])
     picture("portrait")

@@ -39,6 +39,8 @@ fails when a class uses something that is listed for another, or that is listed 
 | `about_the_phone` | `device` | Model and software version | none | `phone.device` | `android.os.Build`, `java.lang.Class.getField`, `java.lang.reflect.Field` | `DeviceFacts` |
 | `guna_entries` | `guna` | What you entered in Guna, as far as Guna hands it over | the switch in Guna's settings | `guna.*` | the store `app.guna.tracker.handover` |  |
 | `your_files` | `files` | A file that you open with Aniki or share with it | the file you picked | `file.*` | `android.content.ContentResolver.openInputStream`, `android.content.ContentResolver.query`, `android.content.ContentResolver.getType`, `android.provider.OpenableColumns` | `Added` |
+| `usage_totals` | `app_totals` | Android's own totals of app use | usage access | `phone.app_totals` | `android.app.usage` | `AppTotals` |
+| `data_use` | `app_data` | Android's count of data for each app | usage access | `phone.app_data` | `android.app.usage`, `android.content.pm.PackageManager.getPackagesForUid` | `AppData` |
 
 The doors `notifications`, `players`, `text_messages` are opened by the companion. They have a page of their own, doors-companion.md.
 
@@ -69,6 +71,7 @@ Also while every source is off. It reaches the ledger only as words about the re
 | How often the phone was started | `android.provider.Settings.Global` | `Time` |
 | What it took from the battery itself | `android.os.health` | `CostBook` |
 | Its own rights, and asking for them | `android.app.AppOpsManager`, `android.os.PowerManager.isIgnoringBatteryOptimizations`, `android.content.pm.PackageManager.isAutoRevokeWhitelisted`, `androidx.health.connect.client.PermissionController` | `PhoneNeedKt`, `NeedKt`, `MainActivity` |
+| Whether the list of files may be read | `android.os.Environment.isExternalStorageManager` | `PhoneNeed` |
 | Which file you have just opened with it or shared with it. It is read by the door for your files, and stored once you say so | `android.content.Intent.getData` | `MainActivity` |
 | Which phone this is, for the name of the ledger and for a page of Samsung's | `android.os.Build.MANUFACTURER`, `android.os.Build.MODEL` | `Aniki`, `PhoneNeed` |
 | Which software it runs, to keep one copy of a report that can't be read | `android.os.Build.DISPLAY` | `SystemReport` |
