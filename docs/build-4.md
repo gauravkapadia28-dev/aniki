@@ -40,6 +40,10 @@ Everything else stands on these, so nobody else starts before they are merged in
 | --- | --- | --- |
 | A number for each day | An entry under `measures` in your chapter's file. Its ways stand in the order in which they are trusted. `common.json` has those that several chapters read | `sleep_hours` in `common.json` |
 | A method | An entry under `methods`. `compute` names a computation, and `with` has its numbers and words | `sleep.json`, tested by `register/SleepTest.kt` |
+| A task of build 6 | `register/six/r6b07.json` with a `chapter` and the lists `measures`, `methods`, `questions`, `cases` and `tools`, named in `six/files.txt`, and beside it `six/R6b07.kt`, named in `Pieces` | `RegisterTest.kt` |
+| Something for the version with what is entered alone | `"guna": true` at a measure, method, question or case. `register.on(side)` is what a version knows | `NightTest.kt` |
+| A measure that the open search leaves alone | `"search": false` | `TableTest.kt` |
+| A method that rests on something else than daily numbers | An empty `reads`, and `of` with what it reads. Its computation calls `work.over(from, to)`, and throws `Lacking` if something isn't there | `NightTest.kt` |
 | A comparison with others | A `yardstick` with source, people, year, where the number stands, and the numbers | `averages.json`, `Formulas.kt` |
 | A computation | A line in `computes` of your file. It gets a `Work` with the valid figures and with everything else that is known, and returns names with values. It throws `NotYet` when days are missing, calls `go()` now and then if it is slow, and names the days it used with `only()` | `Usual.kt`, `Rhythms.kt`, `Statements.kt`, `Trends.kt` |
 | Where somebody was | `known.places` has the position of every place, by the number that the `what` of a stay and the `from` and `to` of a trip have in `known.episodes` | `FiguresTest.kt` |

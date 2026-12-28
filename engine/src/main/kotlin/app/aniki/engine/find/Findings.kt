@@ -39,10 +39,11 @@ object Findings {
         go: () -> Unit = {},
     ): Found {
         val series = table.finished()
+        val open = table.searched()
         val first = table.first
         val size = (table.last - first).toInt()
         val kinds = kinds(phases, first, size)
-        val weekly = weekly(series, table, side, size, check, go)
+        val weekly = weekly(open, table, side, size, check, go)
 
         val asking = mutableListOf<Asking>()
         val trails = mutableListOf<Trail>()
@@ -61,7 +62,7 @@ object Findings {
             named.add(minOf(q.x, q.y) to maxOf(q.x, q.y))
         }
 
-        for (c in search(series, first, table.families, named, go)) {
+        for (c in search(open, first, table.families, named, go)) {
             go()
             val course = follow(series.getValue(c.x), series.getValue(c.y), c.lag, c.sign, c.at + 1, kinds)
             asking.add(Asking(c.x, c.y, c.lag, c.sign, Origin.SEARCH, first + c.at, course))
