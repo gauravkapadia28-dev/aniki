@@ -1082,7 +1082,19 @@ def timeline() -> None:
     expect("And says whether anything is unusual (S5)", seek(says("Your latest figures")), [n.get("text") for n in nodes()][:20])
     picture("now-figures")
     portrait()
+    calm()
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
+
+
+# Pages that are looked at one by one: the picture's name, the tab, the texts to tap, and a text that must then be there.
+CALM: list[tuple[str, str, tuple[str, ...], str]] = []
+
+
+def calm() -> None:
+    for name, tab, taps, text in CALM:
+        opened = page(tab, *taps)
+        expect(f"The page {name} opens", opened and until(lambda: shows(text), 10), [n.get("text") for n in nodes()][:30])
+        picture(name)
 
 
 def made(file="made.db") -> dict:
