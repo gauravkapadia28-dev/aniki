@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import app.aniki.Aniki
 import app.aniki.engine.Against
 import app.aniki.engine.Lies
-import app.aniki.engine.Measure
 import app.aniki.engine.Newest
 import app.aniki.engine.Register
 import app.aniki.engine.Usual
@@ -58,7 +57,7 @@ class Gauge(val from: Float, val to: Float, val at: Float)
 /** A figure with its range, and the page that it opens. */
 class NowLine(val hit: Hit, val gauge: Gauge?, val far: Boolean)
 
-/** What *Now* shows: whether anything is unusual in one sentence, what has [lasted] and whether that is one for a doctor, what the figures are held against, and the figures under the dates they belong to. */
+/** What *Now* shows: whether anything is unusual in one sentence, what has [lasted], what the figures are held against, and the figures under the dates they belong to. */
 class NowStory(val says: String, val lasted: String?, val about: String, val days: List<Pair<String, List<NowLine>>>, val waiting: List<Hit>) {
     val lines get() = days.flatMap { it.second }.map { it.hit } + waiting
 }
@@ -79,7 +78,7 @@ class Nows(private val app: Aniki, private val story: Story, private val worked:
                 else -> "Nothing yet to compare."
             },
             lasting.takeIf { it.isNotEmpty() }?.let { some ->
-                "${list(some.map { it.measure.title })}: far from usual several times in a row." + if (some.any { body(it.measure) }) " If it stays like that and you don't know why, show it to a doctor." else ""
+                "${list(some.map { it.measure.title })}: far from usual several times in a row."
             },
             when {
                 ready.isNotEmpty() -> "Your latest figures, each held against up to ${Usual.WINDOW} of your own days before it. The bar is where about 8 of 10 days lie."
@@ -154,12 +153,8 @@ class Nows(private val app: Aniki, private val story: Story, private val worked:
 
     private fun list(some: List<String>) = if (some.size == 1) some.single() else "${some.dropLast(1).joinToString(", ")} and ${some.last()}"
 
-    /** Whether it is a reading of the body, for which there are doctors (P3). */
-    private fun body(measure: Measure) = measure.ways.any { way -> way.stream != null && BODY.any { it in way.stream!! } }
-
     private companion object {
         const val NAMED = 3
-        val BODY = listOf("heart_rate", "hrv", "oxygen_saturation", "respiratory_rate", "temperature", "blood_pressure", "blood_glucose", "weight")
     }
 }
 
