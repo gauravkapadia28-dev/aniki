@@ -1624,6 +1624,14 @@ def on_the_move() -> None:
     apart = [round((b - a) / 60_000, 1) for a, b in zip(trip, trip[1:]) if b < joined]
     notes.append(f"Minutes between the positions of the trip: {apart}, and {sum(t >= joined for t in trip)} on arriving")
     expect("The positions lie minutes apart (R15)", trip and all(m > 1.5 for m in apart), apart)
+    # GPS gives a position that Aniki hasn't asked for, a few steps from home. Of others' positions it takes one in 30 seconds.
+    print("gps", [sh(f"cmd location providers {order}") for order in ("add-test-provider gps", "set-test-provider-enabled gps true")], flush=True)
+    time.sleep(35)
+    sh("cmd location providers set-test-provider-location gps --location 51.4782,0.0 --accuracy 5")
+    borrowed = until(lambda: (look(), any(abs(a - 51.4782) < 0.00005 and by == 1 for _, columns in events("phone.location") for a, by in zip(columns[0], columns[5])))[1], 90, 5)
+    expect("A position that GPS worked out for another app is taken along (R15)", borrowed, fixes()[-5:])
+    expect("Aniki has still asked nothing of GPS (R15)", not asked_through().get("gps"), asked_through())
+    sh("cmd location providers remove-test-provider gps")
 
 
 def low_battery() -> None:

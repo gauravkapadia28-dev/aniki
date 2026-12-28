@@ -31,6 +31,10 @@ class PlacesTest {
     private val methods = Register.own.methods.filter { it.chapter == "places" }
     private val together = listOf("regular_places", "familiar_places", "reach", "evenness")
 
+    /** Those that read what was entered in Guna, and so have nothing to say without it. */
+    private val fromGuna = methods.filter { m -> m.reads.flatten().any { name -> Register.own.measure(name)?.ways?.all { it.entered } == true } }
+    private val device = methods - fromGuna.toSet()
+
     /** Some stays and trips, each from an hour to an hour after the beginning, as if every one of [days] days had been seen. */
     private class Told(days: Int, stays: List<Triple<Int, Long, Long>>, trips: List<Pair<Long, Long>>, override val places: Map<Int, Place>, private val blank: Set<Int> = emptySet()) : Known {
         override val days = List(days) { Day(FIRST + it, (FIRST + it) * DAY, (FIRST + it + 1) * DAY, true) }
@@ -104,7 +108,8 @@ class PlacesTest {
         for (habit in listOf(Invented.Habit.OFFICE, Invented.Habit.HOME, Invented.Habit.SHIFTS)) {
             val one = Invented(881, 150, habit)
             val kept = Kept.of(one, one.with(*weather(one, 150)))
-            for (m in methods) kept.result(m.id).let { r ->
+            for (m in fromGuna) assertEquals("$habit, ${m.id}", Standing.LACKS, kept.result(m.id).standing)
+            for (m in device) kept.result(m.id).let { r ->
                 assertEquals("$habit, ${m.id}: ${r.trouble}", if (m.id == "fine_dust_year") Standing.WAITS else Standing.RUNS, r.standing)
                 assertFalse("$habit, ${m.id}", "{" in "${r.says["in_words"]}")
             }

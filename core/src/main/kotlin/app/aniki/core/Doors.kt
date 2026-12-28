@@ -77,7 +77,7 @@ object Doors {
         where = listOf("PhoneSettings"),
     )
     val LOCATION = Door(
-        "location", "places", "Android's network location service", listOf(FINE, COARSE, "ACCESS_BACKGROUND_LOCATION"), listOf("phone.location", "phone.moves"),
+        "location", "places", "Android's network location service, and the positions other apps ask for", listOf(FINE, COARSE, "ACCESS_BACKGROUND_LOCATION"), listOf("phone.location", "phone.moves"),
         listOf("android.location"), listOf("Places"),
     )
     val MOTION = Door(
