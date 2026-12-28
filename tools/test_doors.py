@@ -67,6 +67,24 @@ class Doors(unittest.TestCase):
         self.assertEqual(found("app/aniki/reader/Eyes", "android/view/accessibility/AccessibilityNodeInfo.getText", own=["onServiceConnected"]), [])
         self.assertEqual(found("androidx/core/Something", "android/view/View.performAction", parent="java/lang/Object"), [], "libraries have their own")
 
+    def test_only_the_readers_taps_may_write_a_setting_whatever_a_page_says(self):
+        def found(kind, use):
+            parts = dex.Parts()
+            parts.add(kind, "java/lang/Object", set(), {use}, set())
+            return doors.strangers(parts)
+
+        for table in ("Secure", "System", "Global"):
+            for call in ("putString", "putInt", "putLong", "putFloat"):
+                use = f"android/provider/Settings${table}.{call}"
+                for kind in ("app/aniki/reader/Eyes", "app/aniki/reader/Pause$late$1", "app/aniki/MainActivity", "app/aniki/companion/Ears", "app/aniki/companion/Taps"):
+                    told = found(kind, use)
+                    self.assertEqual(len(told), 1, f"{kind} {use}")
+                    self.assertIn("only app.aniki.reader.Taps may", told[0])
+                for kind in ("app/aniki/reader/Taps", "app/aniki/reader/Taps$Companion"):
+                    self.assertEqual(found(kind, use), [], f"{kind} {use}")
+            self.assertEqual(found("app/aniki/reader/Eyes", f"android/provider/Settings${table}.getString"), [], "reading is for the pages")
+        self.assertEqual(found("androidx/core/Something", "android/provider/Settings$System.putInt"), [], "libraries have their own")
+
     def test_what_nobody_has_decided_on_stops_the_build(self):
         for use in ("android/content/ClipboardManager.getPrimaryClip", "android/provider/ContactsContract$Contacts.CONTENT_URI", "java/net/URL.openConnection",
                     "android/content/Context.sendBroadcast", "android/webkit/WebView.loadUrl", "java/lang/Runtime.exec", "android/hardware/camera2/CameraManager.openCamera"):

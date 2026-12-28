@@ -69,6 +69,12 @@ ACTS = {
 }
 
 
+# Android's tables of settings, and the one class that may write into them: it switches the reader on again when its owner
+# taps Resume. Like ACTS, no page can allow this to anyone else.
+SETTINGS = {"android/provider/Settings$Secure", "android/provider/Settings$System", "android/provider/Settings$Global"}
+WRITER = "app/aniki/reader/Taps"
+
+
 def covers(rule: str, use: str) -> bool:
     return use == rule or use.startswith(rule + ".")
 
@@ -132,7 +138,21 @@ def acts(parts) -> list:
     return sorted(found)
 
 
+def writes(parts) -> list:
+    """Which class of Aniki's writes a setting of Android's although it isn't the one that may."""
+    found = set()
+    for kind, uses in parts.uses.items():
+        if not kind.startswith(OURS) or kind.split("$")[0] == WRITER:
+            continue
+        for use in uses:
+            called = parts.origin(use)
+            table, dot, member = called.partition(".")
+            if dot and table in SETTINGS and member.startswith("put"):
+                found.add(f"{kind.replace('/', '.')} calls {called.replace('/', '.')}, which only {WRITER.replace('/', '.')} may")
+    return sorted(found)
+
+
 def strangers(parts) -> list:
     """Libraries that nobody has decided on, and calls that no page may allow."""
     found = {"/".join(kind.split("/")[:3]) for kind in parts.uses if "/" in kind and not kind.startswith((OURS, *LIBRARIES))}
-    return [f"it holds {name.replace('/', '.')}, a library that is on no list" for name in sorted(found)] + acts(parts)
+    return [f"it holds {name.replace('/', '.')}, a library that is on no list" for name in sorted(found)] + acts(parts) + writes(parts)
