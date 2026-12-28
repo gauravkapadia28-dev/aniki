@@ -58,13 +58,15 @@ What the computations take and say. `usual` and `against` are described in their
 | `compute` | Reads | `with` | Says |
 | --- | --- | --- | --- |
 | `timing` (as before) | a time of the clock | `over` (14) | `middle`, `spread`, `days`, `nearest` |
-| `day` | a measure that shows on which days somebody was looking, such as `screen_hours` or `sleep_hours` | `kind` of episode (required), `over` (28) | `hours` (24 shares), `fullest_from`, `emptiest_from`, `stability`, `variability`, `amplitude`, `index` (sleep regularity), `days` |
-| `week` | one measure | `over` (84), `clock` | `weekdays` (7 middles from Monday), `highest`, `lowest`, `apart` (weekend less Monday to Friday), `sure`, `weeks`, `days` |
+| `day` | a measure that shows on which days somebody was looking, such as `screen_hours` or `sleep_hours` | `kind` of episode (required) | `hours` (24 shares), `fullest_from`, `emptiest_from`, `stability`, `variability`, `amplitude`, `index` (sleep regularity), `days` |
+| `week` | one measure | `clock` | `weekdays` (7 middles from Monday), `highest`, `lowest`, `apart` (weekend less Monday to Friday), `sure`, `weeks`, `days` |
 | `year` | one measure, two years of it | `clock` | `highest`, `lowest`, `swing`, `drift` a year, `sure`, `years`, `days` |
-| `phases` | one or more measures | `over` (365), `clock` | `says`, `sure`, `rival`, `rival_sure`, `days`, and if there are phases: `phases`, `now`, `now_sure`, `now_for_days`, `now_usually_lasts`, `share`, `lasts`, `middles`, `began` |
+| `phases` | one or more measures | `clock` | `says`, `sure`, `rival`, `rival_sure`, `days`, and if there are phases: `phases`, `now`, `now_sure`, `now_for_days`, `now_usually_lasts`, `share`, `lasts`, `middles`, `began` |
 | `trend` | one measure, 56 valid days or more. Not for one that is the same on most days | the words for `up` and `down` | a statement: `says`, `sure`, `before`, `late`, and the rest that `tendency` has |
 
 `"clock": true` is for measures in hours of the clock, and holds for all that the method reads.
+
+A day counts in full however old it is (E30). `over` is only for a question about the last days, or a number that depends on how long its stretch is.
 
 `phases` lays four explanations beside each other: every day alike, a drift, kinds of days in no order, or phases that last. The week is taken out first. It says there are phases only if they explain the days better than the other three.
 

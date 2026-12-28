@@ -17,13 +17,13 @@ class UsualTest {
     }
 
     @Test
-    fun fromTheFourteenthDayOnAndOverSixty() {
+    fun fromTheFourteenthDayOnAndOverAllDays() {
         val rare = List<Double?>(26) { if (it % 2 == 0) 5.0 else null }
         assertNull(Usual.of(figures(rare)))
         assertEquals("a blank day is no zero", 5.0, Usual.of(figures(rare + 5.0))!!.middle, 0.0)
         val long = Usual.of(figures(List(100) { 1.0 } + List(60) { 9.0 }))!!
-        assertEquals(listOf(9.0, 60, 20_100L), listOf(long.middle, long.days, long.from))
-        assertNull("all days alike have no spread to measure by", long.far(3.0))
+        assertEquals(listOf(1.0, 160, 20_000L), listOf(long.middle, long.days, long.from))
+        assertNull("all days alike have no spread to measure by", Usual.of(figures(List(60) { 9.0 }))!!.far(3.0))
     }
 
     @Test
@@ -33,6 +33,22 @@ class UsualTest {
         assertEquals(5.0, Usual.of(phone + watch, phone.first())!!.middle, 0.0)
         assertEquals(7.0, Usual.of(phone + watch, watch.first())!!.middle, 0.0)
         assertNull(Usual.of(phone + watch.take(13), watch.first()))
+    }
+
+    /** What is kept up day by day comes to the same as what is worked out anew, to the last digit. */
+    @Test
+    fun keptUpDayByDayItIsTheSame() {
+        for (seed in 0L until 100) {
+            val r = Random(seed)
+            val all = List(1 + r.nextInt(120)) { i -> Figure("invented", i.toLong(), if (seed % 3 == 0L) r.nextInt(4).toDouble() else r.nextGaussian(), if (r.nextInt(5) == 0) "phone" else "watch", 1.0, emptyMap(), if (r.nextInt(7) == 0) setOf(Mark.THIN) else emptySet()) }
+            val growing = Growing()
+            for (f in all) {
+                val usual = Usual.of(all.filter { it.day < f.day }, f)
+                assertEquals("$seed ${f.day}", usual != null, growing.enough(f))
+                if (usual != null) assertEquals("$seed ${f.day}", usual.far(f.value!!)?.toBits(), growing.far(f)?.toBits())
+                growing.add(f)
+            }
+        }
     }
 
     @Test
@@ -87,7 +103,7 @@ class UsualTest {
         assertNull("but nothing older", newest(sleep, nights, 20_031))
         val early = newest(sleep, nights.take(11), 20_010)!!
         assertEquals("ten days before it, so four are missing", listOf(null, 4), listOf(early.usual, early.missing))
-        assertNull("what lies years back is no measure", newest(sleep, nights + figures(listOf(7.0), first = 20_600), 20_600)!!.usual)
+        assertEquals("what lies years back counts as well", 30, newest(sleep, nights + figures(listOf(7.0), first = 20_600), 20_600)!!.usual!!.days)
     }
 
     @Test
