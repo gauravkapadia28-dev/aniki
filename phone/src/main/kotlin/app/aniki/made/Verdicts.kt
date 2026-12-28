@@ -26,5 +26,8 @@ class Verdict(val says: String, val word: String) {
 
         /** What isn't to be looked into any more. */
         fun left(ledger: Ledger): Set<String> = all(ledger).filterValues { it.word == LEAVE }.keys
+
+        /** How many last words were right and how many were wrong. "Don't look into this" counts for neither. */
+        fun counted(some: Collection<Verdict>): Pair<Int, Int> = some.count { it.word == RIGHT } to some.count { it.word == WRONG }
     }
 }

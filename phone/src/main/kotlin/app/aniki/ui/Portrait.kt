@@ -42,13 +42,13 @@ class Said(val method: String, val says: String, val about: String, val doubt: S
 class Chaptered(val title: String, val said: List<Said>, val also: List<Hit>)
 
 /** What stands on the screen: how the statements have kept so far, all that is known by its chapters, and how many more statements could be made one day. */
-class Portrait(val score: String, val scores: List<Pair<String, String>>, val chapters: List<Chaptered>, val waiting: Int) {
+class Portrait(val score: String, val scores: List<Pair<String, String>>, val chapters: List<Chaptered>, val waiting: Int, val agreed: String? = null) {
     companion object {
         /**
          * Puts the statements among the results [here] into words. [there] are those of the other version, if there is one.
          * [date] writes a date, [nameOf] says what a source is called, and [sentence] what came of a method that makes no statement.
          */
-        fun of(here: Map<String, Result>, there: Map<String, Result>?, side: Side, register: Register, date: (Long) -> String, nameOf: (String) -> String, sentence: (Method, Result?) -> String? = { _, _ -> null }): Portrait {
+        fun of(here: Map<String, Result>, there: Map<String, Result>?, side: Side, register: Register, date: (Long) -> String, nameOf: (String) -> String, verdicts: Collection<Verdict> = emptyList(), sentence: (Method, Result?) -> String? = { _, _ -> null }): Portrait {
             fun all(some: Map<String, Result>) = register.methods.mapNotNull { m -> some[m.id]?.let(Statement::of)?.let { m to it } }
             val own = all(here)
             val others = there?.let(::all)?.associate { (m, s) -> m.id to s }
@@ -64,6 +64,8 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
             }
             val kept = Statement.score(own.map { it.second })
             val times = kept.sumOf { it.times }
+            val (right, wrong) = Verdict.counted(verdicts)
+            val told = right + wrong
             return Portrait(
                 if (times == 0) "No score yet. Each statement is about the next ${Statements.AHEAD} days, and is judged when they are over."
                 else "So far ${number(kept.sumOf { it.right })} of $times were right. As sure as they were, it should have been about ${kept.sumOf { it.expected }.roundToInt()}." +
@@ -71,6 +73,7 @@ class Portrait(val score: String, val scores: List<Pair<String, String>>, val ch
                 kept.map { (if (it.from >= 0.9) "90% sure or more" else if (it.from >= 0.7) "70 to 90% sure" else "Less than 70% sure") to "${number(it.right)} of ${it.times} right" },
                 Register.CHAPTERS.mapNotNull { (chapter, title) -> Chaptered(title, said.filter { it.first.chapter == chapter }.map { it.second }, also.filter { it.first.chapter == chapter }.map { it.second }).takeIf { it.said.isNotEmpty() || it.also.isNotEmpty() } },
                 register.methods.count { it.compute == "tendency" && here[it.id]?.standing != Standing.RUNS && it.id !in missing },
+                if (side == Side.WITH && told > 0) "You called $right of $told ${if (told == 1) "sentence" else "sentences"} right." else null,
             )
         }
 
@@ -164,9 +167,10 @@ internal fun PortraitPage(all: Understood?, actions: Actions, inset: PaddingValu
                 }
             }
         }
-        if (all.score != null) {
+        if (all.score != null || all.agreed != null) {
             item { Title("How often Aniki was right") }
-            item { Quiet(all.score, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
+            all.score?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
+            all.agreed?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
             if (all.scores.size > 1) item { Facts(all.scores, null) {} }
         }
         if (all.left.isNotEmpty()) item { Title("Not looked into, because you asked") }
