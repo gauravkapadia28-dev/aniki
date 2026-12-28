@@ -61,7 +61,7 @@ object Redact {
                 j++
             }
         }
-        return pieces.mapIndexed { i, line -> values[i] ?: clean(line, around[i] == 2, around[i] > 0).replace(CHECK_DIGITS) { it.groupValues[1] + CODE } }
+        return pieces.mapIndexed { i, line -> values[i] ?: clean(line, around[i] == 2, around[i] > 0).replace(CHECK_DIGITS) { it.groupValues[1] + CODE }.replace(BESIDE) { it.groupValues[1] + PASSWORD } }
     }
 
     /**
@@ -230,6 +230,9 @@ object Redact {
 
     private const val PASSWORDS = """(?<![A-Za-z])(?:pass ?(?:word|wort|phrase|code)s?|passwd|pwd)(?![A-Za-z])|contrase[ñn]a|senha|mot de passe|wachtwoord|has[lł]o|[şs]ifre|m[ậa]t kh[ẩa]u|kata sandi|парол[ья]|密码|密碼|パスワード|비밀번호|รหัสผ่าน|पासवर्ड|كلمة (?:السر|المرور)|סיסמה"""
     private val PASSWORD_NAME = Regex(PASSWORDS, RegexOption.IGNORE_CASE)
+
+    /** A label and its value in one line, as a screen may put them: "Password hunter2". Without a digit it is more likely a sentence. */
+    private val BESIDE = Regex("""((?:$PASSWORDS)[ \t]+)(?!\[)(\S*\p{Nd}\S*)""", RegexOption.IGNORE_CASE)
     private val SHORT_CODE = Regex("""(?i)cvv|cvc|o\.?t\.?p""")
 
     /** A line that ends with the name of a secret. "Pin" counts only there, as it is also something to do with a note. */

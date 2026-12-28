@@ -199,6 +199,18 @@ class SecretsTest {
     }
 
     @Test
+    fun aPasswordBesideItsName() {
+        assertEquals(listOf("Password [password]", "Wi-Fi password [password] Copy"), Redact.page(listOf("Password hunter2", "Wi-Fi password Sun4shine! Copy")))
+        assertEquals(listOf("Password rules"), Redact.page(listOf("Password rules")))
+    }
+
+    @Test
+    fun aPinInOneWord() {
+        for (name in listOf("pincode", "pinentry", "PinInput", "pinview")) assertTrue(name, Secrets.secret(id(name)))
+        for (name in listOf("pinboard", "pincushion")) assertFalse(name, Secrets.secret(id(name)))
+    }
+
+    @Test
     fun theThreeDigitsOfACard() {
         assertEquals(listOf("CVV: [code]", "cvc [code] on the back"), Redact.page(listOf("CVV: 482", "cvc 913 on the back")))
     }

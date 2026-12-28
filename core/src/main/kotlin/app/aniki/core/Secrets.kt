@@ -26,7 +26,7 @@ object Secrets {
             named(field.id?.substringAfterLast('/')) || named(field.hint) || named(field.label)
     }
 
-    private val OWN = Regex("""(?<![A-Za-z])(?:pin|cvv|cvc|otp|passcode|passwd|secret)(?![A-Za-z])""", RegexOption.IGNORE_CASE)
+    private val OWN = Regex("""(?<![A-Za-z])(?:pin(?: ?(?:code|entry|input|field|view|box|number))?|cvv|cvc|otp|passcode|passwd|secret)(?![A-Za-z])""", RegexOption.IGNORE_CASE)
     private val MARKS = Regex("""[_\-.\p{Nd}]+""")
     private val HUMP = Regex("""(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})""")
 
