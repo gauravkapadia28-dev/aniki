@@ -3,6 +3,7 @@ package app.aniki.engine
 import app.aniki.core.Json
 import app.aniki.core.Kind as Form
 import app.aniki.core.Streams
+import app.aniki.engine.find.MARKS
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -103,6 +104,9 @@ class Figure(
     override fun toString() = "$measure $day $value $way $share $seen ${marks.sorted()} $sure"
 }
 
+/** How far a measure had come on the day of the date [day] at each of the [MARKS], in hours after the day began. */
+class Part(val measure: String, val day: Long, val values: DoubleArray)
+
 /** Works out the figures of some days. They follow from the same entries as the chapter around them, and are written with it (E1). */
 class Figures(
     private val book: Book, private val zones: Zones, private val looks: Looks, sleeps: List<Episode>, others: List<Episode>, private val roles: Map<Int, Pair<Role, Double>>, private val bonds: List<Bond>,
@@ -117,6 +121,7 @@ class Figures(
     private val pages = HashMap<String, List<Page>>()
     private val drops = HashMap<Way, List<Drop>>()
     private val views = HashMap<Seen, List<Span>>()
+    private val together = HashMap<Way, List<Span>>()
     private val steps by lazy { Steps.of(book, span.from, span.to) }
 
     /** Where the recorder went slowly. Before its first word on that it is taken to have gone at full speed. */
@@ -137,6 +142,24 @@ class Figures(
      */
     fun of(measures: List<Measure>, days: List<Day>, now: Long): List<Figure> =
         measures.flatMap { m -> days.map { one(m, it, open = it.to >= now) }.takeIf { some -> some.any { it.seen.isNotEmpty() } }.orEmpty() }
+
+    /**
+     * For each finished day of the measures that add up over a day, what each was at the [MARKS]. A day is left out unless the
+     * whole has a value and each part has one from the same way, or the parts would tell of another source than the whole.
+     */
+    fun parts(measures: List<Measure>, days: List<Day>, now: Long): List<Part> = measures.filter { it.id in PARTED }.flatMap { m ->
+        days.filter { it.to < now }.mapNotNull { day ->
+            val whole = one(m, day, open = false)
+            if (!whole.valid) return@mapNotNull null
+            val values = DoubleArray(MARKS.size)
+            for ((i, hours) in MARKS.withIndex()) {
+                val part = one(m, Day(day.number, day.from, min(day.to, day.from + hours * HOUR), day.woke), open = false)
+                if (part.way != whole.way) return@mapNotNull null
+                values[i] = min(part.value!!, whole.value!!)
+            }
+            Part(m.id, day.number, values)
+        }
+    }
 
     private fun one(measure: Measure, day: Day, open: Boolean): Figure {
         val night = sleeps.filter { it.length >= 3 * HOUR && it.certainty >= 0.5 && it.to >= day.from - HOUR && it.to < day.to }.minByOrNull { it.to }
@@ -302,7 +325,8 @@ class Figures(
 
     private fun share(way: Way, window: Span, any: Boolean): Double {
         if (Seen.Value in way.seen && any) return 1.0
-        val seen = way.seen.flatMap { s -> if (s is Seen.Value) emptyList() else views.getOrPut(s) { view(s) } }.merged()
+        // Put together once for each way: it is asked for every day, and again for every part of a day.
+        val seen = together.getOrPut(way) { way.seen.flatMap { s -> if (s is Seen.Value) emptyList() else views.getOrPut(s) { view(s) } }.merged() }
         return min(1.0, seen.sumOf { it.shared(window) } / window.length.toDouble())
     }
 
@@ -353,6 +377,9 @@ class Figures(
 
         /** The field of a way through ties that has the minutes until each reply, on the day of the reply. */
         private const val REPLY = "reply_minutes"
+
+        /** The measures that add up over a day and know the hour of what they count. */
+        private val PARTED = setOf("steps", "screen_hours", "pickups", "notifications", "messages", "home_hours", "work_hours", "walk_hours")
 
         private const val ENTERED_SLEEP = "${Streams.GUNA}sleep"
 

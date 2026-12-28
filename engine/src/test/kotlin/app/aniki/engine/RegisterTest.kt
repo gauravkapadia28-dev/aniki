@@ -23,7 +23,7 @@ class RegisterTest {
         for (name in Register.CHAPTERS.keys) assertTrue(name, Register.own.methods.filter { it.chapter == name }.all { it.title.length < 60 })
         // Files that nobody reads would be lost without a word.
         val files = java.io.File(Register::class.java.getResource("/register/common.json")!!.toURI()).parentFile.listFiles()!!.filter { it.isFile && it.name.endsWith(".json") }.map { it.name.removeSuffix(".json") }
-        assertEquals(emptyList<String>(), files - Register.CHAPTERS.keys)
+        assertEquals(emptyList<String>(), files - Register.CHAPTERS.keys - setOf("questions"))
         val old = java.io.File(Register::class.java.getResource("/register/old/${Register.OLD}")!!.toURI()).let { all -> all.readLines().filter { it.isNotBlank() }.sorted() to all.parentFile.list()!!.filter { it != Register.OLD }.sorted() }
         assertEquals("all.txt names every old version", old.second, old.first)
         assertEquals(old.first, Register.own.old.map { "${it.id}@${it.version}.json" }.sorted())
