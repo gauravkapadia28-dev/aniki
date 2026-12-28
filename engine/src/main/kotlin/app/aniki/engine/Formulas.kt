@@ -4,6 +4,7 @@ import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -19,8 +20,7 @@ object Formulas {
 
         /** Weight in kilograms by the square of the height in metres, beside a span. The entry reads the weight first. */
         "body_mass" to Computation { work ->
-            // An export has a height of 0 where nobody entered one.
-            val tall = work.inputs[1].mapNotNull { it.value }.lastOrNull { it > 0 } ?: throw NotYet(1)
+            val tall = tall(work)
             against(work, recent(work).map { it / (tall * tall) }) + ("height" to tall)
         },
 
@@ -63,12 +63,16 @@ object Formulas {
         },
     )
 
+    /** The last height that was entered. An export has a height of 0 where nobody entered one. */
+    private fun tall(work: Work) = work.inputs[1].mapNotNull { it.value }.lastOrNull { it > 0 } ?: throw NotYet(1)
+
     private fun yardstick(work: Work) = requireNotNull(work.method.yardstick) { "it has nothing to compare with" }
     private fun number(work: Work, name: String) = requireNotNull(yardstick(work).numbers[name]) { "its yardstick has no \"$name\"" }
 
-    /** The last days, of those that were recorded alike (E20). */
+    /** The days that were recorded alike (E20), all of them, or the last so many if the question is about those and the entry says `over`. */
     private fun recent(work: Work): List<Double> {
-        val some = Usual.like(work.first).takeLast(work.method.number("over", 60.0).toInt())
+        val alike = Usual.like(work.first)
+        val some = alike.takeLast(work.method.number("over", alike.size.toDouble()).toInt())
         if (some.size < work.method.days) throw NotYet(work.method.days - some.size)
         return work.only(some).map { checkNotNull(it.value) }
     }
@@ -93,13 +97,27 @@ object Formulas {
         out["in_words"] = HOLE.replace("$words") { hole -> requireNotNull(out[hole.groupValues[1]]) { "nothing is called ${hole.value}" }.let { if (it is Double) say(it) else "$it" } }
         work.rests.getValue(work.first.first().measure).last().way?.let { part(with, "caution")[it] }?.let { out["mind_that"] = it }
         val far = part(with, "far")
-        val beyond = when {
-            (far["below"] as? Number)?.let { own < it.toDouble() } == true -> "below"
-            (far["above"] as? Number)?.let { own > it.toDouble() } == true -> "above"
-            else -> null
-        }
-        if (days >= LASTS && beyond != null) out["lasts"] = "Over the last $days days with a reading it lay $beyond ${say((far[beyond] as Number).toDouble())}."
+        lasting(work, far, own, days)?.let { out["lasts"] = it }
         return out
+    }
+
+    /**
+     * What lies far out now. A comparison takes all days, and years of them say nothing of the last ones, so this is the
+     * middle of the last [NEWEST] days with a reading. An entry that looks at the last days only is taken as it is.
+     */
+    private fun lasting(work: Work, far: Map<*, *>, own: Double, days: Int): String? {
+        if (far.isEmpty()) return null
+        val recent = if ("over" in work.method.with) null else Usual.like(work.first).takeLast(NEWEST).map { checkNotNull(it.value) }
+        val count = recent?.size ?: days
+        if (count < LASTS) return null
+        // The weight for the height is worked out of the reading, as the whole is.
+        val now = recent?.median()?.let { if (work.method.compute == "body_mass") it / tall(work).pow(2) else it } ?: own
+        val beyond = when {
+            (far["below"] as? Number)?.let { now < it.toDouble() } == true -> "below"
+            (far["above"] as? Number)?.let { now > it.toDouble() } == true -> "above"
+            else -> return null
+        }
+        return "Over the last $count days with a reading it lay $beyond ${say((far[beyond] as Number).toDouble())}."
     }
 
     private fun part(with: Map<String, Any?>, name: String): Map<*, *> = with[name] as? Map<*, *> ?: emptyMap<Any, Any>()
@@ -121,6 +139,8 @@ object Formulas {
     private fun say(x: Double) = String.format(Locale.ROOT, if (abs(x) >= 100) "%,.0f" else "%.1f", x).removeSuffix(".0")
 
     private val HOLE = Regex("""\{(\w+)\}""")
+
+    private const val NEWEST = 7
 
     /** One day is no reason to call it far out, because it can be a mistake (P3). */
     private const val LASTS = 3

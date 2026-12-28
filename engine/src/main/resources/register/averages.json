@@ -36,9 +36,8 @@
   "methods": [
     {
       "id": "sleep_against_others", "title": "Your nights beside other people's", "question": "Do you sleep as long as the people who were followed for years?",
-      "reads": ["sleep_hours"], "compute": "against", "view": "week", "days": 14, "version": 2,
+      "reads": ["sleep_hours"], "compute": "against", "view": "week", "days": 14, "version": 3,
       "with": {
-        "over": 60,
         "words": {
           "below": "You sleep {yours} hours, less than the seven to eight that the study compares with. Those who said they slept short, by most of the studies six hours or less, died somewhat more often, 112 for every 100, which doesn't mean that the sleep did it",
           "within": "You sleep {yours} hours, within the seven to eight that the study compares with",
@@ -53,13 +52,13 @@
         "numbers": { "low": 7, "high": 8 }
       },
       "expects": "The mean of the next seven days lies on the same side of seven to eight hours.",
-      "origin": "The middle of the last 60 nights that were recorded alike, laid beside the span that the study compares with. How far what people say lies from what is measured comes from the abstract of Lauderdale and others, Epidemiology 19(6), 838, 2008: 6.8 hours said and 6 measured"
+      "origin": "The middle of all nights that were recorded alike, laid beside the span that the study compares with. How far what people say lies from what is measured comes from the abstract of Lauderdale and others, Epidemiology 19(6), 838, 2008: 6.8 hours said and 6 measured"
     },
     {
       "id": "steps_against_others", "title": "Your steps on the curve of 15 studies", "question": "How did people fare who walked as much as you do?",
-      "reads": ["steps"], "compute": "curve", "view": "week", "days": 14,
+      "reads": ["steps"], "compute": "curve", "version": 2, "view": "week", "days": 14,
       "with": {
-        "over": 60, "take": "mean",
+        "take": "mean",
         "words": {
           "below": "You take {yours} steps a day, fewer than the middle of the quarter that walked least",
           "within": "You take {yours} steps a day. For every 100 deaths in the quarter that walked least, there were about {in_100} among as many who walked like you",
@@ -74,13 +73,13 @@
         "numbers": { "3553": 1, "5801": 0.60, "7842": 0.55, "10901": 0.47 }
       },
       "expects": "The mean of the next seven days lies in the same quarter of the study.",
-      "origin": "The mean of the last 60 days that were recorded alike, on a line drawn straight between the middles of the four quarters. Those who walk more differ in other ways as well"
+      "origin": "The mean of all days that were recorded alike, on a line drawn straight between the middles of the four quarters. Those who walk more differ in other ways as well"
     },
     {
       "id": "pulse_against_others", "title": "Your pulse at rest among others", "question": "Is your heart slower or faster at rest than other people's?",
-      "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "view": "week", "days": 14, "version": 3,
+      "reads": [["resting_pulse", "night_pulse"]], "compute": "among", "view": "week", "days": 14, "version": 4,
       "with": {
-        "over": 60, "take": "mean", "far": { "below": 40, "above": 90 },
+        "take": "mean", "far": { "below": 40, "above": 90 },
         "words": {
           "below": "Your pulse at rest is {yours}, slower than most. Of 100 people in the study, about {lower_in_100} had a slower one",
           "within": "Your pulse at rest is {yours}, like that of most people. Of 100 in the study, about {lower_in_100} had a slower one",
@@ -95,13 +94,13 @@
         "numbers": { "mean": 65.5, "sd": 7.7 }
       },
       "expects": "The mean of the next seven days lies within three beats of this one.",
-      "origin": "The mean over the last 60 days that were recorded alike: your health app's own figure of the pulse at rest, or else the middle of the pulse asleep. The study took Fitbit's own resting rate. Where another device looked at deep sleep alone, the mean of 25,000 people was 55.9 (Miller and others, PLoS ONE 15(12), e0243693, 2020, table 1). Aniki chose the limits for what it calls far out, about three spreads from the mean"
+      "origin": "The mean over all days that were recorded alike: your health app's own figure of the pulse at rest, or else the middle of the pulse asleep. The study took Fitbit's own resting rate. Where another device looked at deep sleep alone, the mean of 25,000 people was 55.9 (Miller and others, PLoS ONE 15(12), e0243693, 2020, table 1). Aniki chose the limits for what it calls far out, about three spreads from the mean"
     },
     {
       "id": "oxygen_against_others", "title": "Your oxygen at night beside others'", "question": "Is there as much oxygen in your blood at night as in other people's?",
-      "reads": ["night_oxygen"], "compute": "against", "view": "week", "days": 14, "version": 2,
+      "reads": ["night_oxygen"], "compute": "against", "view": "week", "days": 14, "version": 3,
       "with": {
-        "over": 60, "take": "mean", "far": { "below": 91 },
+        "take": "mean", "far": { "below": 91 },
         "words": {
           "below": "At night it is {yours}%, lower than usual among the people of the study",
           "within": "At night it is {yours}%, as usual among the people of the study",
@@ -116,13 +115,12 @@
         "numbers": { "low": 93.91, "high": 96.85 }
       },
       "expects": "The mean of the next seven days lies on the same side of the span.",
-      "origin": "The mean over the last 60 nights. Aniki chose the limit for what it calls far out, three standard deviations below the mean"
+      "origin": "The mean over all nights. Aniki chose the limit for what it calls far out, three standard deviations below the mean"
     },
     {
       "id": "fitness_age", "title": "The age that your fitness is usual at", "question": "At what age are people usually as fit as you?",
-      "reads": ["fitness"], "compute": "age", "view": "week", "days": 3,
+      "reads": ["fitness"], "compute": "age", "version": 2, "view": "week", "days": 3,
       "with": {
-        "over": 10,
         "words": { "within": "Your watch puts you at {yours}. By that, the age is {men} among men and {women} among women" },
         "caution": { "watch": "The watch estimates this from walks and runs. In the study it was measured on a treadmill, with a mask" }
       },
@@ -136,13 +134,13 @@
         }
       },
       "expects": "An estimate in the next seven days gives an age within five years of this one.",
-      "origin": "The middle of the watch's last ten estimates, on a line drawn straight between the ages of the study"
+      "origin": "The middle of all the watch's estimates that were recorded alike, on a line drawn straight between the ages of the study"
     },
     {
       "id": "weight_against_others", "title": "Your weight for your height", "question": "Is your weight in the span in which the fewest died?",
-      "reads": ["weight", "height"], "compute": "body_mass", "view": "week", "days": 1, "version": 3,
+      "reads": ["weight", "height"], "compute": "body_mass", "view": "week", "days": 1, "version": 4,
       "with": {
-        "over": 10, "far": { "below": 18.5, "above": 35 },
+        "far": { "below": 18.5, "above": 35 },
         "words": {
           "below": "Your weight by the square of your height is {yours}, below the 20 to 25 at which the fewest died",
           "within": "Your weight by the square of your height is {yours}, within the 20 to 25 at which the fewest died",
@@ -156,13 +154,13 @@
         "numbers": { "low": 20, "high": 25 }
       },
       "expects": "The mean of the next seven days lies on the same side of the span.",
-      "origin": "Weight in kilograms divided by the square of the height in metres, from the middle of the last ten days with a weight and the last height. Aniki chose the limits for what it calls far out, from where on the study found half as many deaths again below the span, and nearly twice as many above it. It gives none before three days with a weight, because one can be mistyped"
+      "origin": "Weight in kilograms divided by the square of the height in metres, from the middle of all days with a weight and the last height. Aniki chose the limits for what it calls far out, from where on the study found half as many deaths again below the span, and nearly twice as many above it. It gives none before three days with a weight, because one can be mistyped"
     },
     {
       "id": "home_against_others", "title": "Your hours at home beside others'", "question": "Are you at home as much as other people?",
-      "reads": ["home_hours"], "compute": "against", "view": "week", "days": 14,
+      "reads": ["home_hours"], "compute": "against", "version": 2, "view": "week", "days": 14,
       "with": {
-        "over": 60, "take": "mean",
+        "take": "mean",
         "words": {
           "below": "You are at home {yours} hours a day, less than people were on average",
           "within": "You are at home {yours} hours a day, as people were on average",
@@ -176,13 +174,13 @@
         "numbers": { "low": 16.2, "high": 16.7 }
       },
       "expects": "The mean of the next seven days lies on the same side of the average.",
-      "origin": "The mean of the last 60 days that were recorded alike, beside the averages of ten regions"
+      "origin": "The mean of all days that were recorded alike, beside the averages of ten regions"
     },
     {
       "id": "travel_against_others", "title": "Your time on the way beside others'", "question": "Are you on the way as long as other people?",
-      "reads": ["travel_hours"], "compute": "against", "view": "week", "days": 14,
+      "reads": ["travel_hours"], "compute": "against", "version": 2, "view": "week", "days": 14,
       "with": {
-        "over": 60, "take": "mean",
+        "take": "mean",
         "words": {
           "below": "You are on the way {yours} hours a day, less than people are on average",
           "within": "You are on the way {yours} hours a day, as people are on average",
@@ -196,7 +194,7 @@
         "numbers": { "low": 0.7, "high": 1.1 }
       },
       "expects": "The mean of the next seven days lies on the same side of the average.",
-      "origin": "The mean of the last 60 days that were recorded alike"
+      "origin": "The mean of all days that were recorded alike"
     }
   ]
 }

@@ -21,12 +21,6 @@ object Statements {
     /** So many days of late are held against those before, to see whether something is changing. */
     private const val LATE = 28
 
-    /** People change. A day this many days back counts half. */
-    private const val HALF = 90
-
-    /** What is older than this hardly counts any more, and is left out. */
-    private const val WINDOW = 4 * HALF
-
     /** So many shares between none and all are tried where a source errs. */
     private const val SHARES = 100
 
@@ -128,27 +122,24 @@ object Statements {
 
     /** How sure it is that most of [expected] days to come are a yes, after [days]. It can't be surer than the days that it rests on (E24). */
     private fun sure(days: List<One>, expected: Int): Double =
-        Witnesses.handOn(most(days.map { it.yes }, expected, days.map { it.shown }), 0.5, listOf(Ground("days", days.takeLast(WINDOW).map { it.sure }.average()))).coerceIn(1 - Witnesses.MOST, Witnesses.MOST)
+        Witnesses.handOn(most(days.map { it.yes }, expected, days.map { it.shown }), 0.5, listOf(Ground("days", days.map { it.sure }.average()))).coerceIn(1 - Witnesses.MOST, Witnesses.MOST)
 
     /**
      * How likely it is that more than half of the next [expected] days are a yes, after [days]. Half of them counts half.
-     * Neighbouring days resemble each other, so they count for fewer than they are, and old ones count for less than new
-     * ones. [shown] has for each day how reliable the source is that told it, or null where it is taken at its word. Of
+     * Neighbouring days resemble each other, so they count for fewer than they are. An old day counts like a new one (E30).
+     * [shown] has for each day how reliable the source is that told it, or null where it is taken at its word. Of
      * one day this is the share of days that are a yes, as far as it is known.
      */
     fun most(days: List<Boolean>, expected: Int, shown: List<Record?> = days.map { null }): Double {
-        val some = days.takeLast(WINDOW)
-        val by = shown.takeLast(WINDOW)
-        val weight = weight(some)
-        val aged = some.indices.map { i -> weight * 0.5.pow((some.size - 1 - i) / HALF.toDouble()) }
-        fun sum(yes: Boolean, record: Record?) = some.indices.sumOf { if (some[it] == yes && by[it] === record) aged[it] else 0.0 }
+        val weight = weight(days)
+        fun sum(yes: Boolean, record: Record?) = days.indices.count { days[it] == yes && shown[it] === record } * weight
         val a = sum(true, null) + 0.5
         val b = sum(false, null) + 0.5
         // The days ahead hang together as well.
         val ahead = (expected * weight).roundToInt().coerceAtLeast(1)
         fun over(k: Int) = if (k * 2 > ahead) 1.0 else if (k * 2 == ahead) 0.5 else 0.0
         fun ways(k: Int) = gamma(ahead + 1.0) - gamma(k + 1.0) - gamma(ahead - k + 1.0)
-        val others = by.filterNotNull().distinct()
+        val others = shown.filterNotNull().distinct()
         if (others.isEmpty()) return (0..ahead).sumOf { k -> over(k) * exp(ways(k) + beta(a + k, b + ahead - k) - beta(a, b)) }
         // What a source that errs has told fits each share of days that are really so more or less well.
         val told = others.map { Triple(it, sum(true, it), sum(false, it)) }
@@ -171,8 +162,7 @@ object Statements {
 
     /** What else could be behind it, each with how likely it is if it was as likely as not before. The days are counted the way the statement has it. */
     private fun rivals(days: List<One>, holds: Boolean): List<Pair<String, Double>> {
-        val some = days.takeLast(WINDOW)
-        val weight = weight(some.map { it.yes })
+        val weight = weight(days.map { it.yes })
         fun parted(one: Collection<One>, other: Collection<One>, words: (Int, Int) -> String): Pair<String, Double>? {
             if (one.size < FEW || other.size < FEW) return null
             fun held(x: Collection<One>) = x.count { it.yes == holds }
@@ -180,23 +170,33 @@ object Statements {
             fun hundred(x: Collection<One>) = (100.0 * held(x) / x.size).roundToInt()
             return words(hundred(one), hundred(other)) to 1 / (1 + exp(fits(one + other) - fits(one) - fits(other)))
         }
-        val (free, work) = some.partition { it.free }
-        val way = some.groupingBy { it.way }.eachCount().maxBy { it.value }.key
-        val (usual, others) = some.partition { it.way == way }
-        val yes = some.count { it.yes } * weight
+        val (free, work) = days.partition { it.free }
+        val way = days.groupingBy { it.way }.eachCount().maxBy { it.value }.key
+        val (usual, others) = days.partition { it.way == way }
+        val yes = days.count { it.yes } * weight
         return listOfNotNull(
-            "Neither: as many days are like that as aren't" to 1 / (1 + exp(beta(yes + 1, some.size * weight - yes + 1) + some.size * weight * ln(2.0))),
+            "Neither: as many days are like that as aren't" to 1 / (1 + exp(beta(yes + 1, days.size * weight - yes + 1) + days.size * weight * ln(2.0))),
             parted(work, free) { a, b -> "It depends on the day: it holds on $a in 100 from Monday to Friday, and on $b in 100 on Saturdays and Sundays" },
-            parted(some.dropLast(LATE), some.takeLast(LATE)) { a, b -> "It is changing: it held on $a in 100 days before, and on $b in 100 of the last $LATE" },
+            parted(days.dropLast(LATE), days.takeLast(LATE)) { a, b -> "It is changing: it held on $a in 100 days before, and on $b in 100 of the last $LATE" },
             parted(usual, others) { a, b -> "It lies in the recording: it holds on $a in 100 days from the usual source, and on $b in 100 from another" },
         )
     }
 
-    /** How many days in a row would have to be the other way before it says the opposite. */
+    /**
+     * How many days in a row would have to be the other way before it says the opposite. More of them never turn it back,
+     * so the first number that does is found by halves. As many as have been told, twice over, outweigh all of them, also
+     * where a source that errs has told them; if not even that turns it, there is no number to name.
+     */
     private fun turns(days: List<One>, holds: Boolean): Int? {
         val yes = days.map { it.yes }
+        val shown = days.map { it.shown }
         val expected = expected(days.map { it.day }, days.last().day)
-        return (1..WINDOW).firstOrNull { n -> most(yes + List(n) { !holds }, expected, days.map { it.shown } + List(n) { null }) >= 0.5 != holds }
+        fun turned(n: Int) = most(yes + List(n) { !holds }, expected, shown + List(n) { null }) >= 0.5 != holds
+        var least = 1
+        var most = 2 * days.size + AHEAD
+        if (!turned(most)) return null
+        while (least < most) ((least + most) / 2).let { if (turned(it)) most = it else least = it + 1 }
+        return least
     }
 
     /**
@@ -228,7 +228,7 @@ object Statements {
     internal fun beta(a: Double, b: Double) = gamma(a) + gamma(b) - gamma(a + b)
 
     /** The logarithm of the gamma function, after Lanczos. */
-    private fun gamma(x: Double): Double {
+    internal fun gamma(x: Double): Double {
         val c = doubleArrayOf(76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5)
         val t = x + 5.5
         return (x + 0.5) * ln(t) - t + ln(sqrt(2 * Math.PI) * (1.000000000190015 + c.withIndex().sumOf { (i, v) -> v / (x + i + 1) }) / x)
