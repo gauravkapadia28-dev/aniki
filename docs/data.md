@@ -14,6 +14,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `said.name` | event | A name for a place, with where it is. It is a label and changes nothing that is worked out |  |
 | `said.wrong` | event | A stretch of time that Aniki got wrong, by its kind and its beginning. `wrong` is false when that is taken back |  |
 | `said.verdict` | event | The owner's word on a sentence of Aniki's. `of` names what it rests on, `says` is the sentence. `verdict` is `right`, `wrong`, `leave` for not looking into it any more, or missing when that is taken back |  |
+| `made.forecast` | event | What Aniki expected, written before its time and never changed. It is no reading. `side`, `view`, `from` and `to` say which version and which dates, and `all` holds one row for each method |  |
 | `phone.device` | snapshot | Model, Android version, vendor version, security patch |  |
 | `phone.sensors` | snapshot | Every sensor the phone lists, with its limits |  |
 | `phone.installed` | import | Apps with version and update time; shows when an instrument changed |  |

@@ -76,6 +76,11 @@ class RegisterTest {
 
     /** Whoever keeps results sees by this that they are out of date. */
     @Test
+    fun noMeasureReadsAForecast() {
+        assertTrue(Register.own.streams.none { it.startsWith("made.") })
+    }
+
+    @Test
     fun aChangeShows() {
         assertEquals(read().methods.single().print, read().methods.single().print)
         assertNotEquals(read().methods.single().print, read(method + ("days" to 15)).methods.single().print)
