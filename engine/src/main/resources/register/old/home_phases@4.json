@@ -1,0 +1,7 @@
+{
+  "chapter": "places",
+  "id": "home_phases", "title": "Phases at home and phases outside", "question": "Are there stretches in which you stay at home more, and stretches in which you are out more?",
+  "reads": ["home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 4,
+  "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
+  "origin": "Aniki's own: a hidden Markov model of the hours at home, beside three simpler explanations"
+}

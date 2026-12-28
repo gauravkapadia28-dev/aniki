@@ -8,6 +8,7 @@ import app.aniki.core.Json
 import app.aniki.core.Plain
 import app.aniki.core.SamsungExport
 import app.aniki.core.Streams
+import app.aniki.engine.AtHome
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Kind
 import app.aniki.engine.Mark
@@ -21,6 +22,7 @@ import app.aniki.engine.Span
 import app.aniki.engine.Standing
 import app.aniki.engine.Statement
 import app.aniki.engine.Tie
+import app.aniki.made.LedgerBook
 import app.aniki.made.Verdict
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -169,6 +171,9 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         }
         made.right(Kind.TRIP).map { it.episode.length }.sorted().takeIf { it.isNotEmpty() }?.let { trips ->
             seen("trips", Area.PLACES, "You were on the way ${Plain.times(trips.size)}, usually for ${Checks.span(trips[trips.size / 2])}.", "The longest took ${Checks.span(trips.last())}", Chronicle.USES.getValue(Kind.TRIP), Page.kind(Kind.TRIP))
+        }
+        AtHome.of(LedgerBook(ledger, now), names.zones, made.right(Kind.SLEEP).map { it.episode }, now).guess()?.let {
+            seen("athome", Area.PLACES, it.line, it.about, setOf("phone.network", "phone.cells", "phone.power"), Page.source("network"))
         }
         // Sleep
         if (nights.isNotEmpty()) {
