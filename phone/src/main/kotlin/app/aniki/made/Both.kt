@@ -37,6 +37,7 @@ class Both(private val context: Context, name: String? = NAME) : Results {
         override val days get() = made.days(Long.MIN_VALUE / 2, Long.MAX_VALUE / 2)
         override val zones get() = made.zones()
         override fun figures(measure: String) = made.figures(measure)
+        override fun hours(name: String) = made.hours(name)
         override val sources get() = if (made.lessened()) SOURCES else emptyList()
         override fun without(source: String, measure: String) = made.without(source, measure)
         override fun episodes(kind: Kind) = if (kind == Kind.SESSION) sessions(made) else made.right(kind).map { atlas.across(it.chapter, it.episode) }

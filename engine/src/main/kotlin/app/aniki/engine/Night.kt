@@ -10,6 +10,9 @@ interface Known {
     /** The figures of a measure, those without a value as well. */
     fun figures(measure: String): List<Figure>
 
+    /** The course of each date for which anything is known, by the [name] of what is told (see [Hours]): 48 half hours from its midnight on, NaN for a gap. */
+    fun hours(name: String): Map<Long, DoubleArray> = emptyMap()
+
     /** The episodes of a [kind], without those that the owner called wrong if this version takes their word. The numbers of the places in them are those of [places]. */
     fun episodes(kind: Kind): List<Episode>
 
@@ -357,14 +360,16 @@ class Night(
     /** Many methods read the same figures. They are fetched once a night. */
     private class Remembered(private val known: Known, private val tell: (Known) -> List<Foretold>) : Known {
         private val figures = HashMap<String, List<Figure>>()
+        private val hours = HashMap<String, Map<Long, DoubleArray>>()
         private val episodes = HashMap<Kind, List<Episode>>()
         private val stays = HashMap<Role, List<Episode>>()
         private val ties = HashMap<Tie, List<Bond>>()
         private val without = HashMap<Pair<String, String>, List<Figure>>()
-        private val hours = HashMap<Long, Pair<Double, Double>?>()
+        private val atWork = HashMap<Long, Pair<Double, Double>?>()
         override val days by lazy { known.days }
         override val zones by lazy { known.zones }
         override fun figures(measure: String) = figures.getOrPut(measure) { known.figures(measure) }
+        override fun hours(name: String) = hours.getOrPut(name) { known.hours(name) }
         override fun episodes(kind: Kind) = episodes.getOrPut(kind) { known.episodes(kind) }
         override fun stays(role: Role) = stays.getOrPut(role) { known.stays(role) }
         override val places by lazy { known.places }
@@ -375,7 +380,7 @@ class Night(
 
         // Asked of this and not of what lies behind it, which would read all sleeps again for every day.
         override val kinds by lazy { KindOfDay.kinds(this) }
-        override fun workingHours(day: Long): Pair<Double, Double>? = if (day in hours) hours[day] else KindOfDay.workingHours(this, day).also { hours[day] = it }
+        override fun workingHours(day: Long): Pair<Double, Double>? = if (day in atWork) atWork[day] else KindOfDay.workingHours(this, day).also { atWork[day] = it }
 
         // Asked anew each time: the usual ones may have run since the last one asked.
         override val foretold get() = tell(this)

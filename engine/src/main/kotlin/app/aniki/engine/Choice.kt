@@ -78,6 +78,7 @@ class Choices private constructor(private val since: Long, private val alike: Li
 /** What a method can look at when it takes only the days that [has] lets through. The others are unknown to it. The calendar stays as it is. */
 internal class Chosen(private val all: Known, private val has: (Long) -> Boolean) : Known by all {
     override fun figures(measure: String) = all.figures(measure).filter { has(it.day) }
+    override fun hours(name: String) = all.hours(name).filterKeys(has)
     override fun without(source: String, measure: String) = all.without(source, measure).filter { has(it.day) }
     override val foretold get() = all.foretold
 }

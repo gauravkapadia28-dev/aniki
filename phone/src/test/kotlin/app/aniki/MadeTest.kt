@@ -10,6 +10,7 @@ import app.aniki.engine.Chronicle
 import app.aniki.engine.Day
 import app.aniki.engine.Episode
 import app.aniki.engine.Figure
+import app.aniki.engine.Hours
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
 import app.aniki.engine.Register
@@ -64,6 +65,24 @@ class MadeTest {
     private fun told(e: Episode) = "${e.kind} ${e.from} ${e.to} %.6f ${e.what} ${Json.fields(Json.obj(*e.detail.map { (k, v) -> k to v }.toTypedArray()))}".format(e.certainty)
     private fun all(made: Made) = made.chapters().map { c -> c.number to made.episodes(c.from, c.to).filter { it.chapter == c.number }.map { told(it.episode) }.sorted() }
 
+    @Test
+    fun fiveYearsOfHoursTakeLittleRoom() {
+        val made = Made(app, "five-years.db", Side.WITH)
+        val names = listOf("pulse", "steps", "screen", "light", "asleep")
+        for (number in 0L until 66) {
+            val hours = (number * 28 until (number + 1) * 28).flatMap { date -> names.map { name -> Hours(name, date, DoubleArray(48) { (date * 48 + it).toDouble() }) } }
+            made.put(Chapter(number, number * 28 * DAY, (number + 1) * 28 * DAY, true, hours = hours), 0, "")
+        }
+        assertEquals(66 * 28, made.hours("light").size)
+        assertEquals(List(48) { 48.0 + it }, made.hours("light").getValue(1).toList())
+        made.close()
+        val file = app.getDatabasePath("five-years.db")
+        val bytes = file.parentFile!!.listFiles()!!.filter { it.name.startsWith(file.name) }.sumOf { it.length() }
+        println("hours of five years: $bytes bytes")
+        assertTrue("$bytes", bytes in 1_000_000 until 40_000_000)
+        app.deleteDatabase("five-years.db")
+    }
+
     /** E1: out of the ledger comes what the engine makes of the same life directly, and it can be thrown away. */
     @Test
     fun whatIsMadeCanBeThrownAwayAndMadeAgain() {
@@ -83,6 +102,13 @@ class MadeTest {
                 assertEquals(direct.parts.filter { it.measure == measure }.map { it.day to it.values.toList() }, made.with.parts(measure).filter { it.day in dates }.map { it.day to it.values.toList() })
             }
             assertTrue(direct.parts.isNotEmpty())
+            for (name in listOf("pulse", "steps", "screen", "light", "asleep")) {
+                val kept = made.with.hours(name)
+                val told = direct.hours.filter { it.name == name }
+                assertTrue(name, told.isNotEmpty())
+                // The ledger here begins with the invented life. What was told of the evening before isn't in it.
+                for (h in told.filter { it.day > one.start / DAY }) assertEquals(h.values.toList(), kept.getValue(h.day).toList())
+            }
         }
         assertTrue("nothing new, nothing written", !scribe.write(maxAge = HOUR))
         val before = all(made.with)

@@ -25,6 +25,7 @@ class Kept(
         override val days = all.flatMap { it.days }
         override val zones = Zones(java.util.TreeMap(all.flatMap { it.zones.entries }.associate { it.key to it.value }))
         override fun figures(measure: String) = all.flatMap { it.figures }.filter { it.measure == measure }
+        override fun hours(name: String) = all.flatMap { it.hours }.filter { it.name == name }.associate { it.day to it.values }
         private val atlas by lazy { Atlas(all.map(::Sighted)) }
         override val places get() = atlas.places
         private val directory by lazy { Directory(all.reversed().map { it.names }, all.flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct()) }

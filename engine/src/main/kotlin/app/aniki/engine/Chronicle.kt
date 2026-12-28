@@ -31,10 +31,12 @@ class Chapter(
     val parts: List<Part> = emptyList(),
     /** What couldn't be worked out in it. */
     val trouble: List<String> = emptyList(),
+    /** The course of its dates, half hour by half hour. */
+    val hours: List<Hours> = emptyList(),
 ) {
     /** The same without the figures of some [measures]. */
     fun without(measures: Set<String>) = if (measures.isEmpty()) this else Chapter(
-        number, from, to, settled, days, episodes, places, roles, zones, bonds, names, figures.filter { it.measure !in measures }, wrong, parts.filter { it.measure !in measures }, trouble,
+        number, from, to, settled, days, episodes, places, roles, zones, bonds, names, figures.filter { it.measure !in measures }, wrong, parts.filter { it.measure !in measures }, trouble, hours,
     )
 }
 
@@ -80,7 +82,10 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong)
         val all = figures.of(measures, days, now)
         val parts = figures.parts(measures, days, now)
-        return Chapter(number, from, to, whole, days, inOrder, where.places, roles, zones.within(from, to), bonds, heard.names, all, wrong, parts, figures.trouble)
+        // A date is told by the chapter in which its day begins, which is the next one for the date on which this one ends.
+        // Only the borders decide that, so that no two chapters tell of the same date.
+        val hours = figures.hours(zones.day(from)..if (to >= now) zones.day(to - 1) else zones.day(to) - 1)
+        return Chapter(number, from, to, whole, days, inOrder, where.places, roles, zones.within(from, to), bonds, heard.names, all, wrong, parts, figures.trouble, hours)
     }
 
     private fun Episode.within(span: Span): Episode? = when {
@@ -103,7 +108,7 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
 
     companion object {
         /** Goes up whenever the engine would make something else of the same ledger. Then everything is written anew. */
-        const val VERSION = 5
+        const val VERSION = 6
 
         /** The streams that tell of a life. Where none of them says anything there is no chapter. */
         val TELLS = listOf(

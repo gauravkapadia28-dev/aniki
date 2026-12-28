@@ -140,7 +140,7 @@ class Figures(
     private val views = HashMap<Seen, List<Span>>()
     private val together = HashMap<Way, List<Span>>()
     private val steps by lazy { Steps.of(book, span.from, span.to) }
-    private val around by lazy { Around(book, span, zones, looks, this.sleeps, episodes, roles, { s -> if (Streams.find(s)?.kind == Form.SERIES) last(s) else last(s).filter { it.yes("withdrawn") != true } }, { steps }) }
+    private val around by lazy { Around(book, span, zones, looks, this.sleeps, episodes, roles, ::standing, { steps }) }
     private val broke = LinkedHashMap<String, String>()
 
     /** What couldn't be worked out, one sentence for each working that failed, however many days it failed on. */
@@ -157,6 +157,10 @@ class Figures(
      * listened for days it only says that people mostly are somewhere, and no trip in such a time isn't "no trip".
      */
     private val heard by lazy { listOf("places", "network").flatMap { book.listening(it, span.from, span.to) }.merged(SILENT) }
+
+    /** The course of each of [dates], out of what the figures are made of. */
+    fun hours(dates: LongRange): List<Hours> =
+        Hours.of(dates, zones, ::standing, steps, looks, sleeps, episodes.filter { it.kind == Kind.SESSION })
 
     /**
      * All of [measures] on all of [days]. The last day is still open when it ends [now]. A day that nobody saw is blank,
@@ -346,6 +350,9 @@ class Figures(
         val entered = stream.startsWith(Streams.GUNA) && page.text("precision") == "part_of_day"
         return if (whole && (entered || Math.floorMod(local, DAY) == 0L)) Math.floorDiv(local, DAY) else null
     }
+
+    /** The last versions without what was taken back. A series has no fields that could say so. */
+    private fun standing(stream: String) = if (Streams.find(stream)?.kind == Form.SERIES) last(stream) else last(stream).filter { it.yes("withdrawn") != true }
 
     /** Of everything that was stored in several versions, the last one. */
     private fun last(stream: String): List<Page> {
