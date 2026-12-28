@@ -122,7 +122,21 @@ class Eyes : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         if (keeping) safely { typed(event) }
-        if (watching) note(event.windowId)
+        if (watching) {
+            val up = SystemClock.elapsedRealtime()
+            note(event.windowId, up)
+            touched(event.eventType, event.windowId, up)
+        }
+    }
+
+    /** Of a tap or a swipe, that it was one and in which window. Nothing else is asked: a button would tell a code. */
+    private fun touched(type: Int, window: Int, up: Long) {
+        val on = hand ?: return
+        when (type) {
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> on.post { safely { visits.tap(window, false) } }
+            AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> on.post { safely { visits.tap(window, true) } }
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> on.post { safely { visits.scroll(window, up) } }
+        }
     }
 
     /**
@@ -255,9 +269,8 @@ class Eyes : AccessibilityService() {
         plan()
     }
 
-    private fun note(window: Int) {
+    private fun note(window: Int, now: Long = SystemClock.elapsedRealtime()) {
         val on = hand ?: return
-        val now = SystemClock.elapsedRealtime()
         synchronized(noted) {
             // One message is enough: what comes before it has run is found beside the first.
             val first = noted.isEmpty()

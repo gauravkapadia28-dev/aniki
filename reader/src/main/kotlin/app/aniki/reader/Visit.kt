@@ -47,6 +47,8 @@ class Visit internal constructor(val window: Int, val app: String, val begin: Lo
     var taps = 0
     var longTaps = 0
     var scrolls = 0
+    internal var pad = false
+    internal var scrollAt: Long? = null
 
     val key get() = "$app|$begin"
 }
@@ -81,6 +83,7 @@ class Visits(private val zone: (Long) -> Int) {
         now.gone = null
         now.last = at.up
         now.readings++
+        now.pad = read.pad
         if (read.named && read.title != null) {
             if (now.title != read.title) now.changed = true
             now.title = read.title
@@ -184,12 +187,16 @@ class Visits(private val zone: (Long) -> Int) {
 
     fun tap(window: Int, long: Boolean) {
         val visit = open[window] ?: return
+        if (visit.pad) return
         if (long) visit.longTaps++ else visit.taps++
         visit.changed = true
     }
 
-    fun scroll(window: Int) {
+    fun scroll(window: Int, up: Long) {
         val visit = open[window] ?: return
+        val before = visit.scrollAt
+        visit.scrollAt = up
+        if (before != null && up - before <= SWIPE) return
         visit.scrolls++
         visit.changed = true
     }
@@ -217,5 +224,6 @@ class Visits(private val zone: (Long) -> Int) {
         const val MINUTE = 60_000L
         const val MOST = 30 * MINUTE
         const val SHORT = 2_000L
+        const val SWIPE = 500L
     }
 }

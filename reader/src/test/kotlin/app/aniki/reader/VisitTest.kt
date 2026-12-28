@@ -15,8 +15,9 @@ class VisitTest {
 
     private fun at(ms: Long) = At(ms, START + ms)
 
-    private fun page(vararg lines: String, title: String? = "Sample", named: Boolean = true, address: String? = null, whole: Boolean = true) =
-        Read(lines.toList(), title, address, emptyList(), false, whole, 0, 0, named && title != null)
+    private fun page(
+        vararg lines: String, title: String? = "Sample", named: Boolean = true, address: String? = null, whole: Boolean = true, pad: Boolean = false,
+    ) = Read(lines.toList(), title, address, emptyList(), pad, whole, 0, 0, named && title != null)
 
     private fun read(ms: Long, read: Read, window: Int = 1, app: String = APP) {
         notes += visits.front(setOf(window) + listOfNotNull(1, 2).filter { visits[it] != null }, at(ms))
@@ -203,6 +204,49 @@ class VisitTest {
         finish(10_000)
         assertEquals(listOf("$APP|$START", "$APP|${START + 1}"), done().map { it.first.key })
         assertEquals(listOf(listOf("a"), listOf("b")), words())
+    }
+
+    @Test
+    fun tenAnnouncementsWithinOneSwipeAreOneScroll() {
+        read(0, page("a"))
+        for (i in 0 until 10) visits.scroll(1, i * 100L)
+        assertEquals(1, visits[1]!!.scrolls)
+        visits.scroll(1, 1_500)
+        assertEquals(2, visits[1]!!.scrolls)
+        visits.scroll(1, 1_700)
+        assertEquals(2, visits[1]!!.scrolls)
+        finish(3_000)
+        assertEquals(2L, done().single().second["scrolls"])
+    }
+
+    @Test
+    fun clicksOnANumberPadArentCounted() {
+        read(0, page("1 2 3", pad = true))
+        visits.tap(1, false)
+        visits.tap(1, true)
+        read(2000, page("4 5 6", pad = true))
+        visits.tap(1, false)
+        assertEquals(0, visits[1]!!.taps)
+        read(4000, page("done"))
+        visits.tap(1, false)
+        finish(5000)
+        val fields = done().single().second
+        assertEquals(1L, fields["taps"])
+        assertEquals(0L, fields["long_taps"])
+    }
+
+    @Test
+    fun tapsAreCountedInAnOpenWindowAndNowhereElse() {
+        visits.tap(1, false)
+        read(0, page("a"))
+        visits.tap(1, false)
+        visits.tap(1, true)
+        read(2000, page("b"))
+        visits.tap(2, false)
+        finish(3000)
+        val fields = done().single().second
+        assertEquals(1L, fields["taps"])
+        assertEquals(1L, fields["long_taps"])
     }
 
     private companion object {
