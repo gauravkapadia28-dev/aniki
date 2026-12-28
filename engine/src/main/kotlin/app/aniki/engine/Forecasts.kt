@@ -25,6 +25,9 @@ class Forecast(val fields: Map<String, Any?>) {
 
     private fun number(name: String) = (fields[name] as? Number)?.toDouble()
 
+    /** What tells the rows of one night and date apart: one method may speak of several numbers. */
+    val key get() = listOf(method, choice, measure, below != null, above != null)
+
     internal val known get() = fields.keys.all { it in NAMES } && choice in Forecasts.CHOICES
 
     private companion object {
@@ -91,17 +94,46 @@ object Forecasts {
     private const val MISSED = 10.0
 
     /**
-     * The row for a [result] of [method], or null where it has nothing that can be scored by the daily figures of one
-     * measure: only `tendency` and `trend` say how likely something is, and only `usual` names a range.
+     * The rows for a [result] of [method]. One that holds [Next.KEY] says itself what it expects. Of the others only
+     * `tendency` and `trend` say how likely something is, and only `usual` names a range, each of one measure.
      */
-    fun row(method: Method, result: Result, view: String, figures: (String) -> List<Figure>, choice: String = ALL): Forecast? {
-        if (result.standing != Standing.RUNS || result.method != method.id || view != DAY && view != WEEK) return null
+    fun rows(method: Method, result: Result, view: String, figures: (String) -> List<Figure>, choice: String = ALL): List<Forecast> {
+        if (result.standing != Standing.RUNS || result.method != method.id || view != DAY && view != WEEK) return emptyList()
+        val next = result.says[Next.KEY] as? List<*> ?: return listOfNotNull(formed(method, result, view, figures, choice))
+        return next.filterIsInstance<Map<*, *>>().mapNotNull { told(method, result, view, it, figures, choice) }
+    }
+
+    private fun formed(method: Method, result: Result, view: String, figures: (String) -> List<Figure>, choice: String): Forecast? {
         if (method.compute !in FORMS) return null
         val measure = method.reads.firstOrNull()?.firstOrNull { it in result.used } ?: return null
         val days = rested(method, result, figures(measure))
         if (days.isEmpty()) return null
         val told = if (method.compute == "usual") range(days, view) else chance(method, result, view, days)
-        return told?.let { Forecast(linkedMapOf("method" to method.id, "version" to result.version, "choice" to choice, "measure" to measure) + it) }
+        return told?.let { row(method, result, choice, measure, it) }
+    }
+
+    private fun row(method: Method, result: Result, choice: String, measure: String, told: Map<String, Any?>) =
+        Forecast(linkedMapOf("method" to method.id, "version" to result.version, "choice" to choice, "measure" to measure) + told)
+
+    /** One entry of a result's [Next.KEY], with the usual from the days of the number that it is about. */
+    private fun told(method: Method, result: Result, view: String, said: Map<*, *>, figures: (String) -> List<Figure>, choice: String): Forecast? {
+        if ((said["view"] ?: method.view.name.lowercase()) != view) return null
+        val measure = said["measure"] as? String ?: return null
+        val days = likewise(method, result, measure, figures(measure))
+        fun number(name: String) = (said[name] as? Number)?.toDouble()
+        val yes = number("yes")
+        val form = if (yes != null) {
+            val below = number("below")
+            val above = number("above")
+            if (days.isEmpty() || below == null && above == null) return null
+            linkedMapOf("yes" to yes, "below" to below, "above" to above, "base" to usualYes(days, view, below, above, false)).filterValues { it != null }
+        } else {
+            val low = number("low") ?: return null
+            val high = number("high") ?: return null
+            if (days.size < Usual.LEAST) return null
+            linkedMapOf("low" to low, "high" to high, "base" to usualSpan(days, view))
+        }
+        return row(method, result, choice, measure, form)
     }
 
     /** The days that the result was made from: recorded in the ways it used, and as sparingly or thinly as most of late. */
@@ -109,7 +141,18 @@ object Forecasts {
         val from = result.from ?: return emptyList()
         val to = result.to ?: return emptyList()
         val ways = result.used.values.flatMap { it.keys }.toSet()
-        val some = figures.filter { it.valid && it.day in from..to && it.way in ways && counts(method, it.day) }
+        return common(figures.filter { it.valid && it.day in from..to && it.way in ways && counts(method, it.day) })
+    }
+
+    /** As [rested], for a number that the method may not have read: without ways of the result, those of the most common way of late. */
+    private fun likewise(method: Method, result: Result, measure: String, figures: List<Figure>): List<Figure> {
+        val days = (result.from ?: Long.MIN_VALUE)..(result.to ?: Long.MAX_VALUE)
+        val some = figures.filter { it.valid && it.day in days && counts(method, it.day) }
+        val ways = result.used[measure]?.keys ?: return Usual.like(some)
+        return common(some.filter { it.way in ways })
+    }
+
+    private fun common(some: List<Figure>): List<Figure> {
         val marks = some.takeLast(Usual.WINDOW).groupingBy { it.marks }.eachCount().maxByOrNull { it.value }?.key
         return some.filter { it.marks == marks }
     }
@@ -135,15 +178,24 @@ object Forecasts {
         val below = if (trend) null else (method.with["below"] as? Number)?.toDouble()
         val above = ((if (trend) result.says["before"] else method.with["above"]) as? Number)?.toDouble()
         if (below == null && above == null) return null
+        return linkedMapOf("yes" to if (holds) p else 1 - p, "below" to below, "above" to above, "base" to usualYes(days, view, below, above, trend)).filterValues { it != null }
+    }
+
+    /** How likely a yes is for a usual day or week. */
+    private fun usualYes(days: List<Figure>, view: String, below: Double?, above: Double?, trend: Boolean): Double {
         fun share(some: List<Figure>) = some.sumOf { yes(checkNotNull(it.value), below, above, trend) } / some.size
         val usual = if (view == DAY) days.map { share(listOf(it)) } else weeks(days).map { most(share(it)) }
-        return linkedMapOf("yes" to if (holds) p else 1 - p, "below" to below, "above" to above, "base" to (usual.sum() + 0.5) / (usual.size + 1)).filterValues { it != null }
+        return (usual.sum() + 0.5) / (usual.size + 1)
     }
+
+    /** The range of a usual day, or of the mean of a usual week. */
+    private fun usualSpan(days: List<Figure>, view: String): List<Double> =
+        tenths(if (view == DAY) days.map { checkNotNull(it.value) } else weeks(days).map { week -> week.map { it.value!! }.average() })
 
     private fun range(days: List<Figure>, view: String): Map<String, Any?>? {
         val usual = Usual.of(days) ?: return null
         val values = days.map { checkNotNull(it.value) }
-        if (view == DAY) return linkedMapOf("low" to usual.low, "high" to usual.high, "base" to tenths(values))
+        if (view == DAY) return linkedMapOf("low" to usual.low, "high" to usual.high, "base" to usualSpan(days, view))
         // The mean of a week varies less than a day does, the less so the more neighbouring days resemble each other.
         val mean = values.average()
         val pairs = days.zipWithNext().filter { (a, b) -> b.day == a.day + 1 }.map { (a, b) -> (a.value!! - mean) * (b.value!! - mean) }
@@ -152,7 +204,7 @@ object Forecasts {
         val shrink = sqrt((1 + r) / (1 - r) / expected(days)).coerceAtMost(1.0)
         return linkedMapOf(
             "low" to (mean - (usual.middle - usual.low) * shrink).coerceAtLeast(values.min()), "high" to (mean + (usual.high - usual.middle) * shrink).coerceAtMost(values.max()),
-            "base" to tenths(weeks(days).map { week -> week.map { it.value!! }.average() }),
+            "base" to usualSpan(days, view),
         )
     }
 
@@ -194,7 +246,7 @@ object Forecasts {
         return entries.flatMap { entry ->
             val side = Side.entries.firstOrNull { it.name.lowercase() == entry.side }
             val there = seen.getOrPut(once("${entry.side} ${entry.view} ${entry.from}")) { HashSet() }
-            val rows = entry.all.filter { there.add(once("${it.method} ${it.choice}")) }
+            val rows = entry.all.filter { there.add(once(it.key.joinToString(" "))) }
             if (side == null || entry.view != DAY && entry.view != WEEK || entry.to - entry.from !in 0 until DATES || !(entry.from..entry.to).all { finished(side, it) }) return@flatMap emptyList()
             rows.mapNotNull { row ->
                 val method = row.method?.let(register::method) ?: return@mapNotNull null
