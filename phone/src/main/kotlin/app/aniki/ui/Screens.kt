@@ -155,20 +155,7 @@ private fun Status(board: Board, numbers: Numbers, actions: Actions) = Column(Mo
         )
     }
     numbers.cost?.let { Quiet("Takes about ${Checks.one(it)}% of the battery a day", Modifier.padding(top = 2.dp)) }
-    if (board.recording) {
-        when (board.pace) {
-            Pace.FULL -> null
-            Pace.SPARING -> "Slowed down to spare the battery: no positions and no walks for now. The rest goes on."
-            Pace.BARE -> "The battery is almost empty. Only what arrives by itself is recorded."
-        }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp)) }
-        for ((id, day) in board.held) {
-            Text(
-                "${actions.nameOf(id)} is held back until ${weekday(day)}, because it took too much of the battery.",
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-    }
+    Slowed(board, actions)
     Spacer(Modifier.height(14.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (board.recording) {
@@ -177,6 +164,24 @@ private fun Status(board: Board, numbers: Numbers, actions: Actions) = Column(Mo
         } else {
             Button(onClick = actions.go) { Text("Record") }
         }
+    }
+}
+
+/** How the recorder holds back today to spare the battery. */
+@Composable
+internal fun Slowed(board: Board, actions: Actions) {
+    if (!board.recording) return
+    when (board.pace) {
+        Pace.FULL -> null
+        Pace.SPARING -> "Slowed down to spare the battery: no positions and no walks for now. The rest goes on."
+        Pace.BARE -> "The battery is almost empty. Only what arrives by itself is recorded."
+    }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp)) }
+    for ((id, day) in board.held) {
+        Text(
+            "${actions.nameOf(id)} is held back until ${weekday(day)}, because it took too much of the battery.",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 
@@ -310,8 +315,8 @@ fun SafeScreen(numbers: Numbers, guarded: Boolean, actions: Actions, inset: Padd
 }
 
 @Composable
-private fun CheckCard(check: Check) {
-    var open by rememberSaveable(check.question) { mutableStateOf(false) }
+internal fun CheckCard(check: Check, open: Boolean = false) {
+    var shown by rememberSaveable(check.question) { mutableStateOf(open) }
     Card(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 6.dp)) {
         Column(Modifier.padding(16.dp)) {
             Text(check.question, style = MaterialTheme.typography.titleMedium)
@@ -333,12 +338,12 @@ private fun CheckCard(check: Check) {
             }
             if (check.details.isNotEmpty()) {
                 Text(
-                    if (open) "Hide details" else "Details",
+                    if (shown) "Hide details" else "Details",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { open = !open }.padding(top = 10.dp, bottom = 4.dp),
+                    modifier = Modifier.clickable { shown = !shown }.padding(top = 10.dp, bottom = 4.dp),
                 )
-                if (open) check.details.forEach { Quiet(it, Modifier.padding(vertical = 2.dp)) }
+                if (shown) check.details.forEach { Quiet(it, Modifier.padding(vertical = 2.dp)) }
             }
         }
     }
@@ -419,7 +424,7 @@ internal fun Quiet(text: String, modifier: Modifier = Modifier) =
 internal fun Dot(color: Color) = Box(Modifier.size(14.dp).clip(CircleShape).background(color))
 
 @Composable
-private fun moment(t: Long): String = DateUtils.formatDateTime(
+internal fun moment(t: Long): String = DateUtils.formatDateTime(
     LocalContext.current, t,
     DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL,
 )
@@ -433,7 +438,7 @@ private fun weekday(day: Long): String =
     DateUtils.formatDateRange(LocalContext.current, java.util.Formatter(), day * DateUtils.DAY_IN_MILLIS, day * DateUtils.DAY_IN_MILLIS, DateUtils.FORMAT_SHOW_WEEKDAY, "UTC").toString()
 
 @Composable
-private fun time(t: Long): String = DateUtils.formatDateTime(LocalContext.current, t, DateUtils.FORMAT_SHOW_TIME)
+internal fun time(t: Long): String = DateUtils.formatDateTime(LocalContext.current, t, DateUtils.FORMAT_SHOW_TIME)
 
 private fun ago(t: Long): String {
     val now = System.currentTimeMillis()
