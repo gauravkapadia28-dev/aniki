@@ -33,6 +33,18 @@ interface Known {
 
     /** The numbers for which a range of what is usual is written tonight, which a rival has to tell of as well. */
     val foretold: List<Foretold> get() = emptyList()
+
+    /** Which kind of day each day was, worked out once each night. A day without a kind is left out. */
+    val kinds: Map<Long, DayKind> get() = KindOfDay.kinds(this)
+
+    /** The dates that are whole-day entries of the calendar for a holiday. None until the calendar is gathered (6a.20). */
+    val holidays: Set<Long> get() = emptySet()
+
+    /** The usual working hours on [day], as hours of the clock: the median beginning and end of the working days among the 56 before it. */
+    fun workingHours(day: Long): Pair<Double, Double>? = KindOfDay.workingHours(this, day)
+
+    /** The end of the last stay at work or meeting on [day], or the usual end on a working day without one. */
+    fun endOfWork(day: Long): Long? = KindOfDay.endOfWork(this, day)
 }
 
 /**
@@ -353,6 +365,7 @@ class Night(
         private val stays = HashMap<Role, List<Episode>>()
         private val ties = HashMap<Tie, List<Bond>>()
         private val without = HashMap<Pair<String, String>, List<Figure>>()
+        private val hours = HashMap<Long, Pair<Double, Double>?>()
         override val days by lazy { known.days }
         override val zones by lazy { known.zones }
         override fun figures(measure: String) = figures.getOrPut(measure) { known.figures(measure) }
@@ -363,6 +376,11 @@ class Night(
         override fun ties(tie: Tie) = ties.getOrPut(tie) { known.ties(tie) }
         override val sources by lazy { known.sources }
         override fun without(source: String, measure: String) = without.getOrPut(source to measure) { known.without(source, measure) }
+        override val holidays by lazy { known.holidays }
+
+        // Asked of this and not of what lies behind it, which would read all sleeps again for every day.
+        override val kinds by lazy { KindOfDay.kinds(this) }
+        override fun workingHours(day: Long): Pair<Double, Double>? = if (day in hours) hours[day] else KindOfDay.workingHours(this, day).also { hours[day] = it }
 
         // Asked anew each time: the usual ones may have run since the last one asked.
         override val foretold get() = tell(this)

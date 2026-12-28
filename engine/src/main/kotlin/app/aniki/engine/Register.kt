@@ -33,6 +33,8 @@ class Method(
     val units: Map<String, String> = emptyMap(),
     /** Sentences to choose from: a result names one of them as `says`. */
     val sentences: Map<String, String> = emptyMap(),
+    /** The ideas it works out, as numbers with a space between them (E37). */
+    val idea: String? = null,
 ) {
     /** A number of its own, or [other] when the entry doesn't say. */
     fun number(name: String, other: Double): Double = (with[name] as? Number)?.toDouble() ?: other
@@ -42,7 +44,7 @@ class Method(
 enum class Pace { DAY, WEEK }
 
 /** A link that was named beforehand. [lag] counts days or weeks, as [by] says. A [sign] of 0 asks for both directions. */
-class Link(val x: String, val y: String, val lag: Int, val sign: Int, val by: Pace, val origin: String, val guna: Boolean)
+class Link(val x: String, val y: String, val lag: Int, val sign: Int, val by: Pace, val origin: String, val guna: Boolean, val idea: String? = null)
 
 /** How the days of a case are laid beside others. */
 enum class Shape { MATCHED, AFTER, BEFORE }
@@ -88,7 +90,7 @@ class Register private constructor(
     /** A working that reads what was entered would take its absence for nothing there, so the version alone doesn't run it. */
     private fun Measure.withoutWorkedFromEntries(): Measure {
         val some = ways.filterNot { it.from == From.WORKED && it.entered }
-        return if (some.size == ways.size) this else Measure(id, title, unit, some, words, family, high, low, search, guna)
+        return if (some.size == ways.size) this else Measure(id, title, unit, some, words, family, high, low, search, guna, idea)
     }
 
     /** What the version of [side] knows of it. */
@@ -148,7 +150,7 @@ class Register private constructor(
                         val f = Fields(Json.fields(text))
                         val chapter = f.need("chapter")
                         require(chapter in CHAPTERS) { "there is no chapter \"$chapter\"" }
-                        Contents(chapter, f.objects("measures"), f.objects("methods"), f.objects("questions"), f.objects("cases"), f.objects("tools")).also { f.done() }
+                        Contents(chapter, f.objects("measures"), f.objects("methods"), f.objects("questions"), f.objects("cases"), f.objects("tools"), six = true).also { f.done() }
                     }
                 }
             fun each(chapter: String, some: List<Map<String, Any?>>, read: (Fields) -> Unit) = some.forEach { entry ->
@@ -164,6 +166,7 @@ class Register private constructor(
             for (c in chapters) each(c.chapter, c.measures) { f ->
                 val measure = measure(f, workings)
                 f.done()
+                require(!c.six || measure.idea != null) { "it names no \"idea\"" }
                 require(measure.id !in measures) { "another measure has this name" }
                 measures[measure.id] = measure
                 prints += Json.write(f.all)
@@ -172,6 +175,7 @@ class Register private constructor(
             for (c in chapters) each(c.chapter, c.methods) { f ->
                 val method = method(c.chapter, f)
                 f.done()
+                require(!c.six || method.idea != null) { "it names no \"idea\"" }
                 require(method.id !in methods) { "another method has this name" }
                 method.reads.flatten().firstOrNull { it !in measures }?.let { throw IllegalArgumentException("nobody measures \"$it\"") }
                 require(method.compute in computes) { "nothing computes \"${method.compute}\"" }
@@ -194,8 +198,9 @@ class Register private constructor(
                     cases[case.id] = case
                 }
                 each(c.chapter, c.tools) { f ->
-                    val tool = Tool(f.name(), f.need("title"), f.text("question"), f.words("of"), f.text("idea"))
+                    val tool = Tool(f.name(), f.need("title"), f.text("question"), f.words("of"), idea(f))
                     f.done()
+                    require(!c.six || tool.idea != null) { "it names no \"idea\"" }
                     require(tool.id !in tools) { "another tool has this name" }
                     tools[tool.id] = tool
                 }
@@ -233,14 +238,17 @@ class Register private constructor(
         /** The entries of one file. */
         private class Contents(
             val chapter: String, val measures: List<Map<String, Any?>>, val methods: List<Map<String, Any?>>,
-            val questions: List<Map<String, Any?>> = emptyList(), val cases: List<Map<String, Any?>> = emptyList(), val tools: List<Map<String, Any?>> = emptyList(),
+            val questions: List<Map<String, Any?>> = emptyList(), val cases: List<Map<String, Any?>> = emptyList(), val tools: List<Map<String, Any?>> = emptyList(), val six: Boolean = false,
         )
+
+        private val IDEA = Regex("\\d+\\.\\d+( \\d+\\.\\d+)*")
+        private fun idea(f: Fields): String? = f.text("idea")?.also { require(it.matches(IDEA)) { "\"idea\" is numbers with a space between them" } }
 
         private fun sign(f: Fields): Int = f.whole("sign").also { require(it in -1..1) { "\"sign\" is 1, -1 or 0" } }
         private fun lag(f: Fields): Int = f.whole("lag").also { require(it >= 0) { "\"lag\" can't lie ahead" } }
 
         private fun link(f: Fields): Link {
-            val link = Link(f.need("x"), f.need("y"), lag(f), sign(f), f.oneOf<Pace>("by") ?: Pace.DAY, f.need("origin"), f.yes("guna", false))
+            val link = Link(f.need("x"), f.need("y"), lag(f), sign(f), f.oneOf<Pace>("by") ?: Pace.DAY, f.need("origin"), f.yes("guna", false), idea(f))
             require(link.x != link.y) { "both of its sides are \"${link.x}\"" }
             return link
         }
@@ -250,7 +258,7 @@ class Register private constructor(
             val around = shape != Shape.MATCHED
             return Case(
                 f.name(), f.need("title"), shape, f.need("mark"), f.need(if (shape == Shape.BEFORE) "x" else "y"), if (around) 0 else lag(f),
-                if (around) f.whole("begin") else null, if (around) f.whole("end") else null, sign(f), f.need("words"), f.words("of"), f.text("idea"), f.need("origin"), f.yes("guna", false),
+                if (around) f.whole("begin") else null, if (around) f.whole("end") else null, sign(f), f.need("words"), f.words("of"), idea(f), f.need("origin"), f.yes("guna", false),
             )
         }
 
@@ -269,7 +277,7 @@ class Register private constructor(
             require(days != null && days >= 1) { "it doesn't say how many days it needs" }
             return Method(
                 f.name(), chapter, f.need("title"), f.need("question"), reads, f.need("compute"), f.one<View>("view"), f.map("with"), days, yardstick, f.need("expects"), f.need("origin"), f.number("version")?.toInt() ?: 1, print(Json.write(f.all)),
-                f.yes("guna", false), f.text("says"), f.words("foretells"), of, f.texts("units"), f.texts("sentences"),
+                f.yes("guna", false), f.text("says"), f.words("foretells"), of, f.texts("units"), f.texts("sentences"), idea(f),
             )
         }
 
@@ -279,7 +287,7 @@ class Register private constructor(
             require(ways.isNotEmpty()) { "it has no way" }
             require(ways.map { it.id }.distinct().size == ways.size) { "two of its ways have the same name" }
             val id = f.name()
-            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"), f.yes("search", true), f.yes("guna", false) || ways.all { it.from == From.WORKED && it.entered })
+            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"), f.yes("search", true), f.yes("guna", false) || ways.all { it.from == From.WORKED && it.entered }, idea(f))
         }
 
         private fun way(f: Fields, least: Double, workings: Map<String, Reading>): Way {
