@@ -159,15 +159,13 @@ class Sleeps private constructor(private val book: Book, private val from: Long,
     }
 
     private fun room() {
-        val covered = java.util.TreeMap<Long, Boolean>()
-        for (page in book.read("phone.near", from, to)) page.series.run { for (k in 0 until size) covered[times[k]] = channels[0][k] < 1 }
+        val covered = covered(book.read("phone.near", from, to))
         val last = LongArray(3) { Long.MIN_VALUE / 2 }
         for (page in book.read("phone.light", from, to)) page.series.run {
             for (k in 0 until size) {
                 val t = times[k]
                 if (!inside(t)) continue
-                val hidden = covered.floorEntry(t + 30_000)?.takeIf { t - it.key < 20 * MIN }?.value ?: false
-                if (hidden) continue
+                if (covered(t)) continue
                 val kind = if (channels[0][k] < 2) 0 else if (channels[0][k] < 15) 1 else 2
                 // A room that was bright an hour ago still is. Saying it again tells little.
                 val weight = if (t - last[kind] < 3 * HOUR) 0.35 else 1.0

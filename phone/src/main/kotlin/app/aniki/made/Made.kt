@@ -13,6 +13,7 @@ import app.aniki.engine.Chronicle
 import app.aniki.engine.Day
 import app.aniki.engine.Episode
 import app.aniki.engine.Figure
+import app.aniki.engine.Hours
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
 import app.aniki.engine.Mark
@@ -26,6 +27,7 @@ import app.aniki.engine.Standing
 import app.aniki.engine.Tie
 import app.aniki.engine.Touch
 import app.aniki.engine.Zones
+import java.nio.ByteBuffer
 import java.util.TreeMap
 
 /** An episode as it is kept here. [id] is good until the chapter is written anew. */
@@ -100,6 +102,10 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         for ((t, minutes) in chapter.zones) execSQL("INSERT INTO zone(chapter, t0, minutes) VALUES(?,?,?)", arrayOf(number, t, minutes))
         compileStatement("INSERT OR REPLACE INTO figure(measure, day, chapter, value, way, share, seen, marks, sure) VALUES(?,?,?,?,?,?,?,?,?)").use { insert -> for (f in chapter.figures) insert.figure(f, number) }
         for (p in chapter.parts) execSQL("INSERT OR REPLACE INTO part(measure, day, chapter, says) VALUES(?,?,?,?)", arrayOf(p.measure, p.day, number, p.values.joinToString(" ")))
+        for (h in chapter.hours) {
+            val says = ByteBuffer.allocate(h.values.size * 4).apply { h.values.forEach { putFloat(it.toFloat()) } }.array()
+            execSQL("INSERT OR REPLACE INTO hours(name, day, chapter, says) VALUES(?,?,?,?)", arrayOf<Any>(h.name, h.day, number, says))
+        }
         for ((n, name) in chapter.names) execSQL("INSERT OR REPLACE INTO alias(chapter, number, name) VALUES(?,?,?)", arrayOf(number, n, name))
         compileStatement("INSERT INTO touch(chapter, tie, name, day, t0, t1, often, long) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
             for (b in chapter.bonds) {
@@ -159,6 +165,10 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     /** How far a measure had come by some hours, on each finished day of which that is known, the oldest first. */
     fun parts(measure: String): List<Part> = readableDatabase.rawQuery("SELECT day, says FROM part WHERE measure = ? ORDER BY day", arrayOf(measure))
         .map { Part(measure, getLong(0), getString(1).split(' ').map { it.toDouble() }.toDoubleArray()) }
+
+    /** The course of each date for which [name] is known, see [Hours]. */
+    fun hours(name: String): Map<Long, DoubleArray> = readableDatabase.rawQuery("SELECT day, says FROM hours WHERE name = ? ORDER BY day", arrayOf(name))
+        .map { getLong(0) to ByteBuffer.wrap(getBlob(1)).let { b -> DoubleArray(b.remaining() / 4) { b.float.toDouble() } } }.toMap()
 
     // The same with one source taken out (E9). Only what differs is kept, and it goes when its chapter is written anew.
 
@@ -394,9 +404,9 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY ifnull(what, '') = ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what.orEmpty())).map { kept() }.firstOrNull()
 
     private companion object {
-        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "removed", "lesser")
+        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "hours", "removed", "lesser")
         val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen")
-        const val SHAPE = 7
+        const val SHAPE = 8
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
@@ -429,6 +439,8 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
                 sure REAL NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID""",
             "CREATE TABLE part(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, says TEXT NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID",
             "CREATE INDEX part_by_chapter ON part(chapter)",
+            "CREATE TABLE hours(name TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, says BLOB NOT NULL, PRIMARY KEY(name, day)) WITHOUT ROWID",
+            "CREATE INDEX hours_by_chapter ON hours(chapter)",
             """CREATE TABLE removed(source TEXT NOT NULL, measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL,
                 marks INTEGER NOT NULL, sure REAL NOT NULL, PRIMARY KEY(source, measure, day)) WITHOUT ROWID""",
             "CREATE INDEX removed_by_chapter ON removed(chapter)",

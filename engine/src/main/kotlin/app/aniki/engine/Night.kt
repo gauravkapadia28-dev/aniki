@@ -10,6 +10,9 @@ interface Known {
     /** The figures of a measure, those without a value as well. */
     fun figures(measure: String): List<Figure>
 
+    /** The course of each date for which anything is known, by the [name] of what is told (see [Hours]): 48 half hours from its midnight on, NaN for a gap. */
+    fun hours(name: String): Map<Long, DoubleArray> = emptyMap()
+
     /** The episodes of a [kind], without those that the owner called wrong if this version takes their word. The numbers of the places in them are those of [places]. */
     fun episodes(kind: Kind): List<Episode>
 
@@ -345,6 +348,7 @@ class Night(
     /** Many methods read the same figures. They are fetched once a night. */
     private class Remembered(private val known: Known, private val tell: (Known) -> List<Foretold>) : Known {
         private val figures = HashMap<String, List<Figure>>()
+        private val hours = HashMap<String, Map<Long, DoubleArray>>()
         private val episodes = HashMap<Kind, List<Episode>>()
         private val stays = HashMap<Role, List<Episode>>()
         private val ties = HashMap<Tie, List<Bond>>()
@@ -352,6 +356,7 @@ class Night(
         override val days by lazy { known.days }
         override val zones by lazy { known.zones }
         override fun figures(measure: String) = figures.getOrPut(measure) { known.figures(measure) }
+        override fun hours(name: String) = hours.getOrPut(name) { known.hours(name) }
         override fun episodes(kind: Kind) = episodes.getOrPut(kind) { known.episodes(kind) }
         override fun stays(role: Role) = stays.getOrPut(role) { known.stays(role) }
         override val places by lazy { known.places }

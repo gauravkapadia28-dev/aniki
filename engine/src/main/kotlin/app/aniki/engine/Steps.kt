@@ -3,7 +3,7 @@ package app.aniki.engine
 private const val MIN = 60_000L
 
 /** The steps that were counted, laid out over time. The phone counts only while it is carried. */
-class Steps private constructor(private val at: LongArray, private val sum: DoubleArray, private val known: List<Span>) {
+class Steps private constructor(private val at: LongArray, private val sum: DoubleArray, /** When the counter was listened to. */ val known: List<Span>) {
     /** Steps between [from] and [to], or null when nobody was counting for most of that time. */
     fun count(from: Long, to: Long): Double? {
         val span = Span(from, to)

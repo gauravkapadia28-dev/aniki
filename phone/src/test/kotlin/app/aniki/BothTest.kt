@@ -70,7 +70,13 @@ class BothTest {
                 val kept = c.columnNames.indices.filter { c.getColumnName(it) !in setOf("id", "through", "entries", "stamp") || table == "place" }
                 List(c.count) {
                     c.moveToNext()
-                    "$table ${kept.map { if (c.getType(it) == android.database.Cursor.FIELD_TYPE_FLOAT) "${c.getDouble(it)}" else c.getString(it) }}"
+                    "$table ${kept.map {
+                        when (c.getType(it)) {
+                            android.database.Cursor.FIELD_TYPE_FLOAT -> "${c.getDouble(it)}"
+                            android.database.Cursor.FIELD_TYPE_BLOB -> c.getBlob(it).contentToString()
+                            else -> c.getString(it)
+                        }
+                    }}"
                 }.sorted()
             }
         }

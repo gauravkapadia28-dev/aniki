@@ -14,6 +14,9 @@ class Zones(private val changes: TreeMap<Long, Int>) {
     /** Minutes east of UTC at [t]. */
     fun at(t: Long): Int = (changes.floorEntry(t) ?: changes.firstEntry()).value
 
+    /** When the clock is next moved after [t], if it is. */
+    fun next(t: Long): Long? = changes.higherKey(t)
+
     /** Hours after midnight at [t], from 0 to 24. */
     fun hour(t: Long): Double = Math.floorMod(t + at(t) * MIN, DAY) / (60.0 * MIN)
 
