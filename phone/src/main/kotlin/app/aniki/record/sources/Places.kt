@@ -43,10 +43,11 @@ import app.aniki.record.Whereabout
  * Positions cost more battery than everything else together, so the phone is only asked while it is on its way;
  * [Moves] decides. While it is on a Wi-Fi that stays in its place, losing that Wi-Fi is the sign that it has
  * left. Elsewhere it is the motion sensor, which notices a move on a chip of its own while the phone sleeps.
- * Positions that other apps ask for, a map for instance, are always taken along.
+ * Positions that other apps ask for, a map for instance, are always taken along, those from GPS too. Android has
+ * worked them out already, so they cost next to nothing. Aniki itself never starts GPS.
  */
 @SuppressLint("MissingPermission") // the recorder only starts it once location is allowed
-class Places(private val strides: Strides, private val whereabout: Whereabout) : Source("places", "Places", "Where the phone is, asked for only once it has moved.", Group.PLACES, Way.ASKED) {
+class Places(private val strides: Strides, private val whereabout: Whereabout) : Source("places", "Places", "Where the phone is, asked for only once it has moved. Positions that other apps ask for are taken along.", Group.PLACES, Way.ASKED) {
     override val needs get() = listOf(PhoneNeed.LOCATION)
     override val helps get() = listOf(PhoneNeed.LOCATION_ALWAYS)
     override val parts get() = listOf(Part.PLACE)
