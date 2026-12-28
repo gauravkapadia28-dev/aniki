@@ -309,8 +309,8 @@ def pretend_places() -> None:
 
 
 def place(latitude: float, longitude: float) -> None:
-    """Carries the phone to an invented place."""
-    sh(f"cmd location providers set-test-provider-location fused --location {latitude},{longitude} --accuracy 20")
+    """Carries the phone to an invented place, as the network's service would tell it, which is the only one that Aniki asks."""
+    sh(f"cmd location providers set-test-provider-location network --location {latitude},{longitude} --accuracy 20")
 
 
 # The screen, by the words on it
@@ -1027,9 +1027,11 @@ def timeline() -> None:
     notes.append(f"The first day of a hundred was told after {time.time() - began:.0f} s")
     # Until the older weeks are worked out as well, the page is made anew all the time.
     time.sleep(30)
-    # Today has hardly begun. The day before is whole.
-    tap("The day before", 5)
-    time.sleep(3)
+    # The life ends at midnight. The day before today is whole, but whoever went to bed late has no night in it yet, and
+    # that hangs on the day of the week on which this runs. The one before that has its night in any case.
+    for _ in range(2):
+        tap("The day before", 5)
+        time.sleep(3)
     words = [n.get("text") for n in nodes()]
     expect("A day is told in lanes (S3)", told and {"Sleep", "Places", "Moving", "People", "Phone", "Heart"} <= set(words), words[:40])
     picture("timeline-day")
