@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Puts the finished app through its paces on a simulated phone.
 
-    device.py <app.apk> <folder for results> [reads|lives|tells]
+    device.py <app.apk> <folder for results> [reads|lives|tells|reports]
 
 Without the last word it does all three parts. It installs the app as its owner would, refuses it everything, allows it
 everything, switches it off from inside and outside, compares its log of reads with Android's own record, takes
@@ -9,6 +9,9 @@ permissions away again one by one, lets the battery run low, goes for a walk, ki
 folder, restarts the phone, and has a life that nobody lived told on the timeline. After each step it looks into the
 ledger with tools/ledger.py, the reader that knows nothing of the app. The numbers in brackets are those of the
 requirements list.
+
+"reports" is no part of the check and runs only by its name: it fetches what Android itself reports about accesses,
+fingers and faces, for tests of those who read such reports.
 """
 import base64
 import json
@@ -2089,6 +2092,211 @@ def save_log(name: str) -> None:
     (OUT / name).write_text("\n".join(line for line in adb("logcat", "-d", wait=120).splitlines() if any(k in line for k in keep))[-400_000:])
 
 
+# Android's own reports, as tests of their readers need them. Every action on the phone may fail alone.
+
+
+PIN = "1234"
+
+
+def alone(what: str, action) -> None:
+    try:
+        action()
+    except Exception as e:
+        notes.append(f"Could not {what}: {type(e).__name__}: {e}")
+        traceback.print_exc()
+    try:
+        picture(what.replace(" ", "-"))
+    except Exception as e:
+        notes.append(f"No picture after trying to {what}: {e}")
+
+
+def answering(intent: str) -> str:
+    """The package that Android would open for [intent], or nothing."""
+    found = re.findall(r"^\s*([\w.]+)/[\w.$]+\s*$", sh(f"cmd package resolve-activity --brief -a {intent}"), re.M)
+    return found[-1] if found and found[-1] != "android" else ""
+
+
+def used(app: str) -> set:
+    return {name for name, _ in accesses(app)}
+
+
+def let(app: str) -> None:
+    for right in ("CAMERA", "RECORD_AUDIO", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
+        sh(f"pm grant {app} android.permission.{right}")
+
+
+def leave() -> None:
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+
+
+def open_the_camera() -> None:
+    intent = "android.media.action.STILL_IMAGE_CAMERA"
+    app = answering(intent)
+    if app:
+        let(app)
+    notes.append(f"Camera app: {app or 'none answers'}")
+    notes.append(sh(f"am start -W -a {intent}"))
+    time.sleep(8)
+    picture("camera-open")
+    leave()
+    notes.append(f"Camera noted for it: {'CAMERA' in used(app) if app else False}")
+
+
+def record_sound() -> None:
+    """With whatever of Android's own asks for the microphone, tried one after the other until Android has noted one."""
+    offered = sh("cmd package query-activities --brief -a android.provider.MediaStore.RECORD_SOUND")
+    notes.append(f"Apps that offer to record sound: {' '.join(offered.split())[:300]}")
+    for way, intent in (
+        ("a recorder", "android.provider.MediaStore.RECORD_SOUND"), ("a video", "android.media.action.VIDEO_CAMERA"),
+        ("voice search", "android.speech.action.RECOGNIZE_SPEECH"), ("the voice command", "android.intent.action.VOICE_COMMAND"),
+    ):
+        app = answering(intent)
+        if not app:
+            notes.append(f"Sound by {way}: no app answers")
+            continue
+        let(app)
+        sh(f"am start -W -a {intent}")
+        time.sleep(6)
+        if way == "a video":
+            shutter = find("Shutter")
+            press = (lambda: sh("input tap {} {}".format(*centre(shutter)))) if shutter is not None else (lambda: sh("input keyevent KEYCODE_CAMERA"))
+            press()
+            time.sleep(3)
+            picture("filming")
+            press()
+        elif way == "a recorder":
+            tap("Record", 3) or tap("Start recording", 3)
+            time.sleep(3)
+            tap("Stop", 3) or tap("Stop recording", 3)
+        time.sleep(3)
+        picture(f"sound-by-{way.replace(' ', '-')}")
+        leave()
+        noted = "RECORD_AUDIO" in used(app)
+        notes.append(f"Sound by {way} ({app}): {'Android noted the microphone' if noted else 'no access to the microphone was noted'}")
+        if noted:
+            return
+
+
+def ask_for_a_position() -> None:
+    sh("cmd location set-location-enabled true")
+    sh("svc wifi enable")
+    pretend_places()
+    place(51.4779, 0.0)
+    launch(8)
+    for _ in range(3):
+        show("Recorder")
+        top()
+        tap("Read everything now")
+        time.sleep(5)
+        place(51.4779, 0.0)
+        time.sleep(5)
+        if any("LOCATION" in name for name in used(APP)):
+            break
+    notes.append(f"Position noted for Aniki: {sorted(n for n in used(APP) if 'LOCATION' in n)}")
+
+
+def fingerprints() -> str:
+    return sh("dumpsys fingerprint")
+
+
+def finger(number: int) -> None:
+    adb("emu", "finger", "touch", str(number))
+    time.sleep(1)
+    print("finger remove:", adb("emu", "finger", "remove").strip(), flush=True)
+    time.sleep(1.5)
+
+
+def set_a_pin() -> None:
+    notes.append(f"Setting a PIN: {sh(f'locksettings set-pin {PIN}')}")
+    sh("settings put secure lock_screen_lock_after_timeout 0")
+
+
+def enrol_a_finger() -> None:
+    """Goes through Android's pages, whatever they are on this version: a button where there is one, a finger where not."""
+    sh("am start -W -a android.settings.FINGERPRINT_ENROLL")
+    time.sleep(4)
+    before = None
+    for _ in range(40):
+        # A page that moves can't be read, and what was read of the page before must not pass for it.
+        sh("rm -f /sdcard/ui.xml")
+        now = nodes()
+        words = [n.get("text") for n in now if n.get("text")]
+        if words != before:
+            before = words
+            picture("enrolling")
+            notes.append(f"  Enrolment page: {' / '.join(words)[:200]}")
+        if any(n.get("class") == "android.widget.EditText" for n in now):
+            sh(f"input text {PIN}")
+            sh("input keyevent KEYCODE_ENTER")
+            time.sleep(4)
+            continue
+        button = next((n for word in ("Done", "I agree", "Agree", "More", "Next", "Start", "Continue") for n in now if is_it(n, word)), None)
+        if button is not None:
+            sh("input tap {} {}".format(*centre(button)))
+            time.sleep(3)
+            if is_it(button, "Done"):
+                break
+            continue
+        finger(1)
+    enrolled = re.search(r'"count":\s*[1-9]', fingerprints())
+    notes.append(f"A finger is enrolled: {bool(enrolled)}")
+    leave()
+
+
+def locked() -> str:
+    return ", ".join(sorted(set(re.findall(r"deviceLocked=\w+", sh("dumpsys trust"))))) or "unknown"
+
+
+def lock() -> None:
+    sh("input keyevent KEYCODE_SLEEP")
+    time.sleep(8)
+    sh("input keyevent KEYCODE_WAKEUP")
+    time.sleep(3)
+
+
+def unlock_with_the_finger() -> None:
+    lock()
+    notes.append(f"Locked: {locked()}")
+    picture("locked")
+    finger(1)
+    time.sleep(3)
+    notes.append(f"After the enrolled finger: {locked()}")
+
+
+def try_another_finger() -> None:
+    lock()
+    for attempt in (1, 2):
+        finger(2)
+        time.sleep(3)
+        notes.append(f"After try {attempt} with another finger: {locked()}")
+        picture("another-finger")
+
+
+def save_the_reports() -> None:
+    for file, command in (("appops.txt", "dumpsys appops --history --include-discrete 0"), ("fingerprint.txt", "dumpsys fingerprint"), ("face.txt", "dumpsys face")):
+        said = adb("shell", command)
+        if not said.strip() or "Can't find service" in said:
+            notes.append(f"No {file} on this phone: {said.strip()[:200] or 'an empty answer'}")
+            continue
+        (OUT / file).write_text(said)
+        notes.append(f"{file}: {len(said.splitlines())} lines")
+
+
+def reports() -> None:
+    alone("allow it", lambda: notes.append("The script: " + ("failed" if script().startswith("FAILED") else "done")))
+    alone("open the camera", open_the_camera)
+    alone("record sound", record_sound)
+    alone("ask for a position", ask_for_a_position)
+    alone("set a PIN", set_a_pin)
+    alone("enrol a finger", enrol_a_finger)
+    alone("unlock with the finger", unlock_with_the_finger)
+    alone("try another finger", try_another_finger)
+    alone("save the reports", save_the_reports)
+    alone("take the PIN away", lambda: notes.append(sh(f"locksettings clear --old {PIN}")))
+    expect("Android's report of accesses is saved", (OUT / "appops.txt").exists())
+
+
 # What it reads, how it lives, and what it tells. No part needs another, so three simulated phones can share the work.
 PARTS = {
     "reads": [
@@ -2096,6 +2304,7 @@ PARTS = {
         nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away,
     ],
     "tells": [install, over_the_last, photos, weathers, timeline],
+    "reports": [install, reports],
     "lives": [
         install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted, brought_back,
