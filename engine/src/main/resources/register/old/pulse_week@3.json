@@ -1,0 +1,7 @@
+{
+  "chapter": "heart",
+  "id": "pulse_week", "title": "Your pulse over the week", "question": "Does your heart rest better at weekends?",
+  "reads": ["night_pulse"], "compute": "week", "view": "week", "version": 3, "days": 28,
+  "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
+  "origin": "Aniki's own: the middle of each night of the week over all weeks. A night counts for the date on which it ends"
+}

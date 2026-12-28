@@ -208,6 +208,9 @@ android.permission.USE_CREDENTIALS	not	-	Android gives nothing for them on the v
 android.permission.SUBSCRIBED_FEEDS_READ	not	-	Android gives nothing for them on the versions that Aniki runs on
 android.permission.SUBSCRIBED_FEEDS_WRITE	not	-	Android gives nothing for them on the versions that Aniki runs on
 android.permission.GET_PACKAGE_SIZE	not	-	Android gives nothing for them on the versions that Aniki runs on
+android.permission.MANAGE_ASSISTANT_AUDIO	not	-	It manages the sound of an assistant, and Aniki is none
+android.permission.MANAGE_CONTACTS	not	-	It changes your contacts. To read them, a smaller right is enough
+android.permission.MANAGE_PERIPHERAL_CUSTOMIZATION	not	-	It changes how connected devices behave
 android.permission.health.READ_ACTIVE_CALORIES_BURNED	used	app.aniki	The 31 kinds that Aniki asks for already
 android.permission.health.READ_BASAL_BODY_TEMPERATURE	used	app.aniki	The 31 kinds that Aniki asks for already
 android.permission.health.READ_BASAL_METABOLIC_RATE	used	app.aniki	The 31 kinds that Aniki asks for already

@@ -66,7 +66,7 @@
     },
     {
       "id": "first_look", "title": "How soon you take up the phone", "question": "Is the phone in your hand within a quarter of an hour of waking?",
-      "reads": ["woke", "screen_hours"], "compute": "first_look", "view": "day", "version": 3, "days": 28,
+      "reads": ["woke", "screen_hours"], "compute": "first_look", "view": "day", "version": 4, "days": 28,
       "with": { "next": "days that begin with a night the watch saw", "below": 15, "yes": "On most days you take up the phone within a quarter of an hour of waking", "no": "On most days you leave the phone alone for the first quarter of an hour" },
       "expects": "Tomorrow is like that as often as it says, and so are most of the next seven days.",
       "origin": "Aniki's own: the minutes from the waking that the watch saw to the first time at the phone. Nights without the watch are left out, because waking is then told from the phone itself"
@@ -135,7 +135,7 @@
     },
     {
       "id": "phases_of_life", "title": "Whether your days come in phases", "question": "Are there stretches of days or weeks in which you sleep, move, stay at home and use the phone differently?",
-      "reads": ["sleep_hours", "steps", "screen_hours", "home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 4,
+      "reads": ["sleep_hours", "steps", "screen_hours", "home_hours"], "compute": "phases", "view": "day", "days": 56, "version": 5,
       "expects": "Tomorrow lies nearer to the phase that it names than to any other.",
       "origin": "Aniki's own: four explanations of the same days, of which each pays for its numbers after Schwarz, Estimating the dimension of a model, The Annals of Statistics 6(2), 461, 1978"
     },

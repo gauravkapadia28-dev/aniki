@@ -119,16 +119,16 @@ object Witnesses {
     /**
      * Learns how reliable each witness is from how often they agree, without being told what was so (Dawid and Skene,
      * 1979). Each of [days] has what they said about one thing that was so or not, and [rests] has the streams that each
-     * looks at. Null when that can't be told: with too few days, when nothing they say hangs together, or with fewer than
+     * looks at. Null when that can't be told: with fewer than [least] days, when nothing they say hangs together, or with fewer than
      * three that err apart, because two that disagree don't show which of them is wrong.
      *
      * Among three or four, agreement alone can't tell which of them copy each other. So whoever is known to look at the
      * same thing must say so in [rests].
      */
-    fun learn(days: List<Map<String, Boolean>>, rests: Map<String, Set<String>>): Learnt? {
+    fun learn(days: List<Map<String, Boolean>>, rests: Map<String, Set<String>>, least: Int = LEAST): Learnt? {
         val names = rests.keys.sorted().filter { name -> days.any { name in it } }
         val heard = days.map { day -> day.filterKeys { it in names } }.filter { it.isNotEmpty() }
-        if (heard.size < LEAST) return null
+        if (heard.size < least) return null
         val counted = heard.groupingBy { it }.eachCount()
         var groups = groups(names.map { Witness(it, rests.getValue(it), Record(0, 0, 0, 0)) }).map { g -> g.map { it.id }.sorted() }
         if (groups.size < 3) return null

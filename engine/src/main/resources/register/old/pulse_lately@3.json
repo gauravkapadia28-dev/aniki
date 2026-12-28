@@ -1,0 +1,20 @@
+{
+  "chapter": "heart",
+  "id": "pulse_lately", "title": "Your pulse this week", "question": "Has your heart beaten faster or slower at night this week than before?",
+  "reads": [["night_pulse", "resting_pulse"]], "compute": "lately", "view": "week", "days": 17, "version": 3,
+  "with": {
+    "words": {
+      "below": "Over the last seven nights your pulse was {yours}, slower than the {usual} of all the weeks before",
+      "within": "Over the last seven nights your pulse was {yours}. The {usual} of all the weeks before is no clear difference",
+      "above": "Over the last seven nights your pulse was {yours}, faster than the {usual} of all the weeks before"
+    }
+  },
+  "yardstick": {
+    "source": "Buchheit, Monitoring training status with HR measures: do all roads lead to Rome?, Frontiers in Physiology 5, 73",
+    "people": "a review of studies with athletes", "year": 2014,
+    "stands": "the section on the smallest worthwhile change: some authors take half of what somebody varies by from day to day, others all of it, and nobody has shown which is right. Before that, that single days say little and several are needed",
+    "numbers": { "least_change": 0.5 }
+  },
+  "expects": "If it says faster or slower, the seven nights after these lie nearer to this week than to the weeks before.",
+  "origin": "The mean of seven days beside that of all before them. It counts from half a spread on, and only if chance alone would hardly bring it"
+}

@@ -39,6 +39,9 @@ object Page {
     /** All that is known of one moment. */
     fun moment(at: Long) = "moment:$at"
 
+    /** The page where a question is asked: about anything, about a long time, or about one day. */
+    fun ask(about: String = "") = "ask:$about"
+
     /** What one version has for a [page], beside what the other one has. */
     fun both(page: String) = "both:$page"
     const val VERSIONS = "versions:"
@@ -62,4 +65,6 @@ object Page {
     const val BACKUP = "backup:"
     const val LOCK = "lock:"
     const val FILES = "files:"
+    const val TOMORROW = "ahead:tomorrow"
+    const val WEEK = "ahead:week"
 }

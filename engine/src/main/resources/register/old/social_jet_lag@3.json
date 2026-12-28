@@ -1,0 +1,7 @@
+{
+  "chapter": "sleep",
+  "id": "social_jet_lag", "title": "Your social jet lag", "question": "How much later do your nights lie before Saturdays and Sundays?",
+  "reads": ["mid_sleep"], "compute": "week", "view": "week", "version": 3, "with": { "clock": true }, "days": 28,
+  "expects": "The next Saturday and Sunday differ from the five days before in the same direction.",
+  "origin": "Roenneberg and others, Chronotype and social jetlag: a (self-)critical review, Biology 8(3), 54, 2019, equation 3: the middle of sleep on free days less that on workdays. Aniki takes Saturdays and Sundays for the free days, which is wrong for whoever works on them"
+}

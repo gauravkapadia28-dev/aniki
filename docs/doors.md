@@ -67,9 +67,10 @@ Also while every source is off. It reaches the ledger only as words about the re
 | How often the phone was started | `android.provider.Settings.Global` | `Time` |
 | What it took from the battery itself | `android.os.health` | `CostBook` |
 | Its own rights, and asking for them | `android.app.AppOpsManager`, `android.os.PowerManager.isIgnoringBatteryOptimizations`, `android.content.pm.PackageManager.isAutoRevokeWhitelisted`, `androidx.health.connect.client.PermissionController` | `PhoneNeedKt`, `NeedKt`, `MainActivity` |
+| Whether the list of files may be read | `android.os.Environment.isExternalStorageManager` | `PhoneNeed` |
 | Which file you have just opened with it or shared with it. It is read by the door for your files, and stored once you say so | `android.content.Intent.getData` | `MainActivity` |
 | Which phone this is, for the name of the ledger and for a page of Samsung's | `android.os.Build.MANUFACTURER`, `android.os.Build.MODEL` | `Aniki`, `PhoneNeed` |
-| Which software it runs, to keep one copy of a diary that can't be read | `android.os.Build.DISPLAY` | `AndroidsDiary` |
+| Which software it runs, to keep one copy of a report that can't be read | `android.os.Build.DISPLAY` | `SystemReport` |
 | Whether Samsung Health is installed, for the first screen | `android.content.pm.PackageManager.getPackageInfo` | `MainModel` |
 | Whether Guna is installed, and whether it hands anything over | `android.content.pm.PackageManager.getPackageInfo`, `android.content.pm.PackageManager.resolveContentProvider` | `Guna` |
 | Whether its companion is installed and what that may do, telling it what to listen to, and fetching what it has heard | `android.content.pm.PackageManager.getPackageInfo`, `android.content.pm.PackageManager.checkPermission`, `android.provider.Settings.Secure`, `android.content.ContentResolver.call`, `android.content.ContentResolver.query` | `Mate` |

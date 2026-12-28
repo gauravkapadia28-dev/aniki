@@ -83,7 +83,7 @@ internal fun VersionsPage(model: MainModel, actions: Actions, inset: PaddingValu
         if (days.isEmpty()) item { Quiet("None in the last ${Story.COMPARED} days.", Modifier.padding(horizontal = EDGE)) }
         items(days) { HitLine(it, actions) }
         item { Title("Ask both") }
-        item { AskBar(model, actions) }
+        item { AskLine(actions) }
     }
 }
 

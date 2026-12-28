@@ -1,0 +1,22 @@
+{
+  "chapter": "heart",
+  "id": "variation_lately", "title": "The variation of your heartbeat this week", "question": "Is the time from beat to beat more or less even this week than before?",
+  "reads": ["night_variability"], "compute": "lately", "view": "week", "days": 17, "version": 3,
+  "with": {
+    "log": true,
+    "words": {
+      "below": "Over the last seven nights it was {yours} ms, less than the {usual} of all the weeks before",
+      "within": "Over the last seven nights it was {yours} ms. The {usual} of all the weeks before is no clear difference",
+      "above": "Over the last seven nights it was {yours} ms, more than the {usual} of all the weeks before"
+    },
+    "caution": { "watch": "A watch feels the pulse at the wrist and is less exact than a strap around the chest. Compare it with yourself only", "export": "A watch feels the pulse at the wrist and is less exact than a strap around the chest. Compare it with yourself only" }
+  },
+  "yardstick": {
+    "source": "Buchheit, Monitoring training status with HR measures: do all roads lead to Rome?, Frontiers in Physiology 5, 73",
+    "people": "a review of studies with athletes", "year": 2014,
+    "stands": "the section on the smallest worthwhile change: some authors take half of what somebody varies by from day to day, others all of it, and nobody has shown which is right",
+    "numbers": { "least_change": 0.5 }
+  },
+  "expects": "If it says more or less, the seven nights after these lie nearer to this week than to the weeks before.",
+  "origin": "The root mean square of the differences from beat to beat (RMSSD), by its logarithm: the mean of seven days beside that of all before them. The review's author prefers a few minutes after waking, and doubts how much the variation over a whole night can tell"
+}
