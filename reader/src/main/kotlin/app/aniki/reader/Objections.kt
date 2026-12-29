@@ -40,6 +40,10 @@ class Objections(private val store: SharedPreferences, @Volatile var notice: Not
 
     private var stint: Stint? = null
 
+    /** The app that the notice stands for, and since when another one has been in front. */
+    private var shown: String? = null
+    private var gone: Long? = null
+
     /** When each app was last in front and for how long, the app that was in front longest ago first. */
     private val visits = LinkedHashMap<String, List<Pair<Long, Long>>>(16, 0.75f, true)
 
@@ -62,12 +66,32 @@ class Objections(private val store: SharedPreferences, @Volatile var notice: Not
     @Synchronized
     fun notNow(app: String, at: Long) {
         store.edit().putLong(NOT_NOW + app, at).apply()
+        if (app == shown) unshown()
         notice.hide()
     }
 
     private fun show(app: String, at: At) {
         val since = at.wall - store.getLong(NOT_NOW + app, Long.MIN_VALUE / 2)
-        if (since !in 0 until DAY) notice.show(app)
+        if (since in 0 until DAY) return
+        notice.show(app)
+        shown = app
+        gone = if (stint?.app == app) null else at.up
+    }
+
+    private fun unshown() {
+        shown = null
+        gone = null
+    }
+
+    /** When the notice is to go by the time alone, or null. */
+    @Synchronized
+    fun due(): Long? = gone?.let { it + MINUTE }
+
+    @Synchronized
+    fun tick(up: Long) {
+        if (due().let { it == null || up < it }) return
+        unshown()
+        notice.hide()
     }
 
     /**
@@ -83,6 +107,7 @@ class Objections(private val store: SharedPreferences, @Volatile var notice: Not
             if (before != null && before.role == Role.APP) left(before, at, signs)
             stint = Stint(app, role, at.up, before?.takeIf { role == Role.SETTINGS && it.role == Role.APP })
             if (app in listed || app in added()) show(app, at)
+            if (app == shown) gone = null else if (shown != null && gone == null) gone = at.up
         }
         val now = stint!!
         val from = now.from ?: return signs
@@ -125,20 +150,29 @@ class Objections(private val store: SharedPreferences, @Volatile var notice: Not
     @Synchronized
     fun dark() {
         stint = null
+        gone = null
     }
 
     /** The pages aren't wanted any more. */
     @Synchronized
     fun stop() {
-        stint = null
+        forget()
         visits.clear()
         notice.hide()
+    }
+
+    /** What is in front, and what a notice stood for, is told anew from here on. */
+    @Synchronized
+    fun forget() {
+        stint = null
+        unshown()
     }
 
     private companion object {
         const val ADDED = "added"
         const val NOT_NOW = "not now "
         const val SOON = 2_000L
+        const val MINUTE = 60_000L
         const val DAY = 24 * 60 * 60_000L
         const val MANY = 50
     }

@@ -4,7 +4,8 @@
     <!--
         Never here: INTERNET, RECORD_AUDIO, CAMERA. The build fails if one of them appears.
         This app exists so that the right to see the screen sits apart from the recorder and the companion.
-        These four rights and no other. None of them is used yet: reading the screen is no right, but the owner's switch.
+        These four rights and no other. Reading the screen is no right, but the owner's switch. The first three are for
+        pausing and resuming (Pause.kt), and the fourth isn't used yet.
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -13,7 +14,8 @@
 
     <!-- To see whether Aniki is there, and that it is Aniki that asks. And which apps are browsers, which are read,
         and which keep passwords, which are not. And which are the settings and the home screen, to tell whether an
-        app objects (Around.kt). -->
+        app objects (Around.kt). Last, the apps with an icon, so that a notification can name the one that objects
+        (Pause.kt). -->
     <queries>
         <package android:name="app.aniki" />
         <intent>
@@ -25,6 +27,10 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -65,6 +71,19 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/eyes" />
         </service>
+
+        <!-- The taps on the reader's own notifications, and the start of the phone. Neither is open to another app. -->
+        <receiver
+            android:name=".Taps"
+            android:exported="false" />
+        <receiver
+            android:name=".Begin"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Open to Aniki alone, which the code checks. -->
         <provider

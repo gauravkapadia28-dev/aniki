@@ -106,6 +106,9 @@ class Eyes : AccessibilityService() {
         hand = on
         val filter = IntentFilter().apply { Doors.SCREEN_PAGES.announced.forEach(::addAction) }
         registerReceiver(dark, filter, null, on, RECEIVER_NOT_EXPORTED)
+        // One that an earlier run of the reader left standing is true no more.
+        safely { lens.pause.hide() }
+        if (!lens.pause.connected(this)) return
         follow()
         val wanted = wanted()
         on.post {
@@ -121,14 +124,20 @@ class Eyes : AccessibilityService() {
     private fun wanted(): Boolean = lens.wants.let { it.listening && (it.on(Doors.SCREEN_PAGES) || it.on(Doors.SCREEN_TYPED)) }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null) return
+        if (event == null || lens.pause.marked) return
         if (keeping) safely { typed(event) }
         if (watching) safely {
             // Looked at when it happens, not when a window is next read, because an app may be gone before that.
             val type = event.eventType
             val at = now()
             if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
-                hand?.post { safely { fronted(at) } }
+                hand?.post {
+                    safely {
+                        fronted(at)
+                        // The notice may be due to go.
+                        plan()
+                    }
+                }
             }
             note(event.windowId, at.up)
             touched(type, event.windowId, at.up)
@@ -148,7 +157,7 @@ class Eyes : AccessibilityService() {
     /** Tells [Objections] which app is in front. */
     private fun fronted(at: At) {
         val wants = lens.wants
-        if (!wants.listening || !wants.on(Doors.SCREEN_PAGES)) return
+        if (lens.pause.marked || !wants.listening || !wants.on(Doors.SCREEN_PAGES)) return
         if (!awake()) return lens.objections.dark()
         val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
         val window = apps.firstOrNull { it.isActive } ?: apps.firstOrNull { it.isFocused } ?: apps.maxByOrNull { it.layer } ?: return
@@ -249,6 +258,7 @@ class Eyes : AccessibilityService() {
     }
 
     private fun keep(key: Keystroke) {
+        if (lens.pause.marked) return
         val wants = lens.wants
         if (!wants.listening) {
             away()
@@ -364,6 +374,12 @@ class Eyes : AccessibilityService() {
         serviceInfo = info
     }
 
+    /** Switches itself off in Android, as a pause does. */
+    fun quit() {
+        if (current === this) current = null
+        disableSelf()
+    }
+
     /** Ends every visit and waits for that, a few seconds at most. What Aniki is about to erase isn't read again. */
     fun end() = onThread {
         wrote(typing.finish())
@@ -394,6 +410,7 @@ class Eyes : AccessibilityService() {
         keeping = false
         onThread {
             away()
+            safely { lens.objections.stop() }
             if (started) state("ended")
             started = false
         }
@@ -428,12 +445,15 @@ class Eyes : AccessibilityService() {
     private fun plan() {
         val on = hand ?: return
         on.removeCallbacks(turn)
-        val next = listOfNotNull(reading(), visits.due(), typing.due()).minOrNull() ?: return
+        val next = listOfNotNull(reading(), visits.due(), typing.due(), lens.objections.due()).minOrNull() ?: return
         on.postDelayed(turn, maxOf(0, next - SystemClock.elapsedRealtime()))
     }
 
     private fun run() {
+        // Nothing is read during a pause. What is open is closed by the one who paused.
+        if (lens.pause.marked) return
         val now = SystemClock.elapsedRealtime()
+        safely { lens.objections.tick(now) }
         if (typing.due().let { it != null && now >= it }) wrote(typing.tick(now()))
         val read = reading().let { it != null && now >= it }
         if (read || visits.due().let { it != null && now >= it }) {

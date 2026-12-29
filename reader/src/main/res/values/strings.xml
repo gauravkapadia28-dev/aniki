@@ -2,4 +2,12 @@
 <resources>
     <string name="app_name">Aniki reader</string>
     <string name="eyes">Reads the text on the screen for Aniki, on this phone alone. It presses nothing and changes nothing. Password fields are never read.</string>
+    <string name="pause_channel">Pausing the reader</string>
+    <string name="objects">%1$s seems to object to the reader.</string>
+    <string name="pause">Pause the reader</string>
+    <string name="paused">The reader is paused.</string>
+    <string name="paused_about">Nothing on the screen is recorded.</string>
+    <string name="resume">Resume</string>
+    <string name="not_started">Android didn’t let the reader start.</string>
+    <string name="not_started_about">Tap to switch it on yourself.</string>
 </resources>

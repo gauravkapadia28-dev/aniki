@@ -243,9 +243,15 @@ object Doors {
         Use("Whether Aniki is on the phone, and whether it is Aniki that asks", listOf("android.content.pm.PackageManager.checkSignatures", "android.content.pm.PackageManager.getPackageInfo"), listOf("Hatch", "Wants"), App.READER),
         Use("Whether the screen is on and unlocked, because nothing is read while it isn't", listOf("android.os.PowerManager.isInteractive", "android.app.KeyguardManager.isKeyguardLocked"), listOf("Eyes"), App.READER),
         Use(
-            "Which app is the keyboard, which keep passwords and which are browsers, so that the first two are never read",
+            "Which app is the keyboard, which keep passwords and which are browsers, so that the first two are never read. And which are the settings and the home screen, and what the phone calls its page for accessibility, to tell whether an app objects",
             listOf("android.provider.Settings.Secure.getString", "android.content.pm.PackageManager.queryIntentActivities", "android.content.pm.PackageManager.queryIntentServices", "android.content.pm.ServiceInfo"),
             listOf("Around"), App.READER,
+        ),
+        Use("The name of an app that seems to object, for the notification that offers to pause the reader", listOf("android.content.pm.PackageManager.getApplicationInfo", "android.content.pm.PackageManager.getApplicationLabel"), listOf("Pause"), App.READER),
+        Use(
+            "Android's switch for the reader, to switch it on again when you tap Resume. No other class of any of the apps writes a setting",
+            listOf("android.provider.Settings.Secure.getString", "android.provider.Settings.Secure.putString", "android.provider.Settings.Secure.putInt"),
+            listOf("Taps"), App.READER,
         ),
     )
 
