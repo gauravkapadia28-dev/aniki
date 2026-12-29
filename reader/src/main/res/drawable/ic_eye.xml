@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An eye, in the middle third that every launcher shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M37,54 C42,45 48,42 54,42 S66,45 71,54 C66,63 60,66 54,66 S42,63 37,54 Z"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,48 C57.3,48 60,50.7 60,54 S57.3,60 54,60 S48,57.3 48,54 S50.7,48 54,48 Z"
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFFFF" />
+</vector>

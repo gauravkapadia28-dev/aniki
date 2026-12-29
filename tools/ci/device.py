@@ -41,6 +41,7 @@ APP = "app.aniki"
 WRITER = "app.aniki.invented"
 GUNA = "app.guna.tracker"
 MATE, NEIGHBOUR = f"{APP}.companion", f"{APP}.neighbour"
+READER = f"{APP}.reader"
 MESSAGES = TOOLS.parent / "core/src/test/resources/messages.txt"
 APK, OUT = sys.argv[1], Path(sys.argv[2])
 EXPORTS = "/sdcard/Download/Samsung Health"
@@ -938,6 +939,8 @@ def with_the_companion() -> None:
     told = script()
     given = until(lambda: MATE in sh("settings get secure enabled_notification_listeners") and re.search(r"READ_SMS: granted=true", sh(f"dumpsys package {MATE}")), 30)
     expect("The installer brings the companion along, and gives it its two rights (R14)", not told.startswith("FAILED") and given, told[-600:])
+    # The installer doesn't bring the reader yet.
+    adb("install", "-r", str(Path(APK).with_name("aniki-reader.apk")), check=True)
     adb("install", "-r", str(Path(APK).with_name("neighbour.apk")), check=True)
     sh(f"pm grant {NEIGHBOUR} android.permission.POST_NOTIFICATIONS")
     read_now()
@@ -1003,6 +1006,13 @@ def from_the_companion() -> None:
     expect("What came while the recorder was down is there afterwards", "Written while Aniki was down" in str(events("phone.notice_words")), events("phone.notice_words")[-2:])
     without_secrets()
     left_alone()
+
+
+def reader_taken_away() -> None:
+    adb("uninstall", READER)
+    read_now()
+    states_now = {s: standing().get(s, {}).get("state") for s in ("notices", "playing", "texts")}
+    expect("Without the reader, Aniki and the companion go on as they were (Q7)", set(states_now.values()) == {"working"} and until(hears, 30) and recording() and not failing(), f"{states_now} {failing()}")
 
 
 def companion_taken_away() -> None:
@@ -2109,7 +2119,7 @@ def brought_back() -> None:
 
 def says_nothing_aloud() -> None:
     """What was recorded must not stand in Android's own log, which other tools can read (G9)."""
-    uids = re.findall(rf"package:{re.escape(APP)}(?:\.companion)? uid:(\d+)", sh(f"pm list packages -U {APP}"))
+    uids = re.findall(rf"package:{re.escape(APP)}(?:\.companion|\.reader)? uid:(\d+)", sh(f"pm list packages -U {APP}"))
     names = {name for uid in uids for name in (uid, f"u0_a{int(uid) - 10_000}")}
     # Date, time and then the user, for the number of a process can look just like it. The first two go: 51.49 seconds past the minute is no place.
     ours = [line.split(None, 2)[2] for line in adb("logcat", "-d", "-v", "uid", wait=120).splitlines() if names & set(line.split()[2:3])]
@@ -2348,7 +2358,7 @@ def reports() -> None:
 PARTS = {
     "reads": [
         install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
-        nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, companion_taken_away,
+        nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, reader_taken_away, companion_taken_away,
     ],
     "tells": [install, over_the_last, photos, weathers, timeline],
     "reports": [install, reports],

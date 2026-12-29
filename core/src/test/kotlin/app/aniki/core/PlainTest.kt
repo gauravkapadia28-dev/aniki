@@ -35,6 +35,25 @@ class PlainTest {
         assertTrue("${meal.lines}", meal.lines.none { "version" in it.lowercase() || "logged" in it.lowercase() || Regex("\\d{5}").containsMatchIn(it) })
     }
 
+    @Test
+    fun whatTheReaderWillHandOver() {
+        assertEquals("Trains in Chat", title("screen.pages", "app" to "com.example.chat", "title" to "Trains"))
+        assertEquals("Chat on the screen", title("screen.pages", "app" to "com.example.chat"))
+        val page = of("screen.text", "app" to "com.example.chat", "of" to 0, "lines" to listOf(listOf(0, "First line"), listOf(2, "Second line")))
+        assertEquals("What was on the screen in Chat" to listOf("First line", "Second line"), page.title to page.lines)
+        val typed = of("screen.typed", "app" to "com.example.chat", "text" to "See you there", "into" to "Message")
+        assertEquals("You typed in Chat" to listOf("See you there", "Into: Message"), typed.title to typed.lines)
+        assertEquals("How you typed in Chat", title("screen.keys", "app" to "com.example.chat", "changes" to listOf(listOf(0, 1, 0))))
+        assertEquals("The reader started", title("screen.reader", "what" to "started"))
+        assertEquals("The reader ended", title("screen.reader", "what" to "ended"))
+        assertEquals("Reading less until midnight, to stay within its share of the battery", title("screen.reader", "what" to "work"))
+        assertEquals("Reading less until midnight, to stay within its room for text", title("screen.reader", "what" to "room"))
+        assertEquals("Reading less, because the battery is low", title("screen.reader", "what" to "battery"))
+        assertEquals("Chat seems to object to the reader", title("screen.reader", "what" to "objects", "app" to "com.example.chat"))
+        assertEquals("The reader was paused, because Chat objected", title("screen.reader", "what" to "paused", "app" to "com.example.chat"))
+        assertEquals("The reader was resumed", title("screen.reader", "what" to "resumed"))
+    }
+
     /** Whatever comes, nothing breaks and no field is shown as it is stored. */
     @Test
     fun nothingIsWithoutWords() {

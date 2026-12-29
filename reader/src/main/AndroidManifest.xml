@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Never here: INTERNET, RECORD_AUDIO, CAMERA. The build fails if one of them appears.
+        This app exists so that the right to see the screen sits apart from the recorder and the companion.
+        These four rights and no other. None of them is used yet.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
+
+    <!-- To see whether Aniki is there, and that it is Aniki that asks. -->
+    <queries>
+        <package android:name="app.aniki" />
+    </queries>
+
+    <application
+        android:name=".Lens"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/no_transfer"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true">
+
+        <!-- Only Android itself may bind this, and only once the owner has switched it on. -->
+        <service
+            android:name=".Eyes"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/eyes" />
+        </service>
+
+        <!-- Open to Aniki alone, which the code checks. -->
+        <provider
+            android:name=".Hatch"
+            android:authorities="app.aniki.reader"
+            android:exported="true" />
+    </application>
+</manifest>

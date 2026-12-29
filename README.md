@@ -6,13 +6,16 @@ Everything it reads goes through a list of doors, [docs/doors.md](docs/doors.md)
 
 Notifications and text messages come by way of a companion, a second app without a screen, with [a list of its own](docs/doors-companion.md). It hands what it hears to Aniki and to no other app. Aniki works without it.
 
+A third app, the reader, is meant to read the text on the screen, with [a list of its own](docs/doors-reader.md). So far it reads nothing.
+
 - `core`: formats, signal handling, checks and the list of doors, in plain Kotlin
 - `store`: the ledger, a database that is only ever added to
 - `record`: what keeps a recorder going
 - `engine`: what turns the ledger into sleeps, places, trips and days, in plain Kotlin
 - `phone`: the app
-- `hand`: how a second app hands things over to Aniki, and to Aniki alone
+- `hand`: how a helper app hands things over to Aniki, and to Aniki alone
 - `companion`: the second app, which hears notifications and reads texts
+- `reader`: the third app, for the text on the screen, which reads nothing yet
 - `tools`: the installer, and `ledger.py`, which reads a ledger without the app
 
 Every push is built and tried out on simulated phones. The finished app is under Releases.

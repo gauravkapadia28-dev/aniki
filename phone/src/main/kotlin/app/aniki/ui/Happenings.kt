@@ -69,6 +69,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         out += messages()
         out += notices()
         out += playing()
+        out += screen()
         out += sound()
         out += devices()
         out += connection()
@@ -181,6 +182,26 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         return folds + if (older.isEmpty()) emptyList() else listOf(
             line(older[0].t0, older.last().t0, if (older.size == 1) "An older notification went away" else "${count(older.size)} older notifications went away", Plain.some(older.map { app.labels.of("${it.text("app")}") }.distinct()), Sort.NOTICES, older, "phone.notices_gone"),
         )
+    }
+
+    // The reader
+
+    /** One line for each app and part of the day. What was read or typed stands behind it, never in it. */
+    private fun screen(): List<Moment> {
+        val told = listOf("screen.pages" to Sort.PHONE, "screen.typed" to Sort.PHONE, "screen.keys" to Sort.PHONE).flatMap { (stream, sort) ->
+            raw(stream).groupBy { it.text("app") to part(it.t0) }.values.map { some ->
+                val says = plain.of(some[0].s.entry).title
+                val name = some[0].text("app")?.let(app.labels::of)
+                line(some[0].t0, some.maxOf { it.t1 }, if (some.size == 1) says else name?.let { screenOf(stream, it) } ?: says, if (some.size == 1) "" else "${count(some.size)} times, ${until(some.last().t0).replaceFirstChar { it.lowercase() }}", sort, some, stream, listOfNotNull(name))
+            }
+        }
+        return told + raw("screen.reader").map { line(it.t0, it.t0, plain.of(it.s.entry).title, "", Sort.ITSELF, listOf(it), "screen.reader") }
+    }
+
+    private fun screenOf(stream: String, name: String) = when (stream) {
+        "screen.typed" -> "You typed in $name"
+        "screen.keys" -> "How you typed in $name"
+        else -> "$name on the screen"
     }
 
     // Sound
@@ -505,8 +526,8 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         /** So many entries are named one by one in the address of a page. */
         private const val MANY = 120
 
-        /** They stand behind the message they belong to, one tap further. */
-        private val WORDS = setOf("phone.notice_words", "phone.text_words", "file.chat_words")
+        /** They stand behind the message or the visit they belong to, one tap further. */
+        private val WORDS = setOf("phone.notice_words", "phone.text_words", "file.chat_words", "screen.text")
 
         private val BLOCKS = listOf(
             Triple("Steps", Sort.BODY, listOf("phone.steps", "phone.walk")), Triple("Where the phone was", Sort.PLACES, listOf("phone.location", "phone.moves", "phone.cells")),

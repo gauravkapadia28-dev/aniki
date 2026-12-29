@@ -10,7 +10,7 @@ class DoorsTest {
     /** The build compares the finished app with this page, so the page has to be what the app reads from. */
     @Test
     fun theListOfDoorsMatchesItsPage() {
-        for ((app, name) in listOf(App.ANIKI to "doors.md", App.COMPANION to "doors-companion.md")) {
+        for ((app, name) in listOf(App.ANIKI to "doors.md", App.COMPANION to "doors-companion.md", App.READER to "doors-reader.md")) {
             val page = File("../docs/$name")
             if (System.getenv("ANIKI_WRITE_PAGES") == "1") page.writeText(Doors.markdown(app))
             assertEquals(page.readText(), Doors.markdown(app))
