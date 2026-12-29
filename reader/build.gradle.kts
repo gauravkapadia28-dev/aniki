@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// The part of Aniki that will read the text on the screen. It has no screen of its own, and answers nobody but the recorder.
+// The part of Aniki that reads the text on the screen. It has no screen of its own, and answers nobody but the recorder.
 android {
     namespace = "app.aniki.reader"
     defaultConfig {

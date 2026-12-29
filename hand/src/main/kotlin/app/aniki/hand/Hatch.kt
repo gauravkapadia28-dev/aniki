@@ -29,6 +29,9 @@ abstract class Hatch : ContentProvider() {
     /** What an app answers beyond "heard", at most [limit] rows of it. Null if there is nothing at [uri]. */
     protected open fun more(uri: Uri, limit: Int): Cursor? = null
 
+    /** What an app understands from Aniki beyond "want". Null if it knows no order called [method]. */
+    protected open fun order(method: String, arg: String?, extras: Bundle?): Bundle? = null
+
     final override fun onCreate() = true
 
     private fun guard() {
@@ -42,7 +45,7 @@ abstract class Hatch : ContentProvider() {
     /** Aniki says whether it wants what comes through a door, and what to leave out. It learns which box it will be asking. */
     final override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         guard()
-        if (method != WANT) throw IllegalArgumentException("no order called $method")
+        if (method != WANT) return order(method, arg, extras) ?: throw IllegalArgumentException("no order called $method")
         val settings = Bundle(extras ?: Bundle.EMPTY).apply { ORDER.forEach(::remove) }
         wants.tell(door(arg), extras?.getBoolean("on") == true, extras?.getStringArrayList("apps").orEmpty(), extras?.getStringArrayList("people").orEmpty(), settings)
         return Bundle().apply {

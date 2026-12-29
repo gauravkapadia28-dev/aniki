@@ -26,7 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** Q6, G1, G2: the third app, before it reads anything. */
+/** Q6, G1, G2: the third app, and what it asks of Android. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ReaderTest {
@@ -75,7 +75,7 @@ class ReaderTest {
     }
 
     @Test
-    fun itHasABoxAndThreeDoorsWithNothingBehindThem() {
+    fun itHasABoxAndThreeDoors() {
         val doors = Doors.all.filter { it.app == App.READER }.map { it.id }
         assertEquals(listOf("screen_pages", "screen_typed", "reader_state"), doors)
         for (door in doors) {
