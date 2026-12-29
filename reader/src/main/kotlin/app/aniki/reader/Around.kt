@@ -12,14 +12,18 @@ import app.aniki.core.Secrets
  * every ten minutes, and whenever the service connects.
  */
 class Around(private val context: Context) {
+    @Volatile
     var keyboard: String? = null
         private set
+    @Volatile
     var providers: Set<String> = emptySet()
         private set
+    @Volatile
     var browsers: Set<String> = emptySet()
         private set
     private var asked: Long? = null
 
+    @Synchronized
     fun ask(up: Long, anew: Boolean = false) {
         if (!anew && asked.let { it != null && up - it < AGAIN }) return
         asked = up

@@ -11,6 +11,9 @@ android {
         minSdk = 31
         targetSdk = 35
     }
+    // A JVM for each class of tests: after another class has used Android's announcements, Robolectric no longer puts
+    // TypingTest's own shadow in their place.
+    testOptions { unitTests.all { it.forkEvery = 1 } }
     lint {
         checkOnly += listOf("NewApi", "MissingPermission", "UnspecifiedRegisterReceiverFlag", "MissingClass", "MissingSuperCall")
         abortOnError = true

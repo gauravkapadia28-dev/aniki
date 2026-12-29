@@ -92,7 +92,7 @@ object Secrets {
 
 /**
  * Which fields were secret, window by window, so that a password stays unread when it is made visible. Once secret, a
- * field stays secret until its window is forgotten.
+ * field stays secret until its window is forgotten. The reader uses it from two threads.
  */
 class Memory {
     private val windows = HashMap<Int, MutableSet<String>>()
@@ -101,15 +101,42 @@ class Memory {
      * Whether the field is secret now or was before. [unique] is its unique id, [place] its place among the fields of
      * the same `id` in the window, those without one counted together.
      */
+    @Synchronized
     fun secret(window: Int, field: Field, unique: String?, place: Int): Boolean {
         // Both names are kept, because Android doesn't always tell the unique one.
         val keys = listOfNotNull(unique?.let { "unique\n$it" }, "place\n${field.id.orEmpty()}\n$place")
         val known = windows[window]
-        val yes = Secrets.secret(field) || known != null && keys.any { it in known }
+        val yes = Secrets.secret(field) || known != null && (keys.any { it in known } || field.editable && "any\n${field.id.orEmpty()}" in known)
         if (yes) windows.getOrPut(window) { HashSet() }.addAll(keys)
         return yes
     }
 
+    /**
+     * The same for a field whose place isn't known, as one that comes with an announcement. Then any secret field of the
+     * same `id` in the window counts, and without an `id` any secret field without one. A field with a unique id and no
+     * `id` is told by the unique one.
+     */
+    @Synchronized
+    fun source(window: Int, field: Field, unique: String?): Boolean {
+        val known = windows[window]
+        val id = field.id.orEmpty()
+        val yes = Secrets.secret(field) || known != null && (
+            unique != null && "unique\n$unique" in known ||
+                (unique == null || field.id != null) && ("any\n$id" in known || known.any { it.startsWith("place\n$id\n") })
+            )
+        if (yes) mark(window, field.id, unique)
+        return yes
+    }
+
+    /** A field whose place isn't known is secret. Every field of its `id` in the window counts as secret from now on. */
+    @Synchronized
+    fun mark(window: Int, id: String?, unique: String?) {
+        val keys = windows.getOrPut(window) { HashSet() }
+        keys.add("any\n${id.orEmpty()}")
+        unique?.let { keys.add("unique\n$it") }
+    }
+
+    @Synchronized
     fun forget(window: Int) {
         windows.remove(window)
     }

@@ -14,6 +14,7 @@ import app.aniki.core.Secrets
  * What one reading of a window gave. [lines], [title] and [address] are cleaned. [fields] are **not**: see [Input].
  * [whole]: nothing was cut off or failed. [buttons]: the pieces that can be clicked. [letters]: how much text stood
  * in the window, before anything was taken out. [named]: [title] is the window's own, not a heading inside it.
+ * [refused]: it is a page that isn't read.
  */
 class Read(
     val lines: List<String>,
@@ -25,6 +26,7 @@ class Read(
     val buttons: Int,
     val letters: Int,
     val named: Boolean = false,
+    val refused: Boolean = false,
 )
 
 /**
@@ -33,6 +35,19 @@ class Read(
  * others of its window. The hint and the label of [field] are cleaned.
  */
 class Input(val field: Field, val text: String?, val key: String, val focused: Boolean)
+
+/** What was asked of the field that an announcement came from. [hint] and [label] are **not cleaned**. */
+class Judged(
+    val secret: Boolean,
+    val editable: Boolean,
+    val visible: Boolean,
+    val focused: Boolean,
+    val id: String?,
+    val unique: String?,
+    val hint: String?,
+    val label: String?,
+    val bar: Boolean,
+)
 
 /**
  * Reads one window of one app, from top to bottom. [memory] is kept by the caller from reading to reading. The caller
@@ -43,6 +58,56 @@ class Input(val field: Field, val text: String?, val key: String, val focused: B
  */
 class Walk(private val memory: Memory, private val window: Int, private val clock: () -> Long = SystemClock::elapsedRealtime) {
     fun lines(root: AccessibilityNodeInfo?, windowTitle: CharSequence?): Read = Reading().read(root, windowTitle)
+
+    /**
+     * Judges one field by itself, as it was handed over with an announcement: its own signs, what [memory] holds of it,
+     * what it stands in and what stands in it. Its text is not asked for. Null: it can't be told, so nothing is kept.
+     */
+    fun judge(node: AccessibilityNodeInfo): Judged? = attempt {
+        val id = node.viewIdResourceName
+        val editable = node.isEditable || node.className?.toString() == EDIT_TEXT
+        val hint = cut(node.hintText)
+        val label = label(node)
+        val field = Field(node.isPassword, node.inputType, id, hint, label, node.maxTextLength, editable)
+        val unique = if (Build.VERSION.SDK_INT >= 33) node.uniqueId else null
+        var secret = memory.source(window, field, unique)
+        // The box around a field is often named, and not the field in it.
+        var around = if (secret) null else node.parent
+        var levels = 0
+        while (!secret && around != null && levels++ < AROUND) {
+            secret = Secrets.secret(plain(around))
+            around = around.parent
+        }
+        // A field whose label stands inside it.
+        if (!secret) {
+            for (i in 0 until minOf(node.childCount, INSIDE)) {
+                val child = node.getChild(i) ?: continue
+                secret = Secrets.secret(plain(child))
+                if (!secret) {
+                    val words = cut(child.text) ?: cut(child.contentDescription)
+                    secret = words != null && words.length <= LABEL && Secrets.secret(Field(false, field.input, id, words, label, field.longest, true))
+                }
+                if (secret) break
+            }
+        }
+        if (secret) memory.mark(window, id, unique)
+        Judged(secret, editable, node.isVisibleToUser, node.isFocused, id, unique, hint, label, isAddress(id))
+    }
+
+    /** What stands in the field that has passed [judge], or null if nothing or only its hint does. */
+    fun text(node: AccessibilityNodeInfo): String? {
+        if (node.isShowingHintText) return null
+        val text = cut(node.text) ?: return null
+        return text.takeUnless { it == cut(node.hintText) }
+    }
+
+    private fun plain(node: AccessibilityNodeInfo) = Field(node.isPassword, node.inputType, node.viewIdResourceName, null, null, -1, false)
+
+    private fun label(node: AccessibilityNodeInfo): String? {
+        val label = node.labeledBy ?: return null
+        if (label.isEditable || Secrets.secret(Field(label.isPassword, label.inputType, label.viewIdResourceName, null, null, -1, false))) return null
+        return cut(label.text) ?: cut(label.contentDescription)
+    }
 
     /** What was asked of a piece to judge it. */
     private class Facts(val field: Field, val unique: String?, val place: Int, val visible: Boolean, val focused: Boolean, val secret: Boolean)
@@ -95,7 +160,7 @@ class Walk(private val memory: Memory, private val window: Int, private val cloc
                 }
                 if (!passwords && !addressSeen) seek(root)
             }
-            if (passwords) return Read(emptyList(), null, null, emptyList(), false, whole, 0, 0)
+            if (passwords) return Read(emptyList(), null, null, emptyList(), false, whole, 0, 0, refused = true)
             return result(windowTitle)
         }
 
@@ -177,12 +242,6 @@ class Walk(private val memory: Memory, private val window: Int, private val cloc
                 place = -others.merge(id.orEmpty(), 1, Int::plus)!!
             }
             return Facts(field, unique, place, node.isVisibleToUser, focused, memory.secret(window, field, unique, place))
-        }
-
-        private fun label(node: AccessibilityNodeInfo): String? {
-            val label = node.labeledBy ?: return null
-            if (label.isEditable || Secrets.secret(Field(label.isPassword, label.inputType, label.viewIdResourceName, null, null, -1, false))) return null
-            return cut(label.text) ?: cut(label.contentDescription)
         }
 
         private fun leave() {
@@ -327,6 +386,8 @@ class Walk(private val memory: Memory, private val window: Int, private val cloc
         const val MS = 150L
         const val TITLE = 200
         const val LABEL = 40
+        const val AROUND = 6
+        const val INSIDE = 5
         const val EDIT_TEXT = "android.widget.EditText"
         val ADDRESS_BARS = listOf("url_bar", "location_bar_edit_text", "mozac_browser_toolbar_url_view", "address_bar", "omnibarTextInput")
         val BREAKS = Regex("[\\r\\n\\u2028\\u2029]+")

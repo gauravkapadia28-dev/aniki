@@ -6,7 +6,7 @@ fails when a class uses something that is listed for another, or that is listed 
 The reader has no screen of its own. It reads only while it is switched on in Aniki and in Android's accessibility settings.
 Then it keeps the text of the windows in front of you, and never that of a password field, of a password app or of an app you
 left out. It takes out codes, passwords and card numbers before anything is stored, presses nothing and changes nothing on the
-screen, and hands what it keeps to Aniki alone. What you type isn't kept yet.
+screen, and hands what it keeps to Aniki alone. What you type is kept only while that source is on.
 
 ## Doors
 
