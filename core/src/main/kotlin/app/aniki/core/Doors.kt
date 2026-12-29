@@ -177,12 +177,12 @@ object Doors {
             "android.accessibilityservice.AccessibilityService", "android.accessibilityservice.AccessibilityServiceInfo", "android.view.accessibility.AccessibilityEvent",
             "android.view.accessibility.AccessibilityNodeInfo", "android.view.accessibility.AccessibilityWindowInfo",
         ),
-        listOf("Eyes"), app = App.READER,
+        listOf("Eyes", "Walk"), app = App.READER,
     )
     val SCREEN_TYPED = Door(
         "screen_typed", "typed", "What you type, as Android tells an accessibility service of it", listOf("accessibility access for the reader"), listOf("screen.typed", "screen.keys"),
         listOf("android.accessibilityservice.AccessibilityService", "android.view.accessibility.AccessibilityEvent", "android.view.accessibility.AccessibilityNodeInfo"),
-        listOf("Eyes"), app = App.READER,
+        listOf("Eyes", "Walk"), app = App.READER,
     )
     val READER_STATE = Door(
         "reader_state", "pages", "What the reader itself did: started, ended, held back or paused", listOf("accessibility access for the reader"), listOf("screen.reader"),
