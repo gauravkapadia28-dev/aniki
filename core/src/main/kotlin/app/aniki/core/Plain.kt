@@ -108,10 +108,17 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             ))
             "phone.texts" -> Worded((if (text("way") == "out") "A text message to " else "A text message from ") + (text("number") ?: "a hidden number"), listOfNotNull(long("length")?.let { "$it letters long" }))
             "phone.text_words", "file.chat_words" -> Worded("What a message said", listOfNotNull(text("text")))
-            "screen.pages" -> Worded(
-                text("app")?.let { a -> text("title")?.let { "$it in ${app(a)}" } ?: "${app(a)} on the screen" } ?: spec.title,
-                listOfNotNull(text("address"), long("lines")?.let { if (it == 1L) "One line" else "${count(it)} lines" }),
-            )
+            "screen.pages" -> {
+                val taps = (long("taps") ?: 0) + (long("long_taps") ?: 0)
+                val swipes = long("scrolls") ?: 0
+                Worded(
+                    text("app")?.let { a -> text("title")?.let { "$it in ${app(a)}" } ?: "${app(a)} on the screen" } ?: spec.title,
+                    listOfNotNull(
+                        text("address"), long("lines")?.let { if (it == 1L) "One line" else "${count(it)} lines" },
+                        if (taps > 0 || swipes > 0) "$taps ${if (taps == 1L) "tap" else "taps"}, $swipes ${if (swipes == 1L) "swipe" else "swipes"}" else null,
+                    ),
+                )
+            }
             "screen.text" -> Worded(
                 text("app")?.let { "What was on the screen in ${app(it)}" } ?: spec.title,
                 (o["lines"] as? List<*>).orEmpty().mapNotNull { (it as? List<*>)?.getOrNull(1) as? String },

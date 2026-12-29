@@ -39,6 +39,12 @@ class PlainTest {
     fun whatTheReaderWillHandOver() {
         assertEquals("Trains in Chat", title("screen.pages", "app" to "com.example.chat", "title" to "Trains"))
         assertEquals("Chat on the screen", title("screen.pages", "app" to "com.example.chat"))
+        val counted = of("screen.pages", "app" to "com.example.chat", "title" to "Trains", "address" to "example.com", "lines" to 2, "taps" to 3, "long_taps" to 1, "scrolls" to 1)
+        assertEquals(listOf("example.com", "2 lines", "4 taps, 1 swipe"), counted.lines)
+        val once = of("screen.pages", "app" to "com.example.chat", "taps" to 1, "scrolls" to 0)
+        assertEquals(listOf("1 tap, 0 swipes"), once.lines)
+        val quiet = of("screen.pages", "app" to "com.example.chat", "taps" to 0, "long_taps" to 0, "scrolls" to 0)
+        assertTrue(quiet.lines.isEmpty())
         val page = of("screen.text", "app" to "com.example.chat", "of" to 0, "lines" to listOf(listOf(0, "First line"), listOf(2, "Second line")))
         assertEquals("What was on the screen in Chat" to listOf("First line", "Second line"), page.title to page.lines)
         val typed = of("screen.typed", "app" to "com.example.chat", "text" to "See you there", "into" to "Message")

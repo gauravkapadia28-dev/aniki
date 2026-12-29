@@ -124,6 +124,13 @@ class EyesTest {
         }
     }
 
+    private fun event(type: Int, window: Int) {
+        @Suppress("DEPRECATION")
+        val event = AccessibilityEvent.obtain(type)
+        ReflectionHelpers.setField(event, "mSourceWindowId", window)
+        eyes.onAccessibilityEvent(event)
+    }
+
     private fun handed(door: String = "screen_pages"): List<Parcel.Row> = lens.outbox.beyond(Doors.find(door)!!, 0, 1000)
 
     private fun fields(stream: String, door: String = "screen_pages"): List<Map<String, Any?>> =
@@ -363,6 +370,22 @@ class EyesTest {
         assertEquals("Aniki may have asked past the old numbers", listOf("a", null), rows.map { it.entry?.key })
         tally.finishOpen()
         assertEquals("finished once", 2, box.beyond(Doors.SCREEN_PAGES, 0, 10).size)
+    }
+
+    @Test
+    fun tapsAndScrollsAreCountedOncePerSwipe() {
+        start(window(1, APP, "one"))
+        idle(3000)
+        event(AccessibilityEvent.TYPE_VIEW_CLICKED, 1)
+        event(AccessibilityEvent.TYPE_VIEW_LONG_CLICKED, 1)
+        repeat(10) { event(AccessibilityEvent.TYPE_VIEW_SCROLLED, 1) }
+        event(AccessibilityEvent.TYPE_VIEW_CLICKED, 99)
+        idle(1000)
+        end()
+        val pages = fields("screen.pages").single()
+        assertEquals(1L, pages["taps"])
+        assertEquals(1L, pages["long_taps"])
+        assertEquals(1L, pages["scrolls"])
     }
 
     private companion object {
