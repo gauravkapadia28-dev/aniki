@@ -3,6 +3,7 @@ package app.aniki.reader
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageInfo
 import android.content.pm.ResolveInfo
@@ -90,7 +91,7 @@ class EyesTest {
     }
 
     @Suppress("DEPRECATION")
-    private fun window(id: Int, app: String, vararg texts: String, title: String? = "Sample", type: Int = AccessibilityWindowInfo.TYPE_APPLICATION, pip: Boolean = false): AccessibilityWindowInfo {
+    private fun window(id: Int, app: String, vararg texts: String, title: String? = "Sample", type: Int = AccessibilityWindowInfo.TYPE_APPLICATION, pip: Boolean = false, button: String? = null): AccessibilityWindowInfo {
         val root = AccessibilityNodeInfo.obtain().apply {
             packageName = app
             isVisibleToUser = true
@@ -100,6 +101,14 @@ class EyesTest {
                 packageName = app
                 isVisibleToUser = true
                 text = words
+            })
+        }
+        if (button != null) {
+            Shadow.extract<ShadowAccessibilityNodeInfo>(root).addChild(AccessibilityNodeInfo.obtain().apply {
+                packageName = app
+                isVisibleToUser = true
+                isClickable = true
+                text = button
             })
         }
         val window = AccessibilityWindowInfo.obtain()
@@ -372,6 +381,147 @@ class EyesTest {
         assertEquals("finished once", 2, box.beyond(Doors.SCREEN_PAGES, 0, 10).size)
     }
 
+    /** What Android would answer for its settings and its home screen, with invented apps. */
+    @Suppress("DEPRECATION")
+    private fun phone(label: String = "Easyways") {
+        fun answer(intent: Intent, app: String, name: String?) = shadowOf(context.packageManager).addResolveInfoForIntent(intent, ResolveInfo().apply {
+            activityInfo = ActivityInfo().apply {
+                packageName = app
+                this.name = "Page"
+                nonLocalizedLabel = name
+                applicationInfo = ApplicationInfo().apply {
+                    packageName = app
+                    flags = ApplicationInfo.FLAG_SYSTEM
+                }
+            }
+        })
+        answer(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), SETTINGS, label)
+        answer(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), HOME, "Home")
+    }
+
+    /** A window with a line and a button. */
+    private fun asking(app: String, words: String) = window(1, app, words, button = "OK")
+
+    /** Another window comes to the front, and stays for [ms]. */
+    private fun come(window: AccessibilityWindowInfo, ms: Long = 1000) {
+        show(window)
+        @Suppress("DEPRECATION")
+        val event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        ReflectionHelpers.setField(event, "mSourceWindowId", window.id)
+        eyes.onAccessibilityEvent(event)
+        idle(ms)
+    }
+
+    private fun objected(): List<String> = fields("screen.reader", "reader_state").filter { it["what"] == "objects" }.map { "${it["app"]} ${it["sign"]}" }
+
+    @Test
+    fun anAppThatAsksToTurnTheReaderOffIsNotedOnce() {
+        start(asking(APP, "Turn off Accessibility to go on"))
+        idle(3000)
+        changed(1)
+        idle(3000)
+        assertEquals(listOf("$APP text"), objected())
+    }
+
+    @Test
+    fun theReadersOwnNameAndThePhonesNameForThePageCount() {
+        phone()
+        start(asking(APP, "Stop AniKI reader first"))
+        come(asking("com.example.other", "Switch EASYWAYS off first"), 3000)
+        assertEquals(listOf("$APP text", "com.example.other text"), objected())
+    }
+
+    @Test
+    fun anAppThatSendsYouToTheAccessibilityPageIsNoted() {
+        phone()
+        start(window(1, APP, "welcome"))
+        come(window(2, SETTINGS, "a switch", title = "Easyways"))
+        assertEquals(listOf("$APP settings"), objected())
+    }
+
+    @Test
+    fun theAccessibilityPageFromTheHomeScreenIsNoSign() {
+        phone()
+        start(window(1, APP, "welcome"))
+        come(window(2, HOME, "icons"))
+        come(window(3, SETTINGS, "a switch", title = "Easyways"))
+        assertEquals(emptyList<String>(), objected())
+    }
+
+    @Test
+    fun thePageIsToldAlsoWhereTheSettingsAreLeftOut() {
+        phone()
+        want(true, without = listOf(SETTINGS))
+        connect()
+        come(window(1, APP, "welcome"))
+        come(window(2, SETTINGS, "a switch", title = "Easyways"))
+        assertEquals(listOf("$APP settings"), objected())
+        end()
+        assertEquals("nothing of the settings", emptyList<Map<String, Any?>>(), fields("screen.pages").filter { it["app"] == SETTINGS })
+    }
+
+    @Test
+    fun anAppThatIsGoneAtOnceThreeTimesIsNotedBeforeItsWindowIsEverRead() {
+        phone()
+        start(window(1, HOME, "icons"))
+        repeat(3) {
+            come(window(2, APP), 200)
+            come(window(1, HOME, "icons"), 200)
+        }
+        assertEquals(listOf("$APP closes"), objected())
+    }
+
+    @Test
+    fun anAppThatIsLeftOutIsNotNoted() {
+        phone()
+        want(true, without = listOf(APP))
+        connect()
+        repeat(3) {
+            come(asking(APP, "Turn off accessibility"), 200)
+            come(window(2, HOME, "icons"), 200)
+        }
+        assertEquals(emptyList<String>(), objected())
+        assertTrue(raw().none { APP in it })
+    }
+
+    @Test
+    fun anikisListShowsAtOnce() {
+        val shown = mutableListOf<String>()
+        lens.objections.notice = object : Notice {
+            override fun show(app: String) {
+                shown += app
+            }
+
+            override fun hide() = Unit
+        }
+        hatch.call("want", "screen_pages", Bundle().apply {
+            putBoolean("on", true)
+            putStringArrayList("objecting", arrayListOf(APP))
+        })
+        connect()
+        come(window(1, APP, "hello"))
+        assertEquals(listOf(APP), shown)
+        assertEquals(emptyList<String>(), objected())
+    }
+
+    @Test
+    fun withThePagesOffNoSignIsNoted() {
+        phone()
+        want(true, "screen_typed")
+        connect()
+        come(asking(APP, "Turn off accessibility"), 3000)
+        come(window(2, SETTINGS, "a switch", title = "Easyways"))
+        assertEquals(emptyList<String>(), objected())
+    }
+
+    @Test
+    fun withNoAnswerFromThePhoneTheWordsStillCount() {
+        start(window(1, APP, "welcome"))
+        come(window(2, SETTINGS, "a switch", title = "Accessibility"))
+        come(asking("com.example.other", "no screen reader, please"), 3000)
+        assertEquals(listOf("com.example.other text"), objected())
+    }
+
     @Test
     fun tapsAndScrollsAreCountedOncePerSwipe() {
         start(window(1, APP, "one"))
@@ -389,6 +539,8 @@ class EyesTest {
     }
 
     private companion object {
+        const val SETTINGS = "com.example.settings"
+        const val HOME = "com.example.home"
         const val APP = "com.example.notes"
     }
 }

@@ -12,9 +12,20 @@
     <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
 
     <!-- To see whether Aniki is there, and that it is Aniki that asks. And which apps are browsers, which are read,
-        and which keep passwords, which are not (Around.kt). -->
+        and which keep passwords, which are not. And which are the settings and the home screen, to tell whether an
+        app objects (Around.kt). -->
     <queries>
         <package android:name="app.aniki" />
+        <intent>
+            <action android:name="android.settings.ACCESSIBILITY_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
