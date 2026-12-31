@@ -8,15 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -27,12 +24,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,6 +57,8 @@ import app.aniki.record.Need
 import app.aniki.record.PauseTile
 import app.aniki.record.Standing
 import app.aniki.record.State
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** What the screens can ask for. */
 class Actions(
@@ -103,71 +102,54 @@ class Actions(
 
 internal val EDGE = 20.dp
 
+/** The recorder's tab: how it goes, and a line for each page that has more. */
 @Composable
-fun RecorderScreen(board: Board, numbers: Numbers, actions: Actions, inset: PaddingValues, ask: @Composable () -> Unit = {}) = ListPage(inset) {
-    item { Status(board, numbers, actions) }
-    item { ask() }
-    items(board.troubles, key = { it }) { Notice(it) }
-    numbers.backupTrouble?.let { item { Notice("The backup didn't work: $it") } }
-    if (numbers.backupFolder && !numbers.backupLocked) {
-        item {
-            Line("Backups are waiting", "From this version on they are locked, and for that they need a passphrase from you.") {
-                FilledTonalButton(onClick = { actions.open(Page.PASSPHRASE) }) { Text("Choose") }
+fun RecorderScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val numbers by model.numbers.collectAsState()
+    val checks by model.checks.collectAsState()
+    val guarded by model.guarded.collectAsState()
+    val last = fresh("last") { model.log.looks(null, 1).firstOrNull() }
+    val causes = fresh(board.recording to board.since, 15_000) { model.noticed.story(board).causes }.orEmpty()
+    val kinds = fresh("kinds", 30_000) { model.adding.kinds().size }
+    val today = LocalDate.now()
+    val rows = settings(
+        board, numbers, checks, causes, kinds, guarded, last?.let { if (hours(today).contains(it.to)) time(it.to) else moment(it.to) },
+        gapsLine(numbers.coverage, hours(today), hours(today.minusDays(1))), ::ago,
+    )
+    ListPage(inset) {
+        item { Status(board, actions) }
+        items(board.troubles, key = { "trouble $it" }) { Notice(it) }
+        numbers.backupTrouble?.let { item { Notice("The backup didn't work: $it") } }
+        if (numbers.backupFolder && !numbers.backupLocked) {
+            item {
+                Line("Backups are waiting", "From this version on they are locked, and for that they need a passphrase from you.") {
+                    FilledTonalButton(onClick = { actions.open(Page.PASSPHRASE) }) { Text("Choose") }
+                }
             }
         }
+        items(rows, key = { "row ${it.page}" }) { Into(it.title, it.about) { actions.open(it.page) } }
+        item { AskLine(actions) }
     }
-    if (numbers.needs.isNotEmpty()) {
-        item { Title("To record more") }
-        items(numbers.needs, key = { it.id }) { need ->
-            Line(need.title, need.why) { FilledTonalButton(onClick = { actions.allow(need) }) { Text(need.action.orEmpty()) } }
-        }
-    }
-    item { Title("Samsung Health's export") }
-    item { Export(numbers) }
-    item { Title("Today") }
-    item {
-        Quiet(
-            if (numbers.today.isEmpty()) "Nothing yet. Readings appear here a few minutes after they are taken." else "How many readings came in, and when the last one did. Tap one to see them.",
-            Modifier.padding(horizontal = EDGE).padding(bottom = 6.dp),
-        )
-    }
-    items(numbers.today, key = { it.stream }) { Amount(it, actions) }
 }
 
+/** From midnight to the last millisecond of a [date]. */
+private fun hours(date: LocalDate): LongRange = ZoneId.systemDefault().let { date.atStartOfDay(it).toInstant().toEpochMilli() until date.plusDays(1).atStartOfDay(it).toInstant().toEpochMilli() }
+
 @Composable
-private fun Status(board: Board, numbers: Numbers, actions: Actions) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp)) {
-    val coverage = numbers.coverage
+private fun Status(board: Board, actions: Actions) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Dot(if (board.recording) Color(0xFF2E9E5B) else MaterialTheme.colorScheme.outline)
-        Spacer(Modifier.width(12.dp))
-        Text(
-            if (board.recording) "Recording" else "Paused, nothing is read",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.semantics { heading() },
-        )
-    }
-    Spacer(Modifier.height(6.dp))
-    val since = board.since
-    if (since != null) Text("Without a break since ${moment(since)}", style = MaterialTheme.typography.bodyLarge)
-    if (coverage != null && coverage.to - coverage.from > 60 * 60_000L) {
-        val longest = coverage.longest
-        Quiet(
-            "${Checks.percent(coverage.share)} of the last ${Checks.span(coverage.to - coverage.from)} covered" +
-                (longest?.let { ", longest gap ${Checks.span(it.length)}" } ?: ""),
-            Modifier.padding(top = 2.dp),
-        )
-    }
-    numbers.cost?.let { Quiet("Takes about ${Checks.one(it)}% of the battery a day", Modifier.padding(top = 2.dp)) }
-    Slowed(board, actions)
-    Spacer(Modifier.height(14.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (board.recording) {
-            OutlinedButton(onClick = actions.pause) { Text("Pause") }
-            TextButton(onClick = actions.roundNow) { Text("Read everything now") }
-        } else {
-            Button(onClick = actions.go) { Text("Record") }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(
+                if (board.recording) "Recording" else "Paused, nothing is read",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            board.since?.let { Quiet("Without a break since ${moment(it)}") }
         }
+        if (board.recording) FilledTonalButton(onClick = actions.pause) { Text("Pause") } else Button(onClick = actions.go) { Text("Record") }
     }
+    Slowed(board, actions)
 }
 
 /** How the recorder holds back today to spare the battery. */
@@ -202,8 +184,15 @@ internal fun Export(numbers: Numbers) {
 }
 
 @Composable
-fun SourcesScreen(board: Board, actions: Actions, inset: PaddingValues) = ListPage(inset) {
+fun SourcesScreen(board: Board, numbers: Numbers, actions: Actions, inset: PaddingValues) = ListPage(inset) {
     item { Heading("Sources", "Where things come from. One that is off isn't read. Tap one for what it reads, what it brought and what to leave out.") }
+    if (numbers.needs.isNotEmpty()) {
+        item { Title("To record more") }
+        // Some needs have the name of a source.
+        items(numbers.needs, key = { "need ${it.id}" }) { need ->
+            Line(need.title, need.why) { FilledTonalButton(onClick = { actions.allow(need) }) { Text(need.action.orEmpty()) } }
+        }
+    }
     for (group in Group.entries) {
         val here = board.sources.filter { it.source.group == group }
         if (here.isEmpty()) continue
@@ -245,8 +234,10 @@ private fun SourceLine(standing: Standing, actions: Actions) = Row(
 
 @Composable
 fun ChecksScreen(checks: List<Check>, actions: Actions, inset: PaddingValues) = ListPage(inset) {
-    item { Heading("Checks", "How well Aniki records on this phone, and what it costs.") }
+    item { Heading("Checks and tests", "How well Aniki records on this phone, and what it costs.") }
     if (checks.isEmpty()) item { Quiet("Working it out…", Modifier.padding(horizontal = EDGE)) }
+    val (passed, all) = counted(checks)
+    if (all > 0 && passed == all) item { Text(if (all == 1) "The one check passed." else "All $all checks passed.", Modifier.padding(horizontal = EDGE, vertical = 6.dp), style = MaterialTheme.typography.titleLarge) }
     items(checks, key = { it.question }) { CheckCard(it) }
     item {
         Column(Modifier.padding(horizontal = EDGE, vertical = 12.dp)) {
@@ -254,15 +245,6 @@ fun ChecksScreen(checks: List<Check>, actions: Actions, inset: PaddingValues) = 
             Quiet("You see all of it before you share it.", Modifier.padding(top = 6.dp))
         }
     }
-}
-
-/** The backups, and who may look into the app. */
-@Composable
-fun SafeScreen(numbers: Numbers, guarded: Boolean, actions: Actions, inset: PaddingValues) = ListPage(inset) {
-    item { Heading("Backup and lock", "A copy for when this phone is lost, and a lock against others.") }
-    backups(numbers, actions)
-    whoMayLook(guarded, actions)
-    olderFiles(numbers, actions)
 }
 
 internal fun LazyListScope.backups(numbers: Numbers, actions: Actions) {
@@ -407,6 +389,17 @@ internal fun Line(title: String, about: String, action: @Composable () -> Unit) 
         action()
     }
 
+/** How many readings came in today, stream by stream, for a list that is folded out. */
+internal fun LazyListScope.cameIn(today: List<Tally>, actions: Actions) {
+    item {
+        Quiet(
+            if (today.isEmpty()) "Nothing yet. Readings appear here a few minutes after they are taken." else "How many readings came in, and when the last one did. Tap one to see them.",
+            Modifier.padding(horizontal = EDGE).padding(bottom = 6.dp),
+        )
+    }
+    items(today, key = { "today ${it.stream}" }) { Amount(it, actions) }
+}
+
 @Composable
 private fun Amount(tally: Tally, actions: Actions) = Row(
     Modifier.fillMaxWidth().clickable { Log.sourceOf(tally.stream)?.let { actions.open(Page.source(it)) } }.padding(horizontal = EDGE, vertical = 5.dp),
@@ -456,7 +449,7 @@ private fun weekday(day: Long): String =
 @Composable
 internal fun time(t: Long): String = DateUtils.formatDateTime(LocalContext.current, t, DateUtils.FORMAT_SHOW_TIME)
 
-private fun ago(t: Long): String {
+internal fun ago(t: Long): String {
     val now = System.currentTimeMillis()
     if (now - t in 0 until DateUtils.MINUTE_IN_MILLIS) return "just now"
     return DateUtils.getRelativeTimeSpanString(t, now, DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() }

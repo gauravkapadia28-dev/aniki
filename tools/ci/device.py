@@ -360,21 +360,31 @@ def flip(words: str) -> bool:
 
 
 def show(what: str) -> bool:
-    """Opens a tab, or one of the parts that the recorder's tab has."""
+    """Opens a tab, or one of the pages that the recorder's tab leads to."""
     if what in ("Now", "Timeline", "Portrait"):
         return tap(what)
     if not tap("Recorder"):
         return False
-    # The version that is out may still have a tab for each of them. There the first look is all there is.
-    return tap("Overview", 3) or True if what == "Recorder" else tap(what)
+    # The version that is out still has a tab for each of them. There the first look is all there is, and the names are the same.
+    if what == "Recorder":
+        return tap("Overview", 1) or True
+    top()
+    return seek(lambda n: is_it(n, what)) and tap(what, 3)
 
 
 def page(where: str, *words) -> bool:
-    """Opens a tab or a part of one, and from there one thing after the other."""
+    """Opens a tab or a page of the recorder's, and from there one thing after the other."""
     if not show(where):
         return False
     top()
     return all(seek(lambda n: is_it(n, name)) and tap(name, 3) for name in words)
+
+
+def read_all() -> bool:
+    """Has everything read at once. The version that is out has the button on the recorder's tab, this one above what was read."""
+    show("Recorder")
+    top()
+    return tap("Read everything now", 1) or show("What was read") and tap("Read everything now")
 
 
 def is_it(node, words: str) -> bool:
@@ -523,9 +533,7 @@ def everything_allowed() -> None:
     for lux in ("140", "20"):
         adb("emu", "sensor", "set", "light", lux)
         time.sleep(2)
-    show("Recorder")
-    top()
-    expect("There is a button for a round at once", tap("Read everything now"))
+    expect("There is a button for a round at once", read_all())
     time.sleep(20)
     launch(15)
     now = standing()
@@ -548,10 +556,10 @@ def everything_allowed() -> None:
     picture("sources")
     scroll(2)
     picture("sources-further-down")
-    show("Backup and lock")
+    show("Backup")
     time.sleep(3)
-    picture("backup-and-lock")
-    show("Checks")
+    picture("backup")
+    show("Checks and tests")
     time.sleep(5)
     picture("checks")
     scroll(2)
@@ -561,9 +569,7 @@ def everything_allowed() -> None:
         if events("phone.location"):
             return True
         # Older simulated phones may take minutes to find out where they are.
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(5)
         return len(events("phone.location")) > 0
 
@@ -626,9 +632,7 @@ ITS_OWN = {
 def nothing_goes_unlogged() -> None:
     """Android keeps its own record of accesses. The log of reads has to know of each of them (T1)."""
     launch(3)
-    show("Recorder")
-    top()
-    tap("Read everything now")
+    read_all()
     time.sleep(15)
     # Android's record first, or it could hold an access that is newer than the log.
     noted = accesses() + accesses(MATE)
@@ -679,7 +683,7 @@ def pages() -> None:
     looked = seek(lambda n: is_it(n, "Calendar")) and tap("Calendar", 5)
     expect("A read opens to what it brought (T7)", looked and until(lambda: shows("What it brought"), 10))
     picture("read-page")
-    show("Checks")
+    show("Checks and tests")
     time.sleep(3)
     report = seek(lambda n: is_it(n, "The test report")) and tap("The test report", 10)
     expect("The report is shown before it can be shared (G9)", report and until(lambda: shows("Aniki test report") and shows("Share it"), 10))
@@ -696,9 +700,7 @@ def one_left_out() -> None:
         sh(f"content insert --uri content://com.android.calendar/events --bind calendar_id:i:{number[1] if number else 1} --bind title:s:{title}"
            f" --bind dtstart:l:{t + 3_600_000} --bind dtend:l:{t + 7_200_000} --bind eventTimezone:s:UTC")
         launch(3)
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(5)
         return any(title in str(e) for e in events("phone.calendar"))
 
@@ -768,9 +770,7 @@ def androids_diary() -> None:
     rest()
     time.sleep(3)
     launch(3)
-    show("Recorder")
-    top()
-    tap("Read everything now")
+    read_all()
     until(lambda: last("phone.diary"), 40)
     first = last("phone.diary")
     notes.append(f"Android's diary, the first time: {str(first)[:700]}")
@@ -789,9 +789,7 @@ def androids_diary() -> None:
     awake()
     up = clock()
     launch(6)
-    show("Recorder")
-    top()
-    tap("Read everything now")
+    read_all()
     until(lambda: len(events("phone.diary")) > 1, 40)
     rows = query("SELECT r.t0, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.diary' ORDER BY r.id")
     told = [(t0 + row[0], row[2]) for t0, enc, body in rows for row in ledger.unpack(enc, body, t0).get("rows", [])]
@@ -817,8 +815,7 @@ def imports() -> None:
     sh("am start -W -n com.android.settings/.Settings")
     time.sleep(3)
     launch(14)  # the last seconds of the log of app use are left for the next time
-    show("Recorder")
-    top()
+    show("What was read")
 
     def read(words: str) -> list:
         tap("Read everything now")
@@ -850,9 +847,7 @@ def health() -> None:
         time.sleep(5)
         said = adb("logcat", "-d", "-s", "Invented:I").splitlines()[-1]
         launch(3)
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(12)
         return said
 
@@ -874,9 +869,7 @@ def from_guna() -> None:
 
     def ask() -> None:
         launch(3)
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(8)
 
     def entries() -> list:
@@ -925,9 +918,7 @@ def hears() -> bool:
 
 def read_now(wait=8) -> None:
     launch(3)
-    show("Recorder")
-    top()
-    tap("Read everything now")
+    read_all()
     time.sleep(wait)
 
 
@@ -1131,6 +1122,16 @@ CALM: list[tuple[str, str, tuple[str, ...], str]] = [
     ("everybody", "Portrait", ("People", "Everybody"), "Last on "),
     ("listening", "Portrait", ("Listening and watching",), "The last 7 days, compared with the 4 weeks before"),
     ("gives-away", "Portrait", ("What gives you away",), "What each source tells about you, alone or missing"),
+    ("recorder", "Recorder", (), "Recording"),
+    ("sources", "Recorder", ("Sources",), "Where things come from."),
+    ("what-was-read", "Recorder", ("What was read",), "Every time Aniki looked somewhere"),
+    ("gaps", "Recorder", ("Gaps",), "When Aniki didn't record, in the last 7 days."),
+    ("battery", "Recorder", ("Battery",), "What Aniki takes from the battery"),
+    ("storage", "Recorder", ("Storage",), "How much room the ledger takes"),
+    ("backup", "Recorder", ("Backup",), "A copy for when this phone is lost."),
+    ("lock", "Recorder", ("Lock",), "A lock against others."),
+    ("files", "Recorder", ("Files you added",), "What came from files."),
+    ("checks-and-tests", "Recorder", ("Checks and tests",), "How well Aniki records on this phone"),
     ("app-use", "Portrait", ("The phone", "App use over the months"), "Hours a day. Android counts in stretches of 30 days"),
 ]
 
@@ -1520,8 +1521,7 @@ def exports() -> None:
     """Exports of Samsung Health: the first by hand, the next by themselves."""
     launch(3)
     show("Sources")
-    top()
-    expect("There is a button for the folder of the export", tap("Choose"))
+    expect("There is a button for the folder of the export", seek(lambda n: is_it(n, "Choose")) and tap("Choose"))
     time.sleep(4)
     picture("export-folder")
     there = bool(until(lambda: shows("samsunghealth_test") or shows("Samsung Health"), 10))
@@ -1533,8 +1533,7 @@ def exports() -> None:
     expect("The export is read (H2)", len(nights) == 3, f"{standing().get('export')} {nights} {found}")
     expect("Each row comes with its finer detail (H3)", nights and all("rmssd" in n.get("detail", {}).get("binning_data", "") for n in nights), nights[:1])
     expect("What nobody knows is kept or listed (H3)", len(events("samsung.new.thing")) == 1 and found.get("unread") == ["readme.html"], found)
-    show("Recorder")
-    top()
+    show("Files you added")
     told = until(lambda: shows("The newest is from") and shows("It covers"), 10) or (scroll(1), shows("The newest is from") and shows("It covers"))[1]
     expect("The screen says how old it is and what it covers (H5)", told)
     picture("export-read")
@@ -1737,15 +1736,15 @@ def low_battery() -> None:
     """The battery runs low, and fills again (B4)."""
     sh("dumpsys battery unplug")
     launch(3)
-    show("Recorder")
-    top()
     for level, pace, words in ((15, "sparing", "Slowed down"), (8, "bare", "almost empty")):
         sh(f"dumpsys battery set level {level}")
         time.sleep(2)
         tap("OK", 2)  # Android's own warning
-        tap("Read everything now")
+        read_all()
         got = until(lambda: last("recorder.pace").get("pace") == pace, 20)
         expect(f"At {level}% it slows down and writes it down (B4)", got, events("recorder.pace")[-3:])
+        show("Recorder")
+        top()
         expect(f"At {level}% the screen says so (B4)", until(lambda: shows(words), 10))
         picture(f"battery-at-{level}")
     sh("dumpsys battery set level 15")
@@ -1850,7 +1849,7 @@ def backed_up() -> None:
     """Chooses a passphrase and a folder the way its owner would, then puts the files together again on this computer."""
     os.environ["ANIKI_PASSPHRASE"] = WORDS
     launch(3)
-    show("Backup and lock")
+    show("Backup")
     time.sleep(3)
     expect("Without a passphrase there is no backup (L12)", tap("Choose a passphrase") and not shows("Pick a folder"))
     time.sleep(2)
@@ -1934,7 +1933,7 @@ def backed_up() -> None:
     ends = [run[4] for run in lives()]
     expect("A run ends where the clock was moved (L4)", "the clock was moved" in ends, ends)
     launch(3)
-    show("Backup and lock")
+    show("Backup")
     time.sleep(3)
     tap("Try the passphrase")
     time.sleep(1)
@@ -1970,7 +1969,7 @@ def readable() -> None:
     sh("settings put system font_scale 1.5")
     launch(6)
     picture("dark-and-large")
-    for page in ("Sources", "Backup and lock", "Checks"):
+    for page in ("Sources", "Backup", "Checks and tests"):
         expect(f"In the dark and with large letters {page} can be reached (S11)", show(page))
         picture(f"dark-{page.lower().replace(' ', '-')}")
     show("Recorder")
@@ -2002,10 +2001,10 @@ def withdrawn_one_by_one() -> None:
         expect(f"Without {permission} the rest goes on (G4)", fine, f"back: {came}, {source}: {now.get(source)}, failing: {others}, {crashes()[:600]}")
         if permission == "READ_CALENDAR":
             launch(5)
-            show("Recorder")
-            top()
+            # What could still be allowed stands at the top of this page.
+            opened = show("Sources") and until(lambda: shows("Where things come from"), 10)
             asked = shows("Read the calendar") or (scroll(1), shows("Read the calendar"))[1]
-            expect("What was taken back in Android is not asked for again (T4)", not asked)
+            expect("What was taken back in Android is not asked for again (T4)", opened and not asked)
         sh(f"pm grant {APP} android.permission.{permission}")
     launch(5)
 
@@ -2090,8 +2089,7 @@ def restarted() -> None:
     quiet = [d for d, *_ in reads()[log:] if d in ("health_connect", "calendar", "call_list", "usage_log")]
     expect("What is kept elsewhere waits until the phone has started up", not quiet, quiet)
     launch(3)
-    show("Recorder")
-    top()
+    show("What was read")
 
     def again() -> bool:
         tap("Read everything now")
@@ -2137,7 +2135,7 @@ def brought_back() -> None:
         if file.name.endswith(".age"):
             adb("push", str(file), "/sdcard/Documents/Old/", check=True)
     launch(8)
-    show("Backup and lock")
+    show("Backup")
     time.sleep(3)
     seek(lambda n: is_it(n, "Choose a passphrase"))
     tap("Choose a passphrase")
@@ -2312,9 +2310,7 @@ def ask_for_a_position() -> None:
     place(51.4779, 0.0)
     launch(8)
     for _ in range(3):
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(5)
         place(51.4779, 0.0)
         time.sleep(5)
