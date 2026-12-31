@@ -52,6 +52,7 @@ import app.aniki.record.sources.Photos
 import app.aniki.record.sources.Places
 import app.aniki.record.sources.SamsungExports
 import app.aniki.record.sources.Screen
+import app.aniki.record.sources.ScreenTotals
 import app.aniki.record.sources.SensorList
 import app.aniki.record.sources.Steps
 import app.aniki.record.sources.TextsKept
@@ -129,6 +130,7 @@ class Aniki : Application(), Host {
             Screen(),
             Apps(),
             AppTotals(),
+            ScreenTotals(),
             AppData(),
             AndroidsDiary(),
             Audio(),
