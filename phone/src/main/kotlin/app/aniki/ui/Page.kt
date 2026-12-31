@@ -79,6 +79,7 @@ object Page {
     fun finding(id: String) = "finding:$id"
     fun event(kind: String, lastBefore: Long) = "event:$kind:$lastBefore"
     fun review(date: Long) = "review:$date"
+    fun week(number: Long) = "week:$number"
 
     /** What played, and what comes back. */
     const val LISTENING = "listening:"

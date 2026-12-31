@@ -652,7 +652,7 @@ private fun LazyListScope.spreadOf(spread: Spread, actions: Actions, worked: Wor
 }
 
 @Composable
-private fun SpreadHours(spread: Spread) = Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 4.dp)) {
+internal fun SpreadHours(spread: Spread) = Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 4.dp)) {
     Spacer(Modifier.width(LABEL))
     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
         for (name in spread.hours) Text(name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -672,7 +672,7 @@ private fun Legend() = FlowRow(Modifier.padding(start = EDGE + HOURS, end = EDGE
 
 /** One row for each day of a week, with its label and its parts across the day. */
 @Composable
-private fun WeekRows(spread: Spread, pick: (Long) -> Unit) = Column(Modifier.padding(horizontal = EDGE)) {
+internal fun WeekRows(spread: Spread, pick: (Long) -> Unit) = Column(Modifier.padding(horizontal = EDGE)) {
     val tints = tints()
     val grid = MaterialTheme.colorScheme.outlineVariant
     val today = LocalDate.now().toEpochDay()

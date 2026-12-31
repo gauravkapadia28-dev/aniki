@@ -103,13 +103,16 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
 @Composable
 fun FindingsScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     val story = fresh("findings", 60_000) { model.findings() }
-    FindingsPage(story, model.words, model::titled, model::dated, actions, inset) { AskLine(actions, "long") }
+    // A week is over once in seven days.
+    val weeks = fresh("weeks", 600_000) { model.weeks() }.orEmpty()
+    FindingsPage(story, weeks, model.words, model::titled, model::dated, actions, inset) { AskLine(actions, "long") }
 }
 
 @Composable
-internal fun FindingsPage(story: FindingsStory?, words: LinkWords, titled: (String) -> String, dated: (Long) -> String, actions: Actions, inset: PaddingValues, ask: @Composable () -> Unit) {
+internal fun FindingsPage(story: FindingsStory?, weeks: List<Long>, words: LinkWords, titled: (String) -> String, dated: (Long) -> String, actions: Actions, inset: PaddingValues, ask: @Composable () -> Unit) {
     // The folds that are open, by their names.
     var unfolded by rememberSaveable { mutableStateOf("") }
+    var allWeeks by rememberSaveable { mutableStateOf(false) }
     ListPage(inset) {
         item { Heading("Findings", "What goes with what on your days, and what was different after something happened.") }
         if (story == null) return@ListPage
@@ -139,6 +142,10 @@ internal fun FindingsPage(story: FindingsStory?, words: LinkWords, titled: (Stri
         }
         if (story.reviews.isNotEmpty()) fold("back", "Looking back", many(story.reviews.size, "review")) {
             items(story.reviews, key = { "review ${it.date}" }) { Into("${dated(it.from)} to ${dated(it.date)}", null) { actions.open(Page.review(it.date)) } }
+        }
+        if (weeks.isNotEmpty()) fold("weeks", "Week by week", many(weeks.size, "week")) {
+            items(if (allWeeks) weeks else weeks.take(12), key = { "week $it" }) { Into(WeekStory.title(it, words), null) { actions.open(Page.week(it)) } }
+            if (!allWeeks && weeks.size > 12) item { TextButton(onClick = { allWeeks = true }, Modifier.padding(horizontal = 8.dp)) { Text("Show all") } }
         }
         item { Quiet(story.fooled, Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
         item { Quiet(LinkWords.NOT_WHY, Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }

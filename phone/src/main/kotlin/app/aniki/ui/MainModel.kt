@@ -475,6 +475,10 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     /** The review that was made on a date, or null when there is none. Only that of the version with everything in it is shown. */
     suspend fun review(date: Long): ReviewStory? = withContext(Dispatchers.IO) { Reviews.all(ledger, Side.WITH).lastOrNull { it.date == date }?.let { ReviewStory.of(it, Register.own.measures, words) } }
 
+    /** The weeks that are over, and what one of them brought. */
+    suspend fun weeks(): List<Long> = withContext(Dispatchers.IO) { WeekStory.weeks(app.made.known(Side.WITH), Register.own.measures, story.names().zones.day(System.currentTimeMillis())) }
+    suspend fun week(week: Long): WeekStory = withContext(Dispatchers.IO) { WeekStory.of(week, app.made.known(Side.WITH), app.made.with.found(), Verdict.left(ledger), Register.own.measures, words) }
+
     /** What the tab Findings shows. */
     suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
         FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family })
