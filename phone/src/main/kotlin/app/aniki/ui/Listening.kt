@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.aniki.core.Checks
@@ -177,10 +179,11 @@ private const val HOUR = 60 * MIN
 
 @Composable
 internal fun ListeningPage(board: Board, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val latest by rememberUpdatedState(board)
     val (heard, lack) = fresh(Page.LISTENING, 60_000) {
         val now = System.currentTimeMillis()
         val heard = model.story.listening(now)
-        heard to if (heard == null) model.noticed.lacks(board, now).firstOrNull { it.page == Page.source(Doors.PLAYERS.source) } else null
+        heard to if (heard == null) model.noticed.story(latest, now).lacks.firstOrNull { it.page == Page.source(Doors.PLAYERS.source) } else null
     } ?: return
     ListenedPage(heard, lack, actions, inset)
 }
