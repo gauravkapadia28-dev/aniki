@@ -157,8 +157,11 @@ class NetworkState(private val whereabout: Whereabout) : Source("network", "Wi-F
     }
 }
 
-/** The entry of [stream] that came last, to compare with, so that a start of the recorder isn't taken for a change. */
-private fun Recording.last(stream: String): String = ledger.newest(stream)?.entry?.let { Entry.text(it.enc, it.body) }.orEmpty()
+/**
+ * The entry of [stream] that came last, to compare with, so that a start of the recorder isn't taken for a change. The time
+ * it bears doesn't count, because one that was made while the clock was wrong may seem to come from the future.
+ */
+private fun Recording.last(stream: String): String = ledger.record(ledger.lastOf(stream))?.entry?.let { Entry.text(it.enc, it.body) }.orEmpty()
 
 /** Which country's network the phone is on (72.3). None of the four answers needs a right, and none names the phone or its number. */
 class Operator : Source("operator", "Your network and its country", "Which country's mobile network the phone is on, whether it is roaming, and whose SIM it has. Never your number.", Group.PLACES, Way.ARRIVES) {
