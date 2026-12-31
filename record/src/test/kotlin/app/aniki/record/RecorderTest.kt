@@ -439,6 +439,43 @@ class RecorderTest {
     }
 
     @Test
+    fun someLooksLieApartOnTheChargerToo() {
+        class Weekly : Source("weekly", "Weekly", "", Group.DEVICE, Way.KEPT) {
+            var visits = 0
+            private val door = Door("the door", id, "A door", brings = emptyList(), looked = true)
+            override val doors = listOf(door)
+            override val every get() = 7 * 24 * hour
+            override val apart get() = every
+            override fun visit(r: Recording) = r.look(door) {
+                visits++
+                Unit
+            }
+        }
+        battery = Power(60.0, charging = true, saver = false)
+        val first = Weekly()
+        val r = recorder(first)
+        r.start("test")
+        r.settle()
+        repeat(48) {
+            time.move(hour)
+            r.round()
+        }
+        assertEquals(1, first.visits)
+        r.stop("test")
+        r.settle()
+        val second = Weekly()
+        val again = recorder(second)
+        again.start("test")
+        again.settle()
+        assertEquals("a new start of the recorder doesn't forget it", 0, second.visits)
+        again.also { it.visit(asked = true) }.settle()
+        assertEquals("the owner may ask at any time", 1, second.visits)
+        time.move(7 * 24 * hour)
+        again.round()
+        assertEquals(2, second.visits)
+    }
+
+    @Test
     fun aPhoneThatHasJustStartedIsLeftToItself() {
         val log = Clerk("log", way = Way.KEPT)
         val ear = Clerk("ear")
