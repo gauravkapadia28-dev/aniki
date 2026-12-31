@@ -209,6 +209,10 @@ class EraseTest {
         prefs.alike = mapOf("Quokka Marlowe" to setOf("0555 7650009"))
         assertEquals(1, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
         assertFalse("557650009" in raw("erase.db"))
+        // And by the number alone, as a text message writes it.
+        ledger.append(listOf(entry("phone.notices", t + 1, null, "id" to "q@1", "app" to "com.example.chat", "kind" to "msg", "from" to "Quokka Marlowe")))
+        assertEquals(1, erasure.erase(Meant.Person(listOf("+995557650009")), one.end).count)
+        assertFalse("Quokka" in raw("erase.db"))
     }
 
     @Test
