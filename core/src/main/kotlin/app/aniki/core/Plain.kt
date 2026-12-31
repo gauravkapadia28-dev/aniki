@@ -152,6 +152,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "screen.reader" -> reader(text("what"), text("app")?.let(app), long("seconds"), spec.title)
             "phone.calendar" -> plan(o, e.t0).let { Worded(text("title") ?: "A plan without a name", it) }
             "phone.photos" -> Worded("A ${text("kind") ?: "photo"}", listOfNotNull(if ("latitude" in o) "The camera noted where" else null, (e.t1 - e.t0).takeIf { it > 0 }?.let { "${Checks.span(it)} long" }))
+            "phone.recordings" -> Worded(long("length_s")?.let { "You recorded ${Checks.span(it * 1000)} of sound" } ?: "You made a sound recording", listOfNotNull(text("app")?.let { "With ${app(it)}" }))
             "phone.apps" -> Worded("Apps in front of you", listOf((o["names"] as? List<*>).orEmpty().map { app("$it".substringBefore('/')) }.distinct().joinToString(", ")))
             "phone.screen_totals" -> Worded(
                 PERIODS[text("span")]?.let { "Android's total of the screen for $it" } ?: spec.title,

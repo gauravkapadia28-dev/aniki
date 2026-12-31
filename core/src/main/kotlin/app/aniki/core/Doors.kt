@@ -159,6 +159,11 @@ object Doors {
         listOf("android.provider.MediaStore", "android.media.ExifInterface", "android.content.ContentResolver.openFileDescriptor", "android.os.ParcelFileDescriptor"), listOf("Photos"),
         looked = true, provider = "media",
     )
+    val RECORDINGS = Door(
+        "recordings", "recordings", "The phone's list of sound recordings, and the length of one from its file where the list has none", listOf("READ_MEDIA_AUDIO", "READ_EXTERNAL_STORAGE"), listOf("phone.recordings"),
+        listOf("android.provider.MediaStore", "android.media.MediaMetadataRetriever", "android.content.ContentResolver.openFileDescriptor", "android.os.ParcelFileDescriptor"), listOf("Recordings"),
+        looked = true, provider = "media",
+    )
     val WEATHER = Door(
         "weather_file", "weather", "The file with the weather of many cities that comes inside Aniki", brings = listOf("world.weather"),
         by = listOf("android.content.res.AssetManager", "android.content.Context.getAssets"), where = listOf("CityWeather"), looked = true,
@@ -234,7 +239,7 @@ object Doors {
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, ALARM, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, CAR, LIGHT, NEAR, PRESSURE,
         TEMPERATURE, HUMIDITY, BLUETOOTH, PAIRED, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
-        CALLS, CONTACTS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        CALLS, CONTACTS, CALENDAR, PHOTOS, RECORDINGS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
         APP_TOTALS,
         SCREEN_TOTALS,
         APP_DATA,
