@@ -10,18 +10,20 @@ private fun isNumber(text: String): Boolean = text.none { it.isLetter() } && tex
 
 /**
  * Somebody as the phone's contacts have them: a name, and the numbers that are theirs alone. Whether two numbers are the
- * same is for Android to say, which knows how each country writes them, so that comes in as `same`.
+ * same is for Android to say, which knows how each country writes them, so that comes in as `same`. Numbers that stand
+ * under another name as well are [shared].
  */
-data class Contact(val name: String, val numbers: List<String>) {
+data class Contact(val name: String, val numbers: List<String>, val shared: List<String> = emptyList()) {
     companion object {
         /** [rows] hold a name and a number each. A number that stands under two names may be a shared line. It says nothing about who is who, so nobody gets it. */
         fun of(rows: List<Pair<String, String>>, same: (String, String) -> Boolean): List<Contact> {
             val by = rows.groupBy { tail(it.second) }
             fun shared(name: String, number: String) = by.getValue(tail(number)).any { (other, its) -> other != name && (its == number || same(its, number)) }
             return rows.groupBy({ it.first }, { it.second }).map { (name, all) ->
-                val own = ArrayList<String>()
-                for (number in all) if (own.none { it == number || same(it, number) } && !shared(name, number)) own += number
-                Contact(name, own.sorted())
+                val each = ArrayList<String>()
+                for (number in all) if (each.none { it == number || same(it, number) }) each += number
+                val (both, own) = each.sorted().partition { shared(name, it) }
+                Contact(name, own, both)
             }
         }
 
@@ -31,10 +33,10 @@ data class Contact(val name: String, val numbers: List<String>) {
             return all.filter { c -> c.name in names || c.numbers.any { n -> by[tail(n)].orEmpty().any { it == n || same(it, n) } } }
         }
 
-        /** What is new among [now], or has changed since it was [kept]. One without a number of their own ties nothing, and counts only if there was one before. */
+        /** What is new among [now], or has changed since it was [kept]. One without a number of their own ties nothing, and counts only if there was one before. Of what is shared, only that is told which was theirs alone. */
         fun news(now: List<Contact>, kept: Collection<Contact>): List<Contact> {
             val before = kept.associate { it.name to it.numbers }
-            return now.filter { it.numbers != before[it.name].orEmpty() }
+            return now.filter { it.numbers != before[it.name].orEmpty() }.map { c -> c.copy(shared = c.shared.filter { it in before[c.name].orEmpty() }) }
         }
 
         /** All names and numbers by which somebody in [who] goes, as [contacts] tie them. */
@@ -52,11 +54,15 @@ data class Contact(val name: String, val numbers: List<String>) {
 
         /**
          * The numbers that the names in [who] had at any time, as [seen] has them, the oldest first. One that somebody else
-         * had later is that person's now, and isn't among them.
+         * had later, or had as well, is no longer theirs alone, and isn't among them.
          */
         fun former(who: Set<String>, seen: List<Contact>, same: (String, String) -> Boolean): Set<String> {
             val out = LinkedHashMap<String, Unit>()
-            for (c in seen) if (c.name in who) for (number in c.numbers) out[number] = Unit else out.keys.removeAll { old -> c.numbers.any { it == old || same(it, old) } }
+            for (c in seen) {
+                val lost = if (c.name in who) c.shared else c.numbers
+                out.keys.removeAll { old -> lost.any { it == old || same(it, old) } }
+                if (c.name in who) for (number in c.numbers) out[number] = Unit
+            }
             return out.keys
         }
     }
