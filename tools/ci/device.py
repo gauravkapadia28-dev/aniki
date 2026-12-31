@@ -958,6 +958,9 @@ def with_the_reader() -> None:
     lacks = [right for right in wanted if not re.search(rf"{right}: granted=true", package)]
     expect("The installer brings the reader along, and gives it its rights (Q4)", not told.startswith("FAILED") and not lacks and "Text on the screen" in told, f"{lacks} {told[-600:]}")
     expect("It runs without battery limits, and isn't stopped for not being opened (R17)", READER in sh("dumpsys deviceidle whitelist") and "ignore" in sh(f"appops get {READER} AUTO_REVOKE_PERMISSIONS_IF_UNUSED"), sh(f"appops get {READER}"))
+    if int(sh("getprop ro.build.version.sdk")) >= 33:
+        mode = sh(f"appops get {READER} ACCESS_RESTRICTED_SETTINGS")
+        expect("Its switch in Android's settings can be used (Q4)", "allow" in mode, mode)
     on = sh("settings get secure enabled_accessibility_services")
     expect("The installer doesn't switch the reader on (Q7)", READER not in on, on)
 
@@ -1421,6 +1424,9 @@ def held_back() -> None:
     """On Android 16 and later, a notification with a code keeps its sentence and loses its code (R11, R13)."""
     if int(sh("getprop ro.build.version.sdk")) < 36:
         return
+    # The simulated phones don't hide anything by themselves, so whether the right was given is looked up as well.
+    mode = sh(f"appops get {MATE} RECEIVE_SENSITIVE_NOTIFICATIONS")
+    expect("The companion may see notifications in which Android suspects a code (R11)", "allow" in mode, mode)
     before = len(events("phone.notice_words"))
     sentence, code = "The parcel arrives on Tuesday", "739104"
     neighbour("letters", [f"Your Example code is {code}. {sentence}."])
