@@ -81,6 +81,12 @@ abstract class Source(val id: String, val title: String, val about: String, val 
     /** Whether a visit is long work. It then waits for the charger, and for a battery that isn't warm. */
     open val heavy: Boolean get() = false
 
+    /**
+     * The least time between two looks that went well, also on the charger, where the others keep up by the hour, and also
+     * after a restart. Null if more of them do no harm.
+     */
+    open val apart: Long? get() = null
+
     /** Whether each charge brings something to read, however short the time since the last visit. */
     open val atCharge: Boolean get() = false
 
