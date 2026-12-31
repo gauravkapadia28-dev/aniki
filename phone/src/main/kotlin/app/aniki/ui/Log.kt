@@ -145,7 +145,8 @@ class Log(private val app: Aniki) {
             } else {
                 emptyList()
             }
-            Part.DEVICE -> seen("phone.bluetooth").mapNotNull { o -> o.text("address")?.let { Triple("$it|${o.text("name").orEmpty()}", o.text("name") ?: it, it) } }
+            // One that is paired and hasn't connected for long is kept as well, so it can be left out too.
+            Part.DEVICE -> (seen("phone.bluetooth") + seen("phone.paired", since = 0).flatMap { o -> o.getJSONArray("devices").let { all -> List(all.length()) { all.getJSONObject(it) } } }).mapNotNull { o -> o.text("address")?.let { Triple("$it|${o.text("name").orEmpty()}", o.text("name") ?: it, it) } }
             Part.WIFI -> seen("phone.network").mapNotNull { it.text("wifi") }.map { Triple(it, it, null) }
             Part.PERSON -> people()
             Part.PLACE -> error("the places come from the story")

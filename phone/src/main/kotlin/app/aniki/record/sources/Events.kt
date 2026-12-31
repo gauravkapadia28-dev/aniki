@@ -230,7 +230,8 @@ class Paired : Source("paired", "Paired devices", "Since when you have a watch, 
         off = !adapter.isEnabled
         if (off) return
         r.look(Doors.PAIRED) { look ->
-            val all = adapter.bondedDevices.orEmpty()
+            // Without an answer nobody knows, and that is not "none".
+            val all: Set<BluetoothDevice> = adapter.bondedDevices ?: error("Bluetooth gave no answer")
             look.saw(all.size)
             val without = r.without(Part.DEVICE).map { it.substringBefore('|') }
             val devices = all.filter { it.address !in without }.sortedBy { it.address }
