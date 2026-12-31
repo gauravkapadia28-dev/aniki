@@ -299,34 +299,47 @@ class PhoneSettings : Source("settings", "Settings you change", "Brightness, fon
     }
 }
 
-/** When the phone got another face (73.6). The picture itself is never read, only its number and its main colours. */
+/**
+ * When the phone got another face (73.6). The picture itself is never read, only its number and its main colours. A note
+ * beside the ledger holds the last number and the days on which it changed, so that a wallpaper that changes by itself
+ * stays unheard for as long as it does so.
+ */
 class Wallpaper : Source("wallpaper", "Wallpaper", "When you gave the phone another wallpaper, and its main colours. The picture itself is never looked at.", Group.PHONE, Way.KEPT) {
     private var busy = false
     override val every get() = ONCE_A_DAY
+    override val apart get() = ONCE_A_DAY
     override val word get() = if (busy) "Your wallpaper changes by itself, on more than $OFTEN of 28 days. That says nothing about you, so for now nothing is noted." else null
+    private var numbered = true
 
-    override fun missing(context: Context): String? =
-        if (WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) >= 0) null else "This phone gives its wallpaper no number"
+    override fun missing(context: Context): String? {
+        if (!numbered) numbered = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) >= 0
+        return if (numbered) null else "This phone gives its wallpaper no number"
+    }
 
     override fun visit(r: Recording) = r.look(Doors.WALLPAPER) { look ->
         val wallpapers = WallpaperManager.getInstance(r.context)
         val number = wallpapers.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        numbered = number >= 0
+        if (!numbered) return@look
         look.saw(1)
-        val before = r.last("phone.wallpaper").ifEmpty { null }?.let { Json.fields(it)["number"] as? Number }?.toInt()
         val t = r.now()
-        // The first one that was ever seen is no change. Once the changes are older than this, it listens again.
-        val first = r.ledger.earliest(listOf("phone.wallpaper"), 0)
-        busy = r.ledger.read("phone.wallpaper", t - 28 * DAY, t).count { it.entry.t0 != first && it.entry.t0 > t - 28 * DAY } > OFTEN
-        if (number != before && !busy) {
-            val colours = wallpapers.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-            val three = listOfNotNull(colours?.primaryColor, colours?.secondaryColor, colours?.tertiaryColor).map { "#%06X".format(it.toArgb() and 0xFFFFFF) }
-            look.keep(listOf(Entry.json("phone.wallpaper", t, r.zone(t), "number" to number, "colours" to three.ifEmpty { null })))
-        }
+        val today = Math.floorDiv(t + r.zone(t) * 60_000L, DAY)
+        val before = r.ledger.mark(MARK)?.split(' ')?.map { it.toLong() }
+        // The one that was there first is no change.
+        val new = before != null && before[0] != number.toLong()
+        val days = before.orEmpty().drop(1).filter { it in today - 27..today }.toSet() + if (new) setOf(today) else emptySet()
+        busy = days.size > OFTEN
+        val colours = if (new && !busy) wallpapers.getWallpaperColors(WallpaperManager.FLAG_SYSTEM) else null
+        val three = listOfNotNull(colours?.primaryColor, colours?.secondaryColor, colours?.tertiaryColor).map { "#%06X".format(it.toArgb() and 0xFFFFFF) }
+        val entry = Entry.json("phone.wallpaper", t, r.zone(t), "number" to number, "colours" to three.ifEmpty { null })
+        look.keep(if (new && !busy) listOf(entry) else emptyList(), MARK, (listOf(number.toLong()) + days).joinToString(" "))
+        Unit
     }
 
     private companion object {
         const val OFTEN = 10
         const val DAY = 24 * 60 * 60_000L
+        const val MARK = "wallpaper.seen"
     }
 }
 

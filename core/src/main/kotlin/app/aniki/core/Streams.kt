@@ -82,7 +82,7 @@ object Streams {
         event("phone.cells", "Mobile cells", "Mobile cells in reach"),
         event("phone.operator", "Mobile network", "The country of the mobile network that the phone is on, the country and the provider of its SIM, and whether it is `roaming`. What the phone doesn't name is missing"),
         event("phone.bluetooth", "Bluetooth", "Bluetooth devices that connect and disconnect"),
-        event("phone.wallpaper", "Wallpaper", "The `number` that Android gives the wallpaper, which is another one for each, and up to three main `colours`. Stored when the number has changed. Nothing is stored while it changes on more than 10 of 28 days"),
+        event("phone.wallpaper", "Wallpaper", "The `number` that Android gives the wallpaper, which is another one for each, and up to three main `colours`. Stored when the number has changed; the one that was there first is no change. Nothing is stored while it changes on more than 10 of 28 days"),
         event("phone.paired", "Paired devices", "The Bluetooth devices that the phone is paired with, each with its name, address and Android's number for its kind. Stored when one joins or goes. Nothing is stored while Bluetooth is off"),
         import("phone.apps", "App use", "Which app and screen came to the front, to the millisecond"),
         import("phone.app_totals", "Android's totals of app use", "How long each app was in front in one stretch, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end, `rows` hold an app and its milliseconds. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself."),
