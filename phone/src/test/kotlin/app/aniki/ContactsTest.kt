@@ -181,6 +181,21 @@ class ContactsTest {
         assertTrue("the note about them is gone", prefs.alike.isEmpty())
     }
 
+    /** A list of texts from years ago may come in long after the contacts were read first. */
+    @Test
+    fun whoeverIsKnownFromLongAgoIsFoundLater() {
+        contacts += "Robin" to "(212) 555-0101"
+        calls += "Kim" to "2125550103"
+        recorder.start("test")
+        settle()
+        day()
+        assertTrue(kept().isEmpty())
+        val old = noon - 800 * DAY
+        ledger.append(listOf(Entry.packed("phone.texts", old, old, 0, 1, Json.obj("way" to "in", "number" to "+12125550101"), "9@$old")))
+        day()
+        assertEquals(listOf<Any?>("Robin"), names().map { it.first })
+    }
+
     @Test
     fun andTheOtherWayRound() {
         contacts += "Robin" to "(212) 555-0101"
