@@ -61,6 +61,7 @@ import app.aniki.core.Words
 import app.aniki.engine.Kind
 import app.aniki.engine.Side
 import app.aniki.engine.Tie
+import app.aniki.engine.find.What
 import app.aniki.record.Board
 import app.aniki.record.Need
 import app.aniki.record.Part
@@ -133,6 +134,8 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "ahead" -> AheadPage(page, model, actions, inset)
         "people" -> PeoplePage(model, actions, inset)
         "everybody" -> EverybodyPage(model, actions, inset)
+        "finding" -> FindingScreen(id, model, actions, inset)
+        "event" -> EventScreen(What.valueOf(id.substringBefore(':')), id.substringAfter(':').toLong(), model, actions, inset)
         "listening" -> ListeningPage(board, model, actions, inset)
         "gives" -> GivesPage(model, actions, inset)
         "months" -> MonthsPage(model, actions, inset)

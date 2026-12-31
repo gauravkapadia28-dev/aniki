@@ -3,27 +3,38 @@ package app.aniki.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.aniki.engine.Measure
 import app.aniki.engine.find.Event
 import app.aniki.engine.find.Found
 import app.aniki.engine.find.FoundLink
 import app.aniki.engine.find.Group
 import app.aniki.engine.find.Stand
+import app.aniki.engine.find.What
 import app.aniki.made.Review
+import app.aniki.made.Verdict
 
 /**
  * What the tab shows (S9). [found] is what the last night left, and [links] those of it that may be shown: none that is held back, and
@@ -143,4 +154,110 @@ internal fun FoundLine(sentence: String, link: FoundLink, also: String?, actions
     Text(sentence, style = MaterialTheme.typography.bodyLarge)
     if (link.state == Stand.STANDS && link.sure < 0.6) Quiet("Losing ground") else Sure(Certainty.of(link.sure))
     also?.let { Quiet(it) }
+}
+
+/**
+ * What the page of one link says, put together without Android. [others] are the links of its group, [alone] what the version without
+ * entries has of it, null where both say the same, and [word] what the owner said about the sentence. [hidden] when it was set aside.
+ */
+class FindingPage(
+    val sentence: String, val state: String, val facts: List<Pair<String, String>>, val went: List<String>, val measures: List<Hit>, val others: List<Hit>, val alone: String?, val word: String?, val hidden: Boolean,
+) {
+    companion object {
+        fun of(id: String, found: Found?, alone: Found?, verdicts: Map<String, Verdict>, measures: List<Measure>, words: LinkWords): FindingPage? {
+            val link = found?.links?.firstOrNull { it.id == id } ?: return null
+            fun sentence(one: FoundLink) = words.sentence(one.x, one.y, one.lag, one.sign)
+            val said = sentence(link)
+            val name = FindingsStory.nameOf(id)
+            val verdict = verdicts[name]?.takeIf { it.holds(name, said) }
+            val shown = found.links.filter { !it.held && verdicts[FindingsStory.nameOf(it.id)]?.word != Verdict.LEAVE && it.state == Stand.STANDS }
+            val group = Found.groups(shown, measures.associate { it.id to it.family }).map { listOf(it.first) + it.also }.firstOrNull { all -> all.any { it.id == id } }.orEmpty()
+            return FindingPage(
+                said, state(link, words), words.facts(link, found.asked), link.moves.mapNotNull { (date, to) -> if (to == Stand.TRIAL) null else "${words.day(date)}: it ${if (to == Stand.STANDS) "came to stand" else "faded"}" },
+                listOf(link.x, link.y).distinct().map { m -> Hit(Page.measure(m), measures.firstOrNull { it.id == m }?.title ?: m, "All its days") },
+                group.filter { it.id != id }.map { Hit(Page.finding(it.id), sentence(it), words.sure(it)) }, beside(link, alone?.links?.firstOrNull { it.id == id && !it.held }, words), verdict?.word, verdict?.word == Verdict.LEAVE,
+            )
+        }
+
+        private fun state(link: FoundLink, words: LinkWords): String {
+            val moved = link.moves.lastOrNull { it.second == link.state }?.first
+            return when (link.state) {
+                Stand.STANDS -> "Standing" + moved?.let { " since ${words.day(it)}" }.orEmpty()
+                Stand.FADED -> "Faded" + moved?.let { " on ${words.day(it)}" }.orEmpty()
+                Stand.TRIAL -> "On trial" + link.named?.let { " since ${words.day(it)}" }.orEmpty()
+            }
+        }
+
+        private fun beside(here: FoundLink, there: FoundLink?, words: LinkWords): String? = when {
+            there == null -> "From the devices alone it can't be seen"
+            there.state == here.state && words.sure(there) == words.sure(here) -> null
+            else -> "From the devices alone: ${when (there.state) { Stand.STANDS -> "standing"; Stand.FADED -> "faded"; Stand.TRIAL -> "on trial" }}, ${words.sure(there)}"
+        }
+    }
+}
+
+/** What the page of an event says: what changed after it, and the measures that did. */
+class EventPage(val title: String, val lines: List<String>, val measures: List<Hit>) {
+    companion object {
+        fun of(kind: What, lastBefore: Long, found: Found?, measures: List<Measure>, words: LinkWords): EventPage? {
+            val event = found?.events?.firstOrNull { it.kind == kind && it.lastBefore == lastBefore } ?: return null
+            return EventPage(words.title(event), words.lines(event), event.changed.map { it.measure }.distinct().map { m -> Hit(Page.measure(m), measures.firstOrNull { it.id == m }?.title ?: m, "All its days") })
+        }
+    }
+}
+
+/** One link: what it says, how sure it is, how that went, and what its owner thinks of it (V9). */
+@Composable
+internal fun FindingScreen(id: String, model: MainModel, actions: Actions, inset: PaddingValues) {
+    var turn by remember { mutableIntStateOf(0) }
+    val told = fresh(id to turn, 60_000) { listOf(model.finding(id)) } ?: return
+    FindingPageOf(told[0], actions, inset) { says, word -> model.verdict(FindingsStory.nameOf(id), says, word) { turn++ } }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FindingPageOf(page: FindingPage?, actions: Actions, inset: PaddingValues, judge: (String, String?) -> Unit) = ListPage(inset) {
+    if (page == null) {
+        item { Quiet("This finding is gone. When it was worked out afresh, it did not come out again.", Modifier.padding(horizontal = EDGE, vertical = 12.dp)) }
+        return@ListPage
+    }
+    item { Heading(page.sentence, page.state) }
+    item { Facts(page.facts, null) {} }
+    page.alone?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
+    if (page.went.isNotEmpty()) {
+        item { Title("How it went") }
+        items(page.went) { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 3.dp)) }
+    }
+    item { Title("What it rests on") }
+    items(page.measures, key = { "measure ${it.page}" }) { HitLine(it, actions) }
+    if (page.others.isNotEmpty()) {
+        item { Title("Nearly the same") }
+        items(page.others, key = { "other ${it.page}" }) { HitLine(it, actions) }
+    }
+    item {
+        FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+            for ((word, name) in listOf(Verdict.RIGHT to "That's right", Verdict.WRONG to "That's wrong")) {
+                FilterChip(selected = page.word == word, onClick = { judge(page.sentence, if (page.word == word) null else word) }, label = { Text(name) }, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+            TextButton(onClick = { judge(page.sentence, if (page.hidden) null else Verdict.LEAVE) }) { Text(if (page.hidden) "Show it again" else "Don't look into this") }
+        }
+    }
+    item { Quiet(LinkWords.NOT_WHY, Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+}
+
+@Composable
+internal fun EventScreen(kind: What, lastBefore: Long, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val told = fresh("$kind $lastBefore", 60_000) { listOf(model.event(kind, lastBefore)) } ?: return
+    val page = told[0]
+    ListPage(inset) {
+        if (page == null) {
+            item { Quiet("This event is gone.", Modifier.padding(horizontal = EDGE, vertical = 12.dp)) }
+            return@ListPage
+        }
+        item { Column(Modifier.padding(horizontal = EDGE, vertical = 8.dp)) { Text(page.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() }) } }
+        items(page.lines) { Text(it, Modifier.padding(horizontal = EDGE, vertical = 4.dp), style = MaterialTheme.typography.bodyLarge) }
+        if (page.measures.isNotEmpty()) item { Title("What it rests on") }
+        items(page.measures, key = { "measure ${it.page}" }) { HitLine(it, actions) }
+        item { Quiet("Up to 28 days before are compared with up to 28 days after.", Modifier.padding(horizontal = EDGE, vertical = 10.dp)) }
+    }
 }

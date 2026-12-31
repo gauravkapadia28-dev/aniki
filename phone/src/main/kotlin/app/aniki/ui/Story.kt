@@ -221,9 +221,12 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
     }
 
     /** Notes what the owner says about a sentence of the portrait. */
-    suspend fun verdict(one: Learned, word: String?) = withContext(Dispatchers.IO) {
+    suspend fun verdict(one: Learned, word: String?) = verdict(one.id, if (one.core == one.id) one.says else one.core, word)
+
+    /** The same about anything that has a name: [of] is the name, and [says] the sentence that stands there now. */
+    suspend fun verdict(of: String, says: String, word: String?) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        app.ledger.append(listOf(Entry.json(Verdict.STREAM, now, app.recorder.zone(now), "of" to one.id, "says" to if (one.core == one.id) one.says else one.core, "verdict" to word)))
+        app.ledger.append(listOf(Entry.json(Verdict.STREAM, now, app.recorder.zone(now), "of" to of, "says" to says, "verdict" to word)))
     }
 
     /** Brings the results up to date. Returns whether something changed. */

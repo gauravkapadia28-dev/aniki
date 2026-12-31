@@ -1227,6 +1227,13 @@ def findings() -> None:
     opened = show("Findings") and until(lambda: shows("Standing"), 20)
     says_so = any(map(shows, ("Aniki needs at least four weeks of days", "Nothing stands yet.", "That happens while the phone is on the charger."))) or find("Quite sure") or find("Losing ground")
     expect("Findings says what stands, or why nothing does (S9)", opened and says_so, [n.get("text") for n in nodes()][:30])
+    line = next((n for n in nodes() if n.get("clickable") == "true" and any(w in described(n) for w in ("Quite sure", "Fairly sure", "Losing ground"))), None)
+    if line is not None:
+        sh("input tap {} {}".format(*centre(line)))
+        expect("A finding opens and says how sure it is (S9)", until(lambda: shows("How sure"), 15), [n.get("text") for n in nodes()][:30])
+        picture("finding")
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(2)
     expect("And that it doesn't say why (S9)", seek(says("It says what goes together, not why.")), [n.get("text") for n in nodes()][:30])
     sh("cmd uimode night yes")
     time.sleep(3)

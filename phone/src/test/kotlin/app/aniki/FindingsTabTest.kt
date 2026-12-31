@@ -1,5 +1,6 @@
 package app.aniki
 
+import app.aniki.engine.Register
 import app.aniki.engine.Side
 import app.aniki.engine.find.Changed
 import app.aniki.engine.find.Check
@@ -10,7 +11,11 @@ import app.aniki.engine.find.Origin
 import app.aniki.engine.find.Stand
 import app.aniki.engine.find.What
 import app.aniki.made.Review
+import app.aniki.made.Verdict
+import app.aniki.ui.EventPage
+import app.aniki.ui.FindingPage
 import app.aniki.ui.FindingsStory
+import app.aniki.ui.LinkWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -85,5 +90,60 @@ class FindingsTabTest {
         val without = found(link("steps", "pickups", Stand.STANDS, 0.99), link("steps", "sleep_hours", Stand.TRIAL, 0.5))
         assertTrue(of(here, without).apart)
         assertFalse("what was set aside makes no difference", of(here, without, left = setOf("link:steps>sleep_hours>0")).apart)
+    }
+
+    private val words = LinkWords(Register.own, { "day $it" }) { x, _ -> "$x" }
+    private fun page(id: String, found: Found?, alone: Found? = null, verdicts: Map<String, Verdict> = emptyMap()) = FindingPage.of(id, found, alone, verdicts, Register.own.measures, words)
+
+    @Test
+    fun thePageOfALinkHasEachPartOrDoesWithout() {
+        val moves = listOf(20_100L to Stand.STANDS, 20_200L to Stand.FADED, 20_300L to Stand.STANDS)
+        val one = link("steps", "sleep_hours", Stand.STANDS, 0.96, lag = 1, moves = moves)
+        val full = page("steps>sleep_hours>1", found(one, link("walk_hours", "sleep_hours", Stand.STANDS, 0.97, lag = 1)), found(link("steps", "sleep_hours", Stand.TRIAL, 0.41, lag = 1)))!!
+        assertEquals(words.sentence("steps", "sleep_hours", 1, 1), full.sentence)
+        assertEquals("the last time it came to stand", "Standing since day 20300", full.state)
+        assertEquals("How sure" to "96% sure", full.facts.first())
+        assertEquals(listOf("day 20100: it came to stand", "day 20200: it faded", "day 20300: it came to stand"), full.went)
+        assertEquals(listOf("measure:steps", "measure:sleep_hours"), full.measures.map { it.page })
+        assertEquals("From the devices alone: on trial, 41% sure", full.alone)
+        assertTrue(full.word == null && !full.hidden)
+
+        val bare = page("steps>pickups>0", found(link("steps", "pickups", Stand.TRIAL, 0.3)), found(link("steps", "pickups", Stand.TRIAL, 0.3)))!!
+        assertEquals("On trial since day 20000", bare.state)
+        assertTrue(bare.went.isEmpty() && bare.others.isEmpty() && bare.alone == null)
+        assertEquals("From the devices alone it can't be seen", page("steps>pickups>0", found(link("steps", "pickups", Stand.TRIAL, 0.3)), found())!!.alone)
+        assertNull("a finding that is gone", page("steps>pickups>1", found(link("steps", "pickups", Stand.TRIAL, 0.3))))
+        assertNull(page("steps>pickups>1", null))
+    }
+
+    @Test
+    fun whatSaysNearlyTheSameIsNamedUnlessItIsHidden() {
+        val family = Register.own.measures.groupBy { it.family }.values.first { it.size > 1 }.map { it.id }
+        val other = Register.own.measures.first { it.family != Register.own.measure(family[0])!!.family }.id
+        fun one(x: String, held: Boolean = false) = link(x, other, Stand.STANDS, 0.96, held = held)
+        assertEquals(listOf("finding:${family[1]}>$other>0"), page("${family[0]}>$other>0", found(one(family[0]), one(family[1])))!!.others.map { it.page })
+        assertTrue(page("${family[0]}>$other>0", found(one(family[0]), one(family[1], held = true)))!!.others.isEmpty())
+        assertTrue(page("${family[0]}>$other>0", found(one(family[0]), one(family[1])), verdicts = mapOf("link:${family[1]}>$other>0" to Verdict("", Verdict.LEAVE)))!!.others.isEmpty())
+    }
+
+    @Test
+    fun aWordBelongsToItsSentenceAndHidingHoldsAlways() {
+        val here = found(link("steps", "pickups", Stand.STANDS, 0.96))
+        val said = words.sentence("steps", "pickups", 0, 1)
+        fun with(says: String, word: String) = page("steps>pickups>0", here, verdicts = mapOf("link:steps>pickups>0" to Verdict(says, word)))!!
+        assertEquals(Verdict.RIGHT, with(said, Verdict.RIGHT).word)
+        assertNull("it said the opposite then", with(words.sentence("steps", "pickups", 0, -1), Verdict.WRONG).word)
+        assertTrue(with("something else", Verdict.LEAVE).hidden && !with(said, Verdict.WRONG).hidden)
+    }
+
+    @Test
+    fun thePageOfAnEventNamesWhatChanged() {
+        val page = EventPage.of(What.TRIP, 20_050, found(events = listOf(trip(20_050))), Register.own.measures, words)!!
+        assertEquals("After the trip from day 20051 to day 20053", page.title)
+        assertEquals(listOf("Steps: higher than before, at first"), page.lines)
+        assertEquals(listOf("measure:steps"), page.measures.map { it.page })
+        val quiet = EventPage.of(What.HOME, 20_050, found(events = listOf(Event(What.HOME, 20_050, 20_051, emptyList(), emptyMap()))), Register.own.measures, words)!!
+        assertTrue(quiet.lines == listOf("Nothing was clearly different afterwards") && quiet.measures.isEmpty())
+        assertNull(EventPage.of(What.WORK, 20_050, found(events = listOf(trip(20_050))), Register.own.measures, words))
     }
 }

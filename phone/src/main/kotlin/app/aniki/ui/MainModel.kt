@@ -21,6 +21,7 @@ import app.aniki.core.Streams
 import app.aniki.engine.Kind
 import app.aniki.engine.Register
 import app.aniki.engine.Side
+import app.aniki.engine.find.What
 import app.aniki.made.Reviews
 import app.aniki.made.Verdict
 import app.aniki.record.BackupFolder
@@ -453,7 +454,20 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun verdict(of: String, says: String, word: String?, then: () -> Unit) {
+        viewModelScope.launch {
+            story.verdict(of, says, word)
+            then()
+        }
+    }
+
     suspend fun understood(): Understood = Learner(app, story, worked(Side.WITH), ::sourceName).tell()
+
+    /** One link that was found, or null when it is gone. */
+    suspend fun finding(id: String): FindingPage? = withContext(Dispatchers.IO) { FindingPage.of(id, app.made.with.found(), app.made.alone.found(), Verdict.all(ledger), Register.own.measures, words) }
+
+    /** What was different after something happened, or null when it is gone. */
+    suspend fun event(kind: What, lastBefore: Long): EventPage? = withContext(Dispatchers.IO) { EventPage.of(kind, lastBefore, app.made.with.found(), Register.own.measures, words) }
 
     /** What the tab Findings shows. */
     suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
