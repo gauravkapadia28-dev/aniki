@@ -12,6 +12,7 @@ import app.aniki.engine.Side
 import app.aniki.engine.find.MARKS
 import app.aniki.made.Both
 import app.aniki.made.Leads
+import app.aniki.made.Looked
 import app.aniki.made.Scribe
 import app.aniki.made.Tonight
 import app.aniki.store.Ledger
@@ -175,7 +176,7 @@ class TonightTest {
             ledger.append(listOf(Entry.packed(Forecasts.STREAM, one.end, one.end, 0, 1, entry.json(), "with/today/$date/${++number}")))
         }
 
-        val leads = Leads(ledger, both)
+        val leads = Leads(ledger, both, Looked(ledger) { 0 })
         for (f in came.drop(1)) write(f.day, 3, f.value!! - 1, f.value!! + 1)
         for (f in came.drop(1)) write(f.day, 6, 0.0, 2_000_000.0)
         assertFalse("one date is missing, however many entries there are", leads.tonightLeads(Side.WITH, "steps"))
