@@ -49,7 +49,7 @@ class News(val one: Learned, val before: String?)
 class AreaStory(val area: Area, val some: List<Learned>)
 
 /** [about] says from how much all of it comes. [left] is what the owner doesn't want to have looked into, and with [opening] the page begins. */
-class Understood(val about: String, val news: List<News>, val areas: List<AreaStory>, val left: List<Learned>, val score: String?, val scores: List<Pair<String, String>>, val agreed: String? = null, val nothing: List<Learned> = emptyList(), val open: List<Learned> = emptyList(), val next: String? = null, val opening: Opening = Opening(emptyList(), null))
+class Understood(val about: String, val news: List<News>, val areas: List<AreaStory>, val left: List<Learned>, val score: String?, val scores: List<Pair<String, String>>, val agreed: String? = null, val nothing: List<Learned> = emptyList(), val open: List<Learned> = emptyList(), val next: String? = null, val opening: Opening = Opening(emptyList(), null), /** For so many days something has been recorded. */ val days: Long = 0)
 
 /**
  * All that Aniki understands so far, from the first hour on: what it has simply seen, what it thinks and how sure it is, and
@@ -89,6 +89,7 @@ class Learner(private val app: Aniki, private val story: Story, private val work
             news.mapNotNull { (id, before) -> by[id]?.let { News(it, before?.takeIf { b -> b != it.id && it.core != it.id }) } }.sortedByDescending { it.before != null },
             areas,
             left, portrait.score.takeIf { portrait.scores.isNotEmpty() }, portrait.scores, portrait.agreed, nothing, open, next, opening(areas.flatMap { it.some }, pictures) { register.method(it)?.view },
+            if (first == null) 0 else names.zones.day(now) - names.zones.day(first) + 1,
         )
     }
 

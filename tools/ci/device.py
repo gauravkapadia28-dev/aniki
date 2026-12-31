@@ -1159,6 +1159,8 @@ def portrait() -> None:
     sh(f"am force-stop {APP}")
     began = time.time()
     launch(5)
+    # The dots of a sentence have words, and the percentage is behind them.
+    sure = lambda node: any(word in (node.get("text") or "") for word in ("Quite sure", "Fairly sure", "Not sure"))  # noqa: E731
     # The register is what the tests of the engine check. Here it is enough that no more results come.
     seen, still = {}, 0
     while time.time() - began < 900 and still < 3:
@@ -1171,7 +1173,7 @@ def portrait() -> None:
     expect("On the charger the methods are worked out (E7)", len(seen) > 160 and count["RUNS"] > 60, dict(count))
     expect("None of them breaks (E18)", seen and not count["BROKE"], [f"{m}: {trouble}" for m, (standing, trouble) in seen.items() if standing == "BROKE"])
     show("Now")
-    told = show("Portrait") and until(lambda: shows("What Aniki understands so far"), 30) and seek(says("% sure"))
+    told = show("Portrait") and until(lambda: shows("What Aniki understands so far"), 30) and seek(sure) and tap_on(sure) and (until(lambda: shows("% sure"), 5) or seek(says("% sure")))
     expect("Portrait says something, and how sure it is (S6)", told, [n.get("text") for n in nodes()][:30])
     top()
     picture("portrait-filled")
@@ -1187,7 +1189,7 @@ def portrait() -> None:
     show("Now")
     show("Portrait")
     top()
-    opened = seek(says("% sure")) and tap_on(says("% sure")) and (until(lambda: shows("That's wrong"), 5) or seek(says("That's wrong")))
+    opened = seek(sure) and tap_on(sure) and (until(lambda: shows("That's wrong"), 5) or seek(says("That's wrong")))
     expect("What is behind a sentence is one tap away (S6)", opened, [n.get("text") for n in nodes()][:30])
     picture("a-sentence")
     expect("And it can be called wrong (B4)", opened and tap("That's wrong", 5) and until(lambda: (last("said.verdict") or {}).get("verdict") == "wrong", 10), last("said.verdict"))
@@ -1288,7 +1290,7 @@ def two_versions() -> None:
     expect("What isn't understood is said (S7)", asked, [n.get("text") for n in nodes()][:20])
     sh("input keyevent KEYCODE_BACK")
     to_timeline()
-    expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: shows("so Aniki calls it home"), 60), [n.get("text") for n in nodes()][:30])
+    expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: find("Home and places"), 60) and seek(lambda n: is_it(n, "Home and places")) and tap("Home and places", 5) and seek(says("so Aniki calls it home")), [n.get("text") for n in nodes()][:30])
     picture("portrait")
     both = seek(lambda n: is_it(n, "With and without your entries")) and tap("With and without your entries", 5) and until(lambda: shows("Days that differ"), 60)
     expect("Both versions stand side by side in one place (V6)", both, [n.get("text") for n in nodes()][:30])
