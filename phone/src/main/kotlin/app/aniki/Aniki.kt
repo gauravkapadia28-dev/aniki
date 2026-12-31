@@ -62,6 +62,7 @@ import app.aniki.record.sources.SensorList
 import app.aniki.record.sources.Steps
 import app.aniki.record.sources.TextsKept
 import app.aniki.record.sources.Walk
+import app.aniki.record.sources.Wallpaper
 import app.aniki.store.Joined
 import app.aniki.store.Ledger
 import app.aniki.ui.Noticed
@@ -143,6 +144,7 @@ class Aniki : Application(), Host {
             Audio(),
             Hold("phone.hold"),
             PhoneSettings(),
+            Wallpaper(),
             Places(strides, whereabout),
             NetworkState(whereabout),
             Cells(whereabout),

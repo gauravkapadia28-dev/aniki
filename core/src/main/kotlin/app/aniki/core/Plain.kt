@@ -94,6 +94,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             )
             "phone.moves" -> Worded(if (yes("moving")) "The phone was moved" else "The phone came to rest", listOfNotNull(text("sign")?.let { "Noticed by: ${it.replace('_', ' ')}" }))
             "phone.settings" -> settings(o).let { Worded("The phone's settings", it) }
+            "phone.wallpaper" -> Worded("A new wallpaper", listOfNotNull((o["colours"] as? List<*>)?.takeIf { it.isNotEmpty() }?.let { "Its main colours: ${it.joinToString(", ")}" }))
             "phone.clock" -> Worded(
                 when (text("why")) {
                     "zone" -> "The time zone changed to ${place(text("zone"))}"

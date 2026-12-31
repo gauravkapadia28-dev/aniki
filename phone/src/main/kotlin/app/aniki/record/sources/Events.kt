@@ -1,6 +1,7 @@
 package app.aniki.record.sources
 
 import android.annotation.SuppressLint
+import android.app.WallpaperManager
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
@@ -291,6 +292,37 @@ class PhoneSettings : Source("settings", "Settings you change", "Brightness, fon
             Settings.Global.getUriFor(Settings.Global.AIRPLANE_MODE_ON),
             Settings.Global.getUriFor("zen_mode"),
         )
+    }
+}
+
+/** When the phone got another face (73.6). The picture itself is never read, only its number and its main colours. */
+class Wallpaper : Source("wallpaper", "Wallpaper", "When you gave the phone another wallpaper, and its main colours. The picture itself is never looked at.", Group.PHONE, Way.KEPT) {
+    private var busy = false
+    override val every get() = ONCE_A_DAY
+    override val word get() = if (busy) "Your wallpaper changes by itself, on more than $OFTEN of 28 days. That says nothing about you, so for now nothing is noted." else null
+
+    override fun missing(context: Context): String? =
+        if (WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) >= 0) null else "This phone gives its wallpaper no number"
+
+    override fun visit(r: Recording) = r.look(Doors.WALLPAPER) { look ->
+        val wallpapers = WallpaperManager.getInstance(r.context)
+        val number = wallpapers.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        look.saw(1)
+        val before = r.last("phone.wallpaper").ifEmpty { null }?.let { Json.fields(it)["number"] as? Number }?.toInt()
+        val t = r.now()
+        // The first one that was ever seen is no change. Once the changes are older than this, it listens again.
+        val first = r.ledger.earliest(listOf("phone.wallpaper"), 0)
+        busy = r.ledger.read("phone.wallpaper", t - 28 * DAY, t).count { it.entry.t0 != first && it.entry.t0 > t - 28 * DAY } > OFTEN
+        if (number != before && !busy) {
+            val colours = wallpapers.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+            val three = listOfNotNull(colours?.primaryColor, colours?.secondaryColor, colours?.tertiaryColor).map { "#%06X".format(it.toArgb() and 0xFFFFFF) }
+            look.keep(listOf(Entry.json("phone.wallpaper", t, r.zone(t), "number" to number, "colours" to three.ifEmpty { null })))
+        }
+    }
+
+    private companion object {
+        const val OFTEN = 10
+        const val DAY = 24 * 60 * 60_000L
     }
 }
 
