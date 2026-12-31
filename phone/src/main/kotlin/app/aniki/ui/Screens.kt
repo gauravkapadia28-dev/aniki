@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -109,11 +111,12 @@ fun RecorderScreen(board: Board, model: MainModel, actions: Actions, inset: Padd
     val checks by model.checks.collectAsState()
     val guarded by model.guarded.collectAsState()
     val last = fresh("last") { model.log.looks(null, 1).firstOrNull() }
-    val causes = fresh(board.recording to board.since, 15_000) { model.noticed.story(board).causes }.orEmpty()
+    val latest by rememberUpdatedState(board)
+    val causes = fresh(board.recording to board.since, 15_000) { model.noticed.story(latest).causes }.orEmpty()
     val kinds = fresh("kinds", 30_000) { model.adding.kinds().size }
     val today = LocalDate.now()
     val rows = settings(
-        board, numbers, checks, causes, kinds, guarded, last?.let { if (hours(today).contains(it.to)) time(it.to) else moment(it.to) },
+        board, numbers, checks, causes, kinds?.let { it + if (numbers.export == null) 0 else 1 }, guarded, last?.let { if (hours(today).contains(it.to)) time(it.to) else moment(it.to) },
         gapsLine(numbers.coverage, hours(today), hours(today.minusDays(1))), ::ago,
     )
     ListPage(inset) {
@@ -402,7 +405,8 @@ internal fun LazyListScope.cameIn(today: List<Tally>, actions: Actions) {
 
 @Composable
 private fun Amount(tally: Tally, actions: Actions) = Row(
-    Modifier.fillMaxWidth().clickable { Log.sourceOf(tally.stream)?.let { actions.open(Page.source(it)) } }.padding(horizontal = EDGE, vertical = 5.dp),
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { Log.sourceOf(tally.stream)?.let { actions.open(Page.source(it)) } }.padding(horizontal = EDGE, vertical = 5.dp),
+    verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(tally.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
     Text(String.format("%,d", tally.samples), style = MaterialTheme.typography.bodyLarge)
