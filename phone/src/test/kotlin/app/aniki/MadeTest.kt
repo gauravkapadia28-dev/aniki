@@ -473,6 +473,48 @@ class MadeTest {
         assertEquals(kept, found(both))
     }
 
+    /** S8: a question of your own is tested on the days after it alone, and the version alone never hears of it. */
+    @Test
+    fun aSavedQuestionCountsFromTheDayAfter() {
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        val both = Both(app, null)
+        val scribe = Scribe(app, ledger, both) { (FIRST + 400) * DAY }
+        for (side in Side.entries) both.of(side).days(some(200))
+        val id = "night_pulse>sleep_hours>1"
+        fun night(): Found {
+            assertTrue("${scribe.trouble}", scribe.find())
+            return both.with.found()!!
+        }
+        fun say(day: Int, gone: Boolean = false) = ((FIRST + day) * DAY + 12 * HOUR).let { t ->
+            ledger.append(listOf(Entry.packed("said.question", t, t, 0, 1, Json.obj("x" to "night_pulse", "y" to "sleep_hours", "lag" to 1, "sign" to 1, "gone" to (if (gone) true else null)), "$id@$t")))
+        }
+        val before = night()
+        val alone = both.alone.found()!!.json()
+        assertTrue(before.links.none { it.id == id })
+
+        say(100)
+        val asked = night()
+        val link = asked.links.single { it.id == id }
+        assertEquals(Origin.YOURS, link.origin)
+        assertEquals(FIRST + 100, link.named)
+        assertTrue("only the days after the 100th: ${link.days}", link.days in 50..98)
+        assertEquals(before.asked + 1, asked.asked)
+        fun stood(found: Found) = found.links.filter { l -> l.moves.any { it.first <= FIRST + 100 } }.map { it.id to it.moves }
+        assertTrue(stood(before).isNotEmpty())
+        assertEquals("what stood before keeps its place", stood(before), stood(asked))
+
+        say(120)
+        assertEquals("saved twice, it keeps its days", asked.json(), night().json())
+        say(150, gone = true)
+        assertEquals("taken back, it is gone", before.json(), night().json())
+        say(199)
+        night().links.single { it.id == id }.let {
+            assertEquals(0, it.days)
+            assertEquals("it begins anew", 0.2, it.sure, 1e-9)
+        }
+        assertEquals("the version alone never hears of it", alone, both.alone.found()!!.json())
+    }
+
     /** E16: what the ledger says of updates stands beside what was different after a trip. */
     @Test
     fun anUpdateNearATripIsNamed() {

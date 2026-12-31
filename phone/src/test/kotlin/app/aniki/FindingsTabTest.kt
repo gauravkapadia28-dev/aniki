@@ -8,6 +8,7 @@ import app.aniki.engine.find.Event
 import app.aniki.engine.find.Found
 import app.aniki.engine.find.FoundLink
 import app.aniki.engine.find.Origin
+import app.aniki.engine.find.Saved
 import app.aniki.engine.find.Stand
 import app.aniki.engine.find.What
 import app.aniki.made.Review
@@ -90,6 +91,20 @@ class FindingsTabTest {
         val without = found(link("steps", "pickups", Stand.STANDS, 0.99), link("steps", "sleep_hours", Stand.TRIAL, 0.5))
         assertTrue(of(here, without).apart)
         assertFalse("what was set aside makes no difference", of(here, without, left = setOf("link:steps>sleep_hours>0")).apart)
+    }
+
+    @Test
+    fun aSavedQuestionTellsHowItIsDoing() {
+        val saved = listOf(Saved("steps", "sleep_hours", 1, 1, 20_300), Saved("pickups", "steps", 0, 1, 20_310), Saved("steps", "woke", 1, -1, 20_320), Saved("steps", "fell_asleep", 2, 1, 20_330), Saved("home_hours", "steps", 1, 1, 20_400))
+        val found = found(
+            link("steps", "sleep_hours", Stand.TRIAL, 0.35, lag = 1), link("steps", "pickups", Stand.STANDS, 0.96), link("steps", "woke", Stand.FADED, 0.3, lag = 1), link("steps", "fell_asleep", Stand.TRIAL, 0.2, lag = 2, held = true),
+            link("steps", "home_hours", Stand.TRIAL, 0.5, lag = 1),
+        )
+        val story = FindingsStory.of(found, null, emptyList(), emptySet(), families, saved)
+        assertEquals("on the same day the order says nothing, and on later ones it does", listOf("steps>sleep_hours>1", "steps>pickups>0", "steps>woke>1", "steps>fell_asleep>2", null), story.yours.map { it.second?.id })
+        assertEquals(listOf("100 days, 35% so far", "100 days, standing", "100 days, faded", "100 days, 20% so far", "Its first day comes tonight"), story.yours.map { FindingsStory.doing(it.second, 20, words) })
+        assertTrue("without any the fold isn't there", of(found).yours.isEmpty())
+        assertEquals("before the first night", listOf(null), FindingsStory.of(null, null, emptyList(), emptySet(), families, saved.take(1)).yours.map { it.second })
     }
 
     private val words = LinkWords(Register.own, { "day $it" }) { x, _ -> "$x" }

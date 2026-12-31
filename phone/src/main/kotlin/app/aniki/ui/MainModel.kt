@@ -21,9 +21,11 @@ import app.aniki.core.Streams
 import app.aniki.engine.Kind
 import app.aniki.engine.Register
 import app.aniki.engine.Side
+import app.aniki.engine.find.Saved
 import app.aniki.engine.find.What
 import app.aniki.made.Reviews
 import app.aniki.made.Verdict
+import app.aniki.made.saved
 import app.aniki.record.BackupFolder
 import app.aniki.record.Capacity
 import app.aniki.record.CostBook
@@ -464,6 +466,18 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Saves a question of the owner's, to be tested on the days to come, or takes one back. */
+    fun test(look: Look) {
+        viewModelScope.launch { story.question(look.x, look.y, look.lag, look.sign) }
+    }
+
+    fun untest(one: Saved, then: () -> Unit) {
+        viewModelScope.launch {
+            story.question(one.x, one.y, one.lag, one.sign, gone = true)
+            then()
+        }
+    }
+
     suspend fun understood(): Understood = Learner(app, story, worked(Side.WITH), ::sourceName).tell()
 
     /** One link that was found, or null when it is gone. */
@@ -481,7 +495,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
 
     /** What the tab Findings shows. */
     suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
-        FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family })
+        FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family }, saved(ledger))
     }
 
     fun copied() {

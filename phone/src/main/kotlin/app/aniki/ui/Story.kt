@@ -24,6 +24,7 @@ import app.aniki.engine.Wrong
 import app.aniki.made.Kept
 import app.aniki.made.LedgerBook
 import app.aniki.made.Made
+import app.aniki.made.QUESTION
 import app.aniki.made.Verdict
 import app.aniki.record.Hidden
 import app.aniki.record.Marked
@@ -227,6 +228,13 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
     suspend fun verdict(of: String, says: String, word: String?) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         app.ledger.append(listOf(Entry.json(Verdict.STREAM, now, app.recorder.zone(now), "of" to of, "says" to says, "verdict" to word)))
+    }
+
+    /** Saves a question of the owner's (S8), or takes it back. Each entry has a key of its own, because the ledger keeps one for each key. */
+    suspend fun question(x: String, y: String, lag: Int, sign: Int, gone: Boolean = false) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val fields = listOf("x" to x, "y" to y, "lag" to lag, "sign" to sign) + if (gone) listOf("gone" to true) else emptyList()
+        app.ledger.append(listOf(Entry.packed(QUESTION, now, now, app.recorder.zone(now), 1, Json.obj(*fields.toTypedArray()), "$x>$y>$lag@$now")))
     }
 
     /** Brings the results up to date. Returns whether something changed. */

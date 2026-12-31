@@ -16,6 +16,7 @@ import app.aniki.engine.find.FoundLink
 import app.aniki.engine.find.Origin
 import app.aniki.engine.find.Stand
 import app.aniki.made.Scribe
+import app.aniki.made.saved
 import app.aniki.ui.Asker
 import app.aniki.ui.Log
 import app.aniki.ui.Look
@@ -154,6 +155,24 @@ class AskTest {
         }
         asker.ask("Does my sleep go with my weight?").run { assertTrue(about, title == "That takes 49 more days with both" && "there are no days" in about) }
         assertFalse("nothing is said to be shared by different families", "same readings" in seen.about)
+    }
+
+    @Test
+    fun aQuestionIsSavedAndTakenBack() = runBlocking {
+        val story = Story(app, Log(app), Side.WITH)
+        assertTrue(saved(app.ledger).isEmpty())
+        story.question("screen_hours", "sleep_hours", 1, -1)
+        story.question("steps", "woke", 0, 1)
+        val first = saved(app.ledger)
+        assertEquals(listOf("screen_hours>sleep_hours>1>-1", "steps>woke>0>1"), first.map { "${it.x}>${it.y}>${it.lag}>${it.sign}" })
+        assertTrue("on today's date", first.all { it.on in listOf(0, 1).map { back -> java.time.LocalDate.now().toEpochDay() - back } })
+        Thread.sleep(2)
+        story.question("screen_hours", "sleep_hours", 1, -1, gone = true)
+        assertEquals(listOf("steps"), saved(app.ledger).map { it.x })
+        Thread.sleep(2)
+        story.question("screen_hours", "sleep_hours", 1, -1)
+        assertEquals("said again, it is there again", setOf("steps", "screen_hours"), saved(app.ledger).map { it.x }.toSet())
+        assertEquals("the ledger keeps every word", 4, app.ledger.read("said.question", 0, Long.MAX_VALUE / 2).size)
     }
 
     @Test

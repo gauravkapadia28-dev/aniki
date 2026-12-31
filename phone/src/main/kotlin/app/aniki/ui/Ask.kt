@@ -133,7 +133,9 @@ fun AskBar(model: MainModel, actions: Actions, offer: Offer = Offer.ANY) = Colum
     val both = besides(asked, model) { Asker(model.getApplication(), model.story(it), model.worked(it)).ask(asked) }
     val reply = both?.here
     if (reply == null) Quiet("Looking…", Modifier.padding(horizontal = EDGE)) else {
-        ReplyOf(asked, reply, both.there?.takeIf { it.title != reply.title || it.about != reply.about }?.let { "${Side.ALONE.title}: ${it.title}\n${it.about}" }, reply.rests.besideHits(both.there?.rests), actions)
+        // Two of one family go together anyway.
+        val look = reply.look?.takeIf { Register.own.measure(it.x)?.family != Register.own.measure(it.y)?.family }
+        ReplyOf(asked, reply, look?.let { { model.test(it) } }, both.there?.takeIf { it.title != reply.title || it.about != reply.about }?.let { "${Side.ALONE.title}: ${it.title}\n${it.about}" }, reply.rests.besideHits(both.there?.rests), actions)
         if (both.apart && both.there == null) Apart(Page.VERSIONS, actions)
     }
 }
@@ -165,11 +167,18 @@ fun AskPage(about: String, model: MainModel, actions: Actions, inset: PaddingVal
 }
 
 @Composable
-private fun ReplyOf(asked: String, reply: Reply, other: String?, rests: List<Hits>, actions: Actions) {
+private fun ReplyOf(asked: String, reply: Reply, test: (() -> Unit)?, other: String?, rests: List<Hits>, actions: Actions) {
     Column(Modifier.padding(horizontal = EDGE, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
         Text(reply.title, style = MaterialTheme.typography.headlineSmall)
         Quiet(reply.about, Modifier.padding(top = 4.dp))
         if (other != null) Quiet(other, Modifier.padding(top = 8.dp))
+    }
+    if (test != null) {
+        var saved by rememberSaveable(asked) { mutableStateOf(false) }
+        if (saved) Quiet("Saved. Only days from now on count.", Modifier.padding(horizontal = EDGE, vertical = 12.dp)) else TextButton(onClick = {
+            saved = true
+            test()
+        }, Modifier.padding(horizontal = 8.dp)) { Text("Test this on the days to come") }
     }
     for (hits in rests) {
         var all by remember(asked, hits.title) { mutableStateOf(false) }

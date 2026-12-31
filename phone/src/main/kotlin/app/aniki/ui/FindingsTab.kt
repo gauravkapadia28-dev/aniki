@@ -31,6 +31,7 @@ import app.aniki.engine.find.Event
 import app.aniki.engine.find.Found
 import app.aniki.engine.find.FoundLink
 import app.aniki.engine.find.Group
+import app.aniki.engine.find.Saved
 import app.aniki.engine.find.Stand
 import app.aniki.engine.find.What
 import app.aniki.made.Review
@@ -39,13 +40,17 @@ import app.aniki.made.Verdict
 /**
  * What the tab shows (S9). [found] is what the last night left, and [links] those of it that may be shown: none that is held back, and
  * none that the owner set aside. [groups] are the standing ones, and [apart] says whether other ones stand without what was entered.
+ * [saved] are the questions that the owner wants tested.
  */
-class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: List<Group>, val reviews: List<Review>, val apart: Boolean) {
+class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: List<Group>, val reviews: List<Review>, val apart: Boolean, val saved: List<Saved> = emptyList()) {
     /** What is on trial and at least a little likely, the surest first, and how many more there are. */
     val trial: List<FoundLink> = links.filter { it.state == Stand.TRIAL && it.sure >= LIKELY }.sortedByDescending { it.sure }
     val less: Int = links.count { it.state == Stand.TRIAL } - trial.size
 
     val faded: List<FoundLink> = links.filter { it.state == Stand.FADED }.sortedByDescending { link -> link.moves.lastOrNull()?.first ?: 0 }
+
+    /** What came of each saved question. It has no link until the night after. On the same day, which of the two is named first says nothing. */
+    val yours: List<Pair<Saved, FoundLink?>> = saved.map { s -> s to found?.links?.firstOrNull { it.lag == s.lag && (it.x == s.x && it.y == s.y || s.lag == 0 && it.x == s.y && it.y == s.x) } }
 
     /** What happened within a year, the newest first. */
     val events: List<Event> = found?.events.orEmpty().filter { it.firstAfter > found!!.finished - YEAR }.sortedByDescending { it.firstAfter }
@@ -62,12 +67,12 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
 
     companion object {
         /** [alone] is what the version without entries found, [left] the names that were set aside, and [families] the family of each measure. */
-        fun of(found: Found?, alone: Found?, reviews: List<Review>, left: Set<String>, families: Map<String, String>): FindingsStory {
+        fun of(found: Found?, alone: Found?, reviews: List<Review>, left: Set<String>, families: Map<String, String>, saved: List<Saved> = emptyList()): FindingsStory {
             fun shown(some: Found) = some.links.filter { !it.held && nameOf(it.id) !in left }
             fun standing(some: Found) = shown(some).filter { it.state == Stand.STANDS }
             return FindingsStory(
                 found, found?.let(::shown).orEmpty(), found?.let { Found.groups(standing(it), families) }.orEmpty(), reviews.sortedByDescending { it.date },
-                found != null && alone != null && standing(found).map { it.id }.toSet() != standing(alone).map { it.id }.toSet(),
+                found != null && alone != null && standing(found).map { it.id }.toSet() != standing(alone).map { it.id }.toSet(), saved,
             )
         }
 
@@ -79,6 +84,14 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
             wrong == null -> "Aniki tests itself on shuffled days once there are 12 weeks."
             wrong < TOO_OFTEN -> "On shuffled copies of your days, the same search found something in $wrong of 20."
             else -> "On shuffled copies of your days, the same search found something in $wrong of 20. That is too often, so nothing new is shown until a later check passes."
+        }
+
+        /** How a question that the owner saved is doing. */
+        fun doing(link: FoundLink?, asked: Int, words: LinkWords): String = when (link?.state) {
+            null -> "Its first day comes tonight"
+            Stand.STANDS -> "${many(link.days, "day")}, standing"
+            Stand.TRIAL -> "${many(link.days, "day")}, ${words.soFar(link, asked)}"
+            Stand.FADED -> "${many(link.days, "day")}, faded"
         }
 
         /** From when to when a link stood that has faded. */
@@ -102,14 +115,15 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
 /** What goes with what, and what was different after something happened. */
 @Composable
 fun FindingsScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
-    val story = fresh("findings", 60_000) { model.findings() }
+    var turn by remember { mutableIntStateOf(0) }
+    val story = fresh("findings" to turn, 60_000) { model.findings() }
     // A week is over once in seven days.
     val weeks = fresh("weeks", 600_000) { model.weeks() }.orEmpty()
-    FindingsPage(story, weeks, model.words, model::titled, model::dated, actions, inset) { AskLine(actions, "long") }
+    FindingsPage(story, weeks, model.words, model::titled, model::dated, actions, inset, { one -> model.untest(one) { turn++ } }) { AskLine(actions, "long") }
 }
 
 @Composable
-internal fun FindingsPage(story: FindingsStory?, weeks: List<Long>, words: LinkWords, titled: (String) -> String, dated: (Long) -> String, actions: Actions, inset: PaddingValues, ask: @Composable () -> Unit) {
+internal fun FindingsPage(story: FindingsStory?, weeks: List<Long>, words: LinkWords, titled: (String) -> String, dated: (Long) -> String, actions: Actions, inset: PaddingValues, back: (Saved) -> Unit = {}, ask: @Composable () -> Unit) {
     // The folds that are open, by their names.
     var unfolded by rememberSaveable { mutableStateOf("") }
     var allWeeks by rememberSaveable { mutableStateOf(false) }
@@ -136,6 +150,19 @@ internal fun FindingsPage(story: FindingsStory?, weeks: List<Long>, words: LinkW
         if (trials > 0) fold("trial", "On trial", many(trials, "question")) {
             items(story.trial, key = { "trial ${it.id}" }) { Into(sentence(it), words.soFar(it, asked)) { actions.open(Page.finding(it.id)) } }
             if (story.less > 0) item { Quiet("${story.less} more below 10%", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+        }
+        if (story.yours.isNotEmpty()) fold("yours", "Questions you saved", many(story.yours.size, "question")) {
+            items(story.yours, key = { (one) -> "yours ${one.x}>${one.y}>${one.lag}" }) { (one, link) ->
+                val sentence = words.sentence(one.x, one.y, one.lag, one.sign)
+                val doing = FindingsStory.doing(link, asked, words)
+                Column {
+                    if (link != null) Into(sentence, doing) { actions.open(Page.finding(link.id)) } else Column(Modifier.padding(horizontal = EDGE, vertical = 10.dp)) {
+                        Text(sentence, style = MaterialTheme.typography.bodyLarge)
+                        Quiet(doing, Modifier.padding(top = 4.dp))
+                    }
+                    TextButton(onClick = { back(one) }, Modifier.padding(horizontal = 8.dp)) { Text("Take it back") }
+                }
+            }
         }
         if (story.faded.isNotEmpty()) fold("faded", "Faded", many(story.faded.size, "finding")) {
             items(story.faded, key = { "faded ${it.id}" }) { Into(sentence(it), FindingsStory.stood(it, dated)) { actions.open(Page.finding(it.id)) } }
