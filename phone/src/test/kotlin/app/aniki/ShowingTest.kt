@@ -36,8 +36,11 @@ import app.aniki.ui.Noticed
 import app.aniki.ui.Page
 import app.aniki.ui.Sort
 import app.aniki.ui.Story
+import app.aniki.ui.Strip
+import app.aniki.ui.Tone
 import app.aniki.ui.Understood
 import app.aniki.ui.Worked
+import app.aniki.ui.weekSays
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -89,6 +92,13 @@ class ShowingTest {
         val month = runBlocking { story.spread(numbers[29], 30) }!!
         assertEquals(30, month.strips.size)
         assertTrue("a month of thirty has no means", month.means.isEmpty())
+    }
+
+    @Test
+    fun theHoursOfANightAreNotCountedAtHomeOnceMore() {
+        fun part(from: Int, to: Int, tone: Tone) = Triple(from / 24.0, to / 24.0, tone)
+        assertEquals("Mon 1: Asleep 7 h, At home 9 h, At work 8 h", weekSays(Strip(1, "Mon 1", listOf(part(0, 8, Tone.HOME), part(8, 16, Tone.WORK), part(16, 24, Tone.HOME), part(0, 7, Tone.ASLEEP)))))
+        assertEquals("Tue 2: nothing recorded", weekSays(Strip(2, "Tue 2", emptyList())))
     }
 
     @Test
