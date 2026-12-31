@@ -13,6 +13,7 @@ import app.aniki.engine.Figure
 import app.aniki.engine.Hours
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
+import app.aniki.engine.Less
 import app.aniki.engine.Register
 import app.aniki.engine.Side
 import app.aniki.engine.Small
@@ -117,6 +118,64 @@ class MadeTest {
         made.clear()
         assertTrue(scribe.write())
         assertEquals(before, all(made.with))
+    }
+
+    private fun alone(made: Made) = made.alone().map { "${it.source} ${it.measure} ${it.chapter} ${it.known} ${it.lost}" }
+
+    /** S20, and that it fits into a night. */
+    @Test
+    fun whatEachSourceTellsByItselfGoesOnWhereItWasCutShort() {
+        val one = Invented(504, 98)
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        ledger.fill(one)
+        val made = Both(app, null)
+        val scribe = Scribe(app, ledger, made) { one.end }
+        fun <T> timed(what: String, work: () -> T): T {
+            val began = System.nanoTime()
+            return work().also { println("$what took ${(System.nanoTime() - began) / 1_000_000} ms") }
+        }
+        timed("writing the chapters") { scribe.write() }
+        scribe.leftAlone()
+        assertTrue("not before the chapter was worked out without each source", made.with.alone().isEmpty() && made.with.aloneSpan() == null)
+        timed("working it out without each source") { scribe.lessen() }
+        val sources = Less.sources(Register.own.measures)
+        var asked = 0
+        scribe.leftAlone { asked++ < 3 }
+        assertEquals(sources.take(3).toSet(), made.with.alone().map { it.source }.toSet())
+        asked = 0
+        timed("working out what each of ${sources.size} sources tells by itself") { scribe.leftAlone { asked++ >= 0 } }
+        assertEquals("only the missing ones", sources.size - 3, asked)
+        assertEquals(null, scribe.trouble)
+
+        val rows = made.with.alone()
+        val chapter = made.with.chapters().last { it.settled }
+        assertEquals(setOf(chapter.number), rows.map { it.chapter }.toSet())
+        assertEquals(sources.toSet(), rows.map { it.source }.toSet())
+        assertEquals("a row for each measure and source", sources.size * rows.map { it.measure }.distinct().size, rows.size)
+        assertTrue(rows.any { it.known } && rows.any { it.lost } && rows.any { !it.known })
+        assertTrue(made.with.aloneSpan()!!.let { it.last - it.first in 26..29 })
+        assertTrue("not for the version alone", made.alone.alone().isEmpty())
+
+        // Once in one go comes out the same, and there is nothing left to do.
+        val kept = alone(made.with)
+        val changes = made.with.changes()
+        scribe.leftAlone()
+        assertEquals(changes, made.with.changes())
+        made.clear()
+        assertTrue(made.with.alone().isEmpty())
+        scribe.write()
+        scribe.lessen()
+        scribe.leftAlone()
+        assertEquals(kept, alone(made.with))
+        timed("the methods") { scribe.work() }
+    }
+
+    @Test
+    fun anOlderShapeIsMadeAnew() {
+        val name = "older.db"
+        Made(app, name, Side.WITH).use { it.writableDatabase.execSQL("DROP TABLE alone") }
+        app.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { it.version -= 1 }
+        Made(app, name, Side.WITH).use { assertTrue(it.alone().isEmpty()) }
     }
 
     @Test

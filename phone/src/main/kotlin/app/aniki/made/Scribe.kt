@@ -11,6 +11,7 @@ import app.aniki.engine.Chronicle
 import app.aniki.engine.Figure
 import app.aniki.engine.Forecast
 import app.aniki.engine.Forecasts
+import app.aniki.engine.LeftAlone
 import app.aniki.engine.Less
 import app.aniki.engine.Night
 import app.aniki.engine.NightForecasts
@@ -93,6 +94,7 @@ class Scribe(
                 write(maxAge = 0) { now() < until }
                 // This takes several nights the first time. The methods get their half of each.
                 lessen { now() < until - PATIENCE / 2 }
+                leftAlone { now() < until - PATIENCE / 2 }
                 // A screen that somebody has just opened may be bringing the days up to date.
                 while (work { now() < until } == null && now() < until) Thread.sleep(1_000)
                 // The search has minutes of its own, so that the methods can't use them up (E19).
@@ -329,6 +331,39 @@ class Scribe(
                 val shared = if (sides.size > 1 && alike(Chronicle.reach(number, register.measures), said, began.values.filterNotNull())) differing(Side.WITH) ?: return else null
                 fun mine(side: Side, all: Map<String, List<Figure>>) = if (side == Side.WITH || hidden.isEmpty()) all else all.mapValues { (_, some) -> some.filter { it.measure !in hidden } }
                 for (side in sides) made.of(side).lessen(number, shared?.let { mine(side, it) } ?: differing(side) ?: return)
+            }
+        } catch (e: Exception) {
+            failed(e)
+        } catch (e: OutOfMemoryError) {
+            failed(e)
+        } finally {
+            busy.set(false)
+        }
+    }
+
+    /**
+     * Works out what each source tells by itself (S20), for the newest finished chapter that [lessen] has done, with everything only. It goes on source by
+     * source for as long as it [may], and the next time begins with the first one that is missing.
+     */
+    fun leftAlone(may: () -> Boolean = { true }) {
+        if (!busy.compareAndSet(false, true)) return
+        try {
+            val kept = made.with
+            val chapter = kept.newestLessened() ?: return
+            val done = kept.alone().filter { it.chapter == chapter }.mapTo(HashSet()) { it.source }
+            val whole = kept.within(chapter)
+            val compared = LeftAlone.compared(whole)
+            if (compared.isEmpty()) return kept.alone(chapter, emptyList())
+            val sources = Less.sources(register.measures)
+            val clocks = register.measures.filter { it.unit == "clock" }.mapTo(HashSet()) { it.id }
+            val t = now()
+            val book = LedgerBook(ledger, t)
+            val began = began(Side.WITH) ?: return
+            for (source in sources - done) {
+                if (!may()) return
+                val known = LeftAlone.known(whole, Chronicle(Less.only(book, source, sources), began, register.measures).write(chapter, t).figures, clocks)
+                val without = LeftAlone.known(whole, kept.less(source, chapter), clocks)
+                kept.alone(chapter, compared.map { Lone(source, it, chapter, it in known, it !in without) })
             }
         } catch (e: Exception) {
             failed(e)

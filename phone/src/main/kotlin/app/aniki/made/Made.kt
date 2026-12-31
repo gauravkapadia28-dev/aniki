@@ -43,6 +43,9 @@ class Known(val tie: Tie, val name: String, val days: Int, val often: Long, val 
 /** How often somebody stayed at a place of one chapter, and when last. */
 class Visits(val chapter: Long, val place: Int, val times: Int, val last: Long)
 
+/** Whether [source] by itself [known]s a measure in a chapter, and whether the measure is [lost] without it (S20). */
+class Lone(val source: String, val measure: String, val chapter: Long, val known: Boolean, val lost: Boolean)
+
 /** How it stands with one of them in one chapter. */
 class Bound(val chapter: Long, val bond: Bond)
 
@@ -199,6 +202,32 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         val less = readableDatabase.rawQuery("SELECT $FIGURE FROM removed WHERE source = ? AND measure = ?", arrayOf(source, measure)).map { figure() }.associateBy { it.day }
         val all = readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE measure = ? AND chapter IN (SELECT chapter FROM lesser)", arrayOf(measure)).map { figure() }.associateBy { it.day }
         return (all + less).values.sortedBy { it.day }
+    }
+
+    /** The figures of one [chapter] as they are without [source]. It has to be among those for which that was worked out. */
+    fun less(source: String, chapter: Long): List<Figure> {
+        val differing = readableDatabase.rawQuery("SELECT $FIGURE FROM removed WHERE source = ? AND chapter = ?", arrayOf(source, "$chapter")).map { figure() }
+        return (within(chapter) + differing).associateBy { it.measure to it.day }.values.toList()
+    }
+
+    // What each source tells by itself (S20), for one chapter only.
+
+    /** The newest finished chapter for which it was worked out what is different without each source. */
+    fun newestLessened(): Long? = readableDatabase.rawQuery("SELECT max(chapter) FROM chapter WHERE settled = 1 AND chapter IN (SELECT chapter FROM lesser)", null)
+        .map { if (isNull(0)) null else getLong(0) }.first()
+
+    fun alone(): List<Lone> = readableDatabase.rawQuery("SELECT source, measure, chapter, known, lost FROM alone ORDER BY source, measure", null)
+        .map { Lone(getString(0), getString(1), getLong(2), getInt(3) == 1, getInt(4) == 1) }
+
+    /** The first and the last date of the chapter that [alone] is about. */
+    fun aloneSpan(): LongRange? = readableDatabase.rawQuery("SELECT min(number), max(number) FROM day WHERE chapter IN (SELECT chapter FROM alone)", null)
+        .map { if (isNull(0)) null else getLong(0)..getLong(1) }.first()
+
+    /** Adds [rows] of [chapter] and lets go of those of any other one. */
+    fun alone(chapter: Long, rows: List<Lone>) = writableDatabase.atomically {
+        execSQL("DELETE FROM alone WHERE chapter != ?", arrayOf(chapter))
+        for (r in rows) execSQL("INSERT OR REPLACE INTO alone(source, measure, chapter, known, lost) VALUES(?,?,?,?,?)", arrayOf(r.source, r.measure, chapter, if (r.known) 1 else 0, if (r.lost) 1 else 0))
+        changed()
     }
 
     private fun Cursor.figure() = Figure(
@@ -419,9 +448,9 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY ifnull(what, '') = ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what.orEmpty())).map { kept() }.firstOrNull()
 
     private companion object {
-        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "hours", "removed", "lesser")
+        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "hours", "removed", "lesser", "alone")
         val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen", "finding")
-        const val SHAPE = 10
+        const val SHAPE = 11
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
@@ -460,6 +489,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
                 marks INTEGER NOT NULL, sure REAL NOT NULL, rests TEXT NOT NULL, PRIMARY KEY(source, measure, day)) WITHOUT ROWID""",
             "CREATE INDEX removed_by_chapter ON removed(chapter)",
             "CREATE TABLE lesser(chapter INTEGER PRIMARY KEY)",
+            "CREATE TABLE alone(source TEXT NOT NULL, measure TEXT NOT NULL, chapter INTEGER NOT NULL, known INTEGER NOT NULL, lost INTEGER NOT NULL, PRIMARY KEY(source, measure)) WITHOUT ROWID",
             "CREATE INDEX figure_by_day ON figure(day)",
             "CREATE INDEX figure_by_chapter ON figure(chapter)",
             """CREATE TABLE result(method TEXT PRIMARY KEY, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL, more INTEGER NOT NULL,
