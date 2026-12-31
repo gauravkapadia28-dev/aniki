@@ -1055,6 +1055,7 @@ def timeline() -> None:
     along_the_day()
     by_swipe()
     two_days_back()
+    day = head()
     expect("A sleep is in it", seek(lambda n: is_it(n, "Asleep")))
     picture("timeline-hours")
     opened = tap("Asleep", 3)
@@ -1062,7 +1063,7 @@ def timeline() -> None:
     picture("timeline-sleep")
     sh("input keyevent KEYCODE_BACK")
     time.sleep(1)
-    expect("Back from a page, the timeline is still on the same day (S17)", until(lambda: find("Asleep"), 10), [n.get("text") for n in nodes()][:20])
+    expect("Back from a page, the timeline is still on the same day (S17)", until(lambda: head() == day, 10), f"{day} {head()}")
     top()
     opened = seek(lambda n: is_it(n, "Home")) and tap("Home", 3) and tap("Home, all stays", 5)
     expect("A place has a page (S12)", opened and until(lambda: shows("The last stays") and shows("Usually"), 10), [n.get("text") for n in nodes()][:20])
@@ -1143,7 +1144,10 @@ CALM: list[tuple[str, str, tuple[str, ...], str]] = [
 # With nothing in the ledger, no line leads to these.
 FILLED = {"everybody", "app-use"}
 
-TABS = {"Now", "Timeline", "Portrait", "Recorder"}
+# And these say something else then. Of the timeline's pages, the words beside the four choices are looked at.
+BARE = {"tomorrow": "Nothing is known of it yet.", "next-week": "Nothing is known of it yet.", "day": "", "week": "", "month": ""}
+
+TABS = {"Now", "Timeline", "Portrait", "Recorder", "Day", "Week", "Month", "Year"}
 
 
 def calm() -> None:
@@ -1158,11 +1162,12 @@ def with_nothing() -> None:
     """Each page opens and says something with nothing allowed, and none asks for anything (G3, S14)."""
     launch(3)
     typed = {}
-    for name, tab, taps, _ in CALM:
+    for name, tab, taps, text in CALM:
         if name in FILLED:
             continue
         opened = page(tab, *taps)
-        words = until(lambda: [n.get("text") for n in nodes() if n.get("text") and n.get("text") not in TABS | {"Day", "Week", "Month", "Year"}], 10)
+        text = BARE.get(name, text)
+        words = until(lambda: any(text in w for w in (n.get("text") or "" for n in nodes()) if w and w not in TABS), 15)
         expect(f"With nothing allowed the page {name} opens and says something (G3)", opened and words, [n.get("text") for n in nodes()][:30])
         picture(f"bare-{name}")
         now = nodes()
@@ -1207,7 +1212,8 @@ def whole(name: str) -> None:
             if n.get("clickable") == "true" and not halved(box):
                 if not described(n):
                     bare.add(f"{n.get('class')} {box}")
-                if min(box[2] - box[0], box[3] - box[1]) < 48 * dp - 2 and box[0] > 0 and box[2] < wide:
+                beside = box[0] <= 0 or box[2] >= wide
+                if box[3] - box[1] < 48 * dp - 2 or box[2] - box[0] < 48 * dp - 2 and not beside:
                     small.add(f"{described(n)[:40]} {box}")
     expect(f"No text is cut on {name} (S11)", not cut, sorted(cut))
     expect(f"Whatever can be tapped on {name} has a name (S11)", not bare, sorted(bare))
@@ -1367,7 +1373,7 @@ def two_versions() -> None:
     expect("What isn't understood is said (S7)", asked, [n.get("text") for n in nodes()][:20])
     sh("input keyevent KEYCODE_BACK")
     to_timeline()
-    expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: find("Home and places"), 60) and seek(lambda n: is_it(n, "Home and places")) and tap("Home and places", 5) and seek(says("so Aniki calls it home")), [n.get("text") for n in nodes()][:30])
+    expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: (top(), seek(lambda n: is_it(n, "Home and places")))[1], 60) and tap("Home and places", 5) and seek(says("so Aniki calls it home")), [n.get("text") for n in nodes()][:30])
     picture("portrait")
     both = seek(lambda n: is_it(n, "With and without your entries")) and tap("With and without your entries", 5) and until(lambda: shows("Days that differ"), 60)
     expect("Both versions stand side by side in one place (V6)", both, [n.get("text") for n in nodes()][:30])
@@ -1434,12 +1440,14 @@ def along_the_day() -> None:
     top()
 
 
+def head() -> list:
+    """What stands above the timeline: which day, week or month it is."""
+    words = [n.get("text") for n in nodes() if n.get("text")]
+    return words[:words.index("Day")] if "Day" in words else words[:3]
+
+
 def by_swipe() -> None:
     """A finger sideways on the page goes to the next day, and one on something that scrolls sideways by itself doesn't (S17)."""
-    def head():
-        words = [n.get("text") for n in nodes() if n.get("text")]
-        return words[:words.index("Day")] if "Day" in words else words[:3]
-
     w, h = size()
     here = head()
     tap("The day before", 5)
