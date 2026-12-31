@@ -50,6 +50,16 @@ class ContactTest {
         assertEquals(setOf("Lee"), Contact.alike(setOf("Lee"), kept, ::same))
     }
 
+    /** L6 */
+    @Test
+    fun aNumberSomebodyUsedToHaveIsTheirsUntilItIsAnothers() {
+        val first = Contact("Robin", listOf("0555 000 1234", "0555 000 2222"))
+        val seen = listOf(first, Contact("Kim", listOf("0555 000 7777")), Contact("Robin", listOf("0555 000 9999")))
+        assertEquals(setOf("0555 000 1234", "0555 000 2222", "0555 000 9999"), Contact.former(setOf("Robin"), seen, ::same))
+        assertEquals(setOf("0555 000 1234", "0555 000 9999"), Contact.former(setOf("Robin"), seen + Contact("Lee", listOf("+99 555 000 2222")), ::same))
+        assertEquals("one that came back is theirs again", setOf("0555 000 1234", "0555 000 2222"), Contact.former(setOf("Robin"), listOf(Contact("Lee", listOf("0555 000 2222")), first), ::same))
+    }
+
     @Test
     fun whoeverIsLeftOutIsSoHoweverTheNumberIsWritten() {
         val out = LeftOut(setOf("Robin", "0555 000 1234", "321"), ::same)
