@@ -236,9 +236,9 @@ fun NowScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingVa
             }
         }
         val newest = things.maxByOrNull { it.at }
-        item { Fold("What came in last", newest?.let { "${it.title}, ${since(it, clock)}" } ?: "Nothing yet", cameOpen) { cameOpen = !cameOpen } }
+        item { Fold("What came in last", if (noticed == null) null else newest?.let { "${it.title}, ${since(it, clock)}" } ?: "Nothing yet", cameOpen) { cameOpen = !cameOpen } }
         if (cameOpen) {
-            if (things.isEmpty()) item { Quiet("Nothing yet", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+            if (noticed != null && things.isEmpty()) item { Quiet("Nothing yet", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
             items(things, key = { "thing ${it.title}" }) { ThingLine(it, clock, actions) }
         }
         if (causes.isNotEmpty() || quiet != null) {
