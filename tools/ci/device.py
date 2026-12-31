@@ -1065,6 +1065,7 @@ def timeline() -> None:
     words = [n.get("text") for n in nodes()]
     expect("A day is told in lanes (S3)", told and {"Sleep", "Places", "Moving", "People", "Phone", "Heart"} <= set(words), words[:40])
     picture("timeline-day")
+    along_the_day()
     expect("A sleep is in it", seek(lambda n: is_it(n, "Asleep")))
     picture("timeline-hours")
     opened = tap("Asleep", 3)
@@ -1314,6 +1315,33 @@ def moments() -> None:
     opened = seek(lambda n: is_it(n, "Asleep")) and tap("Asleep", 3) and seek(lambda n: is_it(n, "What else was going on then")) and tap("What else was going on then", 5)
     expect("And one moment tells everything at once (S3)", opened and until(lambda: shows("Everything that Aniki has for this moment"), 15), [n.get("text") for n in nodes()][:30])
     picture("one-moment")
+
+
+def along_the_day() -> None:
+    """A finger along the lanes reads the day out and opens the moment where it is lifted. One that goes upwards scrolls (S17)."""
+    def lane():
+        return next((n for n in nodes() if (n.get("content-desc") or "").startswith("Places: ")), None)
+
+    node = lane()
+    if node is None:
+        expect("The lanes can be found (S17)", False, [n.get("content-desc") for n in nodes()][:30])
+        return
+    x0, _, x1, _ = map(int, re.findall(r"-?\d+", node.get("bounds")))
+    _, y = centre(node)
+    wide = x1 - x0
+    finger = subprocess.Popen(["adb", "shell", f"input swipe {x0 + wide // 5} {y} {x0 + wide * 3 // 5} {y} 6000"])
+    time.sleep(3)
+    picture("timeline-finger")
+    finger.wait(timeout=60)
+    expect("A finger along the lanes ends on the page of a moment (S17)", until(lambda: shows("15 minutes before"), 15), [n.get("text") for n in nodes()][:20])
+    sh("input keyevent KEYCODE_BACK")
+    until(lambda: lane() is not None, 10)
+    sh(f"input swipe {x0 + wide // 2} {y} {x0 + wide // 2} {y - 400} 600")
+    time.sleep(1.5)
+    after = lane()
+    moved = after is None or centre(after)[1] < y - 50
+    expect("A finger that goes upwards from the lanes scrolls the page (S17)", moved and not shows("15 minutes before"), f"{y} {after is not None and centre(after)}")
+    top()
 
 
 def to_timeline() -> None:

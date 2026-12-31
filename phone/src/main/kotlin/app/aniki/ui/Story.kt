@@ -46,7 +46,12 @@ enum class Tone(val title: String) { ASLEEP("Asleep"), HOME("At home"), WORK("At
 class Bar(val page: String?, val from: Long, val to: Long, val label: String, val tone: Tone, val sure: Double)
 
 /** [says] is the lane in words, for whoever can't see it. */
-class Lane(val title: String, val bars: List<Bar>, val says: String)
+class Lane(val title: String, val bars: List<Bar>, val says: String) {
+    companion object {
+        /** The one lane whose bars have no length. */
+        const val MARKS = "Marks"
+    }
+}
 
 /** One line of the day, hour by hour. It lasts [from] one time [to] another, is about one [sort] of thing, and [names] those in it. [streams] are where it comes from. */
 class Moment(
@@ -92,6 +97,8 @@ class DayStory(
     val later: Long?,
     /** In what the other version differs on this day, or null when it doesn't (V6). */
     val differs: String?,
+    /** A time as it is written on this day. */
+    val clock: (Long) -> String,
 )
 
 /** A date as a strip, from midnight to midnight. Parts of it are shares of that day. */
@@ -362,7 +369,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
             lane("Sleep", sleeps, names, span), lane("Places", stays, names, span), lane("Moving", (ways + walks).sortedBy { it.episode.from }, names, span), lane("People", people, names, span),
             Lane("Phone", phone.map { bar(it, names) }, "${phone.size} times, ${Checks.span(phone.sumOf { it.episode.span().shared(span) })} in all"),
             some.music.takeIf { it.isNotEmpty() }?.let { m -> Lane("Sound", m, m.joinToString(", ") { "${it.label} from ${time(it.from, names.zones)} to ${time(it.to, names.zones)}" }) },
-            Lane("Marks", marks.map { Bar(Page.mark(it.at), it.at, it.at, "", Tone.INK, 1.0) }, marks.joinToString(", ") { "${it.word ?: "a mark"} at ${time(it.at, names.zones)}" }).takeIf { marks.isNotEmpty() },
+            Lane(Lane.MARKS, marks.map { Bar(Page.mark(it.at), it.at, it.at, "", Tone.INK, 1.0) }, marks.joinToString(", ") { "${it.word ?: "a mark"} at ${time(it.at, names.zones)}" }).takeIf { marks.isNotEmpty() },
         )
         // A walk that is part of a way on foot is told once. The times at the phone are read off what the phone noted.
         val told = all.filter { k ->
@@ -384,7 +391,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
             date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY), date(day.number, DateUtils.FORMAT_SHOW_DATE),
             if (silent && early && (moments.isNotEmpty() || files.isNotEmpty())) "From before Aniki. What is here comes from your photos and files." else summary,
             weather(day), if (silent) emptyList() else lanes, heart(span), hours(span, names.zones), moments, some.ahead(), some.missed.map { Span(it.from, it.to) }, goes(day, names, now), now in day.from..day.to, files, others(day.number, names),
-            (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last }, differs(day),
+            (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last }, differs(day), { time(it, names.zones) },
         )
     }
 

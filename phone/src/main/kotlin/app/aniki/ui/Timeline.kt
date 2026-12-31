@@ -4,7 +4,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -15,16 +19,20 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,11 +54,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -60,6 +70,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -71,7 +82,13 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -84,12 +101,19 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToLong
 
 private enum class Reach(val title: String, val days: Int) { DAY("Day", 1), WEEK("Week", 7), MONTH("Month", 30), YEAR("Year", 365) }
 
 private val LABEL = 58.dp
 private val HOURS = 40.dp
+
+/** How high the hours below the lanes are. */
+private val HIGH = 18.dp
+
+/** Further than this above or below the lanes, a finger has left them. */
+private val AWAY = 48.dp
 
 /** A colour for everything a time can go into, and one for the words on it. Only the first three are colours; they stay apart for every kind of eye. */
 internal class Tint(val fill: Color, val words: Color)
@@ -262,10 +286,83 @@ internal fun LazyListScope.dayOf(
 }
 
 internal fun LazyListScope.lanesOf(story: DayStory, actions: Actions) {
-    items(story.lanes) { LaneRow(it, story, actions) }
-    if (story.heart.size > 6) item { HeartRow(story) }
-    // Lanes without a bar in them would say that nobody slept or went anywhere.
-    if (story.lanes.isNotEmpty()) item { Hours(story) }
+    // One line of the list, so that a finger can go along all of it.
+    if (story.lanes.isNotEmpty() || story.heart.size > 6) item { Lanes(story, actions) }
+}
+
+/** The lanes of a day. A finger that goes along them reads the day out, and opens the moment at which it is lifted. */
+@Composable
+private fun Lanes(story: DayStory, actions: Actions) {
+    // The day is told anew every few seconds, and that must not end the movement.
+    val day by rememberUpdatedState(story)
+    val act by rememberUpdatedState(actions)
+    var at by remember { mutableStateOf<Long?>(null) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    Box(
+        Modifier.fillMaxWidth().pointerInput(Unit) {
+            fun moment(finger: Offset): Long? {
+                if (finger.y < -AWAY.toPx() || finger.y > size.height + AWAY.toPx()) return null
+                val left = (EDGE + LABEL).toPx()
+                val long = size.width - EDGE.toPx() - left
+                val last = max(day.span.from, min(day.span.to, System.currentTimeMillis()))
+                return (day.span.from + ((finger.x - left) / long * day.span.length).toLong()).coerceIn(day.span.from, last)
+            }
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val began = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+                at = moment(began.position)
+                try {
+                    val lifted = drag(began.id) { change ->
+                        at = moment(change.position)
+                        change.consume()
+                    }
+                    if (lifted) at?.let { act.open(Page.moment(it)) }
+                } finally {
+                    at = null
+                }
+            }
+        }.drawWithContent {
+            drawContent()
+            val t = at ?: return@drawWithContent
+            val left = (EDGE + LABEL).toPx()
+            val x = left + (size.width - EDGE.toPx() - left) * (t - story.span.from) / story.span.length
+            drawLine(ink, Offset(x, 0f), Offset(x, size.height - HIGH.toPx()), 2.dp.toPx())
+        },
+    ) {
+        Column {
+            for (lane in story.lanes) LaneRow(lane, story, actions)
+            if (story.heart.size > 6) HeartRow(story)
+            // Lanes without a bar in them would say that nobody slept or went anywhere.
+            if (story.lanes.isNotEmpty()) Hours(story)
+        }
+        at?.let { t ->
+            val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+            val roof = WindowInsets.statusBars.getTop(LocalDensity.current)
+            Popup(remember(gap, roof) { Above(gap, roof) }) { ReadoutCard(story.readAt(t)) }
+        }
+    }
+}
+
+/** Right above what it belongs to, or at the top of the window if there is no room. */
+private class Above(private val gap: Int, private val roof: Int) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
+        IntOffset(anchorBounds.left, max(roof, anchorBounds.top - gap - popupContentSize.height))
+}
+
+@Composable
+private fun ReadoutCard(readout: Readout) = Card(
+    Modifier.fillMaxWidth().padding(horizontal = EDGE), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(readout.time, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Quiet("lift your finger to open it")
+        }
+        for ((what, value) in readout.rows) Row {
+            Quiet(what, Modifier.padding(end = 12.dp))
+            Text(value, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        }
+    }
 }
 
 /** Chips for the kinds of thing that there are on this day, and for those that go by one of its names. */
@@ -438,7 +535,7 @@ private fun Hours(story: DayStory) = Row(Modifier.fillMaxWidth().padding(horizon
     Spacer(Modifier.width(LABEL))
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Canvas(Modifier.weight(1f).height(18.dp)) {
+    Canvas(Modifier.weight(1f).height(HIGH)) {
         for ((t, name) in story.hours) {
             val text = measurer.measure(name, style)
             val x = (t - story.span.from) * size.width / story.span.length - text.size.width / 2f
