@@ -77,4 +77,7 @@ object Page {
 
     /** What each source tells about its owner by itself. */
     const val GIVES = "gives:"
+
+    /** Android's own totals of app use. */
+    const val MONTHS = "months:"
 }

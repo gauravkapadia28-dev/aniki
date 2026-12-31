@@ -1,0 +1,107 @@
+package app.aniki.ui
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.aniki.Aniki
+import app.aniki.core.Checks
+import app.aniki.record.PhoneNeed
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+
+/** One of the stretches in which Android counts, with the time of each app. A stretch that was cut short ends where the next one began. */
+class Stretch(val from: Long, val until: Long, val apps: List<Pair<String, Long>>) {
+    val days = (until - from).coerceAtLeast(1) / DAY.toDouble()
+
+    /** The time of all apps on one of its days. */
+    val daily: Long = (apps.sumOf { it.second } / days).roundToLong()
+}
+
+/** The bytes that went to an app and came from it over one network. */
+class Moved(val app: String, val mobile: Boolean, val received: Long, val sent: Long)
+
+/** An app with the bytes that went either way, and what stands out about them. */
+class Used(val app: String, val bytes: Long, val about: String)
+
+/** What the page about the months says. [apps] and [data] are those of the newest stretch, which went [span], and [back] has the years before the first column. */
+class Months(val says: String, val columns: Columns, val span: String, val apps: List<Pair<String, Long>>, val data: List<Used>, val back: List<Pair<String, String>>)
+
+/** Puts Android's own totals into words, or gives null without a stretch of 30 days. [data] is what moved in the newest one. [date] writes the date of a moment, and [short] the same without a year, for below a column. */
+fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, short: ((Long) -> String)? = null, date: (Long) -> String): Months? {
+    val some = all.sortedBy { it.from }.takeLast(6)
+    val newest = some.lastOrNull() ?: return null
+    val before = some.getOrNull(some.size - 2)
+    val apart = before?.let { newest.daily - it.daily }
+    val beside = when {
+        apart == null -> ""
+        abs(apart) < 5 * MIN -> ", about as much as in the stretch before"
+        else -> ", ${Checks.span(abs(apart))} ${if (apart > 0) "more" else "less"} than in the stretch before"
+    }
+    val most = some.maxOf { it.daily }.coerceAtLeast(1)
+    val (low, high) = some.minOf { it.daily } to some.maxOf { it.daily }
+    return Months(
+        "${Checks.span(newest.daily)} a day in the ${stretch(newest, date)}$beside.",
+        Columns(
+            "Stretch by stretch", some.map { it.daily / most.toDouble() }, some.mapIndexed { i, it -> i to (short ?: date)(it.from) },
+            if (some.size == 1) "${Checks.span(high)} a day" else "Between ${Checks.span(low)} and ${Checks.span(high)} a day",
+        ),
+        "${date(newest.from)} to ${date(newest.until - 1)}",
+        newest.apps.groupBy({ it.first }, { it.second }).map { (app, long) -> app to long.sum() }.filter { it.second > 0 }.sortedWith(compareByDescending<Pair<String, Long>> { it.second }.thenBy { it.first }).take(5),
+        data.groupBy { it.app }.map { (app, rows) -> used(app, rows) }.filter { it.bytes > 0 }.sortedWith(compareByDescending<Used> { it.bytes }.thenBy { it.app }).take(5),
+        years.filter { it.from < some.first().from }.sortedByDescending { it.from }.map { stretch(it, date).replaceFirstChar(Char::uppercase) to "${Checks.span(it.daily)} a day" },
+    )
+}
+
+private fun stretch(one: Stretch, date: (Long) -> String): String = one.days.roundToInt().coerceAtLeast(1).let { "$it ${if (it == 1) "day" else "days"} from ${date(one.from)}" }
+
+private fun used(app: String, rows: List<Moved>): Used {
+    val sent = rows.sumOf { it.sent }
+    val all = sent + rows.sumOf { it.received }
+    val mobile = rows.filter { it.mobile }.sumOf { it.sent + it.received }
+    return Used(app, all, listOfNotNull(if (sent * 2 > all) "sent ${bytes(sent)}" else null, if (mobile * 2 > all) "on mobile data" else null).joinToString(", "))
+}
+
+internal fun bytes(n: Long): String = if (n >= 1e9) "${String.format(Locale.ROOT, "%.1f", n / 1e9).removeSuffix(".0")} GB" else Checks.size(n.toDouble())
+
+@Composable
+internal fun MonthsPage(model: MainModel, actions: Actions, inset: PaddingValues) {
+    val (told, met) = fresh(Page.MONTHS, 60_000) { model.story.months() to PhoneNeed.USAGE.met(model.getApplication<Aniki>()) } ?: return
+    ToldMonths(told, met, actions, inset)
+}
+
+/** [told] is null without a stretch of 30 days, and [met] says whether Android lets Aniki ask for one. */
+@Composable
+internal fun ToldMonths(told: Months?, met: Boolean, actions: Actions, inset: PaddingValues) = ListPage(inset) {
+    item { Heading("App use over the months", "Android’s own totals, as far back as this phone has them") }
+    if (told == null) {
+        item { Quiet(if (met) "Nothing yet. Android hands out a total when its 30 days are over." else "This needs usage access.", Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
+        return@ListPage
+    }
+    item { Text(told.says, Modifier.padding(horizontal = EDGE, vertical = 6.dp), style = MaterialTheme.typography.titleLarge) }
+    item { ColumnsOf(told.columns) }
+    item { Quiet("Hours a day. Android counts in stretches of 30 days, each named by its first day.", Modifier.padding(horizontal = EDGE)) }
+    if (told.apps.isNotEmpty()) {
+        item { Title("From ${told.span}") }
+        val most = told.apps.first().second.toFloat()
+        items(told.apps, key = { "app ${it.first}" }) { (name, long) -> ShareLine(name, null, Checks.span(long), long / most) }
+    }
+    if (told.data.isNotEmpty()) {
+        item { Title("Data from ${told.span}") }
+        items(told.data, key = { "data ${it.app}" }) { AmountLine(it.app, it.about, bytes(it.bytes)) }
+    }
+    if (told.back.isNotEmpty()) {
+        item { Title("Further back") }
+        items(told.back, key = { "back ${it.first}" }) { (what, daily) -> AmountLine(what, "", daily) }
+    }
+    item { Quiet("These totals are never mixed with what Aniki saw itself. The two can differ by a few minutes.", Modifier.padding(horizontal = EDGE, vertical = 12.dp)) }
+}
+
+private const val MIN = 60_000L
+private const val DAY = 24 * 60 * MIN

@@ -1131,6 +1131,7 @@ CALM: list[tuple[str, str, tuple[str, ...], str]] = [
     ("everybody", "Portrait", ("People", "Everybody"), "Last on "),
     ("listening", "Portrait", ("Listening and watching",), "The last 7 days, compared with the 4 weeks before"),
     ("gives-away", "Portrait", ("What gives you away",), "What each source tells about you, alone or missing"),
+    ("app-use", "Portrait", ("The phone", "App use over the months"), "Hours a day. Android counts in stretches of 30 days"),
 ]
 
 

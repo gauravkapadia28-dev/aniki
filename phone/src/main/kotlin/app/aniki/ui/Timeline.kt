@@ -473,9 +473,14 @@ internal fun ColumnsOf(columns: Columns) = Column(Modifier.fillMaxWidth().paddin
             if (high > 0) drawRoundRect(fill, Offset(i * wide, foot - max(high, 1.dp.toPx())), Size(wide - gap, max(high, 1.dp.toPx())), CornerRadius(2.dp.toPx()))
             drawLine(ground, Offset(i * wide, foot), Offset((i + 1) * wide, foot), 1.dp.toPx())
         }
+        // With large text not every name has room. One that would lie on the one before it is left out.
+        var free = 0f
         for ((i, name) in columns.names) {
             val text = measurer.measure(name, style, softWrap = false, maxLines = 1)
-            if (i * wide + text.size.width <= size.width) drawText(text, topLeft = Offset(i * wide, foot + 3.dp.toPx()))
+            val left = i * wide
+            if (left < free || left + text.size.width > size.width) continue
+            drawText(text, topLeft = Offset(left, foot + 3.dp.toPx()))
+            free = left + text.size.width
         }
     }
 }

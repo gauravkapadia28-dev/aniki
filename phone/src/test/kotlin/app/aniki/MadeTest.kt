@@ -547,6 +547,7 @@ class MadeTest {
         Ledger(app, "phone", "an invented phone", "test", name).use {
             it.fill(one, ms)
             it.append(pieces(today, zone))
+            it.append(totals(today, zone))
         }
         val made = File("build/invented-ledger.db")
         app.getDatabasePath(name).copyTo(made, overwrite = true)
@@ -569,5 +570,21 @@ class MadeTest {
                 if (weekday == 5L) piece(date, 17.5, "music", "Paper Boats", "Ada and the Tide", 12) else null,
             ).flatten()
         }
+    }
+
+    /** What Android counted by itself in six stretches of 30 days and in a year before them, and the data of the newest stretch. */
+    private fun totals(today: Long, zone: Long): List<Entry> {
+        fun total(span: String, back: Long, days: Long, minutes: Long): Entry {
+            val from = (today - back) * DAY - zone
+            val rows = listOf("chat" to 38, "reader" to 26, "video" to 18, "maps" to 10, "mail" to 6, "shop" to 2).map { (app, share) -> listOf("com.example.$app", minutes * days * 600L * share) }
+            return Entry.packed("phone.app_totals", from, from, 120, rows.size, Json.obj("span" to span, "until" to from + days * DAY, "rows" to rows), "$span:$from")
+        }
+        val months = listOf(236L, 221L, 214L, 228L, 225L, 205L).mapIndexed { i, minutes -> total("month", 183L - i * 30, 30, minutes) }
+        val data = (33L downTo 4L).map { back ->
+            val from = (today - back) * DAY - zone + 20 * HOUR
+            val rows = listOf(listOf("com.example.video", "wifi", 610_000_000L, 9_000_000L), listOf("com.example.reader", "wifi", 95_000_000L, 6_000_000L), listOf("com.example.chat", "mobile", 14_000_000L, 21_000_000L), listOf("com.example.maps", "mobile", 8_000_000L, 1_000_000L))
+            Entry.packed("phone.app_data", from, from + 2 * HOUR - 1, 120, rows.size, Json.obj("rows" to rows), "$from")
+        }
+        return listOf(total("year", 400, 365, 242)) + months + data
     }
 }

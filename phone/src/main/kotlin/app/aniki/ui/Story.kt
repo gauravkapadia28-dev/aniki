@@ -509,6 +509,28 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         Listened(told, hours, "Since ${date(zones.day(first), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}", Page.entries(PLAYING, zones.time(today - 6, 0.0), now))
     }
 
+    /** Android's own totals of app use by stretches of 30 days, or null while there are none (R18, R19, S15). */
+    suspend fun months(): Months? = withContext(Dispatchers.IO) {
+        val zones = names().zones
+        fun rows(o: Map<String, Any?>) = (o["rows"] as? List<*>).orEmpty().filterIsInstance<List<*>>()
+        fun said(s: Stored) = Json.fields(Entry.text(s.entry.enc, s.entry.body))
+        // Days and weeks are the same time once more. The newest entry about a stretch counts.
+        val spans = app.ledger.read(TOTALS, 0, Long.MAX_VALUE / 2, Int.MAX_VALUE).filter { s -> LONG_SPANS.any { s.entry.key?.startsWith("$it:") == true } }.groupBy { it.entry.key!!.substringBefore(':') }
+            .mapValues { (_, some) ->
+                some.associateBy { it.entry.t0 }.values.map { s ->
+                    val o = said(s)
+                    Stretch(s.entry.t0, (o["until"] as Number).toLong(), rows(o).map { app.labels.of("${it[0]}") to (it[1] as Number).toLong() })
+                }
+            }
+        val some = spans["month"].orEmpty()
+        val newest = some.maxByOrNull { it.from } ?: return@withContext null
+        val data = app.ledger.read(DATA, newest.from, newest.until - 1, Int.MAX_VALUE).filter { it.entry.t0 >= newest.from }.associateBy { it.entry.t0 }.values.flatMap { s ->
+            rows(said(s)).map { (name, network, received, sent) -> Moved("$name".split('+').joinToString(" and ", transform = app.labels::of), network == "mobile", (received as Number).toLong(), (sent as Number).toLong()) }
+        }
+        val how = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL
+        months(some, spans["year"].orEmpty(), data, short = { t -> zones.day(t).let { date(it, how, year(it)) } }) { date(zones.day(it), how) }
+    }
+
     /** Whom and what there was to do with on one day, those with the most first. */
     private fun others(number: Long, names: Names): List<Hits> {
         val all = made.on(number)
@@ -822,6 +844,9 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
 
         const val PHOTOS = "phone.photos"
         const val PLAYING = "phone.playing"
+        const val TOTALS = "phone.app_totals"
+        const val DATA = "phone.app_data"
+        val LONG_SPANS = setOf("month", "year")
         val MARKS = setOf("said.mark")
 
         /** So many days of the calendar are shown before they come. */

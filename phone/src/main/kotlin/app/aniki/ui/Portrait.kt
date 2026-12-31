@@ -174,6 +174,7 @@ internal fun PortraitPage(all: Understood?, actions: Actions, inset: PaddingValu
         }
         for (story in all.areas) fold(story.area.name, story.area.title, many(story.some.size, "sentence")) {
             items(story.some, key = { it.id }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }
+            if (story.area == Area.PHONE) item { Into("App use over the months", "Android’s own totals, as far back as this phone has them") { actions.open(Page.MONTHS) } }
         }
         if (all.nothing.isNotEmpty()) fold("nothing", "Looked, and found nothing", many(all.nothing.size, "question")) {
             items(all.nothing, key = { "nothing ${it.id}" }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }

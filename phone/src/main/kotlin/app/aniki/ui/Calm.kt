@@ -73,6 +73,16 @@ fun Fold(title: String, about: String?, open: Boolean, toggle: () -> Unit) =
 internal fun Share(share: Float, color: Color, modifier: Modifier = Modifier) =
     Box(modifier.fillMaxWidth(share.coerceIn(0.01f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
 
+/** Something with its amount at the [end]. */
+@Composable
+internal fun AmountLine(title: String, about: String, end: String) = Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 7.dp)) {
+    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        if (about.isNotEmpty()) Quiet(about)
+    }
+    Quiet(end)
+}
+
 /** Something with its amount at the [end], and below it a bar for its [share] of the longest one. The amount says the same in words. */
 @Composable
 internal fun ShareLine(title: String, about: String?, end: String, share: Float) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 7.dp)) {

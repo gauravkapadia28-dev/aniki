@@ -1,9 +1,6 @@
 package app.aniki.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -204,15 +201,7 @@ internal fun ListenedPage(heard: Listened?, lack: Lack?, actions: Actions, inset
     }
     if (told.back.isNotEmpty()) {
         item { Title("What comes back") }
-        items(told.back, key = { "back ${it.name}" }) { piece ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 7.dp)) {
-                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(piece.name, style = MaterialTheme.typography.bodyLarge)
-                    Quiet(piece.about)
-                }
-                Quiet(if (piece.times == 1) "once" else "${piece.times} times")
-            }
-        }
+        items(told.back, key = { "back ${it.name}" }) { AmountLine(it.name, it.about, if (it.times == 1) "once" else "${it.times} times") }
     }
     item { Into("Everything that played", heard.since) { actions.open(heard.page) } }
 }
