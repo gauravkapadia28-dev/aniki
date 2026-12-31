@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -49,6 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +72,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangedIgnoreConsumed
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -100,6 +105,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToLong
@@ -111,6 +117,9 @@ private val HOURS = 40.dp
 
 /** How high the hours below the lanes are. */
 private val HIGH = 18.dp
+
+/** How far a finger has to go sideways to change the date. */
+private val SWIPE = 72.dp
 
 /** Further than this above or below the lanes, a finger has left them. */
 private val AWAY = 48.dp
@@ -186,52 +195,98 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
         IconButton(onClick = { model.mark { actions.open(Page.mark(it)) } }) { Icon(painterResource(R.drawable.ic_mark), "Mark this moment") }
         IconButton(onClick = { actions.open(Page.FIND) }) { Icon(painterResource(R.drawable.ic_find), "Find") }
     }
-    ListPage(inset) {
-        val shown = day
-        val wide = spread
-        val pick = { picking = true }
-        when {
-            reach == Reach.DAY && shown != null -> item {
-                Stepper(shown.weekday, shown.date, "The day before", shown.earlier, "The day after", shown.later, { to -> chosen = to.takeIf { it != dates?.second } }, pick, more)
-            }
-            reach != Reach.DAY && wide != null -> item {
-                val week = reach == Reach.WEEK
-                Stepper(
-                    if (week) if (wide.strips.lastOrNull()?.number == dates?.second) "This week" else "A week" else wide.title,
-                    if (week) wide.title else null, "Earlier", wide.earlier, "Later", wide.later, go, pick, more,
-                )
-            }
-            else -> item { Stepper("Timeline", null, "Earlier", null, "Later", null, {}, null, more) }
-        }
-        item {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = EDGE).padding(bottom = 10.dp)) {
-                for ((i, one) in Reach.entries.withIndex()) {
-                    SegmentedButton(
-                        selected = one == reach, onClick = { reach = one },
-                        shape = SegmentedButtonDefaults.itemShape(index = i, count = Reach.entries.size),
-                        label = { Text(one.title) },
+    val goDay = { to: Long -> chosen = to.takeIf { it != dates?.second } }
+    // One finger sideways goes one step, as the arrows do. Two fingers go closer or wider, and the date stays.
+    val step = { later: Boolean ->
+        if (reach == Reach.DAY) day?.let { if (later) it.later else it.earlier }?.let(goDay) else spread?.let { if (later) it.later else it.earlier }?.let(go)
+        Unit
+    }
+    val zoom = { closer: Boolean -> Reach.entries.getOrNull(reach.ordinal + if (closer) -1 else 1)?.let { reach = it } ?: Unit }
+    Box(Modifier.fillMaxSize().swiped(rememberUpdatedState(step), rememberUpdatedState(zoom))) {
+        ListPage(inset) {
+            val shown = day
+            val wide = spread
+            val pick = { picking = true }
+            when {
+                reach == Reach.DAY && shown != null -> item {
+                    Stepper(shown.weekday, shown.date, "The day before", shown.earlier, "The day after", shown.later, goDay, pick, more)
+                }
+                reach != Reach.DAY && wide != null -> item {
+                    val week = reach == Reach.WEEK
+                    Stepper(
+                        if (week) if (wide.strips.lastOrNull()?.number == dates?.second) "This week" else "A week" else wide.title,
+                        if (week) wide.title else null, "Earlier", wide.earlier, "Later", wide.later, go, pick, more,
                     )
                 }
+                else -> item { Stepper("Timeline", null, "Earlier", null, "Later", null, {}, null, more) }
+            }
+            item {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = EDGE).padding(bottom = 10.dp)) {
+                    for ((i, one) in Reach.entries.withIndex()) {
+                        SegmentedButton(
+                            selected = one == reach, onClick = { reach = one },
+                            shape = SegmentedButtonDefaults.itemShape(index = i, count = Reach.entries.size),
+                            label = { Text(one.title) },
+                        )
+                    }
+                }
+            }
+            when {
+                number == null -> item {
+                    Quiet(
+                        model.story.trouble?.let { "It didn't work: $it" } ?: if (busy) "Working it out. The first time takes a minute." else "Nothing to show yet. Whatever Aniki records appears here at the minute it happened.",
+                        Modifier.padding(horizontal = EDGE, vertical = 12.dp),
+                    )
+                }
+                reach == Reach.DAY -> if (shown != null) dayOf(
+                    shown, goDay, actions, { item { AskLine(actions, "day:${shown.number}") } },
+                    { wide -> Narrow(shown, sort, name, wide) { s, n -> sort = s; name = n } }, sort, name, { picking = true }, head = false,
+                )
+                wide != null -> {
+                    spreadOf(wide, actions, model.worked(model.story.side)) { picked ->
+                        chosen = picked
+                        reach = Reach.DAY
+                    }
+                    item { AskLine(actions, "long") }
+                }
             }
         }
+    }
+}
+
+/**
+ * Tells of a finger that went [SWIPE] or more sideways, and of two that spread or closed. Whatever lies inside comes first:
+ * a movement that something in there has taken is left alone. One movement is told once, when it is over.
+ */
+private fun Modifier.swiped(step: State<(Boolean) -> Unit>, zoom: State<(Boolean) -> Unit>) = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var spread = 1f
+        var two = false
+        var mine = false
+        var gone = Offset.Zero
+        do {
+            // Two fingers are taken before the list sees them, or it would scroll.
+            val first = awaitPointerEvent(PointerEventPass.Initial)
+            if (first.changes.count { it.pressed } > 1) {
+                two = true
+                spread *= first.calculateZoom()
+            }
+            if (two) first.changes.forEach { it.consume() }
+            val event = awaitPointerEvent()
+            if (two) continue
+            val finger = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            if (finger.pressed && finger.positionChangedIgnoreConsumed()) {
+                if (finger.isConsumed) return@awaitEachGesture
+                gone = finger.position - down.position
+                if (!mine && abs(gone.x) > viewConfiguration.touchSlop && abs(gone.x) > abs(gone.y)) mine = true
+            }
+            if (mine) finger.consume()
+        } while (event.changes.any { it.pressed })
         when {
-            number == null -> item {
-                Quiet(
-                    model.story.trouble?.let { "It didn't work: $it" } ?: if (busy) "Working it out. The first time takes a minute." else "Nothing to show yet. Whatever Aniki records appears here at the minute it happened.",
-                    Modifier.padding(horizontal = EDGE, vertical = 12.dp),
-                )
-            }
-            reach == Reach.DAY -> if (shown != null) dayOf(
-                shown, { to -> chosen = to.takeIf { it != dates?.second } }, actions, { item { AskLine(actions, "day:${shown.number}") } },
-                { wide -> Narrow(shown, sort, name, wide) { s, n -> sort = s; name = n } }, sort, name, { picking = true }, head = false,
-            )
-            wide != null -> {
-                spreadOf(wide, actions, model.worked(model.story.side)) { picked ->
-                    chosen = picked
-                    reach = Reach.DAY
-                }
-                item { AskLine(actions, "long") }
-            }
+            two && spread > 1.3f -> zoom.value(true)
+            two && spread < 0.77f -> zoom.value(false)
+            !two && mine && abs(gone.x) >= SWIPE.toPx() -> step.value(gone.x < 0)
         }
     }
 }
@@ -572,6 +627,7 @@ private fun LazyListScope.spreadOf(spread: Spread, actions: Actions, worked: Wor
     item { Legend() }
     item { Quiet("Here a day goes from midnight to midnight. By itself it goes from one waking to the next.", Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
     if (week) {
+        item { Quiet("Pinch to go wider or closer. Swipe for the week before. Tap a day to open it.", Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
         if (spread.means.isNotEmpty()) {
             item { Title("On average") }
             items(spread.means, key = { "mean ${it.first}" }) { (id, mean) ->

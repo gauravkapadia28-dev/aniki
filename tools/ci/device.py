@@ -1066,6 +1066,7 @@ def timeline() -> None:
     expect("A day is told in lanes (S3)", told and {"Sleep", "Places", "Moving", "People", "Phone", "Heart"} <= set(words), words[:40])
     picture("timeline-day")
     along_the_day()
+    by_swipe()
     expect("A sleep is in it", seek(lambda n: is_it(n, "Asleep")))
     picture("timeline-hours")
     opened = tap("Asleep", 3)
@@ -1342,6 +1343,29 @@ def along_the_day() -> None:
     moved = after is None or centre(after)[1] < y - 50
     expect("A finger that goes upwards from the lanes scrolls the page (S17)", moved and not shows("15 minutes before"), f"{y} {after is not None and centre(after)}")
     top()
+
+
+def by_swipe() -> None:
+    """A finger sideways on the page goes to the next day, and one on something that scrolls sideways by itself doesn't (S17)."""
+    def head():
+        words = [n.get("text") for n in nodes() if n.get("text")]
+        return words[:words.index("Day")] if "Day" in words else words[:3]
+
+    w, h = size()
+    here = head()
+    tap("The day before", 5)
+    before = until(lambda: head() != here and head(), 10)
+    title = next((n for n in nodes() if n.get("text") == (before or here)[0]), None)
+    y = centre(title)[1] if title is not None else h // 8
+    sh(f"input swipe {w * 4 // 5} {y} {w // 5} {y} 400")
+    expect("A swipe on the head of the page brings back the day after (S17)", before and until(lambda: head() == here, 10), f"{here} {before} {head()}")
+    chip = seek(lambda n: is_it(n, "Everything")) and find("Everything")
+    if chip is not None and chip is not False:
+        y = centre(chip)[1]
+        sh(f"input swipe {w * 4 // 5} {y} {w // 5} {y} 400")
+        time.sleep(1.5)
+    top()
+    expect("A swipe along the kinds of things changes neither the date nor the page (S17)", chip and head() == here, f"{here} {head()}")
 
 
 def to_timeline() -> None:
