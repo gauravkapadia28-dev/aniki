@@ -46,6 +46,17 @@ try
 expect "The companion goes along" '^-s TEST123 install -r .*/aniki-companion\.apk$'
 expect "And gets the two rights it is there for" 'cmd notification allow_listener app\.aniki\.companion/app\.aniki\.companion\.Ears'
 expect "Texts too" 'pm grant app\.aniki\.companion android\.permission\.READ_SMS'
+if printf '%s\n' "$said" | grep -q '^Done\. Two things' && ! grep -q 'aniki\.reader' "$work/adb.txt"; then echo "ok   Without the reader beside it, nothing is said of it"; else echo "FAIL Without the reader beside it, nothing is said of it"; bad=$((bad + 1)); fi
+touch "$work/app/aniki-reader.apk"
+try
+answers "The reader is named as a third thing that is left" "3. If you want the reader: in Aniki, Recorder, Text on the screen."
+expect "The reader goes along" '^-s TEST123 install -r .*/aniki-reader\.apk$'
+expect "It may show its notification" 'pm grant app\.aniki\.reader android\.permission\.POST_NOTIFICATIONS$'
+expect "And switch itself on again after a pause" 'pm grant app\.aniki\.reader android\.permission\.WRITE_SECURE_SETTINGS$'
+expect "Its switch isn't greyed out" 'appops set app\.aniki\.reader ACCESS_RESTRICTED_SETTINGS allow$'
+expect "It isn't stopped for not being opened" 'appops set app\.aniki\.reader AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore$'
+expect "And runs without battery limits" 'whitelist \+app\.aniki\.reader$'
+if ! grep -q accessibility "$work/adb.txt"; then echo "ok   It is not switched on (Q7)"; else echo "FAIL It is not switched on (Q7)"; bad=$((bad + 1)); fi
 try sources
 answers "It lists the sources, line by line" "on   screen: Screen"
 try off places

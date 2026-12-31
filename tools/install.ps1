@@ -6,9 +6,10 @@
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1 on places        and on again
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1 off everything   pauses Aniki, until "on everything"
 #
-# To install, aniki-phone.apk has to lie beside this script, and aniki-companion.apk if you want notifications and text
-# messages as well. If the computer has no adb, Google's is fetched into .aniki in your user folder. The rights it gives
-# only let the apps read. They stay when developer options are switched off again.
+# To install, aniki-phone.apk has to lie beside this script, aniki-companion.apk if you want notifications and text
+# messages as well, and aniki-reader.apk for the text on your screen. If the computer has no adb, Google's is fetched into
+# .aniki in your user folder. The rights it gives only let the apps read, but for one: the reader may switch itself on
+# again when you tap Resume. They stay when developer options are switched off again.
 param([string]$What = 'phone', [string]$Which = '')
 
 $ErrorActionPreference = 'Stop'
@@ -20,6 +21,7 @@ $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Store = if ($env:ANIKI_HOME) { $env:ANIKI_HOME } else { Join-Path $HOME '.aniki' }
 $App = 'app.aniki'
 $Mate = 'app.aniki.companion'
+$Lens = 'app.aniki.reader'
 $script:Adb = $null
 $script:Device = $null
 
@@ -86,7 +88,7 @@ if ($What -in 'on', 'off') {
     Find-Adb; Find-Phone; Order $What.ToUpper() $Which; exit 0
 }
 if ($What -ne 'phone') {
-    Get-Content $MyInvocation.MyCommand.Path | Select-Object -First 11 | ForEach-Object { $_ -replace '^# ?', '' }
+    Get-Content $MyInvocation.MyCommand.Path | Select-Object -First 12 | ForEach-Object { $_ -replace '^# ?', '' }
     exit 0
 }
 $apk = Join-Path $Here 'aniki-phone.apk'
@@ -104,6 +106,13 @@ if ((Test-Path $mateApk) -and (Yes 'Install the companion as well? It hears noti
     $said = On @('install', '-r', $mateApk)
     $along = $LASTEXITCODE -eq 0
     if (-not $along) { Say "The companion was refused: $said`nAniki works without it. If the phone asked something, look at it and run the script once more." }
+}
+$reads = $false
+$lensApk = Join-Path $Here 'aniki-reader.apk'
+if ((Test-Path $lensApk) -and (Yes 'Install the reader as well? It reads the text on your screen for Aniki, never password fields, and hands it to nobody else. It stays off until you switch it on.')) {
+    $said = On @('install', '-r', $lensApk)
+    $reads = $LASTEXITCODE -eq 0
+    if (-not $reads) { Say "The reader was refused: $said`nAniki works without it. If the phone asked something, look at it and run the script once more." }
 }
 if (Yes 'Allow it everything it can use now? You can also do that one by one in the app.') {
     # One that this Android doesn't know is no loss.
@@ -124,9 +133,19 @@ if (Yes 'Allow it everything it can use now? You can also do that one by one in 
         On @('shell', 'cmd', 'notification', 'allow_listener', "$Mate/$Mate.Ears") | Out-Null
         On @('shell', 'dumpsys', 'deviceidle', 'whitelist', "+$Mate") | Out-Null
     }
+    if ($reads) {
+        On @('shell', 'pm', 'grant', $Lens, 'android.permission.POST_NOTIFICATIONS') | Out-Null
+        # Only for switching itself on again when you tap Resume.
+        On @('shell', 'pm', 'grant', $Lens, 'android.permission.WRITE_SECURE_SETTINGS') | Out-Null
+        # Without it, Android greys out the reader's switch. Turning that on is left to you.
+        On @('shell', 'appops', 'set', $Lens, 'ACCESS_RESTRICTED_SETTINGS', 'allow') | Out-Null
+        On @('shell', 'appops', 'set', $Lens, 'AUTO_REVOKE_PERMISSIONS_IF_UNUSED', 'ignore') | Out-Null
+        On @('shell', 'dumpsys', 'deviceidle', 'whitelist', "+$Lens") | Out-Null
+    }
 }
 On @('shell', 'am', 'start', '-n', "$App/.MainActivity") | Out-Null
-Say 'Done. Two things are left:'
+Say "Done. $(if ($reads) { 'Three' } else { 'Two' }) things are left:"
 Write-Host '1. In Aniki, go through what stands under "To record more". Health Connect and a few others only take a yes on the phone.'
 Write-Host "2. Switch Settings, Developer options off again. Some bank apps won't work while they are on, and Aniki doesn't need them any more."
+if ($reads) { Write-Host '3. If you want the reader: in Aniki, Recorder, Text on the screen.' }
 exit 0

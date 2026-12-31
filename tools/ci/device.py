@@ -939,13 +939,27 @@ def with_the_companion() -> None:
     told = script()
     given = until(lambda: MATE in sh("settings get secure enabled_notification_listeners") and re.search(r"READ_SMS: granted=true", sh(f"dumpsys package {MATE}")), 30)
     expect("The installer brings the companion along, and gives it its two rights (R14)", not told.startswith("FAILED") and given, told[-600:])
-    # The installer doesn't bring the reader yet.
-    adb("install", "-r", str(Path(APK).with_name("aniki-reader.apk")), check=True)
+    with_the_reader()
     adb("install", "-r", str(Path(APK).with_name("neighbour.apk")), check=True)
     sh(f"pm grant {NEIGHBOUR} android.permission.POST_NOTIFICATIONS")
     read_now()
     works = {s: standing().get(s, {}).get("state") for s in said}
     expect("Then its sources work, and Android has it listen", set(works.values()) == {"working"} and until(hears, 30), f"{works} {sh(f'dumpsys activity services {MATE}')[:400]}")
+
+
+def with_the_reader() -> None:
+    """The installer brings the reader along and gives it its rights, but doesn't switch it on (Q4, Q7)."""
+    expect("Without the reader's file the installer brought none", READER not in sh("pm list packages"), sh("pm list packages | grep aniki"))
+    shutil.copy(Path(APK).with_name("aniki-reader.apk"), TOOLS / "aniki-reader.apk")
+    told = script()
+    package = sh(f"dumpsys package {READER}")
+    # An older Android has fewer of these, and gives the first without asking.
+    wanted = ["WRITE_SECURE_SETTINGS"] + (["POST_NOTIFICATIONS"] if int(sh("getprop ro.build.version.sdk")) >= 33 else [])
+    lacks = [right for right in wanted if not re.search(rf"{right}: granted=true", package)]
+    expect("The installer brings the reader along, and gives it its rights (Q4)", not told.startswith("FAILED") and not lacks and "Text on the screen" in told, f"{lacks} {told[-600:]}")
+    expect("It runs without battery limits, and isn't stopped for not being opened (R17)", READER in sh("dumpsys deviceidle whitelist") and "ignore" in sh(f"appops get {READER} AUTO_REVOKE_PERMISSIONS_IF_UNUSED"), sh(f"appops get {READER}"))
+    on = sh("settings get secure enabled_accessibility_services")
+    expect("The installer doesn't switch the reader on (Q7)", READER not in on, on)
 
 
 def notices(stream="phone.notices") -> list:
