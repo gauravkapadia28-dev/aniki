@@ -148,9 +148,9 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
 private fun AheadPage(page: String, model: MainModel, actions: Actions, inset: PaddingValues) {
     val week = page == Page.WEEK
     val story = fresh(page, 60_000) {
-        val aheads = Aheads(model.getApplication(), model.story, model.worked(Side.WITH))
-        if (week) aheads.week() else aheads.tomorrow()
+        if (week) model.aheads.week() else model.aheads.tomorrow()
     }
+    LaunchedEffect(story?.seen) { story?.let { model.aheads.note(it, card = false) } }
     ListPage(inset) {
         if (story == null) return@ListPage
         item {
@@ -164,10 +164,16 @@ private fun AheadPage(page: String, model: MainModel, actions: Actions, inset: P
             itemsIndexed(rows, key = { i, _ -> "$name $i" }) { _, row -> Into(row.title, null, row.value) { actions.open(row.page) } }
         }
         part("Planned", story.plans)
+        part("Expected", story.expected)
         part("Your usual range", story.usual)
-        if (story.usual.isNotEmpty()) item { Quiet("About 8 of 10 days lie within these ranges.", Modifier.padding(horizontal = EDGE)) }
+        if (story.usual.isNotEmpty() || story.expected.isNotEmpty()) item { Quiet("About 8 of 10 days lie within these ranges.", Modifier.padding(horizontal = EDGE)) }
+        if (story.expected.isNotEmpty()) story.record?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
+        if (story.moved.isNotEmpty()) {
+            item { Title("What this rests on") }
+            items(story.moved, key = { "moved ${it.id}" }) { FoundLine(model.words.sentence(it.x, it.y, it.lag, it.sign), it, null, actions) }
+        }
         part("How often so far", story.often)
-        if (story.plans.isEmpty() && story.usual.isEmpty() && story.often.isEmpty()) {
+        if (story.plans.isEmpty() && story.expected.isEmpty() && story.usual.isEmpty() && story.often.isEmpty()) {
             item { Quiet("Nothing is known of it yet. Your calendar appears here at once, and your usual ranges after 14 days.", Modifier.padding(horizontal = EDGE)) }
         }
     }

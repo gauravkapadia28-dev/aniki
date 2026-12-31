@@ -112,6 +112,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     fun dated(day: Long): String = story.date(day, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
     fun titled(measure: String): String = Register.own.measure(measure)?.title ?: measure
 
+    /** What the rest of today, tomorrow and the next week hold. */
+    val aheads = Aheads(app, story, worked(Side.WITH))
+
     /** Whether anything was entered at all, so that the two versions can differ. */
     val parted = MutableStateFlow(false)
     /** What is being recorded at this moment. */

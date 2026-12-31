@@ -48,7 +48,6 @@ import app.aniki.engine.Against
 import app.aniki.engine.Lies
 import app.aniki.engine.Newest
 import app.aniki.engine.Register
-import app.aniki.engine.Side
 import app.aniki.engine.Usual
 import app.aniki.record.Board
 import kotlinx.coroutines.Dispatchers
@@ -178,13 +177,12 @@ fun NowScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingVa
     // Its times go on, so it is asked again also when nothing has come in.
     val here = fresh(board.recording to board.since, 5_000) { System.currentTimeMillis().let { it to model.noticed.story(board, it) } }
     val now = both?.here
-    val app: Aniki = model.getApplication()
-    val story = model.story
-    val worked = model.worked(Side.WITH)
-    val band = fresh("now band", 60_000) { story.band() }
-    val today = fresh("now today", 60_000) { Aheads(app, story, worked).today() }
-    val tomorrow = fresh("now tomorrow", 60_000) { Aheads(app, story, worked).tomorrow() }
-    val week = fresh("now week", 60_000) { Aheads(app, story, worked).week() }
+    val band = fresh("now band", 60_000) { model.story.band() }
+    val today = fresh("now today", 60_000) { model.aheads.today() }
+    val tomorrow = fresh("now tomorrow", 60_000) { model.aheads.tomorrow() }
+    val week = fresh("now week", 60_000) { model.aheads.week() }
+    // The card of tomorrow can name a forecast, and that is noted before its day comes.
+    LaunchedEffect(tomorrow?.seen, tomorrow?.told) { tomorrow?.let { model.aheads.note(it, card = true) } }
     val clock = here?.first ?: System.currentTimeMillis()
     val noticed = here?.second
     val lines = now?.days.orEmpty().flatMap { it.second }

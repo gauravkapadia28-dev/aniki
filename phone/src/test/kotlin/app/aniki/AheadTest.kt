@@ -5,11 +5,21 @@ import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Entry
 import app.aniki.core.Json
 import app.aniki.engine.Chronicle
+import app.aniki.engine.Forecast
+import app.aniki.engine.Forecasts
 import app.aniki.engine.Invented
+import app.aniki.engine.NightForecasts
 import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
+import app.aniki.engine.find.Found
+import app.aniki.engine.find.FoundLink
+import app.aniki.engine.find.Origin
+import app.aniki.engine.find.Stand
+import app.aniki.made.Came
 import app.aniki.made.Scribe
+import app.aniki.made.Verdict
+import app.aniki.ui.AheadStory
 import app.aniki.ui.Aheads
 import app.aniki.ui.Log
 import app.aniki.ui.Page
@@ -215,6 +225,100 @@ class AheadTest {
         val week = ahead().week(march + 10 * HOUR)
         assertEquals(2, week.plans.count { it.title == "Very long plan" })
         assertTrue(week.line, "One plan, on " in week.line)
+    }
+
+    /** Writes one forecast for [measure] as a night does, [at] a moment before its first date. */
+    private fun forecast(measure: String, view: String, first: Long, low: Double, high: Double, at: Long, moved: List<String> = emptyList()) {
+        val row = Forecast(mapOf("method" to "outlook", "version" to 1, "choice" to "all", "measure" to measure, "low" to low, "high" to high, "base" to listOf(0.0, 1_000_000.0), "moved" to moved))
+        val entry = NightForecasts.of(Side.WITH, view, first, if (view == Forecasts.WEEK) first + 6 else first, listOf(row))
+        app.ledger.append(listOf(Entry.packed(Forecasts.STREAM, at, at, 0, 1, entry.json(), "with/$view/$first/$measure")))
+    }
+
+    /** Lets the forecasts for steps have been right on every finished day, so that they lead. */
+    private fun stepsLead(now: Long) {
+        val made = app.made.with
+        val until = made.zones().day(made.chapters().filter { it.settled }.maxOf { it.to })
+        val came = made.figures("steps").filter { it.valid && it.day < until }.takeLast(Forecasts.DAYS_TO_LEAD)
+        assertEquals(Forecasts.DAYS_TO_LEAD, came.size)
+        for (f in came) forecast("steps", Forecasts.DAY, f.day, f.value!! - 1, f.value!! + 1, now - 60 * DAY)
+    }
+
+    private fun link(y: String, state: Stand = Stand.STANDS, held: Boolean = false) = FoundLink("steps", y, 1, 1, Origin.SEARCH, false, held, 0, state, 0.96, 0.0, 90, emptyList(), null, null, null, emptyList())
+
+    @Test
+    fun withoutALeadNothingChangesAndNothingIsNoted() = runBlocking {
+        val (a, now) = aheadAfter(Invented(701, 100), 100)
+        val before = a.tomorrow(now)
+        val tomorrow = app.made.with.zones().day(now) + 1
+        forecast("steps", Forecasts.DAY, tomorrow, 4_000.0, 5_000.0, now)
+        for (story in listOf(a.tomorrow(now), a.week(now))) {
+            assertTrue(story.expected.isEmpty() && story.moved.isEmpty() && story.came == null && story.record == null)
+            a.note(story, card = false)
+        }
+        assertEquals(before.usual.map { it.title to it.value }, a.tomorrow(now).usual.map { it.title to it.value })
+        assertTrue(app.looked.dates(Side.WITH, Forecasts.DAY).isEmpty())
+        assertEquals(listOf("Steps", "Falling asleep"), a.today(now).usual.map { it.title.substringBefore(',') })
+    }
+
+    @Test
+    fun aBetterForecastTakesThePlaceOfTheUsualRange() = runBlocking {
+        val (a, now) = aheadAfter(Invented(701, 100), 100)
+        val tomorrow = app.made.with.zones().day(now) + 1
+        stepsLead(now)
+        app.made.with.put(Found(0, tomorrow, listOf(link("sleep_hours"), link("woke", held = true), link("pickups"), link("screen_hours", Stand.TRIAL)), emptyList(), null, 20), "test")
+        story.verdict("link:steps>pickups>1", "", Verdict.LEAVE)
+        forecast("steps", Forecasts.DAY, tomorrow, 4_000.0, 5_000.0, now, listOf("sleep_hours", "woke", "pickups", "screen_hours", "gone").map { "steps>$it>1" })
+        val told = a.tomorrow(now)
+        assertEquals(listOf("Steps" to "4,000 to 5,000 steps"), told.expected.map { it.title to it.value })
+        assertEquals(Page.measure("steps"), told.expected.single().page)
+        assertTrue(told.usual.isNotEmpty() && told.usual.none { it.title == "Steps" })
+        assertEquals("one that is held, set aside, on trial or gone isn't named", listOf("steps>sleep_hours>1"), told.moved.map { it.id })
+        assertEquals("Of ${Forecasts.DAYS_TO_LEAD} such forecasts that you had not seen before their day, ${Forecasts.DAYS_TO_LEAD} came true.", told.record)
+
+        a.note(told, card = true)
+        assertTrue("the card says nothing of steps", app.looked.dates(Side.WITH, Forecasts.DAY).isEmpty())
+        a.note(told, card = false)
+        assertEquals(setOf(tomorrow), app.looked.dates(Side.WITH, Forecasts.DAY))
+        // Ten minutes after midnight tomorrow is another day, for which nothing was written.
+        val midnight = app.made.with.zones().time(tomorrow, 0.0)
+        assertTrue(a.tomorrow(midnight + 10 * MIN).let { it.dates.first == tomorrow + 1 && it.expected.isEmpty() })
+    }
+
+    @Test
+    fun whatCameTrueIsSaidOfBothKinds() {
+        fun said(unseen: Came, seen: Came) = AheadStory("", 1L..1L, emptyList(), emptyList(), emptyList(), "", came = unseen to seen).record
+        assertEquals("Of 40 such forecasts that you had not seen before their day, 33 came true. Of 12 that you had seen, 10 did.", said(Came(33, 40), Came(10, 12)))
+        assertEquals("Of 12 such forecasts that you had seen, 10 came true.", said(Came(0, 0), Came(10, 12)))
+        assertEquals(null, said(Came(0, 0), Came(0, 0)))
+    }
+
+    @Test
+    fun aForecastForAWeekThatHasBegunSaysFromWhen() = runBlocking {
+        val (a, now) = aheadAfter(Invented(701, 200), 200)
+        val made = app.made.with
+        val zones = made.zones()
+        val tomorrow = zones.day(now) + 1
+        val until = zones.day(made.chapters().filter { it.settled }.maxOf { it.to })
+        val figures = made.figures("steps").filter { it.valid }.associateBy { it.day }
+        var first = until - 7
+        var weeks = 0
+        while (weeks < Forecasts.WEEKS_TO_LEAD + 2) {
+            val some = (first..first + 6).mapNotNull { figures[it]?.value }
+            assertTrue("too few days are known", first > made.dates()!!.first)
+            if (some.size >= 4) {
+                forecast("steps", Forecasts.WEEK, first, some.average() - 1, some.average() + 1, now - 60 * DAY)
+                weeks++
+            }
+            first -= 7
+        }
+        forecast("steps", Forecasts.WEEK, tomorrow - 3, 4_000.0, 5_000.0, now - 3 * DAY)
+        val weekday = LocalDate.ofEpochDay(tomorrow - 3).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
+        val told = a.week(now)
+        assertEquals(listOf("Steps, on average" to "4,000 to 5,000 steps, for the week from $weekday"), told.expected.map { it.title to it.value })
+        a.note(told, card = false)
+        assertEquals(setOf(tomorrow - 3), app.looked.dates(Side.WITH, Forecasts.WEEK))
+        forecast("steps", Forecasts.WEEK, tomorrow, 6_000.0, 7_000.0, now)
+        assertEquals("6,000 to 7,000 steps", a.week(now).expected.single().value)
     }
 
     private fun aheadAfter(one: Invented, after: Int): Pair<Aheads, Long> {
