@@ -33,10 +33,13 @@ class Chapter(
     val trouble: List<String> = emptyList(),
     /** The course of its dates, half hour by half hour. */
     val hours: List<Hours> = emptyList(),
+    /** Single readings of its days, of those kinds that something asks for. */
+    val rows: List<Packed> = emptyList(),
 ) {
-    /** The same without the figures of some [measures]. */
-    fun without(measures: Set<String>) = if (measures.isEmpty()) this else Chapter(
+    /** The same without the figures of some [measures] and without some [gatherings]. */
+    fun without(measures: Set<String>, gatherings: Set<String> = emptySet()) = if (measures.isEmpty() && gatherings.isEmpty()) this else Chapter(
         number, from, to, settled, days, episodes, places, roles, zones, bonds, names, figures.filter { it.measure !in measures }, wrong, parts.filter { it.measure !in measures }, trouble, hours,
+        rows.filter { it.name !in gatherings },
     )
 }
 
@@ -50,11 +53,11 @@ class Chapter(
  * A chapter begins with a waking, so that no night is cut in two. Both neighbours work out where that is from the same
  * days, and agree. Nothing is written about the time before the ledger [began].
  */
-class Chronicle(private val book: Book, private val began: Long, private val measures: List<Measure> = Register.own.measures) {
-    private val ahead = ahead(measures)
+class Chronicle(private val book: Book, private val began: Long, private val measures: List<Measure> = Register.own.measures, private val gathers: Gathers = Register.gathersOf(measures)) {
+    private val ahead = ahead(measures, gathers)
 
-    /** Writes chapter [number], as far as [now] allows. */
-    fun write(number: Long, now: Long): Chapter {
+    /** Writes chapter [number], as far as [now] allows, without its [rows] where only its numbers are wanted. */
+    fun write(number: Long, now: Long, rows: Boolean = true): Chapter {
         val from = max(border(number, now), began)
         val whole = now >= nominal(number + 1) + ahead
         // As soon as the next one has begun, this one ends there, or both would tell of the same days.
@@ -79,13 +82,14 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         val bonds = Ties.of(heard, looks, calls, Ties.devices(book, a, b), where.stays + where.trips, days, zones, own)
         val wrong = Wrong.of(book)
         val roles = Roles.of(inOrder.filterNot(wrong::holds), own, zones)
-        val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong)
+        val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong, days, now, gathers, heard)
         val all = figures.of(measures, days, now)
+        val told = if (rows) figures.rows() else emptyList()
         val parts = figures.parts(measures, days, now)
         // A date is told by the chapter in which its day begins, which is the next one for the date on which this one ends.
         // Only the borders decide that, so that no two chapters tell of the same date.
         val hours = figures.hours(zones.day(from)..if (to >= now) zones.day(to - 1) else zones.day(to) - 1)
-        return Chapter(number, from, to, whole, days, inOrder, where.places, roles, zones.within(from, to), bonds, heard.names, all, wrong, parts, figures.trouble, hours)
+        return Chapter(number, from, to, whole, days, inOrder, where.places, roles, zones.within(from, to), bonds, heard.names, all, wrong, parts, figures.trouble, hours, told)
     }
 
     private fun Episode.within(span: Span): Episode? = when {
@@ -108,7 +112,7 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
 
     companion object {
         /** Goes up whenever the engine would make something else of the same ledger. Then everything is written anew. */
-        const val VERSION = 6
+        const val VERSION = 7
 
         /** The streams that tell of a life. Where none of them says anything there is no chapter. */
         val TELLS = listOf(
@@ -116,8 +120,9 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
             "phone.audio", "phone.calls", "phone.texts", "phone.notices", "file.chat", "phone.bluetooth", "phone.calendar", "health.sleep", "health.heart_rate", "health.steps", "health.exercise",
         )
 
-        /** All streams it reads for [measures]. What comes in through any other changes nothing here. */
-        fun reads(measures: List<Measure>): List<String> = (TELLS + "recorder.pace" + Wrong.STREAM + measures.flatMap { m -> m.ways.flatMap { it.reads } }).distinct()
+        /** All streams it reads for [measures] and for what [gathers] is asked for. What comes in through any other changes nothing here. */
+        fun reads(measures: List<Measure>, gathers: Gathers = Register.gathersOf(measures)): List<String> =
+            (TELLS + "recorder.pace" + Wrong.STREAM + measures.flatMap { m -> m.ways.flatMap { it.reads } } + gathers.reads).distinct()
         val READS by lazy { reads(Register.own.measures) }
 
         /** What rests on which streams (T8), apart from the recorder's own word on when it was listening. */
@@ -144,13 +149,14 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         private const val BEFORE = 14 * DAY
         private const val AFTER = 2 * DAY
 
-        /** A chapter can end a day and a half after its four weeks, and its last day may still need the two that follow. */
-        private const val LATER = 4 * DAY
+        /** A chapter can end a day and a half after its four weeks, and its last day may still need those that follow, two as a rule. */
+        private fun ahead(measures: List<Measure>, gathers: Gathers): Long {
+            val after = maxOf(gathers.after, measures.maxOfOrNull { m -> m.ways.maxOfOrNull { it.working?.ahead ?: 0 } ?: 0 } ?: 0)
+            return if (after == 0) AFTER else AFTER + maxOf(after, Reading.MOST) * DAY
+        }
 
-        private fun ahead(measures: List<Measure>) = if (measures.any { m -> m.ways.any { (it.working?.after ?: 0) > 0 } }) LATER else AFTER
-
-        /** The time whose entries chapter [number] rests on, for [measures]. */
-        fun reach(number: Long, measures: List<Measure> = Register.own.measures) = Span(nominal(number) - BEFORE, nominal(number + 1) + ahead(measures))
+        /** The time whose entries chapter [number] rests on, for [measures] and what [gathers] is asked for. */
+        fun reach(number: Long, measures: List<Measure> = Register.own.measures, gathers: Gathers = Register.gathersOf(measures)) = Span(nominal(number) - BEFORE, nominal(number + 1) + ahead(measures, gathers))
 
         private fun nominal(number: Long) = number * LENGTH
         fun number(t: Long) = Math.floorDiv(t, LENGTH)
