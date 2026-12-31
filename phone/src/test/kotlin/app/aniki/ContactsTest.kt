@@ -49,7 +49,7 @@ class ContactsTest {
                 asked += columns!!.toList()
                 for ((name, number) in contacts) out.addRow(arrayOf(name, number))
             } else {
-                for ((id, call) in calls.withIndex()) if (having == null || id + 1 > having[0].toLong()) out.addRow(columns!!.map { column ->
+                for ((id, call) in calls.withIndex().let { if (order.orEmpty().endsWith("DESC")) it.reversed() else it }) if (having == null || id + 1 > having[0].toLong()) out.addRow(columns!!.map { column ->
                     when (column) {
                         CallLog.Calls._ID -> id + 1L
                         CallLog.Calls.DATE -> noon + id
