@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import androidx.core.content.IntentCompat
@@ -133,6 +134,18 @@ class MainActivity : ComponentActivity() {
         val numbers by model.numbers.collectAsState()
         val said by model.said.collectAsState()
         val snackbar = remember { SnackbarHostState() }
+        // Which day was open and what was folded out are kept while a page lies on top.
+        // A tap on a tab begins it anew.
+        val held = rememberSaveableStateHolder()
+        var turn by rememberSaveable { mutableIntStateOf(0) }
+        fun place(depth: Int) = if (depth == 0) "$turn $tab" else "$turn $tab $depth ${pages[depth - 1]}"
+        val kept = remember { HashSet<String>() }
+        LaunchedEffect(tab, turn, pages) {
+            val here = (0..pages.size).map(::place).toSet()
+            (kept - here).forEach(held::removeState)
+            kept.clear()
+            kept += here
+        }
         val owner = LocalLifecycleOwner.current
 
         val several = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { model.wake() }
@@ -212,6 +225,7 @@ class MainActivity : ComponentActivity() {
                 change = { need -> if (need == PhoneNeed.EXPORT) exports.launch(onPhone("Download/Samsung Health")) else open(need.page(this)) },
                 open = { pages = pages + it },
                 timeline = {
+                    turn++
                     tab = TIMELINE
                     pages = emptyList()
                 },
@@ -242,6 +256,7 @@ class MainActivity : ComponentActivity() {
                 NavigationBar {
                     listOf("Now" to R.drawable.ic_now, "Timeline" to R.drawable.ic_timeline, "Portrait" to R.drawable.ic_portrait, "Recorder" to R.drawable.ic_eye).forEachIndexed { i, (name, icon) ->
                         val go = {
+                            turn++
                             tab = i
                             pages = emptyList()
                         }
@@ -254,12 +269,14 @@ class MainActivity : ComponentActivity() {
             },
         ) { inset ->
             val page = pages.lastOrNull()
-            when {
-                page != null -> PageOf(page, board, model, actions, inset)
-                tab == NOW -> NowScreen(board, model, actions, inset)
-                tab == TIMELINE -> TimelineScreen(model, actions, inset)
-                tab == PORTRAIT -> PortraitScreen(model, actions, inset)
-                else -> RecorderScreen(board, model, actions, inset)
+            held.SaveableStateProvider(place(pages.size)) {
+                when {
+                    page != null -> PageOf(page, board, model, actions, inset)
+                    tab == NOW -> NowScreen(board, model, actions, inset)
+                    tab == TIMELINE -> TimelineScreen(model, actions, inset)
+                    tab == PORTRAIT -> PortraitScreen(model, actions, inset)
+                    else -> RecorderScreen(board, model, actions, inset)
+                }
             }
         }
     }

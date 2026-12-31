@@ -1062,6 +1062,8 @@ def timeline() -> None:
     picture("timeline-sleep")
     sh("input keyevent KEYCODE_BACK")
     time.sleep(1)
+    expect("Back from a page, the timeline is still on the same day (S17)", until(lambda: find("Asleep"), 10), [n.get("text") for n in nodes()][:20])
+    top()
     opened = seek(lambda n: is_it(n, "Home")) and tap("Home", 3) and tap("Home, all stays", 5)
     expect("A place has a page (S12)", opened and until(lambda: shows("The last stays") and shows("Usually"), 10), [n.get("text") for n in nodes()][:20])
     picture("timeline-place")
