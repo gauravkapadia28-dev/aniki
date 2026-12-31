@@ -223,7 +223,12 @@ class CarScreen : Announced(Doors.CAR, "On the car's screen", "When Android Auto
 }
 
 @SuppressLint("MissingPermission") // only started once Bluetooth is allowed
-class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds, the car or the watch connect and disconnect.", Group.PLACES) {
+class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds, the car or the watch connect and disconnect, and how full they are if they say so.", Group.PLACES) {
+    /** A device that is there, and how full it was when it last said so. */
+    private class There(val device: BluetoothDevice, var charge: Int? = null)
+
+    private val there = HashMap<String, There>()
+    private val waiting = HashMap<String, Runnable>()
     override val needs get() = listOf(PhoneNeed.BLUETOOTH)
     override val parts get() = listOf(Part.DEVICE)
 
@@ -233,13 +238,55 @@ class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds,
     override fun heard(r: Recording, intent: Intent) {
         val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE) ?: return
         if (r.without(Part.DEVICE).any { it.substringBefore('|') == device.address }) return
-        r.event(
-            door, "phone.bluetooth",
-            "connected" to (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED),
-            "name" to runCatching { device.name }.getOrNull(),
-            "address" to device.address,
-            "class" to runCatching { device.bluetoothClass?.deviceClass }.getOrNull(),
-        )
+        waiting.remove(device.address)?.let(r.handler::removeCallbacks)
+        if (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED) {
+            there[device.address] = There(device)
+            note(r, device, true, null)
+            // It tells how full it is a little after it has joined.
+            val later = Runnable {
+                waiting -= device.address
+                there[device.address]?.let { charge(r, it) }?.let { note(r, device, true, it) }
+            }
+            waiting[device.address] = later
+            r.handler.postDelayed(later, A_MINUTE)
+        } else {
+            val gone = there.remove(device.address) ?: There(device)
+            note(r, device, false, charge(r, gone) ?: gone.charge)
+        }
+    }
+
+    /** Once a device has gone, Android may no longer know how full it was. */
+    override fun visit(r: Recording) {
+        val out = r.without(Part.DEVICE).map { it.substringBefore('|') }
+        there -= out.toSet()
+        for (one in there.values) if (one.device.address !in waiting) charge(r, one)
+    }
+
+    override fun stop(r: Recording) {
+        waiting.values.forEach(r.handler::removeCallbacks)
+        waiting.clear()
+        there.clear()
+        super.stop(r)
+    }
+
+    /** Between 0 and 100, or null if nobody knows. Android has it at hand, so the device isn't asked. */
+    private fun charge(r: Recording, one: There): Int? {
+        r.saw(door)
+        val now = runCatching { BluetoothDevice::class.java.getMethod("getBatteryLevel").invoke(one.device) as? Int }.getOrNull()?.takeIf { it in 0..100 }
+        return now?.also { one.charge = it }
+    }
+
+    private fun note(r: Recording, device: BluetoothDevice, connected: Boolean, charge: Int?) = r.event(
+        door, "phone.bluetooth",
+        "connected" to connected,
+        "name" to runCatching { device.name }.getOrNull(),
+        "address" to device.address,
+        "class" to runCatching { device.bluetoothClass?.deviceClass }.getOrNull(),
+        "charge" to charge,
+    )
+
+    private companion object {
+        const val A_MINUTE = 60_000L
     }
 }
 

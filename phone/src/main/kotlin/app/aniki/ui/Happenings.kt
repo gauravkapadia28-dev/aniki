@@ -293,21 +293,28 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         val out = ArrayList<Moment>()
         for ((_, all) in raw("phone.bluetooth").groupBy { "${it.o["address"]}" }) {
             var since: Raw? = null
+            var full: Int? = null
             fun close(to: Long, last: Raw?, says: String) {
                 val a = since
                 val name = (last ?: a)?.text("name") ?: "A Bluetooth device"
                 val from = a?.t0 ?: span.from
                 val rows = listOfNotNull(a, last)
-                out += line(from, to, if (a == null) "$name disconnected" else "$name connected, ${Checks.span(to - from)}", if (a == null) "It was connected before this day began" else says, Sort.DEVICES, rows, "phone.bluetooth", listOf(name))
+                out += line(from, to, if (a == null) "$name disconnected" else "$name connected, ${Checks.span(to - from)}", if (a == null) "It was connected before this day began" else says + charged(full, last?.number("charge")?.toInt()), Sort.DEVICES, rows, "phone.bluetooth", listOf(name))
                 since = null
+                full = null
             }
-            for (r in all) if (r.o["connected"] == true) { if (since == null) since = r } else close(r.t0, r, until(r.t0))
+            for (r in all) if (r.o["connected"] == true) { if (since == null) since = r; full = full ?: r.number("charge")?.toInt() } else close(r.t0, r, until(r.t0))
             if (since != null) close(end, null, if (end >= now - FRESH) "Still connected" else "Until the day ended or later")
         }
         // One that comes and goes all the time is told once for each part of the day.
         return out.groupBy { it.names.first() to part(it.from) }.values.flatMap { some ->
             if (some.size < 4) some else listOf(some.sortedBy { it.from }.let { s -> Moment(Page.entries("phone.bluetooth", s[0].from, s.last().to), s[0].time, "${s[0].names[0]} connected ${Plain.times(s.size)}", "${Checks.span(s.sumOf { it.to - it.from })} in all, ${until(s.last().to).replaceFirstChar { it.lowercase() }}", Tone.INK, Sort.DEVICES, s[0].from, s.last().to, s[0].names, s[0].streams) })
         }
+    }
+
+    private fun charged(first: Int?, last: Int?): String = when {
+        first != null && last != null && first != last -> ", from $first% to $last% charged"
+        else -> (last ?: first)?.let { ", $it% charged" } ?: ""
     }
 
     private fun connection(): List<Moment> = raw("phone.network").groupBy { part(it.t0) }.values.flatMap { some ->

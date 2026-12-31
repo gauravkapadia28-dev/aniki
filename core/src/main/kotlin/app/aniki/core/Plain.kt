@@ -80,7 +80,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             )
             "phone.audio" -> sound(o).let { all -> Worded(all.firstOrNull() ?: spec.title, all.drop(1)) }
             "phone.network" -> Worded(network(o), listOfNotNull(if (yes("metered")) "Counts towards a data limit" else null))
-            "phone.bluetooth" -> Worded("${text("name") ?: "A Bluetooth device"} ${if (yes("connected")) "connected" else "disconnected"}")
+            "phone.bluetooth" -> Worded("${text("name") ?: "A Bluetooth device"} ${if (yes("connected")) "connected" else "disconnected"}", listOfNotNull(long("charge")?.let { "$it% charged" }))
             "phone.paired" -> (o["devices"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.let { all ->
                 Worded(if (all.isEmpty()) "No device is paired" else if (all.size == 1) "One device is paired" else "${all.size} devices are paired", all.map { "${it["name"] ?: "A device without a name"}" })
             }

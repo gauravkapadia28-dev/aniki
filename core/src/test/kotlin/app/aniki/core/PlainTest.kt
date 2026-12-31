@@ -15,6 +15,7 @@ class PlainTest {
         assertEquals("You unlocked the phone", title("phone.screen", "is" to "unlocked"))
         assertEquals("The charger was connected", title("phone.power", "charger" to true))
         assertEquals("On the Wi-Fi Attic", title("phone.network", "over" to "wifi", "wifi" to "Attic"))
+        assertEquals(listOf("40% charged"), of("phone.bluetooth", "name" to "Speaker One", "connected" to false, "charge" to 40).lines)
         assertEquals("Speaker One disconnected", title("phone.bluetooth", "name" to "Speaker One", "connected" to false))
         assertEquals("A message from Robin", title("phone.notices", "app" to "com.example.chat", "kind" to "msg", "from" to "Robin"))
         assertEquals("A notification from Chat", title("phone.notices", "app" to "com.example.chat", "kind" to "status"))
