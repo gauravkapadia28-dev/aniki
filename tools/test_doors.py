@@ -86,9 +86,14 @@ class Doors(unittest.TestCase):
         self.assertEqual(found("androidx/core/Something", "android/provider/Settings$System.putInt"), [], "libraries have their own")
 
     def test_what_nobody_has_decided_on_stops_the_build(self):
-        for use in ("android/content/ClipboardManager.getPrimaryClip", "android/provider/ContactsContract$Contacts.CONTENT_URI", "java/net/URL.openConnection",
+        for use in ("android/content/ClipboardManager.getPrimaryClip", "android/provider/UserDictionary$Words.CONTENT_URI", "java/net/URL.openConnection",
                     "android/content/Context.sendBroadcast", "android/webkit/WebView.loadUrl", "java/lang/Runtime.exec", "android/hardware/camera2/CameraManager.openCamera"):
             self.assertIn("on no list", self.problems("ui/Screens", use)[0], use)
+
+    def test_only_the_source_of_names_may_ask_for_the_contacts(self):
+        use = "android/provider/ContactsContract$Contacts.CONTENT_URI"
+        for kind in ("ui/Screens", "record/sources/Calls"):
+            self.assertIn("which belongs to Contacts", self.problems(kind, use)[0], kind)
 
     def test_what_is_inherited_is_known_by_its_first_owner(self):
         self.assertIn("belongs to MainActivity", self.problems("ui/Screens", "app/aniki/MainActivity.startActivity")[0])
