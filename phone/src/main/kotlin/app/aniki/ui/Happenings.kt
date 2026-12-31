@@ -238,9 +238,11 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
     private fun playing() = played.map { p ->
         val name = app.labels.of(p.app)
         val pieces = p.pieces.toList()
+        val on = p.rows.filter { it.o["state"] == "playing" }
+        val away = on.count { it.o["elsewhere"] == true }
         line(
             p.from, p.to, if (pieces.size == 1) pieces[0] else if (pieces.isEmpty()) "Something played in $name" else "${Plain.few(pieces.size).replaceFirstChar { it.uppercase() }} pieces in $name",
-            listOfNotNull(if (pieces.size > 1) Plain.some(pieces) else null, if (pieces.size == 1) "in $name" else null, if (p.long > MIN) Checks.span(p.long) else null).joinToString(", ").replaceFirstChar { it.uppercase() }, Sort.SOUND, p.rows, "phone.playing", listOf(name),
+            listOfNotNull(if (pieces.size > 1) Plain.some(pieces) else null, if (pieces.size == 1) "in $name" else null, if (away == 0) null else if (away == on.size) "on another device" else "partly on another device", if (p.long > MIN) Checks.span(p.long) else null).joinToString(", ").replaceFirstChar { it.uppercase() }, Sort.SOUND, p.rows, "phone.playing", listOf(name),
         )
     }
 

@@ -21,6 +21,7 @@ class PlainTest {
         assertEquals("A notification of Chat was dismissed", title("phone.notices_gone", "app" to "com.example.chat", "how" to "dismissed"))
         assertEquals("Robin called, and you missed it", title("phone.calls", "type" to 3, "name" to "Robin", "seconds" to 0))
         assertEquals("Robin is in your contacts", title("phone.contacts", "name" to "Robin", "numbers" to listOf("555 0101")))
+        assertTrue("On another device" in of("phone.playing", "app" to "com.example.player", "state" to "playing", "elsewhere" to true).lines)
         assertEquals("A Song, by A Band", title("phone.playing", "app" to "com.example.player", "state" to "playing", "title" to "A Song", "by" to "A Band"))
     }
 

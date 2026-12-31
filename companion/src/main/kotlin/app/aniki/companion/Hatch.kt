@@ -18,6 +18,9 @@ class Hatch : app.aniki.hand.Hatch() {
     override val box: Outbox get() = aide.outbox
     override val wants: Wants get() = aide.wants
 
+    /** Since the second one, players say whether they play on another device. */
+    override val form get() = 2
+
     override fun close(door: Door) = (if (door == Doors.NOTICES) aide.notices else aide.players).close()
 
     override fun more(uri: Uri, limit: Int): Cursor? {
