@@ -264,6 +264,8 @@ private fun Modifier.swiped(step: State<(Boolean) -> Unit>, zoom: State<(Boolean
         var spread = 1f
         var two = false
         var mine = false
+        // Something else has taken this finger, such as the list that scrolls. A second one still counts.
+        var theirs = false
         var gone = Offset.Zero
         do {
             // Two fingers are taken before the list sees them, or it would scroll.
@@ -274,10 +276,14 @@ private fun Modifier.swiped(step: State<(Boolean) -> Unit>, zoom: State<(Boolean
             }
             if (two) first.changes.forEach { it.consume() }
             val event = awaitPointerEvent()
-            if (two) continue
-            val finger = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            if (two || theirs) continue
+            val finger = event.changes.firstOrNull { it.id == down.id }
+            // Android takes a movement back by ending it as one that is used up.
+            if (finger == null || finger.isConsumed && (!finger.pressed || finger.positionChangedIgnoreConsumed())) {
+                theirs = true
+                continue
+            }
             if (finger.pressed && finger.positionChangedIgnoreConsumed()) {
-                if (finger.isConsumed) return@awaitEachGesture
                 gone = finger.position - down.position
                 if (!mine && abs(gone.x) > viewConfiguration.touchSlop && abs(gone.x) > abs(gone.y)) mine = true
             }
@@ -286,7 +292,7 @@ private fun Modifier.swiped(step: State<(Boolean) -> Unit>, zoom: State<(Boolean
         when {
             two && spread > 1.3f -> zoom.value(true)
             two && spread < 0.77f -> zoom.value(false)
-            !two && mine && abs(gone.x) >= SWIPE.toPx() -> step.value(gone.x < 0)
+            !two && !theirs && mine && abs(gone.x) >= SWIPE.toPx() -> step.value(gone.x < 0)
         }
     }
 }
@@ -621,13 +627,13 @@ private fun LazyListScope.spreadOf(spread: Spread, actions: Actions, worked: Wor
     if (week) {
         item { WeekRows(spread, pick) }
         item { SpreadHours(spread) }
+        item { Quiet("Pinch to go wider or closer. Swipe for the week before. Tap a day to open it.", Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
     } else {
         item { Strips(spread, pick) }
     }
     item { Legend() }
     item { Quiet("Here a day goes from midnight to midnight. By itself it goes from one waking to the next.", Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
     if (week) {
-        item { Quiet("Pinch to go wider or closer. Swipe for the week before. Tap a day to open it.", Modifier.padding(horizontal = EDGE).padding(bottom = 10.dp)) }
         if (spread.means.isNotEmpty()) {
             item { Title("On average") }
             items(spread.means, key = { "mean ${it.first}" }) { (id, mean) ->
@@ -686,13 +692,15 @@ private fun WeekRows(spread: Spread, pick: (Long) -> Unit) = Column(Modifier.pad
     }
 }
 
-private fun weekSays(strip: Strip): String {
+/** The row in words. Sleep lies on top of the place where somebody slept, so its hours aren't counted there once more. */
+internal fun weekSays(strip: Strip): String {
     val label = strip.label.orEmpty()
     if (strip.parts.isEmpty()) return "$label: nothing recorded"
-    val parts = Tone.entries.filter { tone -> strip.parts.any { it.third == tone } }.joinToString(", ") { tone ->
-        val share = strip.parts.filter { it.third == tone }.sumOf { it.second - it.first }
-        "${tone.title} ${Checks.span((share * DAY).roundToLong())}"
+    val asleep = strip.parts.filter { it.third == Tone.ASLEEP }
+    fun seen(tone: Tone) = strip.parts.filter { it.third == tone }.sumOf { (from, to, _) ->
+        to - from - if (tone == Tone.ASLEEP) 0.0 else asleep.sumOf { max(0.0, min(to, it.second) - max(from, it.first)) }
     }
+    val parts = Tone.entries.map { it to (seen(it) * DAY).roundToLong() }.filter { it.second >= 60_000 }.joinToString(", ") { (tone, long) -> "${tone.title} ${Checks.span(long)}" }
     return "$label: $parts"
 }
 
