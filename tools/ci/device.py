@@ -1108,8 +1108,10 @@ def timeline() -> None:
     sh("cmd uimode night no")
     sh(f"am force-stop {APP}")
     launch(8)
-    expect("It opens with what is being recorded now (S5)", until(lambda: shows("Recording now"), 20), [n.get("text") for n in nodes()][:12])
-    expect("And says whether anything is unusual (S5)", seek(says("Your latest figures")), [n.get("text") for n in nodes()][:20])
+    expect("It opens with what is being recorded now (S5)", until(lambda: shows("Recording"), 20), [n.get("text") for n in nodes()][:12])
+    first = until(lambda: shows("The rest of today") and shows("Tomorrow") and shows("Next week"), 20)
+    expect("The first screenful holds the rest of today, tomorrow and next week (S13)", first, [n.get("text") for n in nodes()][:30])
+    expect("And says whether anything is unusual (S5)", seek(says("Against your usual days")), [n.get("text") for n in nodes()][:20])
     picture("now-figures")
     portrait()
     calm()
@@ -1117,7 +1119,10 @@ def timeline() -> None:
 
 
 # Pages that are looked at one by one: the picture's name, the tab, the texts to tap, and a text that must then be there.
-CALM: list[tuple[str, str, tuple[str, ...], str]] = []
+CALM: list[tuple[str, str, tuple[str, ...], str]] = [
+    ("tomorrow", "Now", ("Tomorrow",), "Tomorrow"),
+    ("next-week", "Now", ("Next week",), "Next week"),
+]
 
 
 def calm() -> None:
@@ -1263,10 +1268,13 @@ def two_versions() -> None:
     expect("The devices alone know nobody who is only in a file (V4)", alone, [n.get("text") for n in nodes()][:30])
     picture("versions-of-a-person")
     to_timeline()
-    expect("What is being recorded now is told (S5)", show("Now") and until(lambda: shows("Recording now") and shows("Where you are"), 30), [n.get("text") for n in nodes()][:30])
+    expect("What is being recorded now is told (S5)", show("Now") and until(lambda: shows("Recording"), 30), [n.get("text") for n in nodes()][:30])
     picture("now")
     scroll(1)
     picture("now-further-down")
+    opened = seek(lambda n: is_it(n, "What came in last")) and tap("What came in last", 5) and seek(says("Where you are"))
+    expect("Where you are is only seen after a tap on What came in last (S5)", opened, [n.get("text") for n in nodes()][:30])
+    picture("now-what-came-in")
     seek(lambda n: is_it(n, "Ask a question")) and tap("Ask a question")
     asked = fill(0, "How long did I sleep last week?") and tap("Ask", 5) and until(lambda: shows("Asleep at night: the middle of"), 20)
     expect("A question is answered from the ledger (S7)", asked, [n.get("text") for n in nodes()][:20])
