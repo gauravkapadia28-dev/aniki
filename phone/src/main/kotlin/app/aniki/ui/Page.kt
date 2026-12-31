@@ -71,4 +71,7 @@ object Page {
     /** Who is in the owner's life, and everybody who ever was. */
     const val PEOPLE = "people:"
     const val EVERYBODY = "everybody:"
+
+    /** What played, and what comes back. */
+    const val LISTENING = "listening:"
 }

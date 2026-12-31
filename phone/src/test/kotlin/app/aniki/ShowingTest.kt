@@ -120,6 +120,28 @@ class ShowingTest {
         }
     }
 
+    /** S19: from the first pieces on, and without any the page only says so. */
+    @Test
+    fun whatPlayedHasASentenceItsHoursAndItsApps() {
+        assertNull(runBlocking { story.listening(now) })
+        fun play(day: Int, hour: Int, app: String, title: String, minutes: Int) {
+            val t = midnight - day * DAY + hour * HOUR
+            app.ledger.append(listOf(0 to "playing", minutes to "paused").map { (after, state) -> entry("phone.playing", t + after * MIN, "app" to "com.example.$app", "state" to state, "title" to title, "length_s" to minutes * 60, "at_s" to after * 60) })
+        }
+        for (day in 0..2) play(day, 8, "talks", "Morning Talk", 30)
+        play(1, 19, "music", "Slow Rivers", 60)
+        val heard = runBlocking { story.listening(now) }!!
+        assertEquals("2 h 30 min in 7 days.", heard.told.says)
+        assertEquals(24, heard.told.hours.size)
+        assertEquals(listOf(8 to 90 * MIN, 19 to 60 * MIN), heard.told.hours.withIndex().filter { it.value > 0 }.map { it.index to it.value })
+        assertEquals(24, heard.hours!!.all.size)
+        assertEquals(listOf("com.example.talks" to 90 * MIN, "com.example.music" to 60 * MIN), heard.told.apps)
+        assertEquals(listOf("Morning Talk" to 3), heard.told.back.map { it.name to it.times })
+        assertTrue(heard.since, heard.since.startsWith("Since "))
+        val (from, to, stream) = heard.page.substringAfter(':').split(':', limit = 3)
+        assertEquals(8, runBlocking { Log(app).between(stream, from.toLong(), to.toLong()) }.size)
+    }
+
     @Test
     fun whatWasReadOrTypedStandsInNoLine() {
         app.ledger.begin(midnight + 7 * HOUR, "test").let { app.ledger.alive(it, now) }

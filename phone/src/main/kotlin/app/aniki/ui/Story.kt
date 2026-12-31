@@ -491,6 +491,24 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         .groupBy({ called(it.tie, it.name, names) to (it.tie == Tie.GROUP) }, { bond -> bond.days.filter { it.often > 0 }.map { it.day } })
         .mapValues { it.value.flatten().toSet() }.filterValues { it.isNotEmpty() }
 
+    /** What played in the last seven dates beside the four weeks before, or null when nothing was ever recorded of it (S19). */
+    suspend fun listening(now: Long = System.currentTimeMillis()): Listened? = withContext(Dispatchers.IO) {
+        val first = app.ledger.earliest(listOf(PLAYING), OLDEST) ?: return@withContext null
+        val zones = names().zones
+        val today = zones.day(now)
+        val plain = Plain({ "" })
+        val some = app.ledger.read(PLAYING, zones.time(today - 34, 0.0), now, Int.MAX_VALUE).map { s ->
+            val o = Json.fields(Entry.text(s.entry.enc, s.entry.body))
+            Piece(s.entry.t0, app.labels.of("${o["app"]}"), o["state"] == "playing", (o["length_s"] as? Number)?.toDouble(), (o["at_s"] as? Number)?.toDouble(), plain.piece(o))
+        }
+        val told = listening(sounded(some, now), now, made.dates()?.first ?: today, zones::day, zones::hour) { h -> time(zones.time(today, h), zones) }
+        val most = told.hours.max()
+        val hours = if (most == 0L) null else told.hours.indexOf(most).let { top ->
+            Columns("When", told.hours.map { it / most.toDouble() }, listOf(0, 6, 12, 18).map { it to hour(it) }, "Most between ${hour(top)} and ${hour((top + 1) % 24)}")
+        }
+        Listened(told, hours, "Since ${date(zones.day(first), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}", Page.entries(PLAYING, zones.time(today - 6, 0.0), now))
+    }
+
     /** Whom and what there was to do with on one day, those with the most first. */
     private fun others(number: Long, names: Names): List<Hits> {
         val all = made.on(number)
@@ -803,6 +821,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         const val OLDEST = 1_199_145_600_000L
 
         const val PHOTOS = "phone.photos"
+        const val PLAYING = "phone.playing"
         val MARKS = setOf("said.mark")
 
         /** So many days of the calendar are shown before they come. */

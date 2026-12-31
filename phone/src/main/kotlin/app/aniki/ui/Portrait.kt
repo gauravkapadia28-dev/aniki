@@ -164,6 +164,7 @@ internal fun PortraitPage(all: Understood?, actions: Actions, inset: PaddingValu
             LearnedLine(one, null, open == key, actions, judge, toggle(key), first = i == 0, chart = all.opening.chart.takeIf { i == 0 })
         }
         item { Into("People", "Who is in your life, and how that changes") { actions.open(Page.PEOPLE) } }
+        item { Into("Listening and watching", "What played, and what comes back") { actions.open(Page.LISTENING) } }
         if (all.news.isNotEmpty()) fold("new", "New since you last looked", many(all.news.size, "sentence")) {
             items(all.news, key = { "new ${it.one.id}" }) { news ->
                 val key = "new ${news.one.id}"

@@ -1129,6 +1129,7 @@ CALM: list[tuple[str, str, tuple[str, ...], str]] = [
     ("next-week", "Now", ("Next week",), "Next week"),
     ("people", "Portrait", ("People",), "The last 26 weeks. Only from calls and messages with you"),
     ("everybody", "Portrait", ("People", "Everybody"), "Last on "),
+    ("listening", "Portrait", ("Listening and watching",), "The last 7 days, compared with the 4 weeks before"),
 ]
 
 
