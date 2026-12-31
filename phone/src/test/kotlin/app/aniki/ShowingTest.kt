@@ -134,9 +134,9 @@ class ShowingTest {
     @Test
     fun whatPlayedHasASentenceItsHoursAndItsApps() {
         assertNull(runBlocking { story.listening(now) })
-        fun play(day: Int, hour: Int, app: String, title: String, minutes: Int) {
+        fun play(day: Int, hour: Int, player: String, title: String, minutes: Int) {
             val t = midnight - day * DAY + hour * HOUR
-            app.ledger.append(listOf(0 to "playing", minutes to "paused").map { (after, state) -> entry("phone.playing", t + after * MIN, "app" to "com.example.$app", "state" to state, "title" to title, "length_s" to minutes * 60, "at_s" to after * 60) })
+            app.ledger.append(listOf(0 to "playing", minutes to "paused").map { (after, state) -> entry("phone.playing", t + after * MIN, "app" to "com.example.$player", "state" to state, "title" to title, "length_s" to minutes * 60, "at_s" to after * 60) })
         }
         for (day in 0..2) play(day, 8, "talks", "Morning Talk", 30)
         play(1, 19, "music", "Slow Rivers", 60)
