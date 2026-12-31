@@ -21,6 +21,7 @@ RIGHTS = {
     "ACCESS_BACKGROUND_LOCATION",
     "PACKAGE_USAGE_STATS",  # which app was used when, and with DUMP the battery diary
     "DUMP",  # Android's own battery diary; the build refuses any other report (T2)
+    "ACCESS_AMBIENT_LIGHT_STATS",  # in how much light the screen was lit; it only reads
 }
 COMMANDS = {
     "install -r APK",

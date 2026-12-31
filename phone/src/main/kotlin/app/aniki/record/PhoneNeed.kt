@@ -12,12 +12,13 @@ import android.provider.Settings
 import app.aniki.record.sources.Health
 import app.aniki.record.sources.Mate
 
-/** Android has no constant for this one in [android.Manifest.permission]. */
+/** Android has no constant for these in [android.Manifest.permission]. */
 private const val READ_CELL_BROADCASTS = "android.permission.READ_CELL_BROADCASTS"
+private const val ACCESS_AMBIENT_LIGHT_STATS = "android.permission.ACCESS_AMBIENT_LIGHT_STATS"
 
 /**
  * What the phone app asks for. [HEALTH] has a page of its own, in Health Connect; for [EXPORT] the owner picks a folder,
- * and [DUMP] can only be given by a computer.
+ * and [DUMP] and [LIGHT_DAY] can only be given by a computer.
  */
 enum class PhoneNeed(override val title: String, override val why: String) : Need {
     BATTERY("Run without battery limits", "Otherwise the phone puts the recorder to sleep and days go missing. It doesn't make the recorder use more."),
@@ -40,6 +41,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     FILES("See the list of your files", "What you downloaded, sent and saved, and when. With this, Aniki reads the list and opens only an export from Samsung Health. It changes nothing."),
     WARNINGS("See public warnings", "Warnings that the phone received for your area, with their time."),
     DUMP("Read Android's own diary", "Only the install script can give this, over the cable. Run it once more if it is missing."),
+    LIGHT_DAY("Read Android's count of the light", "Only the install script can give this, over the cable. Run it once more if it is missing."),
     EXPORT("Read Samsung Health's export", "Make one first: in Samsung Health, Settings, Download personal data. Then choose the folder Samsung Health, under Download."),
     ;
 
@@ -50,7 +52,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
 
     override val action: String?
         get() = when (this) {
-            DUMP -> null
+            DUMP, LIGHT_DAY -> null
             NEVER_SLEEP, KEEP, TEXTS -> "Open"
             EXPORT -> "Choose"
             else -> "Allow"
@@ -58,7 +60,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
 
     override val permissions: List<String>
         get() = when (this) {
-            BATTERY, NEVER_SLEEP, KEEP, USAGE, HEALTH, EXPORT, DUMP, NOTICES, TEXTS, FILES -> emptyList()
+            BATTERY, NEVER_SLEEP, KEEP, USAGE, HEALTH, EXPORT, DUMP, LIGHT_DAY, NOTICES, TEXTS, FILES -> emptyList()
             NOTIFY -> if (Build.VERSION.SDK_INT >= 33) listOf(permission.POST_NOTIFICATIONS) else emptyList()
             LOCATION -> listOf(permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION)
             LOCATION_ALWAYS -> listOf(permission.ACCESS_BACKGROUND_LOCATION)
@@ -82,6 +84,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
         FILES -> runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
         // The switch in the settings is enough for the list of apps in use, but the diary wants the right behind it as well.
         DUMP -> context.has(permission.DUMP) && context.has(permission.PACKAGE_USAGE_STATS)
+        LIGHT_DAY -> context.has(ACCESS_AMBIENT_LIGHT_STATS)
         HEALTH -> Health.allowed(context)
         // Samsung tells no app whether it is on the list, so the page is offered once.
         NEVER_SLEEP -> !Build.MANUFACTURER.equals("samsung", ignoreCase = true) || id in Prefs(context).asked

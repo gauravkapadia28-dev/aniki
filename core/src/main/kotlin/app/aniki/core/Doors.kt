@@ -131,6 +131,10 @@ object Doors {
         announced = listOf("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"), provider = "androidx.car.app.connection",
     )
     val LIGHT = Door("light", "light", "The light sensor", brings = listOf("phone.light"), sensor = 5)
+    val LIGHT_DAY = Door(
+        "light_by_day", "light_day", "Android's own count of the light around the lit screen, for the last seven days", listOf("ACCESS_AMBIENT_LIGHT_STATS"), listOf("phone.light_day"),
+        listOf("android.hardware.display.DisplayManager", "java.lang.Class.getMethod", "java.lang.reflect"), listOf("LightDay"), looked = true,
+    )
     val NEAR = Door("near", "near", "The sensor for something close to the screen", brings = listOf("phone.near"), sensor = 8)
     val PRESSURE = Door("pressure", "pressure", "The barometer", brings = listOf("phone.pressure"), sensor = 6)
     val TEMPERATURE = Door("temperature", "temperature", "The thermometer", brings = listOf("phone.temperature"), sensor = 13)
@@ -236,7 +240,7 @@ object Doors {
 
     /** In the order in which the app shows its sources. */
     val all = listOf(
-        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, ALARM, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, CAR, LIGHT, NEAR, PRESSURE,
+        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, ALARM, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, CAR, LIGHT, LIGHT_DAY, NEAR, PRESSURE,
         TEMPERATURE, HUMIDITY, BLUETOOTH, PAIRED, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
         CALLS, CONTACTS, CALENDAR, PHOTOS, RECORDINGS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,

@@ -26,6 +26,7 @@ fails when a class uses something that is listed for another, or that is listed 
 | `operator` | `operator` | Which country's mobile network the phone is on, and whose SIM it has | none | `phone.operator` | `android.telephony.TelephonyManager` | `Operator` |
 | `car_screen` | `car` | Whether Android Auto shows the phone on a car's screen | none | `phone.car` | the store `androidx.car.app.connection`, the call `androidx.car.app.connection.action.CAR_CONNECTION_UPDATED`, `android.content.pm.PackageManager.resolveContentProvider` | `CarScreen` |
 | `light` | `light` | The light sensor | none | `phone.light` | sensor number 5 |  |
+| `light_by_day` | `light_day` | Android's own count of the light around the lit screen, for the last seven days | ACCESS_AMBIENT_LIGHT_STATS | `phone.light_day` | `android.hardware.display.DisplayManager`, `java.lang.Class.getMethod`, `java.lang.reflect` | `LightDay` |
 | `near` | `near` | The sensor for something close to the screen | none | `phone.near` | sensor number 8 |  |
 | `pressure` | `pressure` | The barometer | none | `phone.pressure` | sensor number 6 |  |
 | `temperature` | `temperature` | The thermometer | none | `phone.temperature` | sensor number 13 |  |

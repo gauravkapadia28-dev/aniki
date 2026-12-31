@@ -42,6 +42,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.bluetooth` | event | Bluetooth devices that connect and disconnect. `charge` is how full the device is, 0 to 100, and is missing where nobody knows. It is told in one more entry a minute after a device joined, and as last known when it goes |  |
 | `phone.wallpaper` | event | The `number` that Android gives the wallpaper, which is another one for each, and up to three main `colours`. Stored when the number has changed. Nothing is stored while it changes on more than 10 of 28 days |  |
 | `phone.alarm` | event | `at` is when the next alarm clock is set for, `by` the app that set it. Without `at`, none is set. Stored when it changes, so its own time is when it was set |  |
+| `phone.light_day` | import | For how long the lit screen was in how much light on one day, as Android counted it while its automatic brightness was on. `bounds` are the lower ends of the steps in lux, `seconds` the time in each. A day without any is missing |  |
 | `phone.car` | event | `is` says whether the phone is on a car's screen: no, screen, or built_in for Android Auto that runs in the car itself. Stored when it changes |  |
 | `phone.paired` | event | The Bluetooth devices that the phone is paired with, each with its name, address and Android's number for its kind. Stored when one joins or goes. Nothing is stored while Bluetooth is off |  |
 | `phone.apps` | import | Which app and screen came to the front, to the millisecond |  |
