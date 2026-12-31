@@ -201,7 +201,7 @@ internal fun PortraitPage(all: Understood?, actions: Actions, inset: PaddingValu
     }
 }
 
-private fun many(n: Number, what: String) = if (n.toLong() == 1L) "1 $what" else "${Plain.count(n.toLong())} ${what}s"
+internal fun many(n: Number, what: String) = if (n.toLong() == 1L) "1 $what" else "${Plain.count(n.toLong())} ${what}s"
 
 /**
  * One sentence. What Aniki thinks stands on a card of its own colour, with dots for how sure it is, and what was only seen stands

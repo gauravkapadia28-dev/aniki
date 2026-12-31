@@ -75,6 +75,11 @@ object Page {
     const val PEOPLE = "people:"
     const val EVERYBODY = "everybody:"
 
+    /** A link by its id, what happened after the date [lastBefore], and the review that was made on a [date]. */
+    fun finding(id: String) = "finding:$id"
+    fun event(kind: String, lastBefore: Long) = "event:$kind:$lastBefore"
+    fun review(date: Long) = "review:$date"
+
     /** What played, and what comes back. */
     const val LISTENING = "listening:"
 

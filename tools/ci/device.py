@@ -361,7 +361,7 @@ def flip(words: str) -> bool:
 
 def show(what: str) -> bool:
     """Opens a tab, or one of the pages that the recorder's tab leads to."""
-    if what in ("Now", "Timeline", "Portrait"):
+    if what in ("Now", "Timeline", "Portrait", "Findings"):
         return tap(what)
     if not tap("Recorder"):
         return False
@@ -1110,6 +1110,7 @@ def timeline() -> None:
     expect("And says whether anything is unusual (S5)", seek(says("Against your usual days")), [n.get("text") for n in nodes()][:20])
     picture("now-figures")
     portrait()
+    findings()
     calm()
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
 
@@ -1127,6 +1128,7 @@ CALM: list[tuple[str, str, tuple[str, ...], str]] = [
     ("everybody", "Portrait", ("People", "Everybody"), "Last on "),
     ("listening", "Portrait", ("Listening and watching",), "The last 7 days, compared with the 4 weeks before"),
     ("gives-away", "Portrait", ("What gives you away",), "What each source tells about you, alone or missing"),
+    ("findings", "Findings", (), "What goes with what on your days, and what was different"),
     ("recorder", "Recorder", (), "Recording"),
     ("sources", "Recorder", ("Sources",), "Where things come from."),
     ("what-was-read", "Recorder", ("What was read",), "Every time Aniki looked somewhere"),
@@ -1147,7 +1149,7 @@ FILLED = {"everybody", "app-use"}
 # And these say something else then. Of the timeline's pages, the words beside the four choices are looked at.
 BARE = {"tomorrow": "Nothing is known of it yet.", "next-week": "Nothing is known of it yet.", "day": "", "week": "", "month": ""}
 
-TABS = {"Now", "Timeline", "Portrait", "Recorder", "Day", "Week", "Month", "Year"}
+TABS = {"Now", "Timeline", "Portrait", "Findings", "Recorder", "Day", "Week", "Month", "Year"}
 
 
 def calm() -> None:
@@ -1218,6 +1220,19 @@ def whole(name: str) -> None:
     expect(f"No text is cut on {name} (S11)", not cut, sorted(cut))
     expect(f"Whatever can be tapped on {name} has a name (S11)", not bare, sorted(bare))
     expect(f"Whatever can be tapped on {name} has room for a finger (S11)", not small, sorted(small))
+
+
+def findings() -> None:
+    """The tab says what stands, or why nothing does yet (S9)."""
+    opened = show("Findings") and until(lambda: shows("Standing"), 20)
+    says_so = any(map(shows, ("Aniki needs at least four weeks of days", "Nothing stands yet.", "That happens while the phone is on the charger."))) or find("Quite sure") or find("Losing ground")
+    expect("Findings says what stands, or why nothing does (S9)", opened and says_so, [n.get("text") for n in nodes()][:30])
+    expect("And that it doesn't say why (S9)", seek(says("It says what goes together, not why.")), [n.get("text") for n in nodes()][:30])
+    sh("cmd uimode night yes")
+    time.sleep(3)
+    show("Findings")
+    picture("findings-dark")
+    sh("cmd uimode night no")
 
 
 def made(file="made.db") -> dict:

@@ -51,6 +51,7 @@ import app.aniki.record.ownPage
 import app.aniki.record.sources.Health
 import app.aniki.ui.Actions
 import app.aniki.ui.AnikiTheme
+import app.aniki.ui.FindingsScreen
 import app.aniki.ui.LockedScreen
 import app.aniki.ui.MainModel
 import app.aniki.ui.Page
@@ -254,7 +255,7 @@ class MainActivity : ComponentActivity() {
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {
-                    listOf("Now" to R.drawable.ic_now, "Timeline" to R.drawable.ic_timeline, "Portrait" to R.drawable.ic_portrait, "Recorder" to R.drawable.ic_eye).forEachIndexed { i, (name, icon) ->
+                    listOf("Now" to R.drawable.ic_now, "Timeline" to R.drawable.ic_timeline, "Portrait" to R.drawable.ic_portrait, "Findings" to R.drawable.ic_findings, "Recorder" to R.drawable.ic_eye).forEachIndexed { i, (name, icon) ->
                         val go = {
                             turn++
                             tab = i
@@ -275,6 +276,7 @@ class MainActivity : ComponentActivity() {
                     tab == NOW -> NowScreen(board, model, actions, inset)
                     tab == TIMELINE -> TimelineScreen(model, actions, inset)
                     tab == PORTRAIT -> PortraitScreen(model, actions, inset)
+                    tab == FINDINGS -> FindingsScreen(model, actions, inset)
                     else -> RecorderScreen(board, model, actions, inset)
                 }
             }
@@ -319,6 +321,7 @@ class MainActivity : ComponentActivity() {
         const val NOW = 0
         const val TIMELINE = 1
         const val PORTRAIT = 2
-        const val RECORDER = 3
+        const val FINDINGS = 3
+        const val RECORDER = 4
     }
 }

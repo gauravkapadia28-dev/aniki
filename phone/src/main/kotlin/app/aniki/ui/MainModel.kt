@@ -19,7 +19,9 @@ import app.aniki.core.SamsungExport
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
 import app.aniki.engine.Kind
+import app.aniki.engine.Register
 import app.aniki.engine.Side
+import app.aniki.made.Reviews
 import app.aniki.made.Verdict
 import app.aniki.record.BackupFolder
 import app.aniki.record.Capacity
@@ -101,6 +103,13 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     /** The version with everything in it. It is the one that changes when the owner says something. */
     val story: Story = story(Side.WITH)
     val finder: Finder = finder(Side.WITH)
+
+    /** What was found, in words, for every page that tells of it. */
+    val words = LinkWords(Register.own, ::dated) { x, unit -> worked(Side.WITH).value(x, unit) }
+
+    /** A date by its number, as the pages about findings write it, and what a measure is called. */
+    fun dated(day: Long): String = story.date(day, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
+    fun titled(measure: String): String = Register.own.measure(measure)?.title ?: measure
 
     /** Whether anything was entered at all, so that the two versions can differ. */
     val parted = MutableStateFlow(false)
@@ -445,6 +454,11 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     }
 
     suspend fun understood(): Understood = Learner(app, story, worked(Side.WITH), ::sourceName).tell()
+
+    /** What the tab Findings shows. */
+    suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
+        FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family })
+    }
 
     fun copied() {
         app.prefs.copied = app.backup.last?.at ?: return say("There is no backup to copy yet")
