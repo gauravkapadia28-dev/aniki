@@ -255,7 +255,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
      */
     internal fun open(names: Names = names(), now: Long = System.currentTimeMillis()): LongRange? {
         // The weather goes back further than anybody's use of the phone, and so does the last update of some apps.
-        val some = app.ledger.names().filter { mine(it) && !it.startsWith("world.") && it != "phone.installed" && it != "phone.app_totals" && it != "phone.app_data" }
+        val some = app.ledger.names().filter { mine(it) && !it.startsWith("world.") && it != "phone.installed" && it != "phone.app_totals" && it != "phone.screen_totals" && it != "phone.app_data" }
         val first = app.ledger.earliest(some, OLDEST)?.let(names.zones::day) ?: return null
         val reach = reach()
         val today = names.zones.day(now)

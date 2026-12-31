@@ -41,6 +41,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.bluetooth` | event | Bluetooth devices that connect and disconnect |  |
 | `phone.apps` | import | Which app and screen came to the front, to the millisecond |  |
 | `phone.app_totals` | import | How long each app was in front in one stretch, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end, `rows` hold an app and its milliseconds. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself. |  |
+| `phone.screen_totals` | import | How often the screen went on and for how long in one stretch, and how often the lock was gone and for how long, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end. What Android has no total of is missing. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself. |  |
 | `phone.app_data` | import | How many bytes each app received and sent in one stretch, as Android counted them. `rows` hold an app, `mobile` or `wifi`, the bytes received and the bytes sent. What was sent and to whom isn't known. |  |
 | `phone.diary` | import | Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery |  |
 | `phone.calls` | import | The phone's call list |  |
