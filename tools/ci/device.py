@@ -1057,16 +1057,13 @@ def timeline() -> None:
     notes.append(f"The first day of a hundred was told after {time.time() - began:.0f} s")
     # Until the older weeks are worked out as well, the page is made anew all the time.
     time.sleep(30)
-    # The life ends at midnight. The day before today is whole, but whoever went to bed late has no night in it yet, and
-    # that hangs on the day of the week on which this runs. The one before that has its night in any case.
-    for _ in range(2):
-        tap("The day before", 5)
-        time.sleep(3)
+    two_days_back()
     words = [n.get("text") for n in nodes()]
     expect("A day is told in lanes (S3)", told and {"Sleep", "Places", "Moving", "People", "Phone", "Heart"} <= set(words), words[:40])
     picture("timeline-day")
     along_the_day()
     by_swipe()
+    two_days_back()
     expect("A sleep is in it", seek(lambda n: is_it(n, "Asleep")))
     picture("timeline-hours")
     opened = tap("Asleep", 3)
@@ -1125,8 +1122,8 @@ def timeline() -> None:
 
 # Pages that are looked at one by one: the picture's name, the tab, the texts to tap, and a text that must then be there.
 CALM: list[tuple[str, str, tuple[str, ...], str]] = [
-    ("tomorrow", "Now", ("Tomorrow",), "Tomorrow"),
-    ("next-week", "Now", ("Next week",), "Next week"),
+    ("tomorrow", "Now", ("Tomorrow",), "Your usual range"),
+    ("next-week", "Now", ("Next week",), "Your usual range"),
     ("people", "Portrait", ("People",), "The last 26 weeks. Only from calls and messages with you"),
     ("everybody", "Portrait", ("People", "Everybody"), "Last on "),
     ("listening", "Portrait", ("Listening and watching",), "The last 7 days, compared with the 4 weeks before"),
@@ -1283,7 +1280,7 @@ def two_versions() -> None:
     picture("now")
     scroll(1)
     picture("now-further-down")
-    opened = seek(lambda n: is_it(n, "What came in last")) and tap("What came in last", 5) and seek(says("Where you are"))
+    opened = seek(lambda n: is_it(n, "What came in last")) and not shows("Where you are") and tap("What came in last", 5) and seek(says("Where you are"))
     expect("Where you are is only seen after a tap on What came in last (S5)", opened, [n.get("text") for n in nodes()][:30])
     picture("now-what-came-in")
     seek(lambda n: is_it(n, "Ask a question")) and tap("Ask a question")
@@ -1322,6 +1319,16 @@ def moments() -> None:
     opened = seek(lambda n: is_it(n, "Asleep")) and tap("Asleep", 3) and seek(lambda n: is_it(n, "What else was going on then")) and tap("What else was going on then", 5)
     expect("And one moment tells everything at once (S3)", opened and until(lambda: shows("Everything that Aniki has for this moment"), 15), [n.get("text") for n in nodes()][:30])
     picture("one-moment")
+
+
+def two_days_back() -> None:
+    """The life ends at midnight. The day before today is whole, but whoever went to bed late has no night in it yet, and
+    that hangs on the day of the week on which this runs. The one before that has its night in any case."""
+    show("Now")
+    to_timeline()
+    for _ in range(2):
+        tap("The day before", 5)
+        time.sleep(3)
 
 
 def along_the_day() -> None:
