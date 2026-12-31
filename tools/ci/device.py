@@ -1124,8 +1124,8 @@ def timeline() -> None:
 
 # Pages that are looked at one by one: the picture's name, the tab, the texts to tap, and a text that must then be there.
 CALM: list[tuple[str, str, tuple[str, ...], str]] = [
-    ("tomorrow", "Now", ("Tomorrow",), "Tomorrow"),
-    ("next-week", "Now", ("Next week",), "Next week"),
+    ("tomorrow", "Now", ("Tomorrow",), "Your usual range"),
+    ("next-week", "Now", ("Next week",), "Your usual range"),
 ]
 
 
@@ -1276,7 +1276,7 @@ def two_versions() -> None:
     picture("now")
     scroll(1)
     picture("now-further-down")
-    opened = seek(lambda n: is_it(n, "What came in last")) and tap("What came in last", 5) and seek(says("Where you are"))
+    opened = seek(lambda n: is_it(n, "What came in last")) and not shows("Where you are") and tap("What came in last", 5) and seek(says("Where you are"))
     expect("Where you are is only seen after a tap on What came in last (S5)", opened, [n.get("text") for n in nodes()][:30])
     picture("now-what-came-in")
     seek(lambda n: is_it(n, "Ask a question")) and tap("Ask a question")

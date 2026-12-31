@@ -630,13 +630,15 @@ private fun WeekRows(spread: Spread, pick: (Long) -> Unit) = Column(Modifier.pad
     }
 }
 
-private fun weekSays(strip: Strip): String {
+/** The row in words. Sleep lies on top of the place where somebody slept, so its hours aren't counted there once more. */
+internal fun weekSays(strip: Strip): String {
     val label = strip.label.orEmpty()
     if (strip.parts.isEmpty()) return "$label: nothing recorded"
-    val parts = Tone.entries.filter { tone -> strip.parts.any { it.third == tone } }.joinToString(", ") { tone ->
-        val share = strip.parts.filter { it.third == tone }.sumOf { it.second - it.first }
-        "${tone.title} ${Checks.span((share * DAY).roundToLong())}"
+    val asleep = strip.parts.filter { it.third == Tone.ASLEEP }
+    fun seen(tone: Tone) = strip.parts.filter { it.third == tone }.sumOf { (from, to, _) ->
+        to - from - if (tone == Tone.ASLEEP) 0.0 else asleep.sumOf { max(0.0, min(to, it.second) - max(from, it.first)) }
     }
+    val parts = Tone.entries.map { it to (seen(it) * DAY).roundToLong() }.filter { it.second >= 60_000 }.joinToString(", ") { (tone, long) -> "${tone.title} ${Checks.span(long)}" }
     return "$label: $parts"
 }
 
