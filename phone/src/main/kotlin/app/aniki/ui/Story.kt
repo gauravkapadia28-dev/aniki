@@ -472,6 +472,25 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         }
     }
 
+    /** Who is in the owner's life, or null when nothing was worked out yet (S18). */
+    suspend fun circle(now: Long = System.currentTimeMillis()): Circle? = withContext(Dispatchers.IO) {
+        val names = names()
+        made.dates()?.let { circle(contacts(names), names.zones.day(now), it.first) }
+    }
+
+    /** Everybody there ever was contact with, by name, with the date of the last one. */
+    suspend fun everybody(): List<Hit> = withContext(Dispatchers.IO) {
+        contacts(names()).entries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.key.first }).map { (who, days) ->
+            val (name, group) = who
+            Hit(Page.tie(if (group) Tie.GROUP else Tie.PERSON, name), name, "${if (group) "A group, last" else "Last"} on ${date(days.max(), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}")
+        }
+    }
+
+    /** The dates of contact with each person and each group. Whoever only wrote to a group or by mail wasn't in touch with the owner. */
+    private fun contacts(names: Names): Map<Pair<String, Boolean>, Set<Long>> = listOf(Tie.PERSON, Tie.GROUP).flatMap(made::ties)
+        .groupBy({ called(it.tie, it.name, names) to (it.tie == Tie.GROUP) }, { bond -> bond.days.filter { it.often > 0 }.map { it.day } })
+        .mapValues { it.value.flatten().toSet() }.filterValues { it.isNotEmpty() }
+
     /** Whom and what there was to do with on one day, those with the most first. */
     private fun others(number: Long, names: Names): List<Hits> {
         val all = made.on(number)

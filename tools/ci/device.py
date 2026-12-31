@@ -1127,6 +1127,8 @@ def timeline() -> None:
 CALM: list[tuple[str, str, tuple[str, ...], str]] = [
     ("tomorrow", "Now", ("Tomorrow",), "Tomorrow"),
     ("next-week", "Now", ("Next week",), "Next week"),
+    ("people", "Portrait", ("People",), "The last 26 weeks. Only from calls and messages with you"),
+    ("everybody", "Portrait", ("People", "Everybody"), "Last on "),
 ]
 
 
