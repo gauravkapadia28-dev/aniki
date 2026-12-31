@@ -1116,8 +1116,13 @@ def timeline() -> None:
 
 # Pages that are looked at one by one: the picture's name, the tab, the texts to tap, and a text that must then be there.
 CALM: list[tuple[str, str, tuple[str, ...], str]] = [
+    ("now", "Now", (), "Recording"),
     ("tomorrow", "Now", ("Tomorrow",), "Tomorrow"),
     ("next-week", "Now", ("Next week",), "Next week"),
+    ("day", "Timeline", ("Day",), "Phone"),
+    ("week", "Timeline", ("Week",), "On average"),
+    ("month", "Timeline", ("Month",), "On average"),
+    ("portrait", "Portrait", (), "What Aniki understands so far"),
     ("people", "Portrait", ("People",), "The last 26 weeks. Only from calls and messages with you"),
     ("everybody", "Portrait", ("People", "Everybody"), "Last on "),
     ("listening", "Portrait", ("Listening and watching",), "The last 7 days, compared with the 4 weeks before"),
@@ -1136,11 +1141,78 @@ CALM: list[tuple[str, str, tuple[str, ...], str]] = [
 ]
 
 
+# With nothing in the ledger, no line leads to these.
+FILLED = {"everybody", "app-use"}
+
+TABS = {"Now", "Timeline", "Portrait", "Recorder"}
+
+
 def calm() -> None:
     for name, tab, taps, text in CALM:
         opened = page(tab, *taps)
         expect(f"The page {name} opens", opened and until(lambda: shows(text), 10), [n.get("text") for n in nodes()][:30])
         picture(name)
+        whole(name)
+
+
+def with_nothing() -> None:
+    """Each page opens and says something with nothing allowed, and none asks for anything (G3, S14)."""
+    launch(3)
+    typed = {}
+    for name, tab, taps, _ in CALM:
+        if name in FILLED:
+            continue
+        opened = page(tab, *taps)
+        words = until(lambda: [n.get("text") for n in nodes() if n.get("text") and n.get("text") not in TABS | {"Day", "Week", "Month", "Year"}], 10)
+        expect(f"With nothing allowed the page {name} opens and says something (G3)", opened and words, [n.get("text") for n in nodes()][:30])
+        picture(f"bare-{name}")
+        now = nodes()
+        if name == "now":
+            buttons = [described(n) for n in now if n.get("class") == "android.widget.Button"]
+            expect("With nothing allowed, no button stands on the first screenful of Now (S14)", not buttons, buttons)
+        if any(n.get("class") == "android.widget.EditText" for n in now):
+            typed[name] = [described(n) for n in now if n.get("class") == "android.widget.EditText"]
+    expect("None of these pages has a field to fill in (S14)", not typed, typed)
+    expect("No crash on a page with nothing allowed (G3)", not crashes(), crashes()[:1500])
+
+
+def edges(node) -> tuple:
+    return tuple(map(int, re.findall(r"-?\d+", node.get("bounds"))))
+
+
+def described(node) -> str:
+    """What is said of a node by itself or by what it holds."""
+    return " ".join(w for n in node.iter("node") for w in (n.get("content-desc"), n.get("text")) if w)
+
+
+def whole(name: str) -> None:
+    """No text is cut, and whatever can be tapped has a name and room for a finger (S11)."""
+    wide, _ = size()
+    dp = int(re.findall(r"\d+", sh("wm density").splitlines()[-1])[-1]) / 160
+    cut, bare, small = set(), set(), set()
+    for turn in range(2):
+        if turn:
+            scroll()
+        now = nodes()
+        frames = [edges(n) for n in now if n.get("scrollable") == "true"] or [(0, 0, wide, 10**6)]
+        # What lies on the edge of a list goes on beyond it.
+        ends = {y for f in frames for y in (f[1], f[3])}
+
+        def halved(box) -> bool:
+            return any(abs(y - end) <= 2 for y in (box[1], box[3]) for end in ends)
+
+        for n in now:
+            box = edges(n)
+            if n.get("text") and not halved(box) and (box[3] - box[1] < 8 * dp or box[0] <= 0 or box[2] >= wide):
+                cut.add(f"{n.get('text')[:40]} {box}")
+            if n.get("clickable") == "true" and not halved(box):
+                if not described(n):
+                    bare.add(f"{n.get('class')} {box}")
+                if min(box[2] - box[0], box[3] - box[1]) < 48 * dp - 2 and box[0] > 0 and box[2] < wide:
+                    small.add(f"{described(n)[:40]} {box}")
+    expect(f"No text is cut on {name} (S11)", not cut, sorted(cut))
+    expect(f"Whatever can be tapped on {name} has a name (S11)", not bare, sorted(bare))
+    expect(f"Whatever can be tapped on {name} has room for a finger (S11)", not small, sorted(small))
 
 
 def made(file="made.db") -> dict:
@@ -1969,10 +2041,17 @@ def readable() -> None:
     sh("settings put system font_scale 1.5")
     launch(6)
     picture("dark-and-large")
-    for page in ("Sources", "Backup", "Checks and tests"):
-        expect(f"In the dark and with large letters {page} can be reached (S11)", show(page))
-        picture(f"dark-{page.lower().replace(' ', '-')}")
-    show("Recorder")
+    for name in ("Sources", "Backup", "Checks and tests"):
+        expect(f"In the dark and with large letters {name} can be reached (S11)", show(name))
+        picture(f"dark-{name.lower().replace(' ', '-')}")
+    for scale, some in (("1.5", ("Now", "Timeline", "Portrait", "Recorder", "People")), ("2.0", ("Now", "Recorder"))):
+        sh(f"settings put system font_scale {scale}")
+        launch(6)
+        for name in some:
+            opened = page("Portrait", name) if name == "People" else page(name)
+            expect(f"With letters {scale} times as large {name} can be reached (S11)", opened)
+            picture(f"dark-{scale.replace('.', '-')}-{name.lower()}")
+            whole(f"{name} with letters {scale} times as large")
     expect("No crash in the dark and with large letters (S11)", not crashes(), crashes()[:1500])
     sh("settings put system font_scale 1.0")
     sh("cmd uimode night no")
@@ -2423,7 +2502,7 @@ def reports() -> None:
 # What it reads, how it lives, and what it tells. No part needs another, so three simulated phones can share the work.
 PARTS = {
     "reads": [
-        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
+        install, nothing_allowed, with_nothing, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
         nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, reader_taken_away, companion_taken_away,
     ],
     "tells": [install, over_the_last, photos, weathers, timeline],
