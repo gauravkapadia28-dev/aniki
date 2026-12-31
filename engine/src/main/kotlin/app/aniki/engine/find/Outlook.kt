@@ -1,5 +1,8 @@
 package app.aniki.engine.find
 
+import app.aniki.engine.Forecast
+import app.aniki.engine.Forecasts
+import app.aniki.engine.Side
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -109,4 +112,62 @@ fun outlook(
         for (m in ids) out.getValue(m).add(days.getValue(m).toDoubleArray())
     }
     return ids.associateWith { out.getValue(it).toTypedArray() }
+}
+
+const val OUTLOOK = "outlook"
+
+/** A week's row from fewer valid days, or fewer earlier weeks, would come out too narrow. */
+const val WEEK_DAYS = 84
+const val EARLIER_WEEKS = 12
+
+/**
+ * The rows that one version's [table] and [links] give for the dates after its last one (E27). The runs are only played
+ * once a row needs them. [go] throws when the time is up.
+ */
+class Played(private val table: Table, links: List<FoundLink>, private val side: Side, private val go: () -> Unit = {}) {
+    private val pushing = links
+        .filter { it.state == Stand.STANDS && !it.held && it.lag in 1..LAGS && it.x in table.cleaners && it.y in table.cleaners }
+        .groupBy { it.y }
+
+    private val runs by lazy {
+        val pushes = pushing.mapValues { (_, some) ->
+            some.map { link ->
+                Push(link.x, link.lag, link.sign, Belief().apply {
+                    small = link.small
+                    large = link.large
+                    none = 1 - link.small - link.large
+                })
+            }
+        }
+        outlook(table.clean, table.cleaners, pushes, table.last, Draws(table.last * 10 + side.ordinal), go)
+    }
+
+    /** The rows for a [view], but for those whose [Forecast.key] is [there] already. */
+    fun rows(view: String, there: Set<List<Any?>> = emptySet()): List<Forecast> = table.cleaners.keys.sorted().mapNotNull { measure ->
+        val fields = linkedMapOf<String, Any?>("method" to OUTLOOK, "version" to 1, "choice" to Forecasts.ALL, "measure" to measure)
+        if (Forecast(fields).key in there) return@mapNotNull null
+        val week = view == Forecasts.WEEK
+        val before = (if (week) weeks(measure) else table.cleaners.getValue(measure).ordered) ?: return@mapNotNull null
+        val played = runs.getValue(measure).map { if (week) it.average() else it[0] }.sorted()
+        fields["low"] = Bell.part(played, 0.1)
+        fields["high"] = Bell.part(played, 0.9)
+        fields["base"] = listOf(Bell.fair(before, 0.1), Bell.fair(before, 0.9))
+        pushing[measure]?.let { some -> fields["moved"] = some.map { it.id } }
+        Forecast(fields)
+    }
+
+    /** The means of earlier stretches of seven dates, the smallest first, or null where there is too little. */
+    private fun weeks(measure: String): List<Double>? {
+        // The last position is the day that is still going on.
+        val finished = (table.last - table.first).toInt()
+        val raw = table.raw.getValue(measure)
+        val recorded = table.recorded.getValue(measure)
+        if ((0 until finished).count { !raw[it].isNaN() } < WEEK_DAYS) return null
+        val newest = recorded.last { it != null }
+        val means = (finished - 1 downTo 0 step AHEAD).mapNotNull { end ->
+            val some = (maxOf(0, end - AHEAD + 1)..end).filter { recorded[it] == newest }.map { raw[it] }
+            if (some.size >= 5) some.average() else null
+        }
+        return if (means.size < EARLIER_WEEKS) null else means.sorted()
+    }
 }

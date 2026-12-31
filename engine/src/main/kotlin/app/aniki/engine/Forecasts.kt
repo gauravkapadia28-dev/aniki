@@ -31,7 +31,7 @@ class Forecast(val fields: Map<String, Any?>) {
     internal val known get() = fields.keys.all { it in NAMES } && choice in Forecasts.CHOICES
 
     private companion object {
-        val NAMES = setOf("method", "version", "choice", "measure", "yes", "below", "above", "low", "high", "base")
+        val NAMES = setOf("method", "version", "choice", "measure", "yes", "below", "above", "low", "high", "base", "moved")
     }
 }
 
@@ -63,6 +63,7 @@ class Scored(
     val side: Side, val view: String, val from: Long, val method: String, val version: Int, val choice: String, val score: Double, val base: Double,
     /** What the forecast was about. Two scores can only be held against each other where this is the same. */
     val asked: String = "",
+    val measure: String = "",
 )
 
 /** How much [better] than the usual day, on average over [days] forecasts, with its standard [error], which needs two. */
@@ -78,12 +79,15 @@ object Forecasts {
     const val LIKE = "like"
     val CHOICES = setOf(ALL, PHASE, LIKE)
 
+    /** Methods that speak of every measure, so the register has no entry for them. */
+    private val OWN = setOf("outlook", "tonight")
+
+    /** So many scored forecasts, before a measure's [OWN] forecasts can take the place of its usual range (E17). */
+    const val DAYS_TO_LEAD = 28
+    const val WEEKS_TO_LEAD = 12
+
     /** The computations whose results have a form that can be scored. */
     val FORMS = setOf("tendency", "trend", "usual")
-
-    /** So many scored forecasts for a day, or for a week, before another choice of days can take the lead (E17). */
-    private const val DAYS_TO_LEAD = 28
-    private const val WEEKS_TO_LEAD = 12
 
     private const val DATES = 7
 
@@ -249,16 +253,17 @@ object Forecasts {
             val rows = entry.all.filter { there.add(once(it.key.joinToString(" "))) }
             if (side == null || entry.view != DAY && entry.view != WEEK || entry.to - entry.from !in 0 until DATES || !(entry.from..entry.to).all { finished(side, it) }) return@flatMap emptyList()
             rows.mapNotNull { row ->
-                val method = row.method?.let(register::method) ?: return@mapNotNull null
+                val method = row.method?.let(register::method)
+                val name = method?.id ?: row.method?.takeIf { it in OWN } ?: return@mapNotNull null
                 val measure = row.measure?.takeIf { register.measure(it) != null } ?: return@mapNotNull null
                 if (!row.known) return@mapNotNull null
                 val all = byDay.getOrPut(side to measure) { figures(side, measure).filter { it.valid }.associateBy { it.day } }
-                val came = (entry.from..entry.to).filter { counts(method, it) }.mapNotNull { all[it]?.value }
+                val came = (entry.from..entry.to).filter { method == null || counts(method, it) }.mapNotNull { all[it]?.value }
                 if (came.isEmpty()) return@mapNotNull null
-                val (score, base) = fared(row, method.compute == "trend", came) ?: return@mapNotNull null
+                val (score, base) = fared(row, method?.compute == "trend", came) ?: return@mapNotNull null
                 val view = if (entry.view == DAY) DAY else WEEK
                 // A trend asks about what was usual on its own days, so two choices of days can ask different things.
-                Scored(side, view, entry.from, method.id, row.version ?: return@mapNotNull null, once(row.choice!!), score, base, once("$measure ${row.below} ${row.above}"))
+                Scored(side, view, entry.from, name, row.version ?: return@mapNotNull null, once(row.choice!!), score, base, once("$measure ${row.below} ${row.above}"), once(measure))
             }
         }
     }
@@ -287,6 +292,16 @@ object Forecasts {
             }
             if (lead == ALL) null else key to lead
         }.toMap()
+    }
+
+    /**
+     * Whether forecasts were better than their base often and clearly enough (E17). [scores] are those of one method,
+     * measure and view, so that there is one for each date.
+     */
+    fun leads(scores: List<Scored>, least: Int): Boolean {
+        val all = compare(scores) ?: return false
+        val error = all.error ?: return false
+        return all.days >= least && all.better > 2 * error
     }
 
     /** The score of the row and that of its base, or null where the row has neither form. */
