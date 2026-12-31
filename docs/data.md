@@ -40,6 +40,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.cells` | event | Mobile cells in reach |  |
 | `phone.operator` | event | The country of the mobile network that the phone is on, the country and the provider of its SIM, and whether it is `roaming`. What the phone doesn't name is missing |  |
 | `phone.bluetooth` | event | Bluetooth devices that connect and disconnect |  |
+| `phone.paired` | event | The Bluetooth devices that the phone is paired with, each with its name, address and Android's number for its kind. Stored when one joins or goes. Nothing is stored while Bluetooth is off |  |
 | `phone.apps` | import | Which app and screen came to the front, to the millisecond |  |
 | `phone.app_totals` | import | How long each app was in front in one stretch, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end, `rows` hold an app and its milliseconds. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself. |  |
 | `phone.screen_totals` | import | How often the screen went on and for how long in one stretch, and how often the lock was gone and for how long, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end. What Android has no total of is missing. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself. |  |

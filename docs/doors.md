@@ -28,6 +28,7 @@ fails when a class uses something that is listed for another, or that is listed 
 | `temperature` | `temperature` | The thermometer | none | `phone.temperature` | sensor number 13 |  |
 | `humidity` | `humidity` | The humidity sensor | none | `phone.humidity` | sensor number 12 |  |
 | `bluetooth` | `bluetooth` | Bluetooth devices, as Android calls them out | BLUETOOTH_CONNECT | `phone.bluetooth` | the call `android.bluetooth.device.action.ACL_CONNECTED`, the call `android.bluetooth.device.action.ACL_DISCONNECTED`, `android.bluetooth` | `Bluetooth` |
+| `paired_devices` | `paired` | The list of paired Bluetooth devices | BLUETOOTH_CONNECT | `phone.paired` | `android.bluetooth` | `Paired` |
 | `call_list` | `calls` | The phone's call list | READ_CALL_LOG | `phone.calls` | the store `call_log`, `android.provider.CallLog` | `Calls` |
 | `contacts` | `contacts` | The names and numbers in the phone's contacts | READ_CONTACTS | `phone.contacts` | the store `com.android.contacts`, `android.provider.ContactsContract` | `Contacts` |
 | `calendar` | `calendar` | The phone's calendar | READ_CALENDAR | `phone.calendar` | the store `com.android.calendar`, `android.provider.CalendarContract` | `CalendarEvents` |

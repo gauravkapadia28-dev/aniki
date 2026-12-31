@@ -192,11 +192,7 @@ class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds,
     override val needs get() = listOf(PhoneNeed.BLUETOOTH)
     override val parts get() = listOf(Part.DEVICE)
 
-    override fun missing(context: Context): String? = when {
-        !context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) -> "This phone has no Bluetooth"
-        context.getSystemService(BluetoothManager::class.java)?.adapter == null -> "This phone has no Bluetooth"
-        else -> null
-    }
+    override fun missing(context: Context): String? = context.withoutBluetooth()
 
     @Suppress("DEPRECATION")
     override fun heard(r: Recording, intent: Intent) {
@@ -209,6 +205,38 @@ class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds,
             "address" to device.address,
             "class" to runCatching { device.bluetoothClass?.deviceClass }.getOrNull(),
         )
+    }
+}
+
+private fun Context.withoutBluetooth(): String? =
+    if (packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) && getSystemService(BluetoothManager::class.java)?.adapter != null) null else "This phone has no Bluetooth"
+
+/** Since when a watch, earbuds or a car belong to the phone (72.5). Only a device that joins or goes is news. */
+@SuppressLint("MissingPermission") // only visited once Bluetooth is allowed
+class Paired : Source("paired", "Paired devices", "Since when you have a watch, earbuds or a car: which devices the phone is paired with.", Group.PLACES, Way.KEPT) {
+    /** With Bluetooth off, Android hands over an empty list, which says nothing. Then it is asked again soon. */
+    private var off = false
+    override val needs get() = listOf(PhoneNeed.BLUETOOTH)
+    override val every get() = if (off) 0 else ONCE_A_DAY
+    override val parts get() = listOf(Part.DEVICE)
+
+    override fun missing(context: Context): String? = context.withoutBluetooth()
+
+    override fun visit(r: Recording) {
+        val adapter = r.context.getSystemService(BluetoothManager::class.java).adapter
+        off = !adapter.isEnabled
+        if (off) return
+        r.look(Doors.PAIRED) { look ->
+            val all = adapter.bondedDevices.orEmpty()
+            look.saw(all.size)
+            val without = r.without(Part.DEVICE).map { it.substringBefore('|') }
+            val devices = all.filter { it.address !in without }.sortedBy { it.address }
+            val before = r.last("phone.paired").ifEmpty { null }?.let { Json.fields(it)["devices"] as? List<*> }?.map { (it as? Map<*, *>)?.get("address") }
+            if (devices.map { it.address } == before) return@look
+            val t = r.now()
+            val rows = devices.map { mapOf("name" to it.name, "address" to it.address, "class" to it.bluetoothClass?.deviceClass) }
+            look.keep(listOf(Entry.packed("phone.paired", t, t, r.zone(t), 1, Json.obj("devices" to rows))))
+        }
     }
 }
 

@@ -50,6 +50,7 @@ import app.aniki.record.sources.NetworkState
 import app.aniki.record.sources.Notifications
 import app.aniki.record.sources.Operator
 import app.aniki.record.sources.OwnFiles
+import app.aniki.record.sources.Paired
 import app.aniki.record.sources.PhoneSettings
 import app.aniki.record.sources.Photos
 import app.aniki.record.sources.Places
@@ -152,6 +153,7 @@ class Aniki : Application(), Host {
             Glance(Doors.TEMPERATURE, "Air temperature", "Few phones measure this.", "phone.temperature"),
             Glance(Doors.HUMIDITY, "Humidity", "Few phones measure this.", "phone.humidity"),
             Bluetooth(),
+            Paired(),
             Notifications(),
             Listening(),
             TextsKept(),

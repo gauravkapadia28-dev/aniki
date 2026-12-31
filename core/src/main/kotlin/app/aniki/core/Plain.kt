@@ -81,6 +81,9 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "phone.audio" -> sound(o).let { all -> Worded(all.firstOrNull() ?: spec.title, all.drop(1)) }
             "phone.network" -> Worded(network(o), listOfNotNull(if (yes("metered")) "Counts towards a data limit" else null))
             "phone.bluetooth" -> Worded("${text("name") ?: "A Bluetooth device"} ${if (yes("connected")) "connected" else "disconnected"}")
+            "phone.paired" -> (o["devices"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.let { all ->
+                Worded(if (all.isEmpty()) "No device is paired" else if (all.size == 1) "One device is paired" else "${all.size} devices are paired", all.map { "${it["name"] ?: "A device without a name"}" })
+            }
             "phone.cells" -> (o["cells"] as? List<*>).orEmpty().let { Worded(if (it.size == 1) "One mobile cell in reach" else "${it.size} mobile cells in reach") }
             "phone.operator" -> Worded(
                 text("network_country")?.let { "On a mobile network in ${country(it)}" } ?: "On no mobile network",

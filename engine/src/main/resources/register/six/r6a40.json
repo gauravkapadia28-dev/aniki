@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "paired", "title": "Paired devices", "question": "Since when do you have this watch, these earbuds, this car?", "of": ["rows:phone.paired"], "idea": "72.5"
+    }
+  ]
 }
