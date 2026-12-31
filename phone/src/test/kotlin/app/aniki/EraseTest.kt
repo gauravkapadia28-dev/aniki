@@ -16,6 +16,7 @@ import app.aniki.made.Both
 import app.aniki.made.Meant
 import app.aniki.made.Scribe
 import app.aniki.record.Backup
+import app.aniki.record.Part
 import app.aniki.record.Prefs
 import app.aniki.record.Restore
 import app.aniki.record.Shelf
@@ -28,6 +29,7 @@ import app.aniki.store.Joined
 import app.aniki.store.Ledger
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -179,6 +181,34 @@ class EraseTest {
         assertEquals(3, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
         val left = raw("erase.db")
         assertTrue(listOf("Quokka", "Numbat", "7650009", "7650008").none { it in left } && "Somebody Else" in left && "7650001" in left && "Zebulon" in left)
+    }
+
+    /** Texts have only a number, so the one that somebody had before is looked up as well. Once it is another person's, it stays. */
+    @Test
+    fun aPersonGoesWithTheNumbersTheyUsedToHave() {
+        val t = one.start + 21 * DAY
+        fun contact(at: Long, name: String, vararg numbers: String) = entry("phone.contacts", at, null, "name" to name, "numbers" to numbers.toList())
+        fun text(id: Int, number: String) = entry("phone.texts", t, "$id@$t", "way" to "in", "number" to number, "length" to 3)
+        ledger.append(
+            listOf(
+                contact(t, "Quokka Marlowe", "0555 7650009", "0555 7650007"), contact(t + DAY, "Quokka Marlowe", "0555 7650008"), contact(t + 2 * DAY, "Somebody Else", "0555 7650007"),
+                text(601, "+995557650009"), text(602, "+995557650008"), text(603, "+995557650007"),
+            ),
+        )
+        assertEquals(4, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
+        val left = raw("erase.db")
+        assertTrue(listOf("Quokka", "557650009", "557650008").none { it in left } && "Somebody Else" in left && "+995557650007" in left)
+    }
+
+    /** T5: nobody who is left out stands among the contacts in the ledger, but what they go by was noted beside the choice. */
+    @Test
+    fun aPersonWhoIsLeftOutGoesWithTheirNumberToo() {
+        val t = one.start + 21 * DAY
+        ledger.append(listOf(entry("phone.texts", t, "601@$t", "way" to "in", "number" to "+995557650009", "length" to 3)))
+        prefs.leave(Part.PERSON, "Quokka Marlowe", true)
+        prefs.alike = mapOf("Quokka Marlowe" to setOf("0555 7650009"))
+        assertEquals(1, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
+        assertFalse("557650009" in raw("erase.db"))
     }
 
     @Test

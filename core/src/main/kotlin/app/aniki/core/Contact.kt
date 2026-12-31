@@ -49,6 +49,16 @@ data class Contact(val name: String, val numbers: List<String>) {
             } while (more.isNotEmpty())
             return out
         }
+
+        /**
+         * The numbers that the names in [who] had at any time, as [seen] has them, the oldest first. One that somebody else
+         * had later is that person's now, and isn't among them.
+         */
+        fun former(who: Set<String>, seen: List<Contact>, same: (String, String) -> Boolean): Set<String> {
+            val out = LinkedHashMap<String, Unit>()
+            for (c in seen) if (c.name in who) for (number in c.numbers) out[number] = Unit else out.keys.removeAll { old -> c.numbers.any { it == old || same(it, old) } }
+            return out.keys
+        }
     }
 }
 

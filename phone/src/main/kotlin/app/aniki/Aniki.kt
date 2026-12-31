@@ -96,6 +96,7 @@ class Aniki : Application(), Host {
                 scribe.onTheCharger(battery)
             },
             leftOut = namesakes::without,
+            chosen = { prefs.without(it).size },
             stored = { dark -> Notices.refresh(this, dark) },
         )
     }
