@@ -87,6 +87,7 @@ object Streams {
         import("phone.app_data", "The data of each app", "How many bytes each app received and sent in one stretch, as Android counted them. `rows` hold an app, `mobile` or `wifi`, the bytes received and the bytes sent. What was sent and to whom isn't known."),
         import("phone.diary", "Android's diary", "Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery"),
         import("phone.calls", "Calls", "The phone's call list"),
+        event("phone.contacts", "Names for numbers", "A name in the phone's contacts and the `numbers` that are its own, only of people that a call, a text or a notification came from or went to. A number that stands under two names is left out, because it may be a shared line. Stored when it is new or has changed"),
         event("phone.notices", "Notifications", "Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation"),
         event("phone.notice_words", "Words of notifications", "What notifications said, apart from who and when, so that it can be erased by itself. `of` names the entry in `phone.notices`. One-time codes, passwords and card numbers are taken out"),
         event("phone.notices_gone", "Notifications gone", "How a notification went away, and how many seconds after it came"),

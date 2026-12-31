@@ -1,0 +1,61 @@
+package app.aniki.core
+
+/** So many digits at the end are the same however a number is written. */
+private const val TAIL = 5
+
+private fun tail(number: String): String = number.filter { it.isDigit() }.takeLast(TAIL)
+
+/** Whether [text] can be somebody's number. A short one, of a service, is compared as it stands. */
+private fun isNumber(text: String): Boolean = text.none { it.isLetter() } && text.count { it.isDigit() } >= TAIL
+
+/**
+ * Somebody as the phone's contacts have them: a name, and the numbers that are theirs alone. Whether two numbers are the
+ * same is for Android to say, which knows how each country writes them, so that comes in as `same`.
+ */
+data class Contact(val name: String, val numbers: List<String>) {
+    companion object {
+        /** [rows] hold a name and a number each. A number that stands under two names may be a shared line. It says nothing about who is who, so nobody gets it. */
+        fun of(rows: List<Pair<String, String>>, same: (String, String) -> Boolean): List<Contact> {
+            val by = rows.groupBy { tail(it.second) }
+            fun shared(name: String, number: String) = by.getValue(tail(number)).any { (other, its) -> other != name && (its == number || same(its, number)) }
+            return rows.groupBy({ it.first }, { it.second }).map { (name, all) ->
+                val own = ArrayList<String>()
+                for (number in all) if (own.none { it == number || same(it, number) } && !shared(name, number)) own += number
+                Contact(name, own.sorted())
+            }
+        }
+
+        /** Those of [all] who are known by name or number already. */
+        fun met(all: List<Contact>, names: Set<String>, numbers: Collection<String>, same: (String, String) -> Boolean): List<Contact> {
+            val by = numbers.filter(::isNumber).groupBy(::tail)
+            return all.filter { c -> c.name in names || c.numbers.any { n -> by[tail(n)].orEmpty().any { it == n || same(it, n) } } }
+        }
+
+        /** What is new among [now], or has changed since it was [kept]. One without a number of their own ties nothing, and counts only if there was one before. */
+        fun news(now: List<Contact>, kept: Collection<Contact>): List<Contact> {
+            val before = kept.associate { it.name to it.numbers }
+            return now.filter { it.numbers != before[it.name].orEmpty() }
+        }
+
+        /** All names and numbers by which somebody in [who] goes, as [contacts] tie them. */
+        fun alike(who: Set<String>, contacts: Collection<Contact>, same: (String, String) -> Boolean): Set<String> {
+            val out = LinkedHashSet(who)
+            var rest = contacts.toList()
+            do {
+                val gone = LeftOut(out, same)
+                val (more, others) = rest.partition { c -> c.name in out || c.numbers.any { it in gone } }
+                for (c in more) out += listOf(c.name) + c.numbers
+                rest = others
+            } while (more.isNotEmpty())
+            return out
+        }
+    }
+}
+
+/** The people that the owner has left out, by the names and numbers they go by. A number counts however it is written. */
+class LeftOut(private val who: Set<String>, private val same: (String, String) -> Boolean) {
+    private val numbers = who.filter(::isNumber).groupBy(::tail)
+
+    operator fun contains(name: String?): Boolean =
+        name != null && (name in who || isNumber(name) && numbers[tail(name)].orEmpty().any { same(it, name) })
+}

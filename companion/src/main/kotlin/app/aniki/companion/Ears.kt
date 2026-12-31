@@ -18,7 +18,7 @@ import app.aniki.core.Posted
  */
 class Ears : NotificationListenerService() {
     private val aide get() = Aide.of(this)
-    private val notices = Notices(Aide::zone)
+    private val notices = Notices(::sameNumber, Aide::zone)
     private var players: Players? = null
 
     override fun onListenerConnected() {

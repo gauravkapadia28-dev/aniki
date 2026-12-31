@@ -24,6 +24,11 @@ class Prefs(context: Context) {
     fun leave(part: Part, name: String, out: Boolean) =
         store.edit().putStringSet("without.${part.name}", if (out) without(part) + name else without(part) - name).apply()
 
+    /** By what other names and numbers those go who are left out, as the phone's contacts had it. It stands here because nothing about them goes into the ledger. */
+    var alike: Map<String, Set<String>>
+        get() = store.getStringSet("alike", emptySet()).orEmpty().map { it.split(BETWEEN, limit = 2) }.groupBy({ it[0] }, { it[1] }).mapValues { it.value.toSet() }
+        set(value) = store.edit().putStringSet("alike", value.flatMapTo(HashSet()) { (who, all) -> all.map { "$who$BETWEEN$it" } }).apply()
+
     /** Whether the screens ask for the phone's lock after a minute away. */
     var guarded: Boolean
         get() = store.getBoolean("guarded", true)
@@ -98,5 +103,10 @@ class Prefs(context: Context) {
         if (now != had) had = now
         val again = asked - met.filter { it == PhoneNeed.BATTERY }.map { it.id }.toSet()
         if (again != asked) asked = again
+    }
+
+    private companion object {
+        /** No name has this sign in it. */
+        const val BETWEEN = '\u001f'
     }
 }

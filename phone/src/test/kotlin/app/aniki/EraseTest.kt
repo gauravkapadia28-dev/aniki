@@ -80,6 +80,7 @@ class EraseTest {
             Entry("phone.calls", t, t + 60_000, 120, 1, 0, Json.obj("seconds" to 60, "type" to 1, "number" to "0555 7654321", "name" to "Quentin Zebulon").toByteArray(), "77@$t"),
             entry("phone.texts", t + HOUR, "501@${t + HOUR}", "way" to "in", "number" to "+995557654321", "length" to 12),
             entry("phone.text_words", t + HOUR, "501@${t + HOUR}", "of" to "501@${t + HOUR}", "text" to "xylophone at nine"),
+            entry("phone.contacts", t + HOUR, null, "name" to "Quentin Zebulon", "numbers" to listOf("0555 7654321")),
             entry("phone.notices", t + 2 * HOUR, null, "id" to "$id@${t + 2 * HOUR}", "app" to "com.example.chat", "kind" to "msg", "from" to "Quentin Zebulon"),
             entry("phone.notice_words", t + 2 * HOUR, null, "of" to "$id@${t + 2 * HOUR}", "text" to "bring the xylophone"),
             entry("phone.notices", t + 2 * HOUR + 1, null, "id" to "$id@${t + 2 * HOUR + 1}", "app" to "com.example.chat", "kind" to "msg", "own" to true),
@@ -162,6 +163,22 @@ class EraseTest {
         assertTrue(scribe.write())
         assertTrue(made.touches(Tie.PERSON, listOf("Quentin Zebulon")).isEmpty() && made.touches(Tie.PERSON, listOf("Friend 1")).isNotEmpty())
         assertEquals("adding the same file by hand is the owner's own doing, and works", 2, ledger.append(met.filter { it.stream.startsWith("file.") }))
+    }
+
+    /** P2: the contacts say which number belongs to a name, so the name alone is enough, and a name they had before. */
+    @Test
+    fun aPersonGoesWithTheNumbersThatTheContactsKnow() {
+        val t = one.start + 21 * DAY
+        ledger.append(
+            listOf(
+                entry("phone.contacts", t, null, "name" to "Quokka Marlowe", "numbers" to listOf("0555 7650009")), entry("phone.contacts", t + DAY, null, "name" to "Quokka Numbat", "numbers" to listOf("0555 7650009", "0555 7650008")),
+                entry("phone.contacts", t, null, "name" to "Somebody Else", "numbers" to listOf("0555 7650001")), entry("phone.texts", t, "601@$t", "way" to "in", "number" to "+995557650008", "length" to 3),
+                entry("phone.texts", t, "602@$t", "way" to "in", "number" to "+995557650001", "length" to 3),
+            ),
+        )
+        assertEquals(3, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
+        val left = raw("erase.db")
+        assertTrue(listOf("Quokka", "Numbat", "7650009", "7650008").none { it in left } && "Somebody Else" in left && "7650001" in left && "Zebulon" in left)
     }
 
     @Test
