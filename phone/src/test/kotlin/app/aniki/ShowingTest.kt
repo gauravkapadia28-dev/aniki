@@ -15,7 +15,10 @@ import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Invented
+import app.aniki.engine.Register
+import app.aniki.engine.Result
 import app.aniki.engine.Side
+import app.aniki.engine.Standing as ResultStanding
 import app.aniki.made.Scribe
 import app.aniki.made.Verdict
 import app.aniki.record.Board
@@ -168,8 +171,9 @@ class ShowingTest {
         assertTrue("what needs no permission is there from the first minute: ${told.things.map { it.title }}", told.things.isNotEmpty() && told.things.none { it.title == "Connected devices" })
         // Even now the page of what Aniki understands isn't empty.
         val all = understood(System.currentTimeMillis())
-        assertTrue(all.areas.map { it.area.title }.containsAll(listOf("Home and places", "Sleep", "People", "The phone", "Body", "Habits")))
-        assertTrue(all.areas.flatMap { it.some }.any { it.ground == Ground.OPEN } && all.news.isEmpty())
+        val everything = all.areas.flatMap { it.some } + all.nothing + all.open
+        assertTrue(everything.map { it.part.title }.toSet().containsAll(listOf("Home and places", "Sleep", "People", "The phone", "Body", "Habits")))
+        assertTrue(all.open.any { it.ground == Ground.OPEN } && all.news.isEmpty())
     }
 
     @Test
@@ -242,6 +246,31 @@ class ShowingTest {
     }
 
     private fun understood(at: Long): Understood = runBlocking { Learner(app, story, Worked(app, story), { it }).tell(at) }
+
+    @Test
+    fun whatFoundNothingAndWhatIsStillOpenStandApart() {
+        val made = app.made.with
+        fun ran(id: String, says: Map<String, Any?>, standing: ResultStanding = ResultStanding.RUNS, more: Int = 0) =
+            made.put(Result(id, 1, Side.WITH, standing, says, used = mapOf("sleep_hours" to mapOf("watch" to 90)), more = more), "test")
+        fun week(sure: Double) = mapOf("apart" to 0.5, "sure" to sure, "highest" to "Saturday", "lowest" to "Sunday", "days" to 90)
+        ran("sleep_by_weekday", week(0.69))
+        ran("phone_week", week(0.7) + ("highest" to "Saturday") + ("lowest" to "Sunday"))
+        ran("sleep_phases", mapOf("says" to "There are phases: long and short", "sure" to 0.9, "days" to 100))
+        ran("short_nights", emptyMap(), standing = ResultStanding.WAITS, more = 3)
+        val all = understood(now)
+        assertTrue(all.nothing.any { it.id == "sleep_by_weekday" })
+        assertTrue(all.nothing.any { it.id == "sleep_phases" && it.says == Register.own.method("sleep_phases")!!.question && "%" !in it.about })
+        val found = all.areas.flatMap { it.some }.single { it.id == "phone_week" }
+        assertTrue(found.says, "%" !in found.says)
+        assertEquals("From 90 days, 70% sure", found.about)
+        assertTrue(all.open.any { it.id == "short_nights" && it.ground == Ground.OPEN })
+        assertEquals("The next one in about 3 days", all.next)
+        val parts = (all.areas.flatMap { it.some } + all.nothing + all.open + all.left).map { it.id }
+        assertEquals("nothing is in two lists", parts.size, parts.toSet().size)
+        assertEquals(Register.own.methods.size, parts.size)
+        ran("short_nights", emptyMap(), standing = ResultStanding.WAITS, more = 1)
+        assertEquals("The next one in 1 day", understood(now).next)
+    }
 
     @Test
     fun whatIsUnderstoodSaysHowAndWhatIsNew() {

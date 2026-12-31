@@ -9,6 +9,7 @@ import app.aniki.ui.Portrait
 import app.aniki.ui.Results
 import app.aniki.ui.Said
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -154,6 +155,28 @@ class PortraitTest {
         val also = portrait.chapters.first { it.title == "Body and movement" }.also.single()
         assertEquals("Your steps through the year" to sentence, also.title to also.about)
         assertTrue(portrait.chapters.none { it.said.isNotEmpty() } && portrait.score.startsWith("No score yet"))
+    }
+
+    /** S15: a result that ran and found no difference or no phases is not a finding, and a bare sentence has no percentage. */
+    @Test
+    fun whatFoundNothingIsSaidBare() {
+        val results = Results(Register.own) { x, unit -> "$x $unit" }
+        fun ran(id: String, vararg says: Pair<String, Any?>) = Result(id, 1, Side.WITH, Standing.RUNS, mapOf(*says))
+        val week = Register.own.method("sleep_by_weekday")!!
+        val days = arrayOf("apart" to 0.5, "highest" to "Saturday", "lowest" to "Sunday")
+        assertFalse("below 70%", results.found(week, ran("sleep_by_weekday", *days, "sure" to 0.69)))
+        assertTrue("70%", results.found(week, ran("sleep_by_weekday", *days, "sure" to 0.7)))
+        assertFalse("without a certainty", results.found(week, ran("sleep_by_weekday", *days)))
+        val phases = Register.own.method("sleep_phases")!!
+        assertFalse("no phases", results.found(phases, ran("sleep_phases", "says" to "There are phases: long and short")))
+        assertTrue("phases", results.found(phases, ran("sleep_phases", "says" to "There are phases", "phases" to 2, "now" to 1)))
+        val year = Register.own.method("sleep_through_the_year")!!
+        assertFalse("no clear season", results.found(year, ran("sleep_through_the_year", "swing" to 1.0, "sure" to 0.5, "highest" to "July", "lowest" to "January")))
+        assertTrue("a drift is still found", results.found(year, ran("sleep_through_the_year", "swing" to 1.0, "sure" to 0.5, "drift" to 0.2, "highest" to "July", "lowest" to "January")))
+        assertTrue("one that waits", results.found(week, Result("sleep_by_weekday", 1, Side.WITH, Standing.WAITS, more = 3)))
+        val sure = mapOf("apart" to 0.5, "sure" to 0.7, "highest" to "Saturday", "lowest" to "Sunday")
+        assertTrue(results.sentence(week, Result("sleep_by_weekday", 1, Side.WITH, Standing.RUNS, sure))!!.contains(", 70% sure"))
+        assertFalse("bare leaves the percentage out", "%" in results.sentence(week, Result("sleep_by_weekday", 1, Side.WITH, Standing.RUNS, sure), bare = true)!!)
     }
 
     @Test

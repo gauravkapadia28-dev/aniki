@@ -169,6 +169,14 @@ internal fun PortraitPage(all: Understood?, actions: Actions, inset: PaddingValu
                 }
             }
         }
+        if (all.nothing.isNotEmpty()) {
+            item { Title("Looked, and found nothing") }
+            items(all.nothing, key = { "nothing ${it.id}" }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }
+        }
+        if (all.open.isNotEmpty()) {
+            item { Title("Can't tell yet") }
+            items(all.open, key = { "open ${it.id}" }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }
+        }
         if (all.score != null || all.agreed != null) {
             item { Title("How often Aniki was right") }
             all.score?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
