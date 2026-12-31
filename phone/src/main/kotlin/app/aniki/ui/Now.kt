@@ -300,7 +300,7 @@ private fun TodayRow(row: AheadRow, actions: Actions) = Row(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(row.title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
-    Text(row.value, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
+    Text(row.value, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
 }
 
 @Composable

@@ -180,7 +180,7 @@ fun TimelineScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
             else -> item { Stepper("Timeline", null, "Earlier", null, "Later", null, {}, null, more) }
         }
         item {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = EDGE)) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = EDGE).padding(bottom = 10.dp)) {
                 for ((i, one) in Reach.entries.withIndex()) {
                     SegmentedButton(
                         selected = one == reach, onClick = { reach = one },
