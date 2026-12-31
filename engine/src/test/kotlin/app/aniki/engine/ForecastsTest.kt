@@ -167,6 +167,20 @@ class ForecastsTest {
             assertNull(method.id, one(method, result(method, figures, "says" to "so", "sure" to 0.8, "tomorrow" to 0.8), "day", { figures }))
     }
 
+    @Test
+    fun theRestOfADayIsScoredByEachMarkOnceTheDayIsFinished() {
+        fun at(mark: Int, low: Double, high: Double) =
+            Forecast(mapOf("method" to "tonight", "version" to 1, "choice" to "all", "measure" to "steps", "low" to low, "high" to high, "base" to listOf(0.0, 100.0), "mark" to mark))
+        fun today(row: Forecast) = NightForecasts.of(Side.WITH, Forecasts.TODAY, first, first, listOf(row))
+        val written = arrayOf(today(at(3, 10.0, 90.0)), today(at(6, 40.0, 60.0)), today(at(6, 0.0, 1.0)))
+        val read = written.map { NightForecasts.read(it.json())!! }.toTypedArray()
+        assertEquals(6, read[1].all.single().mark)
+        val scored = Forecasts.score(read.toList(), Register.own, { _, _ -> days(listOf(50.0), "steps") }, { _, _ -> true })
+        assertEquals("each mark by itself, and the first of each", listOf(80.0, 20.0), scored.map { it.score })
+        assertEquals(listOf(Forecasts.TODAY, Forecasts.TODAY), scored.map { it.view })
+        assertTrue(score(listOf(50.0), *read, finished = { false }).isEmpty())
+    }
+
     private fun scored(better: List<Double>) = better.mapIndexed { i, d -> Scored(Side.WITH, "day", first + i, "a", 1, "all", 0.0, d) }
 
     @Test

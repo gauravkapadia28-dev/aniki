@@ -216,7 +216,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
     }
 
     /** Brings the results up to date. Returns whether something changed. */
-    suspend fun refresh(maxAge: Long = 10 * MIN): Boolean = withContext(Dispatchers.Default) { app.scribe.write(maxAge) }
+    suspend fun refresh(maxAge: Long = 10 * MIN): Boolean = withContext(Dispatchers.Default) { app.scribe.write(maxAge).also { app.tonight.write(System.currentTimeMillis()) } }
 
     val trouble: String? get() = app.scribe.trouble
 

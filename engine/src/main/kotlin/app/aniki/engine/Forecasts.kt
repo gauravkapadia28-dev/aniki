@@ -11,6 +11,7 @@ import kotlin.math.sqrt
  * Either `yes` says how likely a yes is, which is a figure of `measure` below `below`, above `above` or both, or `low` and
  * `high` span where the figure lies 8 times in 10. In the week view a yes is that most days that came are one, and the
  * range is for their mean. `base` is the same for a usual day or week, made from the same days: a number, or two.
+ * In the view of today `mark` says so many hours after the day began the row was written.
  */
 class Forecast(val fields: Map<String, Any?>) {
     val method get() = fields["method"] as? String
@@ -22,16 +23,17 @@ class Forecast(val fields: Map<String, Any?>) {
     val above get() = number("above")
     val low get() = number("low")
     val high get() = number("high")
+    val mark get() = number("mark")?.toInt()
 
     private fun number(name: String) = (fields[name] as? Number)?.toDouble()
 
     /** What tells the rows of one night and date apart: one method may speak of several numbers. */
-    val key get() = listOf(method, choice, measure, below != null, above != null)
+    val key get() = listOf(method, choice, measure, below != null, above != null, mark)
 
     internal val known get() = fields.keys.all { it in NAMES } && choice in Forecasts.CHOICES
 
     private companion object {
-        val NAMES = setOf("method", "version", "choice", "measure", "yes", "below", "above", "low", "high", "base", "moved")
+        val NAMES = setOf("method", "version", "choice", "measure", "yes", "below", "above", "low", "high", "base", "moved", "mark")
     }
 }
 
@@ -74,6 +76,9 @@ object Forecasts {
     const val STREAM = "made.forecast"
     const val DAY = "day"
     const val WEEK = "week"
+
+    /** The rest of the day that is going on. */
+    const val TODAY = "today"
     const val ALL = "all"
     const val PHASE = "phase"
     const val LIKE = "like"
@@ -251,7 +256,8 @@ object Forecasts {
             val side = Side.entries.firstOrNull { it.name.lowercase() == entry.side }
             val there = seen.getOrPut(once("${entry.side} ${entry.view} ${entry.from}")) { HashSet() }
             val rows = entry.all.filter { there.add(once(it.key.joinToString(" "))) }
-            if (side == null || entry.view != DAY && entry.view != WEEK || entry.to - entry.from !in 0 until DATES || !(entry.from..entry.to).all { finished(side, it) }) return@flatMap emptyList()
+            val view = listOf(DAY, WEEK, TODAY).firstOrNull { it == entry.view }
+            if (side == null || view == null || entry.to - entry.from !in 0 until DATES || !(entry.from..entry.to).all { finished(side, it) }) return@flatMap emptyList()
             rows.mapNotNull { row ->
                 val method = row.method?.let(register::method)
                 val name = method?.id ?: row.method?.takeIf { it in OWN } ?: return@mapNotNull null
@@ -261,7 +267,6 @@ object Forecasts {
                 val came = (entry.from..entry.to).filter { method == null || counts(method, it) }.mapNotNull { all[it]?.value }
                 if (came.isEmpty()) return@mapNotNull null
                 val (score, base) = fared(row, method?.compute == "trend", came) ?: return@mapNotNull null
-                val view = if (entry.view == DAY) DAY else WEEK
                 // A trend asks about what was usual on its own days, so two choices of days can ask different things.
                 Scored(side, view, entry.from, name, row.version ?: return@mapNotNull null, once(row.choice!!), score, base, once("$measure ${row.below} ${row.above}"), once(measure))
             }
