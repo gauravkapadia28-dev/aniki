@@ -79,7 +79,7 @@ internal fun MonthsPage(model: MainModel, actions: Actions, inset: PaddingValues
 /** [told] is null without a stretch of 30 days, and [met] says whether Android lets Aniki ask for one. */
 @Composable
 internal fun ToldMonths(told: Months?, met: Boolean, actions: Actions, inset: PaddingValues) = ListPage(inset) {
-    item { Heading("App use over the months", "Android’s own totals, as far back as this phone has them") }
+    item { Heading("App use over the months", "Android's own totals, as far back as this phone has them") }
     if (told == null) {
         item { Quiet(if (met) "Nothing yet. Android hands out a total when its 30 days are over." else "This needs usage access.", Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
         return@ListPage
