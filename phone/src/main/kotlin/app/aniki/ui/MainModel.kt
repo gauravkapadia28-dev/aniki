@@ -472,6 +472,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     /** What was different after something happened, or null when it is gone. */
     suspend fun event(kind: What, lastBefore: Long): EventPage? = withContext(Dispatchers.IO) { EventPage.of(kind, lastBefore, app.made.with.found(), Register.own.measures, words) }
 
+    /** The review that was made on a date, or null when there is none. Only that of the version with everything in it is shown. */
+    suspend fun review(date: Long): ReviewStory? = withContext(Dispatchers.IO) { Reviews.all(ledger, Side.WITH).lastOrNull { it.date == date }?.let { ReviewStory.of(it, Register.own.measures, words) } }
+
     /** What the tab Findings shows. */
     suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
         FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family })

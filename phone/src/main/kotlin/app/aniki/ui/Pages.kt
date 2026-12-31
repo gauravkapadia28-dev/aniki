@@ -136,6 +136,7 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "everybody" -> EverybodyPage(model, actions, inset)
         "finding" -> FindingScreen(id, model, actions, inset)
         "event" -> EventScreen(What.valueOf(id.substringBefore(':')), id.substringAfter(':').toLong(), model, actions, inset)
+        "review" -> ReviewScreen(id.toLong(), model, actions, inset)
         "listening" -> ListeningPage(board, model, actions, inset)
         "gives" -> GivesPage(model, actions, inset)
         "months" -> MonthsPage(model, actions, inset)
