@@ -20,7 +20,9 @@ import app.aniki.record.Prefs
 import app.aniki.record.Restore
 import app.aniki.record.Shelf
 import app.aniki.record.sources.AppTotalRow
+import app.aniki.record.sources.ScreenTotalRow
 import app.aniki.record.sources.appTotals
+import app.aniki.record.sources.screenTotals
 import app.aniki.store.Erased
 import app.aniki.store.Joined
 import app.aniki.store.Ledger
@@ -289,6 +291,18 @@ class EraseTest {
         val erased = ledger.newest("recorder.erased")!!.entry.t0
         assertEquals(0, ledger.append(totals(one.end + DAY, erased, *listed)))
         assertEquals("the ledger knows it too", 0, ledger.append(totals(one.end + DAY, null, *listed)))
+    }
+
+    @Test
+    fun erasingAStretchTakesEveryTotalOfTheScreenThatTouchesIt() {
+        val from = one.start + 20 * DAY + 14 * HOUR
+        val listed = listOf("year" to one.start - 40 * DAY, "month" to one.start - 25 * DAY, "month" to one.start + 5 * DAY, "week" to one.start + 18 * DAY, "week" to one.start + 25 * DAY)
+        fun totals(now: Long, erased: Long?) = screenTotals(listed.map { (span, begin) -> ScreenTotalRow(span, begin, false, 9, HOUR) }, now, erased) { 120 }
+        val now = one.start + 400 * DAY
+        assertEquals(5, ledger.append(totals(now, null)))
+        erasure.erase(Meant.Stretch(from, from + HOUR), one.end)
+        assertEquals(setOf("month:${one.start - 25 * DAY}", "week:${one.start + 25 * DAY}"), kept("phone.screen_totals"))
+        assertEquals("the ledger knows them", 0, ledger.append(totals(now + DAY, null)))
     }
 
     @Test

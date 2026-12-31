@@ -73,6 +73,10 @@ object Doors {
         "usage_totals", "app_totals", "Android's own totals of app use", listOf("usage access"), listOf("phone.app_totals"),
         listOf("android.app.usage"), listOf("AppTotals"), looked = true,
     )
+    val SCREEN_TOTALS = Door(
+        "screen_totals", "screen_totals", "Android's own totals of the screen", listOf("usage access"), listOf("phone.screen_totals"),
+        listOf("android.app.usage"), listOf("ScreenTotals"), looked = true,
+    )
     val APP_DATA = Door(
         "data_use", "app_data", "Android's count of data for each app", listOf("usage access"), listOf("phone.app_data"),
         listOf("android.app.usage", "android.content.pm.PackageManager.getPackagesForUid"), listOf("AppData"), looked = true,
@@ -205,6 +209,7 @@ object Doors {
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
         CALLS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
         APP_TOTALS,
+        SCREEN_TOTALS,
         APP_DATA,
     )
 
