@@ -74,4 +74,7 @@ object Page {
 
     /** What played, and what comes back. */
     const val LISTENING = "listening:"
+
+    /** What each source tells about its owner by itself. */
+    const val GIVES = "gives:"
 }
