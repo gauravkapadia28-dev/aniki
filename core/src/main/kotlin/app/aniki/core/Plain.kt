@@ -452,7 +452,8 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
         private val KEY = Regex("[a-z]+(_[a-z0-9]+)+")
 
         /** The name of a country, by the two letters for it. */
-        fun country(code: String): String = Locale("", code).getDisplayCountry(Locale.ENGLISH).ifEmpty { code }
+        fun country(code: String): String = Locale("", code).getDisplayCountry(Locale.ENGLISH).ifEmpty { code }.let { if (THE.containsMatchIn(it)) "the $it" else it }
+        private val THE = Regex("^(United |Netherlands|Philippines|Bahamas|Maldives|Seychelles|Comoros|Gambia|Dominican Rep|Central African)|Islands$")
 
         fun words(name: String) = name.replace('_', ' ')
 

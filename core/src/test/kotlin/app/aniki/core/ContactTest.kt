@@ -20,10 +20,12 @@ class ContactTest {
     @Test
     fun aNumberUnderTwoNamesTiesNobody() {
         val all = of("Robin" to "0555 000 1234", "Kim" to "+99 555 000 1234", "Kim" to "0555 000 7777")
-        assertEquals(listOf(Contact("Robin", emptyList()), Contact("Kim", listOf("0555 000 7777"))), all)
+        assertEquals(listOf(Contact("Robin", emptyList(), listOf("0555 000 1234")), Contact("Kim", listOf("0555 000 7777"), listOf("+99 555 000 1234"))), all)
         assertEquals(setOf("Robin"), Contact.alike(setOf("Robin"), all, ::same))
         assertEquals("one who never had a number of their own isn't kept", listOf("Kim"), news(all).map { it.name })
-        assertEquals("one who had is told anew", listOf("Robin", "Kim"), news(all, Contact("Robin", listOf("0555 000 1234"))).map { it.name })
+        val anew = news(all, Contact("Robin", listOf("0555 000 1234")))
+        assertEquals("one who had is told anew, and of Kim nothing that wasn't known", listOf(Contact("Robin", emptyList(), listOf("0555 000 1234")), Contact("Kim", listOf("0555 000 7777"))), anew)
+        assertEquals("what two have now goes with neither", emptySet<String>(), Contact.former(setOf("Robin"), listOf(Contact("Robin", listOf("0555 000 1234"))) + anew, ::same))
     }
 
     @Test

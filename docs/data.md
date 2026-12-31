@@ -40,8 +40,8 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.cells` | event | Mobile cells in reach |  |
 | `phone.operator` | event | The country of the mobile network that the phone is on, the country and the provider of its SIM, and whether it is `roaming`. What the phone doesn't name is missing |  |
 | `phone.bluetooth` | event | Bluetooth devices that connect and disconnect |  |
-| `phone.wallpaper` | event | The `number` that Android gives the wallpaper, which is another one for each, and up to three main `colours`. Stored when the number has changed. Nothing is stored while it changes on more than 10 of 28 days |  |
-| `phone.alarm` | event | `at` is when the next alarm clock is set for, `by` the app that set it. Without `at`, none is set. Stored when it changes, so its own time is when it was set |  |
+| `phone.wallpaper` | event | The `number` that Android gives the wallpaper, which is another one for each, and up to three main `colours`. Stored when the number has changed; the one that was there first is no change. Nothing is stored while it changes on more than 10 of 28 days |  |
+| `phone.alarm` | event | `at` is when the next alarm clock is set for, `by` the app that set it. Without `at`, none is set. Stored when it changes, so its own time is when it was set, or when the one before it had rung |  |
 | `phone.paired` | event | The Bluetooth devices that the phone is paired with, each with its name, address and Android's number for its kind. Stored when one joins or goes. Nothing is stored while Bluetooth is off |  |
 | `phone.apps` | import | Which app and screen came to the front, to the millisecond |  |
 | `phone.app_totals` | import | How long each app was in front in one stretch, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end, `rows` hold an app and its milliseconds. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself. |  |
@@ -50,7 +50,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.app_sizes` | event | `free_mb` is what is free on the phone. `rows` hold an app, its own size, its data without the cache, and its cache, in MB. Only apps that are new here or have moved by over 5% and 10 MB since they were stored last |  |
 | `phone.diary` | import | Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery |  |
 | `phone.calls` | import | The phone's call list |  |
-| `phone.contacts` | event | A name in the phone's contacts and the `numbers` that are its own, only of people that a call, a text or a notification came from or went to. A number that stands under two names is left out, because it may be a shared line. Stored when it is new or has changed |  |
+| `phone.contacts` | event | A name in the phone's contacts and the `numbers` that are its own, only of people that a call, a text or a notification came from or went to. A number that stands under two names is left out, because it may be a shared line; if it was this name's alone before, it stands under `shared`. Stored when it is new or has changed |  |
 | `phone.notices` | event | Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation |  |
 | `phone.notice_words` | event | What notifications said, apart from who and when, so that it can be erased by itself. `of` names the entry in `phone.notices`. One-time codes, passwords and card numbers are taken out |  |
 | `phone.notices_gone` | event | How a notification went away, and how many seconds after it came |  |
