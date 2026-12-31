@@ -10,9 +10,11 @@ import app.aniki.engine.Atlas
 import app.aniki.engine.Bond
 import app.aniki.engine.Chapter
 import app.aniki.engine.Chronicle
+import app.aniki.engine.Contest
 import app.aniki.engine.Day
 import app.aniki.engine.Episode
 import app.aniki.engine.Figure
+import app.aniki.engine.Forecasts
 import app.aniki.engine.Hours
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
@@ -20,7 +22,9 @@ import app.aniki.engine.Mark
 import app.aniki.engine.Packed
 import app.aniki.engine.Part
 import app.aniki.engine.Place
+import app.aniki.engine.Question
 import app.aniki.engine.Result
+import app.aniki.engine.Rival
 import app.aniki.engine.Role
 import app.aniki.engine.Side
 import app.aniki.engine.Sighted
@@ -245,7 +249,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
      * are missing.
      */
     fun results(): Map<String, Result> {
-        val lead = readableDatabase.rawQuery("SELECT method, choice FROM lead", null).map { getString(0) to getString(1) }.toMap()
+        val lead = readableDatabase.rawQuery("SELECT method, choice FROM lead WHERE taken IS NOT NULL AND choice != ? ORDER BY taken, view, measure, form", arrayOf(Forecasts.ALL)).map { getString(0) to getString(1) }.toMap()
         if (lead.isEmpty()) return all()
         return all() + lead.mapNotNull { (method, choice) -> others(choice)[method]?.let { method to it } }
     }
@@ -277,11 +281,38 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         for ((choice, result) in results) execSQL("INSERT INTO other($RESULT, choice) VALUES(?,?,?,?,?,?,?,?,?,?,?)", arrayOf(*values(result), choice))
     }
 
-    /** Which choice of days leads for each method, where it isn't all of them. */
-    fun lead(leads: Map<String, String>) = writableDatabase.atomically {
+    /** Who leads the questions that more than one answers (E35), in the place of what was kept before. */
+    fun lead(contests: Map<Question, Contest.Outcome>) = writableDatabase.atomically {
         execSQL("DELETE FROM lead")
-        for ((method, choice) in leads) execSQL("INSERT INTO lead(method, choice) VALUES(?,?)", arrayOf(method, choice))
+        for ((question, outcome) in contests) {
+            if (outcome.rivals.size < 2) continue
+            fun told(rival: Rival) = listOf(rival.method, rival.version, rival.choice)
+            val says = Json.obj(
+                "changes" to outcome.changes.map { listOf(it.date, told(it.from), told(it.to), it.days, it.errors, it.attempts) },
+                "rivals" to outcome.rivals.map { (rival, stand) -> listOf(told(rival), stand.days, stand.mean) },
+            )
+            execSQL(
+                "INSERT INTO lead(view, measure, form, method, version, choice, taken, says) VALUES(?,?,?,?,?,?,?,?)",
+                arrayOf(question.view, question.measure, form(question), outcome.leader.method, outcome.leader.version, outcome.leader.choice, outcome.changes.lastOrNull()?.date, says),
+            )
+        }
     }
+
+    /** The limits of a question, both of which can be missing. */
+    private fun form(question: Question) = "${question.below ?: ""} ${question.above ?: ""}"
+
+    /** Who leads what, how it came to that and how the others did. A question that only one answers is missing. */
+    fun contests(): Map<Question, Contest.Outcome> = readableDatabase.rawQuery("SELECT view, measure, form, method, version, choice, says FROM lead ORDER BY view, measure, form", null).map {
+        fun rival(told: Any?) = (told as List<*>).let { (method, version, choice) -> Rival(method as String, (version as Number).toInt(), choice as String) }
+        fun rows(says: Any?) = (says as List<*>).map { it as List<*> }
+        val (below, above) = getString(2).split(' ').map { it.toDoubleOrNull() }
+        val says = Json.fields(getString(6))
+        Question(side, getString(0), getString(1), below, above) to Contest.Outcome(
+            Rival(getString(3), getInt(4), getString(5)),
+            rows(says["changes"]).map { c -> Contest.Change((c[0] as Number).toLong(), rival(c[1]), rival(c[2]), (c[3] as Number).toInt(), (c[4] as Number).toDouble(), (c[5] as Number).toInt()) },
+            rows(says["rivals"]).associate { r -> rival(r[0]) to Contest.Stand((r[1] as Number).toInt(), (r[2] as Number).toDouble()) },
+        )
+    }.toMap()
 
     fun stamps(): Map<String, String> = readableDatabase.rawQuery("SELECT method, stamp FROM result", null).map { getString(0) to getString(1) }.toMap()
     fun begun(): Map<String, Long> = readableDatabase.rawQuery("SELECT method, turn FROM begun", null).map { getString(0) to getLong(1) }.toMap()
@@ -455,7 +486,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     private companion object {
         val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "hours", "rows", "removed", "lesser", "alone")
         val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen", "finding")
-        const val SHAPE = 12
+        const val SHAPE = 13
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
@@ -507,7 +538,8 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
                 lacks TEXT NOT NULL, trouble TEXT, stamp TEXT NOT NULL) WITHOUT ROWID""",
             """CREATE TABLE other(method TEXT NOT NULL, choice TEXT NOT NULL, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL,
                 more INTEGER NOT NULL, lacks TEXT NOT NULL, trouble TEXT, PRIMARY KEY(method, choice)) WITHOUT ROWID""",
-            "CREATE TABLE lead(method TEXT PRIMARY KEY, choice TEXT NOT NULL) WITHOUT ROWID",
+            """CREATE TABLE lead(view TEXT NOT NULL, measure TEXT NOT NULL, form TEXT NOT NULL, method TEXT NOT NULL, version INTEGER NOT NULL, choice TEXT NOT NULL, taken INTEGER, says TEXT NOT NULL,
+                PRIMARY KEY(view, measure, form)) WITHOUT ROWID""",
             "CREATE TABLE begun(method TEXT PRIMARY KEY, turn INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE note(name TEXT PRIMARY KEY, value INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE alias(chapter INTEGER NOT NULL, number TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(chapter, number)) WITHOUT ROWID",

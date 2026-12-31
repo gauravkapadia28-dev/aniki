@@ -130,14 +130,16 @@ class OutlookForecastsTest {
 
     private fun scored(better: List<Double>) = better.mapIndexed { i, d -> Scored(Side.WITH, "day", first + i, "outlook", 1, "all", 0.0, d) }
 
+    private fun leads(scored: List<Scored>) = Forecasts.contests(scored, Register.own).values.singleOrNull()?.leader?.method == "outlook"
+
     @Test
     fun leadingNeedsEnoughDatesAndMoreThanTwoErrors() {
-        assertTrue(Forecasts.leads(scored(List(28) { 1.0 }), 28))
-        assertFalse(Forecasts.leads(scored(List(27) { 1.0 }), 28))
-        assertFalse(Forecasts.leads(scored(List(28) { 0.0 }), 28))
-        assertFalse(Forecasts.leads(scored(List(28) { -1.0 }), 28))
-        assertFalse("better by little", Forecasts.leads(scored(List(28) { if (it % 2 == 0) 5.0 else -4.0 }), 28))
-        assertFalse(Forecasts.leads(emptyList(), 0))
+        assertTrue(leads(scored(List(28) { 1.0 })))
+        assertFalse(leads(scored(List(27) { 1.0 })))
+        assertFalse(leads(scored(List(28) { 0.0 })))
+        assertFalse(leads(scored(List(28) { -1.0 })))
+        assertFalse("better by little", leads(scored(List(28) { if (it % 2 == 0) 5.0 else -4.0 })))
+        assertFalse(leads(emptyList()))
     }
 
     @Test
@@ -151,7 +153,7 @@ class OutlookForecastsTest {
                 val row = Forecast(mapOf("method" to "outlook", "version" to 1, "choice" to "all", "measure" to "steps", "low" to off - 1.28, "high" to off + 1.28, "base" to listOf(-off - 1.28, -off + 1.28)))
                 entry(first + i, row)
             }
-            Forecasts.leads(score(entries) { _, day -> values[(day - first).toInt()] }, 28)
+            leads(score(entries) { _, day -> values[(day - first).toInt()] })
         }
         println("no better, and led $led of 200 times")
         assertTrue("$led", led <= 10)

@@ -229,7 +229,7 @@ class Scribe(
     }
 
     /**
-     * Notes which choice of days leads for each method (E31). Only the forecasts in the ledger and the figures that came
+     * Notes who leads each question that several methods, or one with several choices of days, answer (E31, E35). Only the forecasts in the ledger and the figures that came
      * after them decide, so it is all gone through again each time, and needs no state of its own. The entries of the
      * nights are opened one at a time, because years of them are too many to hold at once.
      */
@@ -241,8 +241,8 @@ class Scribe(
                 made.of(side).run { chapters().filter { it.settled }.maxOfOrNull { it.to }?.let { zones().day(it) } ?: Long.MIN_VALUE }
             }
             val scored = Forecasts.score(entries, register, { side, measure -> made.of(side).figures(measure) }, { side, day -> day < until.getValue(side) })
-            val leads = Forecasts.leads(scored, register)
-            for (side in Side.entries) made.of(side).lead(leads.filterKeys { it.first == side }.mapKeys { it.key.second })
+            val contests = Forecasts.contests(scored, register)
+            for (side in Side.entries) made.of(side).lead(contests.filterKeys { it.side == side })
         } catch (e: Exception) {
             failed(e)
         } catch (e: OutOfMemoryError) {

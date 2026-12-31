@@ -63,10 +63,13 @@ class NightForecasts private constructor(private val fields: Map<String, Any?>) 
 /** How one forecast fared, and how the usual one did on the same days. Less is better. [from] is its first date. */
 class Scored(
     val side: Side, val view: String, val from: Long, val method: String, val version: Int, val choice: String, val score: Double, val base: Double,
-    /** What the forecast was about. Two scores can only be held against each other where this is the same. */
-    val asked: String = "",
     val measure: String = "",
-)
+    /** The limits of a yes or no. A range has none. */ val below: Double? = null, val above: Double? = null,
+) {
+    /** What the forecast was about. Two scores can only be held against each other where this is the same. */
+    val question get() = Question(side, view, measure, below, above)
+    val rival get() = Rival(method, version, choice)
+}
 
 /** How much [better] than the usual day, on average over [days] forecasts, with its standard [error], which needs two. */
 class Compared(val better: Double, val error: Double?, val days: Int)
@@ -87,9 +90,14 @@ object Forecasts {
     /** Methods that speak of every measure, so the register has no entry for them. */
     private val OWN = setOf("outlook", "tonight")
 
-    /** So many scored forecasts, before a measure's [OWN] forecasts can take the place of its usual range (E17). */
+    /** The computations whose ranges say what is usual. */
+    val USUALS = setOf("usual", "usual_week")
+
+    /** The usual day or week that a row carries with it, where no method has written it. */
+    private val USUAL = Rival("usual", 0, ALL)
+
+    /** So many scored forecasts, before another method, version or choice of days can lead (E36). */
     const val DAYS_TO_LEAD = 28
-    const val WEEKS_TO_LEAD = 12
 
     /** The computations whose results have a form that can be scored. */
     val FORMS = setOf("tendency", "trend", "usual")
@@ -268,46 +276,30 @@ object Forecasts {
                 if (came.isEmpty()) return@mapNotNull null
                 val (score, base) = fared(row, method?.compute == "trend", came) ?: return@mapNotNull null
                 // A trend asks about what was usual on its own days, so two choices of days can ask different things.
-                Scored(side, view, entry.from, name, row.version ?: return@mapNotNull null, once(row.choice!!), score, base, once("$measure ${row.below} ${row.above}"), once(measure))
+                Scored(side, view, entry.from, name, row.version ?: return@mapNotNull null, once(row.choice!!), score, base, once(measure), row.below, row.above)
             }
         }
     }
 
     /**
-     * Which choice of days leads for each method of each side, where it isn't all of them. All days lead until another
-     * choice has scored better on at least 28 dates (12 weeks) on which both were written, by more than two standard
-     * errors of the difference, and the same holds for every later change. [scored] are replayed date by date from the
-     * first, so the same forecasts always give the same lead.
+     * Who leads each question that was answered (E35, E36), see [Contest]. Of [scored], in the order in which they were written, only the
+     * present version of a method takes part, because no other can be run. The forecasts of [OWN] carry the usual one
+     * with them, and that one leads until they have earned it, unless a method has written a usual one itself.
      */
-    fun leads(scored: List<Scored>, register: Register): Map<Pair<Side, String>, String> {
-        val others = scored.filter { it.choice != ALL }.mapTo(HashSet()) { it.side to it.method }
-        val own = scored.filter { (it.side to it.method) in others }.groupBy { it.side to it.method }
-        return own.mapNotNull { (key, some) ->
-            val method = register.method(key.second) ?: return@mapNotNull null
-            val week = method.view == View.WEEK
-            val least = if (week) WEEKS_TO_LEAD else DAYS_TO_LEAD
-            val dates = some.filter { it.view == (if (week) WEEK else DAY) && it.version == method.version }.groupBy { it.from }.toSortedMap()
-            /** By how much the second scored better than the first. */
-            val between = HashMap<Pair<String, String>, Running>()
-            var lead = ALL
-            for (rows in dates.values) {
-                for (a in rows) for (b in rows) if (a.choice != b.choice && a.asked == b.asked) between.getOrPut(a.choice to b.choice) { Running() }.add(a.score - b.score)
-                CHOICES.filter { it != lead }.mapNotNull { c -> between[lead to c]?.takeIf { it.days >= least && it.mean > 2 * checkNotNull(it.error) }?.let { c to it.mean } }
-                    .maxByOrNull { it.second }?.let { lead = it.first }
-            }
-            if (lead == ALL) null else key to lead
+    fun contests(scored: List<Scored>, register: Register): Map<Question, Contest.Outcome> {
+        val newest = scored.filter { it.method in OWN }.groupBy { it.method }.mapValues { (_, some) -> some.maxOf { it.version } }
+        fun usual(rival: Rival) = rival == USUAL || register.method(rival.method)?.compute in USUALS
+        return scored.withIndex().filter { (_, one) -> one.version == (register.method(one.method)?.version ?: newest[one.method]) }.groupBy { it.value.question }.mapNotNull { (question, all) ->
+            val rows = all.map { (i, one) -> Contest.Row(one.rival, one.from, i.toLong(), one.score) }
+            val base = if (all.any { usual(it.value.rival) }) emptyList() else all.filter { it.value.method in OWN }.map { (i, one) -> Contest.Row(USUAL, one.from, i.toLong(), one.base) }
+            Contest.of(rows + base, ::usual)?.let { question to it }
         }.toMap()
     }
 
-    /**
-     * Whether forecasts were better than their base often and clearly enough (E17). [scores] are those of one method,
-     * measure and view, so that there is one for each date.
-     */
-    fun leads(scores: List<Scored>, least: Int): Boolean {
-        val all = compare(scores) ?: return false
-        val error = all.error ?: return false
-        return all.days >= least && all.better > 2 * error
-    }
+    /** Which choice of days each method leads with, where one other than all of them has taken a lead. */
+    fun choices(contests: Map<Question, Contest.Outcome>): Map<Pair<Side, String>, String> =
+        contests.entries.filter { it.value.changes.isNotEmpty() && it.value.leader.choice != ALL }.sortedBy { it.value.changes.last().date }
+            .associate { (question, outcome) -> (question.side to outcome.leader.method) to outcome.leader.choice }
 
     /** The score of the row and that of its base, or null where the row has neither form. */
     private fun fared(row: Forecast, trend: Boolean, came: List<Double>): Pair<Double, Double>? {
