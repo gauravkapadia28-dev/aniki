@@ -48,6 +48,7 @@ import app.aniki.record.sources.Installed
 import app.aniki.record.sources.Listening
 import app.aniki.record.sources.Namesakes
 import app.aniki.record.sources.NetworkState
+import app.aniki.record.sources.NextAlarm
 import app.aniki.record.sources.Notifications
 import app.aniki.record.sources.Operator
 import app.aniki.record.sources.OwnFiles
@@ -145,6 +146,7 @@ class Aniki : Application(), Host {
             Hold("phone.hold"),
             PhoneSettings(),
             Wallpaper(),
+            NextAlarm(),
             Places(strides, whereabout),
             NetworkState(whereabout),
             Cells(whereabout),

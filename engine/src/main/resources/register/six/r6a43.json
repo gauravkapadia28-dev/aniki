@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "alarm", "title": "The next alarm", "question": "For when is your alarm set, and did you wake before it?", "of": ["rows:phone.alarm"], "idea": "75.6"
+    }
+  ]
 }
