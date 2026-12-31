@@ -15,6 +15,7 @@ import app.aniki.record.Prefs
 import app.aniki.record.Recording
 import app.aniki.record.Way
 import app.aniki.store.Ledger
+import app.aniki.store.Stored
 import java.util.Locale
 
 /** Whether two numbers are the same, written with or without the code of the phone's own country. */
@@ -58,31 +59,40 @@ class Contacts(private val namesakes: Namesakes) : Errand(
     private class Heard(val erased: Long?) {
         val names = HashSet<String>()
         val numbers = HashSet<String>()
-        private var upTo = Long.MIN_VALUE
+        private val last = HashMap<String, Long>()
 
         fun listen(ledger: Ledger, now: Long) {
             for (stream in listOf("phone.calls", "phone.texts", "phone.notices")) {
-                // Some come in days after they happened.
-                var from = maxOf(ledger.earliest(listOf(stream), Long.MIN_VALUE) ?: continue, if (upTo == Long.MIN_VALUE) upTo else upTo - LATE)
-                while (from <= now) {
-                    if (Thread.interrupted()) throw InterruptedException()
-                    for (s in ledger.read(stream, from, from + SOME, Int.MAX_VALUE)) {
-                        val o = Json.fields(Entry.text(s.entry.enc, s.entry.body))
-                        for (name in listOf("name", "from")) (o[name] as? String)?.let(names::add)
-                        (o["number"] as? String)?.let(numbers::add)
-                    }
-                    from += SOME
+                val before = last[stream]
+                val newest = ledger.lastOf(stream)
+                if (before == null) all(ledger, stream, now) else {
+                    // By their numbers and not by their times, because a list from long ago may come in late.
+                    for (id in ledger.numbers(stream)) if (id > before) ledger.record(id)?.let(::hear)
                 }
+                last[stream] = newest
             }
             // An app that knows no name for somebody shows their number in its place.
             numbers += names
-            upTo = now
+        }
+
+        private fun all(ledger: Ledger, stream: String, now: Long) {
+            var from = ledger.earliest(listOf(stream), Long.MIN_VALUE) ?: return
+            while (from <= now) {
+                if (Thread.interrupted()) throw InterruptedException()
+                for (s in ledger.read(stream, from, from + SOME, Int.MAX_VALUE)) hear(s)
+                from += SOME
+            }
+        }
+
+        private fun hear(s: Stored) {
+            val o = Json.fields(Entry.text(s.entry.enc, s.entry.body))
+            for (name in listOf("name", "from")) (o[name] as? String)?.let(names::add)
+            (o["number"] as? String)?.let(numbers::add)
         }
     }
 
     internal companion object {
         const val STREAM = "phone.contacts"
-        private const val LATE = 7 * 24 * 60 * 60_000L
         private const val SOME = 28 * 24 * 60 * 60_000L
 
         /** The contacts in the ledger, each as it was seen last. */
@@ -102,7 +112,13 @@ class Namesakes(private val prefs: Prefs, private val ledger: Ledger) {
     private var worked: Worked? = null
 
     /** What is left out of the sources, people with everything they go by. */
-    fun without(part: Part): Set<String> = prefs.without(part).let { if (part == Part.PERSON && it.isNotEmpty()) all(it) else it }
+    fun without(part: Part): Set<String> = prefs.without(part).let { out ->
+        if (part != Part.PERSON) return@let out
+        if (out.isNotEmpty()) return@let all(out)
+        // With nobody left out, the note about them has no reason to stay.
+        if (prefs.alike.isNotEmpty()) prefs.alike = emptyMap()
+        out
+    }
 
     fun leftOut() = LeftOut(without(Part.PERSON), ::sameNumber)
 

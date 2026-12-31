@@ -98,8 +98,10 @@ class Eraser(private val ledger: Ledger) {
     fun person(who: Collection<String>): Picked {
         val contacts = ArrayList<Pair<Long, Contact>>()
         each("phone.contacts") { s -> said(s).let { contacts += s.id to Contact("${it["name"]}", (it["numbers"] as? List<*>).orEmpty().map { n -> "$n" }) } }
-        // Only as each was seen last: a number may have gone from one to another.
-        val names = Contact.alike(who.toSet(), contacts.sortedBy { it.first }.associate { it.second.name to it.second }.values, Numbers::same)
+        contacts.sortBy { it.first }
+        // Who is the same person is told only by how each was seen last, because a number may have gone from one to another.
+        val now = Contact.alike(who.toSet(), contacts.associate { it.second.name to it.second }.values, Numbers::same)
+        val names = now + Contact.former(now, contacts.map { it.second }, Numbers::same)
         val numbers = names.filter(Numbers::isOne)
         fun meant(name: Any?, number: Any? = null): Boolean =
             name is String && (name in names || numbers.any { Numbers.same(it, name) }) || number is String && (number in names || numbers.any { Numbers.same(it, number) })
