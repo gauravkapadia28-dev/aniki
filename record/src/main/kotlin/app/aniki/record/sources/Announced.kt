@@ -35,7 +35,7 @@ abstract class Announced(protected val door: Door, title: String, about: String,
     protected abstract fun heard(r: Recording, intent: Intent)
 }
 
-/** All actions here can only be sent by the system, which on Android 13 and later still has to be let in: Bluetooth runs as its own user. */
+/** Nearly all actions here can only be sent by the system, which on Android 13 and later still has to be let in: Bluetooth runs as its own user. A source whose action others could send asks for itself what is true. */
 private fun Context.listen(receiver: BroadcastReceiver, filter: IntentFilter, r: Recording): Intent? =
     if (Build.VERSION.SDK_INT >= 33) {
         registerReceiver(receiver, filter, null, r.handler, Context.RECEIVER_EXPORTED)
