@@ -81,6 +81,10 @@ object Doors {
         "data_use", "app_data", "Android's count of data for each app", listOf("usage access"), listOf("phone.app_data"),
         listOf("android.app.usage", "android.content.pm.PackageManager.getPackagesForUid"), listOf("AppData"), looked = true,
     )
+    val APP_SIZES = Door(
+        "app_storage", "app_sizes", "Android's count of the room that apps take", listOf("usage access"), listOf("phone.app_sizes"),
+        listOf("android.app.usage.StorageStatsManager", "android.app.usage.StorageStats", "android.os.storage.StorageManager"), listOf("AppSizes"), looked = true,
+    )
     val AUDIO = Door(
         "sound", "audio", "Where sound goes, never the sound itself", brings = listOf("phone.audio"), by = listOf("android.media"), where = listOf("Audio"),
         announced = listOf("android.media.VOLUME_CHANGED_ACTION", "android.media.RINGER_MODE_CHANGED"),
@@ -220,6 +224,7 @@ object Doors {
         APP_TOTALS,
         SCREEN_TOTALS,
         APP_DATA,
+        APP_SIZES,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */

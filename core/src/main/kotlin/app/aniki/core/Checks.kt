@@ -106,6 +106,7 @@ object Checks {
     fun two(v: Double): String = String.format(Locale.ROOT, "%.2f", v)
 
     fun size(bytes: Double): String = when {
+        bytes >= 1e9 -> "${one(bytes / 1e9)} GB"
         bytes >= 1e6 -> "${one(bytes / 1e6)} MB"
         bytes >= 1e3 -> "${one(bytes / 1e3)} KB"
         else -> "${bytes.toLong()} bytes"

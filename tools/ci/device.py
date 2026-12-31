@@ -613,7 +613,7 @@ BEHIND = {
     # Up to Android 12 one right stands for pictures, films and sound, and whoever asks for the first is noted for all three.
     "READ_EXTERNAL_STORAGE": {"photos"}, "READ_MEDIA_AUDIO": {"photos"},
     "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
-    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "READ_CONTACTS": {"contacts"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "screen_totals", "data_use", "battery_diary"},
+    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "READ_CONTACTS": {"contacts"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "screen_totals", "data_use", "app_storage", "battery_diary"},
     "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth", "paired_devices"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"},
 }
 # Accesses that read nothing about anyone.

@@ -27,6 +27,7 @@ import app.aniki.record.Source
 import app.aniki.record.Whereabout
 import app.aniki.record.sources.AndroidsDiary
 import app.aniki.record.sources.AppData
+import app.aniki.record.sources.AppSizes
 import app.aniki.record.sources.AppTotals
 import app.aniki.record.sources.Apps
 import app.aniki.record.sources.Audio
@@ -137,6 +138,7 @@ class Aniki : Application(), Host {
             AppTotals(),
             ScreenTotals(),
             AppData(),
+            AppSizes { "phone.installed" in ledger.names() },
             AndroidsDiary(),
             Audio(),
             Hold("phone.hold"),
