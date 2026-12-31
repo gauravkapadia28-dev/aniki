@@ -82,6 +82,13 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "phone.network" -> Worded(network(o), listOfNotNull(if (yes("metered")) "Counts towards a data limit" else null))
             "phone.bluetooth" -> Worded("${text("name") ?: "A Bluetooth device"} ${if (yes("connected")) "connected" else "disconnected"}")
             "phone.cells" -> (o["cells"] as? List<*>).orEmpty().let { Worded(if (it.size == 1) "One mobile cell in reach" else "${it.size} mobile cells in reach") }
+            "phone.operator" -> Worded(
+                text("network_country")?.let { "On a mobile network in ${country(it)}" } ?: "On no mobile network",
+                listOfNotNull(
+                    if (yes("roaming")) "Roaming" else null,
+                    text("sim_country").let { from -> text("provider").let { by -> if (from == null && by == null) "The phone names no SIM" else "The SIM is${from?.let { " from ${country(it)}" } ?: ""}${if (from != null && by != null) "," else ""}${by?.let { " by $it" } ?: ""}" } },
+                ),
+            )
             "phone.moves" -> Worded(if (yes("moving")) "The phone was moved" else "The phone came to rest", listOfNotNull(text("sign")?.let { "Noticed by: ${it.replace('_', ' ')}" }))
             "phone.settings" -> settings(o).let { Worded("The phone's settings", it) }
             "phone.clock" -> Worded(
@@ -431,6 +438,9 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
         /** What a `span` of Android's totals comes to. */
         private val PERIODS = mapOf("day" to "1 day", "week" to "7 days", "month" to "30 days", "year" to "365 days")
         private val KEY = Regex("[a-z]+(_[a-z0-9]+)+")
+
+        /** The name of a country, by the two letters for it. */
+        fun country(code: String): String = Locale("", code).getDisplayCountry(Locale.ENGLISH).ifEmpty { code }
 
         fun words(name: String) = name.replace('_', ' ')
 

@@ -83,6 +83,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         out += said()
         out += chats()
         out += contacts()
+        out += rare()
         out += installed()
         out += blocks()
         out += aniki()
@@ -448,6 +449,14 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         line(some[0].t0, some.last().t0, if (some.size == 1) plain.of(some[0].s.entry).title else "${count(some.size)} names for numbers were noted", if (some.size == 1) "" else Plain.some(names, 3), Sort.PEOPLE, some, "phone.contacts", names)
     }
 
+    /** What changes seldom: each by itself, and many in one part of the day together. */
+    private fun rare(): List<Moment> = RARE.flatMap { (stream, sort) ->
+        raw(stream).groupBy { part(it.t0) }.values.flatMap { some ->
+            if (some.size <= 3) some.map { r -> plain.of(r.s.entry).let { line(r.t0, r.t1, it.title, it.lines.take(3).joinToString(", "), sort, listOf(r), stream) } }
+            else listOf(line(some[0].t0, some.last().t1, "${Streams.describe(stream).title}, ${count(some.size)} entries", "In the end: ${plain.of(some.last().s.entry).title}", sort, some, stream))
+        }
+    }
+
     private fun installed(): List<Moment> = folded(raw("phone.installed"), { it.t0 }, { it.t0 }, HOUR).map { some ->
         val apps = some.map { it.text("name") ?: "${it.text("app")}" }.distinct()
         line(some[0].t0, some.last().t0, if (apps.size == 1) plain.of(some[0].s.entry).title else "${Plain.few(apps.size).replaceFirstChar { it.uppercase() }} apps were updated or installed", if (apps.size == 1) "" else Plain.some(apps, 3), Sort.ITSELF, some, "phone.installed", apps)
@@ -534,6 +543,8 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
 
         /** They stand behind the message or the visit they belong to, one tap further. */
         private val WORDS = setOf("phone.notice_words", "phone.text_words", "file.chat_words", "screen.text")
+
+        private val RARE = mapOf("phone.operator" to Sort.DEVICES)
 
         private val BLOCKS = listOf(
             Triple("Steps", Sort.BODY, listOf("phone.steps", "phone.walk")), Triple("Where the phone was", Sort.PLACES, listOf("phone.location", "phone.moves", "phone.cells")),
