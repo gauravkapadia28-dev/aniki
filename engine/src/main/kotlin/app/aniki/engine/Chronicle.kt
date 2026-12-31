@@ -82,7 +82,7 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         val bonds = Ties.of(heard, looks, calls, Ties.devices(book, a, b), where.stays + where.trips, days, zones, own)
         val wrong = Wrong.of(book)
         val roles = Roles.of(inOrder.filterNot(wrong::holds), own, zones)
-        val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong, days, now, gathers, heard)
+        val figures = Figures(book, zones, looks, sleeps, where.stays + where.trips + short, roles, bonds, Span(a, b), wrong, days, now, gathers, heard) { earlier(it, a, now) }
         val all = figures.of(measures, days, now)
         val told = if (rows) figures.rows() else emptyList()
         val parts = figures.parts(measures, days, now)
@@ -96,6 +96,28 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
         from >= span.from && to <= span.to -> this
         !Span(from, to).touches(span) -> null
         else -> Episode(kind, max(from, span.from), min(to, span.to), certainty, what, detail, entries)
+    }
+
+    private val single = HashMap<Pair<String, Long>, List<Row>>()
+
+    /**
+     * The last row of [name] that began before [t], for what holds until something else is said. Its chapter is written once more for that, and
+     * only the first time somebody asks. Where nothing came in there is no need to look.
+     */
+    private fun earlier(name: String, t: Long, now: Long): Row? {
+        val streams = gathers.reach(name).streams
+        var before = t
+        while (before > 0) {
+            val last = streams.mapNotNull { book.back(it, before).firstOrNull()?.t0 }.maxOrNull() ?: return null
+            val number = number(last)
+            // The one before has the days that end in it. What began before the recorder did isn't told in any.
+            if (number < number(began)) return null
+            val rows = { some: Long -> Chronicle(book, began, emptyList(), gathers.asking(setOf(name))).write(some, now).rows.flatMap { it.rows } }
+            if (nominal(number + 1) > t) rows(number).lastOrNull { it.at < t }?.let { return it }
+            else single.getOrPut(name to number) { rows(number).takeLast(1) }.lastOrNull()?.let { return it }
+            before = nominal(number)
+        }
+        return null
     }
 
     /** Where chapter [number] begins: with the first waking after four weeks have gone round. */

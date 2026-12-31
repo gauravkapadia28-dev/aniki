@@ -69,6 +69,19 @@ class Packed(val name: String, val day: Long, val whole: Boolean, val says: Byte
     val rows: List<Row> get() = RowCodec.read(says)
 }
 
+/** What there is on some [dates], where [of] works out each one only when somebody asks for it. */
+internal class Dated<T : Any>(dates: Collection<Long>, private val of: (Long) -> T) : AbstractMap<Long, T>() {
+    private val own = java.util.TreeSet(dates)
+    override val size get() = own.size
+    override val keys: Set<Long> get() = own
+    override fun containsKey(key: Long) = key in own
+    override fun get(key: Long) = if (key in own) of(key) else null
+    override val entries: Set<Map.Entry<Long, T>> = object : AbstractSet<Map.Entry<Long, T>>() {
+        override val size get() = own.size
+        override fun iterator() = own.asSequence().map { java.util.AbstractMap.SimpleImmutableEntry(it, of(it)) }.iterator()
+    }
+}
+
 /**
  * All that is kept of one gathering, by its dates. In five years there are hundreds of thousands of rows, so each date is
  * only unpacked when it is asked for. [people] says which number somebody has now whose number in the rows is an older one.
@@ -86,22 +99,19 @@ class RowBook(some: List<Packed>, private val people: Map<Double, Double> = empt
     /** Every date that has rows, also today and those of which too little is known to say that this was all. */
     val every: Map<Long, List<Row>> = dates { true }
 
-    private fun dates(which: (Packed) -> Boolean): Map<Long, List<Row>> = object : AbstractMap<Long, List<Row>>() {
-        private val own = all.filterValues(which)
-        override val size get() = own.size
-        override val keys get() = own.keys
-        override fun containsKey(key: Long) = key in own
-        override fun get(key: Long) = own[key]?.let(::rows)
-        override val entries: Set<Map.Entry<Long, List<Row>>> = object : AbstractSet<Map.Entry<Long, List<Row>>>() {
-            override val size get() = own.size
-            override fun iterator() = own.entries.asSequence().map { (day, p) -> java.util.AbstractMap.SimpleImmutableEntry(day, rows(p)) }.iterator()
-        }
-    }
+    private fun dates(which: (Packed) -> Boolean): Map<Long, List<Row>> = Dated(all.filterValues(which).keys) { rows(all.getValue(it)) }
+
+    /** The dates that have any rows, and the one that was opened last. Whoever asks for a state asks for many, one after another. */
+    private val full by lazy { java.util.TreeMap(all.filterValues { it.says.size > RowCodec.EMPTY }) }
+    private var open: Pair<Long, List<Row>>? = null
 
     /** The last row at [at] or before it. */
     fun at(at: Long): Row? {
         // A day can begin on the date before the one that it is named after, and last into the one after it.
-        for ((_, p) in all.headMap(Math.floorDiv(at, DAY) + 2, true).descendingMap()) rows(p).lastOrNull { it.at <= at }?.let { return it }
+        for ((day, p) in full.headMap(Math.floorDiv(at, DAY) + 2, true).descendingMap()) {
+            val rows = open?.takeIf { it.first == day }?.second ?: rows(p).also { open = day to it }
+            rows.lastOrNull { it.at <= at }?.let { return it }
+        }
         return null
     }
 
@@ -113,6 +123,9 @@ class RowBook(some: List<Packed>, private val people: Map<Double, Double> = empt
 
 /** Writes rows small and exactly: a table with one column for each field, whole numbers and those with few decimals as differences. */
 internal object RowCodec {
+    /** How much no rows at all take. */
+    val EMPTY by lazy { write(emptyList()).size }
+
     fun write(rows: List<Row>): ByteArray {
         val out = ByteArrayOutputStream()
         out.number(rows.size.toLong())
@@ -305,7 +318,7 @@ object Rows {
 
     val own: Map<String, Gathering> = mapOf(
         "steps" to Gathering(setOf("phone.steps", "health.steps", "health.heart_rate"), seen = setOf("phone.steps", "health.steps")) { day ->
-            grid(day).mapNotNull { at -> counted(day, at, at + FIVE).takeIf { it.isNotEmpty() }?.let { Row(at, it) } }
+            grid(day).mapNotNull { span -> counted(day, span.from, span.to).takeIf { it.isNotEmpty() }?.let { Row(span.from, it) } }
         },
         "pulse" to Gathering(setOf("health.heart_rate", "phone.steps", "health.steps"), before = 1, seen = setOf("health.heart_rate")) { day ->
             beats(day).groupBy { Math.floorDiv(it.first, FIVE) * FIVE }.toSortedMap().filterKeys { it >= day.span.from - FIVE }.map { (at, some) ->
@@ -425,8 +438,8 @@ object Rows {
     private fun seconds(from: Long, to: Long) = Math.rint((to - from) / 100.0) / 10
     private fun name(field: String, name: Any?): Pair<String, Double>? = (name as? String)?.takeIf { it.isNotBlank() }?.let { field to numberOf(it) }
 
-    /** Each five minutes that begin on the day. */
-    private fun grid(day: WorkingDay): List<Long> = generateSequence(Math.floorDiv(day.span.from + FIVE - 1, FIVE) * FIVE) { it + FIVE }.takeWhile { it < day.span.to }.toList()
+    /** Each five minutes of the day. The day begins and ends within some, and has its part of them. */
+    private fun grid(day: WorkingDay): List<Span> = generateSequence(Math.floorDiv(day.span.from, FIVE) * FIVE) { it + FIVE }.takeWhile { it < day.span.to }.map { Span(maxOf(it, day.span.from), minOf(it + FIVE, day.span.to)) }.toList()
 
     /** The steps between two moments by the phone and by the watch, each only where it was counting. */
     private fun counted(day: WorkingDay, from: Long, to: Long): Map<String, Double> = listOfNotNull(
@@ -445,7 +458,10 @@ object Rows {
 
     /** A pause of less than half an hour doesn't end a piece, but another one in the same player does. */
     private fun pieces(day: WorkingDay): List<Row> {
-        class Played(val from: Long, var to: Long, var long: Long, val page: Page)
+        class Played(val from: Long, var to: Long, var long: Long, val page: Page) {
+            /** It was over, or nearly, and begins from the start. */
+            fun again(next: Page) = (next.long("at_s") ?: Long.MAX_VALUE) < 10 && (page.long("length_s") ?: Long.MAX_VALUE) * 800 < long
+        }
         val out = ArrayList<Played>()
         for (all in day.pages("phone.playing", day.span.from - DAY, day.span.to + DAY).groupBy { it.text("app") }.values) {
             var one: Played? = null
@@ -455,7 +471,7 @@ object Rows {
                 val next = all.getOrNull(i + 1)?.t0
                 // Nothing plays on for hours because nobody said that it stopped, and no piece for longer than it lasts.
                 val until = minOf(next ?: Long.MAX_VALUE, page.t0 + (left ?: if (next == null) 0 else 6 * HOUR))
-                val same = one?.takeIf { page.t0 - it.to < 30 * MIN && names("phone.playing", page) == names("phone.playing", it.page) }
+                val same = one?.takeIf { page.t0 - it.to < 30 * MIN && names("phone.playing", page) == names("phone.playing", it.page) && !it.again(page) }
                 if (same == null) one = Played(page.t0, page.t0, 0, page).also { out += it }
                 one!!.long += maxOf(0, until - page.t0)
                 one.to = maxOf(one.to, until)
@@ -546,13 +562,13 @@ object Rows {
             for ((key, v) in some) when (v) {
                 is Number -> v.toDouble().takeIf { it.isFinite() }?.let { fields["$before$key"] = it }
                 is Boolean -> fields["$before$key"] = yes(v)
-                is Map<*, *> -> numbers(v, "$before$key.")
+                is Map<*, *> -> numbers(v.filterKeys { FIELD.matches("$it") }, "$before$key.")
             }
         }
         val words = LinkedHashMap<String, String>()
         fun word(field: String, v: Any?) {
             val all = (v as? List<*> ?: listOf(v)).map { it as? String ?: return }
-            if (all.isNotEmpty() && all.all { it.length <= LONGEST && (!stream.startsWith(Streams.GUNA) || SHORT.matches(it)) }) words[field] = all.joinToString(" ")
+            if (all.isNotEmpty() && all.all { it.length <= LONGEST && (!stream.startsWith(Streams.GUNA) && field != "kind" || SHORT.matches(it)) }) words[field] = all.joinToString(" ")
         }
         when {
             stream.startsWith("samsung.") -> for ((key, v) in (o["columns"] as? Map<*, *>).orEmpty()) "$v".toDoubleOrNull()?.takeIf { it.isFinite() }?.let { fields["$key".substringAfterLast('.')] = it }
@@ -596,10 +612,10 @@ object Rows {
         return book.back(stream, Long.MAX_VALUE / 2).firstNotNullOfOrNull(::one)
     }
 
-    /** All apps by the names of their packages, as [pages] of `phone.installed` have them. */
-    fun apps(pages: List<Page>): Map<String, App> = pages.filter { it.text("app") != null }.groupBy { it.text("app")!! }.mapValues { (_, some) ->
-        val newest = some.maxBy { it.t0 }
-        App(newest.long("category")?.toInt()?.let(CATEGORIES::getOrNull), newest.long("installed") ?: some.minOf { it.t0 }, some.map { it.t0 }.distinct().sorted())
+    /** All apps that had come before [until], by the names of their packages, as [pages] of `phone.installed` have them. One can have come long before its first entry. */
+    fun apps(pages: List<Page>, until: Long = Long.MAX_VALUE): Map<String, App> = pages.filter { it.text("app") != null && (it.t0 < until || (it.long("installed") ?: it.t0) < until) }.groupBy { it.text("app")!! }.mapValues { (_, some) ->
+        val newest = some.filter { it.t0 < until }.maxByOrNull { it.t0 } ?: some.minBy { it.t0 }
+        App(newest.long("category")?.toInt()?.let(CATEGORIES::getOrNull), newest.long("installed") ?: some.minOf { it.t0 }, some.map { it.t0 }.filter { it < until }.distinct().sorted())
     }
 
     /**
@@ -614,7 +630,8 @@ object Rows {
             else -> listOf("phone.notices", "phone.notice_words", "phone.texts", "phone.text_words", "file.chat", "file.chat_words")
         }
         val first = streams.mapNotNull { book.first(it, from, to) }.minOrNull() ?: return emptySequence()
-        return generateSequence(first) { it + WEEKS }.takeWhile { it < to }.flatMap { a -> some(book, name, a, minOf(a + WEEKS, to)) }
+        val end = book.end(first, to)
+        return generateSequence(first) { it + WEEKS }.takeWhile { it < end }.flatMap { a -> some(book, name, a, minOf(a + WEEKS, end)) }
     }
 
     private fun some(book: Book, name: String, from: Long, to: Long): List<Text> {
@@ -646,6 +663,9 @@ object Rows {
     /** A word that came out of a list. What somebody types looks different, as a rule. */
     private val SHORT = Regex("[a-z0-9]+(_[a-z0-9]+)*")
     private const val LONGEST = 64
+
+    /** The name of a field, and not something that somebody named. */
+    private val FIELD = Regex("[A-Za-z][A-Za-z0-9_]{0,30}")
 
     private val STAGES = mapOf(1 to "awake", 3 to "awake", 7 to "awake", 4 to "light", 5 to "deep", 6 to "rem", 40001 to "awake", 40002 to "light", 40003 to "deep", 40004 to "rem")
     private val PLUGS = mapOf(1 to "mains", 2 to "usb", 4 to "wireless", 8 to "dock")
@@ -692,10 +712,20 @@ internal fun Book.back(stream: String, at: Long): Sequence<Page> = sequence {
     }
 }
 
+/** The same without what was taken back, and of everything that was stored in several versions only the last one. */
+internal fun Book.standing(stream: String, at: Long): Sequence<Page> {
+    if (Streams.find(stream)?.kind == Form.SERIES) return back(stream, at)
+    val seen = HashSet<String>()
+    return back(stream, at).filter { page -> (page.entry.key?.substringBefore('@')?.let { "$it ${page.t0}" }?.let(seen::add) ?: true) && page.yes("withdrawn") != true }
+}
+
+/** Where there is nothing more to read, at [to] at the latest. A calendar can reach a year ahead. */
+private fun Book.end(from: Long, to: Long) = minOf(to, maxOf(lives().maxOfOrNull { it.alive } ?: from, from) + 400 * DAY)
+
 /** When the first entry of [stream] between two moments began. */
 private fun Book.first(stream: String, from: Long, to: Long): Long? {
     var a = maxOf(from, 0L)
-    val end = minOf(to, maxOf(lives().maxOfOrNull { it.alive } ?: a, a) + 400 * DAY)
+    val end = end(a, to)
     var long = maxOf(28 * DAY, (lives().minOfOrNull { it.started } ?: 0L) - a)
     while (a < end) {
         read(stream, a, minOf(a + long, end)).firstOrNull { it.t0 >= a && it.t0 < end }?.let { return it.t0 }

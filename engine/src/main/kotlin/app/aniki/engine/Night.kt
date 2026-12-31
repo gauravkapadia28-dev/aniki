@@ -201,7 +201,7 @@ class Night(
         val stamps = results.stamps()
         val begun = results.begun()
         val now = Side.entries.associateWith(results::stamp)
-        val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side), register.spells) { foretold(side, it) } } }
+        val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side), register.spells, register.gathers.asked) { foretold(side, it) } } }
         val choices = HashMap<Side, Choices?>()
         fun choices(side: Side) = if (side in choices) choices[side] else choices(side, known.getValue(side).value).also { choices[side] = it }
         val done = HashSet<Pair<Method, Side>>()
@@ -406,7 +406,7 @@ class Night(
     }
 
     /** Many methods read the same figures. They are fetched once a night. */
-    private class Remembered(private val known: Known, private val stretch: Map<String, (Known) -> List<Spell>>, private val tell: (Known) -> List<Foretold>) : Known {
+    private class Remembered(private val known: Known, private val stretch: Map<String, (Known) -> List<Spell>>, private val asked: Set<String>, private val tell: (Known) -> List<Foretold>) : Known {
         private val figures = HashMap<String, List<Figure>>()
         private val hours = HashMap<String, Map<Long, DoubleArray>>()
         private val episodes = HashMap<Kind, List<Episode>>()
@@ -434,12 +434,21 @@ class Night(
         private val spells = HashMap<String, List<Spell>>()
         override fun rows(name: String) = rows.getOrPut(name) { known.rows(name) }
         override fun stateAt(name: String, at: Long) = known.stateAt(name, at)
-        override fun spells(name: String) = spells.getOrPut(name) { stretch.getValue(name)(this).sortedBy { it.begin } }
+        override fun spells(name: String) = spells.getOrPut(name) { stretch.getValue(name)(gathered).sortedBy { it.begin } }
         override fun texts(name: String, from: Long, to: Long) = known.texts(name, from, to)
         override val apps by lazy { known.apps }
         override fun nameOf(stream: String, field: String, number: Double) = known.nameOf(stream, field, number)
 
+        /** What works out spells reads rows as well. If nobody asks for them they are never made, and it would seem that there are none. */
+        private val gathered: Known = object : Known by this {
+            private fun made(name: String) = require(name in asked) { "an entry that reads these spells has to name \"rows:$name\" too" }
+            override fun rows(name: String) = made(name).let { this@Remembered.rows(name) }
+            override fun stateAt(name: String, at: Long) = made(name).let { this@Remembered.stateAt(name, at) }
+            override fun spells(name: String) = this@Remembered.spells(name)
+            override val foretold: List<Foretold> get() = this@Remembered.foretold
+        }
+
         // Asked anew each time: the usual ones may have run since the last one asked.
-        override val foretold get() = tell(this)
+        override val foretold: List<Foretold> get() = tell(this)
     }
 }

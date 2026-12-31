@@ -89,6 +89,7 @@ interface WorkingDay {
 class Chaptered(
     /** The days of the chapter itself. */ val days: List<Day>, /** Those before and after them as well. */ val wide: () -> List<Day>, val now: Long, val gathers: Gathers, val people: Heard?,
     /** The night that a day began with. */ val night: (Day) -> Episode?, /** The date that an entry is told of, or null where its hour decides. */ val dated: (Page) -> Long?, val counted: () -> Steps,
+    /** The last row of a gathering before all that is read here. */ val earlier: (String) -> Row? = { null },
 )
 
 /** What the [WorkingDay]s of one chapter share, so that nothing is read twice. [current] gives the entries of a stream in their last versions. */
@@ -139,7 +140,7 @@ class Around(
         val own = one.seen.flatMap { s -> if (s.startsWith(Gathers.ROWS)) chapter.gathers.reach(setOf(s)).streams else listOf(s) }
         val spans = own.flatMap(::hears).merged()
         // What is kept elsewhere is there in full, also when it was read days later. Only that nothing is there may be the recorder's fault.
-        val late = rows.isNotEmpty() && own.any { s -> KEPT.any(s::startsWith) }
+        val late = rows.isNotEmpty() && own.all { s -> KEPT.any(s::startsWith) && s !in WORN }
         Gathered(rows, late || spans.sumOf { it.shared(day.span) } * 2 >= day.span.length)
     }
 
@@ -179,7 +180,7 @@ class Around(
     /** The last entry of each stream before the time that is read. It is looked up once. */
     private val earlier = HashMap<String, Page?>()
 
-    private val apps by lazy { book.read("phone.installed", 0, read.to) }
+    private val apps by lazy { book.read("phone.installed", 0, Long.MAX_VALUE / 2) }
 
     private inner class One(override val day: Day, private val streams: Set<String>, private val before: Int, private val after: Int) : WorkingDay {
         private val reach = Span(day.from - before * DAY, day.to + after * DAY)
@@ -271,15 +272,15 @@ class Around(
             named(Gathers.ROWS + name)
             val until = minOf(at, reach.to)
             val one = gathering(name)
-            val each = one.each ?: return (day.number + after downTo (byDate.keys.minOrNull() ?: day.number)).firstNotNullOfOrNull { date -> gather(name, date)?.rows?.lastOrNull { it.at <= until } }
+            val each = one.each ?: return (day.number + after downTo (byDate.keys.minOrNull() ?: day.number)).firstNotNullOfOrNull { date -> gather(name, date)?.rows?.lastOrNull { it.at <= until } } ?: chapter.earlier(name)
             val stream = one.streams.single()
-            val page = all(stream).filter { it.t0 <= until }.maxWithOrNull(compareBy({ it.t0 }, { it.id })) ?: earlier.getOrPut(stream) { book.back(stream, read.from).firstOrNull() }
+            val page = all(stream).filter { it.t0 <= until }.maxWithOrNull(compareBy({ it.t0 }, { it.id })) ?: earlier.getOrPut(stream) { book.standing(stream, read.from).firstOrNull() }
             return page?.let { each(this, it).lastOrNull { row -> row.at <= until } }
         }
 
         override val apps: Map<String, App> get() {
             named("phone.installed")
-            return Rows.apps(this@Around.apps.filter { it.t0 < reach.to })
+            return Rows.apps(this@Around.apps, reach.to)
         }
 
         override fun tells(page: Page): Boolean = chapter.dated(page)?.let { it == day.number } ?: (page.t0 >= day.from && page.t0 < day.to)
@@ -299,6 +300,9 @@ class Around(
     }
 
     private companion object {
+        /** What a watch says for as long as somebody wears it. */
+        val WORN = setOf("health.heart_rate", "health.steps")
+
         /** What other apps keep, and what is read from them later. */
         val KEPT = listOf(Streams.HEALTH, "samsung.", Streams.GUNA, Streams.FILE, Streams.SAID, "phone.calls", "phone.texts", "phone.calendar", "phone.photos", "phone.installed", "world.")
     }

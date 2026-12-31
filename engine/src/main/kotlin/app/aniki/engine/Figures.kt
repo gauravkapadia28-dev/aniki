@@ -118,7 +118,7 @@ class Part(val measure: String, val day: Long, val values: DoubleArray)
 class Figures(
     private val book: Book, private val zones: Zones, private val looks: Looks, sleeps: List<Episode>, others: List<Episode>, private val roles: Map<Int, Pair<Role, Double>>, private val bonds: List<Bond>,
     private val span: Span, wrong: Wrong, /** The days of the chapter, and [now], for what gathers rows. */ private val chapter: List<Day> = emptyList(), private val now: Long = Long.MAX_VALUE,
-    private val gathers: Gathers = Gathers.NONE, private val people: Heard? = null,
+    private val gathers: Gathers = Gathers.NONE, private val people: Heard? = null, /** The last row of a gathering before [span]. */ private val earlier: (String) -> Row? = { null },
 ) {
     private class Drop(val from: Long, val to: Long, val value: Double, val sure: Double = 1.0, /** Set for what was told of a whole date. */ val date: Long? = null, val rests: Map<String, Double> = emptyMap())
 
@@ -144,7 +144,7 @@ class Figures(
     private val steps by lazy { Steps.of(book, span.from, span.to) }
     private val around by lazy {
         val wide by lazy { Days.of(slept, zones, span.from, span.to) }
-        Around(book, span, zones, looks, this.sleeps, episodes, roles, ::standing, Chaptered(chapter, { wide }, now, gathers, people, ::night, { date(it.entry.stream, it) }, { steps }))
+        Around(book, span, zones, looks, this.sleeps, episodes, roles, ::standing, Chaptered(chapter, { wide }, now, gathers, people, ::night, { date(it.entry.stream, it) }, { steps }, earlier))
     }
     private val broke = LinkedHashMap<String, String>()
 

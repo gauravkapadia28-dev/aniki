@@ -81,7 +81,9 @@ class RowsTest {
     fun aPulseHasTheStepsOfTheQuarterOfAnHourBefore() {
         val book = book().series("phone.steps", *listOf(8.75 to 500.0, 8.75 + 5 / 60.0 to 600.0, 8.75 + 10 / 60.0 to 700.0, 9.0 to 800.0, 9.5 to 800.0).map { at(it.first) to listOf(it.second) }.toTypedArray())
         book.keep("health.heart_rate", at(9.0), at(9.1), "app" to "a.watch", "samples" to listOf(listOf(0, 60), listOf(2 * MIN, 64), listOf(5 * MIN, 70)))
-        check(rows(book, "pulse"), row(9.0, "beats" to 62.0, "steps" to 300.0), row(9.0 + 5 / 60.0, "beats" to 70.0, "steps" to 200.0))
+        // It is worn for the rest of the day as well, or nobody would know of the day.
+        book.keep("health.heart_rate", at(10.0), at(23.75), "app" to "a.watch", "samples" to (0..55).map { listOf(it * 15 * MIN, 80) })
+        check(rows(book, "pulse").filter { it.at < at(9.5) }, row(9.0, "beats" to 62.0, "steps" to 300.0), row(9.0 + 5 / 60.0, "beats" to 70.0, "steps" to 200.0))
     }
 
     @Test
@@ -338,7 +340,13 @@ class RowsTest {
         app("a.chat", at(0.0, d - 400), 1)
         app("a.chat", at(9.0), 2)
         app("a.reader", at(0.0, d - 600), 7)
-        val apps = known(book, "plans").apps
+        val seen = java.util.TreeMap<Long, Set<String>>()
+        val reading = Reading(setOf("phone.installed")) { day -> seen[day.day.number] = day.apps.filterValues { it.updates.isNotEmpty() || it.category == "social" }.keys; Amount(1.0) }
+        val measure = Measure("one", "One", "times", listOf(Way("w", "worked", From.WORKED, Take.LAST, listOf(Seen.Value), 0.5, by = "w", working = reading)))
+        app("a.new", at(9.0, d + 2), 1)
+        Chronicle(book, at(0.0, d - 20), listOf(measure), Gathers()).let { c -> (Chronicle.number(at(0.0, d - 20))..Chronicle.number(at(0.0, d + 10))).forEach { c.write(it, at(0.0, d + 10)) } }
+        assertEquals("it had long come when its first entry did", setOf("a.chat", "a.reader", "a.new"), seen[d - 10])
+        val apps = known(book, "plans").apps - "a.new"
         assertEquals(setOf("a.chat", "a.reader"), apps.keys)
         apps.getValue("a.chat").run { assertEquals(listOf("social", at(0.0, d - 900), listOf(at(0.0, d - 400), at(9.0))), listOf(category, installed, updates)) }
     }
@@ -372,6 +380,95 @@ class RowsTest {
 
     private fun Kept(chapters: List<Chapter>, book: Book) = Kept(Side.entries.associateWith { chapters }, book = book)
 
+    /** Nobody has written anything of their own, and whoever asks for all of time gets an answer all the same. */
+    @Test(timeout = 20_000)
+    fun askingForAllThatWasEverWrittenComesToAnEnd() {
+        val book = book()
+        book.event("phone.notices", at(10.0), "id" to "n1", "app" to "a.chat", "kind" to "msg", "from" to "Friend Invented")
+        book.event("phone.notice_words", at(10.0), "of" to "n1", "text" to "Marmalade")
+        val known = known(book, "plans")
+        assertEquals(0, known.texts("own_words", Long.MIN_VALUE, Long.MAX_VALUE).count())
+        assertEquals(1, known.texts("others_words", Long.MIN_VALUE, Long.MAX_VALUE).count())
+    }
+
+    /** What the watch says holds for as long as it is worn, and a phone that counts for an hour doesn't know the day. */
+    @Test
+    fun aDayThatWasHardlyHeardIsMissingAlsoWhereAnotherAppKeepsIt() {
+        val book = book(at(0.0, d - 20) to at(5.0), at(0.0, d + 2) to at(0.0, d + 10)).series("phone.steps", at(4.2) to listOf(10.0), at(4.3) to listOf(60.0))
+        book.keep("health.heart_rate", at(12.0), at(12.0), "app" to "a.watch", "samples" to listOf(listOf(0, 60)))
+        book.keep("phone.calls", at(13.0), at(13.5), "seconds" to 60, "type" to 1, "number" to "05550101", key = "c1@1")
+        val known = known(book, "steps", "pulse", "phone.calls")
+        assertFalse(d in known.rows("steps") || d in known.rows("pulse"))
+        assertTrue("the phone's own list of calls was read later", d in known.rows("phone.calls"))
+    }
+
+    @Test
+    fun aStateIsFoundHoweverLongAgoItBegan() {
+        val book = book(at(0.0, d - 100) to at(0.0, d + 10))
+        book.event("phone.power", at(9.0, d - 90), "charger" to true).event("phone.power", at(10.0, d - 90), "charger" to false)
+        fun food(t: Long, version: Int, vararg more: Pair<String, Any?>) = book.keep("guna.food", t, t, "payload" to mapOf("protein" to version), *more, key = "f$t@$version")
+        food(at(9.0, d - 95), 1)
+        food(at(9.0, d - 80), 1)
+        food(at(9.0, d - 80), 2, "withdrawn" to true)
+        val seen = java.util.TreeMap<Long, List<Long?>>()
+        val gathers = Gathers(Rows.own)
+        val reading = Reading(setOf("rows:charging", "rows:guna.food")) { day ->
+            seen[day.day.number] = listOf("charging", "guna.food").map { day.stateAt(it, day.day.to)?.at }
+            Amount(1.0)
+        }
+        val measure = Measure("one", "One", "times", listOf(Way("w", "worked", From.WORKED, Take.LAST, listOf(Seen.Value), 0.5, by = "w", working = reading.with(gathers))))
+        val began = at(0.0, d - 100)
+        val all = Chronicle(book, began, listOf(measure), gathers.asking(setOf("charging"))).let { c -> (Chronicle.number(began)..Chronicle.number(at(0.0, d + 10))).map { c.write(it, at(0.0, d + 10)) } }
+        assertEquals(emptyList<String>(), all.flatMap { it.trouble })
+        assertEquals(setOf(listOf(at(9.0, d - 90), at(9.0, d - 95))), seen.tailMap(d - 78).values.toSet())
+        assertTrue(seen.tailMap(d - 78).size > 80)
+        assertEquals(listOf(null, null), seen.getValue(d - 97))
+        val known = known(book, "charging")
+        assertEquals(null, known.stateAt("charging", at(9.0, d - 91)))
+    }
+
+    @Test
+    fun whatSomebodyNamedIsNoFieldAndNoWord() {
+        val book = book().event("phone.notices", at(9.0), "id" to "n", "app" to "a.chat", "kind" to "Order for Quince Lane")
+        book.keep("guna.food", at(9.0), at(9.0), "payload" to mapOf("nutrients" to mapOf("fat" to 3, "Quince jam" to 4), "portion" to "A Quince or two"), key = "f@1")
+        val known = known(book, "phone.notices", "guna.food")
+        assertEquals(setOf("app"), known.rows("phone.notices").getValue(d).single().words.keys)
+        known.rows("guna.food").getValue(d).single().run { assertEquals(setOf("nutrients.fat", "portion") to emptySet<String>(), fields.keys to words.keys) }
+    }
+
+    @Test
+    fun aPieceThatIsPlayedTwiceIsTwo() {
+        val book = book()
+        for (i in 0 until 3) book.event("phone.playing", at(9.0) + i * 180 * SECOND, "app" to "a.player", "state" to "playing", "title" to "One", "by" to "A Band", "length_s" to 180, "at_s" to 0)
+        assertEquals(listOf(180.0, 180.0, 180.0), rows(book, "pieces").map { it.fields["seconds"] })
+    }
+
+    @Test
+    fun theDayBeginsWhereItBegins() {
+        val one = Invented(618, 20)
+        val chapters = Chronicle(one, one.start, emptyList(), Gathers().asking(setOf("steps"))).let { c -> (Chronicle.number(one.start)..Chronicle.number(one.end - 1)).map { c.write(it, one.end) } }
+        val begins = chapters.flatMap { it.days }.associate { it.number to it.from }
+        val rows = chapters.flatMap { it.rows }.filter { it.name == "steps" }
+        assertTrue(rows.count { p -> p.rows.first().at == begins[p.day] } > 15)
+        assertTrue(rows.all { p -> p.rows.drop(1).all { it.at % (5 * MIN) == 0L } })
+    }
+
+    /** Days that somebody leaves out are never opened. */
+    @Test
+    fun aChoiceOfDaysOpensOnlyItsOwn() {
+        val opened = ArrayList<Long>()
+        val all = object : Known by Kept(emptyList()).known(Side.WITH) {
+            override fun rows(name: String): Map<Long, List<Row>> = Dated(listOf(1L, 2L, 3L, 4L)) { opened += it; listOf(Row(it)) }
+        }
+        val some = Chosen(all) { it % 2 == 0L }.rows("looks")
+        assertEquals(setOf(2L, 4L), some.keys)
+        assertEquals(emptyList<Long>(), opened)
+        assertEquals(listOf(2L, 4L), some.values.flatten().map { it.at })
+        assertEquals(listOf(2L, 4L), opened)
+        assertNull(some[3])
+    }
+
+    // One reads what another has gathered
     // One reads what another has gathered
 
     @Test
@@ -463,10 +560,10 @@ class RowsTest {
             "sly" to Computation { w -> mapOf("looks" to w.known.rows("looks").size) },
             "slyer" to Computation { w -> mapOf("texts" to w.known.texts("titles", 0, Long.MAX_VALUE).count()) },
         )
-        val spells = mapOf("offs" to { known: Known -> known.rows("looks").values.flatten().map { Spell(it.at, null) } + Spell(at(1.0), at(2.0)) }, "none" to { _: Known -> emptyList() })
+        val spells = mapOf("offs" to { known: Known -> known.rows("looks").values.flatten().map { Spell(it.at, null) } + Spell(at(1.0), at(2.0)) }, "none" to { _: Known -> emptyList() }, "hidden" to { known: Known -> known.rows("charging").keys.map { Spell(it, null) } })
         val asks = method("rows:looks", "rows:phone.settings", "texts:titles", "spells:offs", "known:apps", "known:nameOf")
         val register = Register.of(
-            mapOf("body" to file(asks, method("rows:uses", id = "sly") + ("compute" to "sly"), method("rows:looks", id = "slyer") + ("compute" to "slyer"), method("rows:sound", "spells:none", "texts:notes", id = "lacks"), method("rows:sound", "rows:looks", id = "some") + ("compute" to "sly"))),
+            mapOf("body" to file(asks, method("rows:uses", id = "sly") + ("compute" to "sly"), method("rows:looks", id = "slyer") + ("compute" to "slyer"), method("rows:sound", "spells:none", "texts:notes", id = "lacks"), method("rows:sound", "rows:looks", id = "some") + ("compute" to "sly"), method("spells:hidden", id = "hides"))),
             computes.keys, spells = spells,
         )
         assertEquals(emptyList<String>(), register.refused.map { "$it" })
@@ -480,6 +577,7 @@ class RowsTest {
                 assertEquals(mapOf("looks" to 2, "bright" to 40.0, "titles" to 1, "apps" to 1, "spells" to listOf(at(1.0), at(9.0), at(9.0, d + 1)), "still" to true, "name" to true), says)
             }
             for (name in listOf("sly", "slyer")) assertEquals(name, Standing.BROKE, all.getValue(name).standing)
+            assertEquals("an entry that reads these spells has to name \"rows:charging\" too", all.getValue("hides").trouble)
             assertEquals("one of them is enough", Standing.RUNS, all.getValue("some").standing)
             all.getValue("lacks").run { assertEquals(Standing.LACKS to listOf("Where sound goes", "None", "Your notes"), standing to lacks) }
         }
