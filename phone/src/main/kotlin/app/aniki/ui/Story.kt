@@ -46,7 +46,12 @@ enum class Tone(val title: String) { ASLEEP("Asleep"), HOME("At home"), WORK("At
 class Bar(val page: String?, val from: Long, val to: Long, val label: String, val tone: Tone, val sure: Double)
 
 /** [says] is the lane in words, for whoever can't see it. */
-class Lane(val title: String, val bars: List<Bar>, val says: String)
+class Lane(val title: String, val bars: List<Bar>, val says: String) {
+    companion object {
+        /** The one lane whose bars have no length. */
+        const val MARKS = "Marks"
+    }
+}
 
 /** One line of the day, hour by hour. It lasts [from] one time [to] another, is about one [sort] of thing, and [names] those in it. [streams] are where it comes from. */
 class Moment(
@@ -63,6 +68,10 @@ class DayStory(
     val number: Long,
     val span: Span,
     val title: String,
+    /** The weekday of the day, as it stands above the timeline. */
+    val weekday: String,
+    /** The date of the day, without the weekday. */
+    val date: String,
     val summary: String,
     /** The weather and the air of the city that was nearest, or null when nobody knows. */
     val weather: String?,
@@ -88,13 +97,15 @@ class DayStory(
     val later: Long?,
     /** In what the other version differs on this day, or null when it doesn't (V6). */
     val differs: String?,
+    /** A time as it is written on this day. */
+    val clock: (Long) -> String,
 )
 
 /** A date as a strip, from midnight to midnight. Parts of it are shares of that day. */
 class Strip(val number: Long, val label: String?, val parts: List<Triple<Double, Double, Tone>>)
 
 /** Some weeks at a glance. */
-class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?, /** On how many of these days the other version shows something else. */ val differing: Int)
+class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?, /** On how many of these days the other version shows something else. */ val differing: Int, /** The mean of the valid figures of these days, by measure, when there are seven of them. */ val means: List<Pair<String, Double>>)
 
 /** An episode by itself, with the entries it rests on. [subject] leads on to all about the place or the person in it. [wrong] when its owner says so. */
 class EpisodeStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Told>, val more: Int, val subject: Hit?, val wrong: Boolean)
@@ -358,7 +369,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
             lane("Sleep", sleeps, names, span), lane("Places", stays, names, span), lane("Moving", (ways + walks).sortedBy { it.episode.from }, names, span), lane("People", people, names, span),
             Lane("Phone", phone.map { bar(it, names) }, "${phone.size} times, ${Checks.span(phone.sumOf { it.episode.span().shared(span) })} in all"),
             some.music.takeIf { it.isNotEmpty() }?.let { m -> Lane("Sound", m, m.joinToString(", ") { "${it.label} from ${time(it.from, names.zones)} to ${time(it.to, names.zones)}" }) },
-            Lane("Marks", marks.map { Bar(Page.mark(it.at), it.at, it.at, "", Tone.INK, 1.0) }, marks.joinToString(", ") { "${it.word ?: "a mark"} at ${time(it.at, names.zones)}" }).takeIf { marks.isNotEmpty() },
+            Lane(Lane.MARKS, marks.map { Bar(Page.mark(it.at), it.at, it.at, "", Tone.INK, 1.0) }, marks.joinToString(", ") { "${it.word ?: "a mark"} at ${time(it.at, names.zones)}" }).takeIf { marks.isNotEmpty() },
         )
         // A walk that is part of a way on foot is told once. The times at the phone are read off what the phone noted.
         val told = all.filter { k ->
@@ -377,9 +388,10 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val dates = open(names, now)
         DayStory(
             day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE),
+            date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY), date(day.number, DateUtils.FORMAT_SHOW_DATE),
             if (silent && early && (moments.isNotEmpty() || files.isNotEmpty())) "From before Aniki. What is here comes from your photos and files." else summary,
             weather(day), if (silent) emptyList() else lanes, heart(span), hours(span, names.zones), moments, some.ahead(), some.missed.map { Span(it.from, it.to) }, goes(day, names, now), now in day.from..day.to, files, others(day.number, names),
-            (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last }, differs(day),
+            (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last }, differs(day), { time(it, names.zones) },
         )
     }
 
@@ -460,6 +472,25 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         }
     }
 
+    /** Who is in the owner's life, or null when nothing was worked out yet (S18). */
+    suspend fun circle(now: Long = System.currentTimeMillis()): Circle? = withContext(Dispatchers.IO) {
+        val names = names()
+        made.dates()?.let { circle(contacts(names), names.zones.day(now), it.first) }
+    }
+
+    /** Everybody there ever was contact with, by name, with the date of the last one. */
+    suspend fun everybody(): List<Hit> = withContext(Dispatchers.IO) {
+        contacts(names()).entries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.key.first }).map { (who, days) ->
+            val (name, group) = who
+            Hit(Page.tie(if (group) Tie.GROUP else Tie.PERSON, name), name, "${if (group) "A group, last" else "Last"} on ${date(days.max(), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}")
+        }
+    }
+
+    /** The dates of contact with each person and each group. Whoever only wrote to a group or by mail wasn't in touch with the owner. */
+    private fun contacts(names: Names): Map<Pair<String, Boolean>, Set<Long>> = listOf(Tie.PERSON, Tie.GROUP).flatMap(made::ties)
+        .groupBy({ called(it.tie, it.name, names) to (it.tie == Tie.GROUP) }, { bond -> bond.days.filter { it.often > 0 }.map { it.day } })
+        .mapValues { it.value.flatten().toSet() }.filterValues { it.isNotEmpty() }
+
     /** Whom and what there was to do with on one day, those with the most first. */
     private fun others(number: Long, names: Names): List<Hits> {
         val all = made.on(number)
@@ -493,9 +524,13 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val out = all.of(Kind.STAY).filter { tone(it, names) != Tone.HOME && it.episode.what != null }.sumOf { it.episode.span().shared(Span(from, to)) }
         val some = strips.count { it.parts.isNotEmpty() }.coerceAtLeast(1)
         val said = listOfNotNull(nights.takeIf { it.isNotEmpty() }?.let { "asleep ${Checks.span(it.sum() / it.size)} a day" }, "away from home ${Checks.span(out / some)} a day")
+        val means = if (count == 7) listOf("sleep_hours", "screen_hours", "steps").mapNotNull { id ->
+            val values = numbers.mapNotNull { n -> made.figures(n).firstOrNull { it.measure == id && it.valid }?.value }
+            if (values.isEmpty()) null else id to values.average()
+        } else emptyList()
         Spread(
             if (count > 60) "The year to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}" else dates(numbers.first, numbers.last), strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}.",
-            (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last }, differing(from, to, names.zones),
+            (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last }, differing(from, to, names.zones), means,
         )
     }
 
@@ -716,7 +751,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val date = LocalDate.ofEpochDay(number)
         val here = java.util.Locale.getDefault()
         return when {
-            count <= 7 -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, here)
+            count <= 7 -> "${date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, here)} ${date.dayOfMonth}"
             count <= 60 -> if (date.dayOfWeek == java.time.DayOfWeek.MONDAY) written(number, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) else null
             else -> if (date.dayOfMonth == 1) date.month.getDisplayName(java.time.format.TextStyle.NARROW, here) else null
         }

@@ -289,6 +289,15 @@ class MadeTest {
         assertTrue("${place.others.map { it.title }}", place.others.map { it.title }.containsAll(listOf("People you were in touch with there", "Apps you used there")))
         assertEquals(listOf("Calls", "People"), finder.restsOn(listOf("phone.calls")).map { it.title })
 
+        // S18: who is in this life, by calls and messages alone.
+        val circle = timed("the people", 1_000) { story.circle(now) }!!
+        assertTrue("${circle.says}", circle.says!!.startsWith("You are in touch with ") && circle.most.size == 5)
+        assertTrue("${circle.most.map { it.name }}", circle.most.any { it.name == "Friend 1" } && circle.most.all { it.weeks.size == 26 })
+        val everybody = timed("everybody", 1_000) { story.everybody() }
+        assertEquals(circle.people + circle.groups, everybody.size)
+        assertEquals(everybody.size, everybody.map { it.page }.distinct().size)
+        assertTrue("${everybody.map { it.title }}", everybody.single { it.title == "The hikers" }.about.startsWith("A group, last on "))
+
         // T5: whoever is left out is so by all their names.
         for (key in friend.keys) app.prefs.leave(friend.part, key, true)
         assertTrue(finder.tie(Tie.PERSON, "Friend 1")!!.left && !finder.tie(Tie.PERSON, "Friend 2")!!.left)

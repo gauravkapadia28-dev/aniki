@@ -1,13 +1,17 @@
 package app.aniki.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.aniki.core.Plain
 import app.aniki.engine.Method
 import app.aniki.engine.Register
 import app.aniki.engine.Result
@@ -143,81 +148,95 @@ fun PortraitScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
 @Composable
 internal fun PortraitPage(all: Understood?, actions: Actions, inset: PaddingValues, judge: (Learned, String?) -> Unit = { _, _ -> }, ask: @Composable () -> Unit = {}) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    var whole by rememberSaveable { mutableStateOf("") }
+    // The folds that are open, by their names.
+    var unfolded by rememberSaveable { mutableStateOf("") }
     ListPage(inset) {
-        item { Heading("What Aniki understands so far", all?.about ?: "Reading…") }
+        item { Heading("What Aniki understands so far", if (all == null) "Reading…" else if (all.days == 0L) "Nothing has been recorded yet." else "From ${many(all.days, "day")}") }
         if (all == null) return@ListPage
         fun toggle(id: String) = { open = if (open == id) null else id }
-        if (all.news.isNotEmpty()) {
-            item { Title("New since you last looked") }
-            items(all.news.take(NEW), key = { "new ${it.one.id}" }) { news ->
+        fun fold(name: String, title: String, about: String, inside: LazyListScope.() -> Unit) {
+            val names = unfolded.split(' ')
+            item(key = "fold $name") { Fold(title, about, name in names) { unfolded = (if (name in names) names - name else names + name).joinToString(" ") } }
+            if (name in names) inside()
+        }
+        itemsIndexed(all.opening.some, key = { _, it -> "first ${it.id}" }) { i, one ->
+            val key = "first ${one.id}"
+            LearnedLine(one, null, open == key, actions, judge, toggle(key), first = i == 0, chart = all.opening.chart.takeIf { i == 0 })
+        }
+        item { Into("People", "Who is in your life, and how that changes") { actions.open(Page.PEOPLE) } }
+        if (all.news.isNotEmpty()) fold("new", "New since you last looked", many(all.news.size, "sentence")) {
+            items(all.news, key = { "new ${it.one.id}" }) { news ->
                 val key = "new ${news.one.id}"
                 LearnedLine(news.one, news.before, open == key, actions, judge, toggle(key))
             }
-            if (all.news.size > NEW) item { Quiet("And ${all.news.size - NEW} more, below.", Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
         }
-        item { ask() }
-        for (story in all.areas) {
-            val name = story.area.name
-            item(key = name) { Title(story.area.title) }
-            val best = Ground.entries.flatMap { g -> story.some.filter { it.ground == g }.take(if (g == Ground.OPEN) 1 else BEST) }
-            val shown = if (name in whole.split(' ')) story.some else best
-            items(shown, key = { it.id }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }
-            if (story.some.size > best.size) item(key = "all $name") {
-                TextButton(onClick = { whole = if (name in whole.split(' ')) whole.split(' ').minus(name).joinToString(" ") else "$whole $name" }, Modifier.padding(horizontal = 8.dp)) {
-                    Text(if (shown.size > best.size) "Show less" else "${story.area.title}: show all ${story.some.size}")
-                }
-            }
+        for (story in all.areas) fold(story.area.name, story.area.title, many(story.some.size, "sentence")) {
+            items(story.some, key = { it.id }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }
         }
-        if (all.nothing.isNotEmpty()) {
-            item { Title("Looked, and found nothing") }
+        if (all.nothing.isNotEmpty()) fold("nothing", "Looked, and found nothing", many(all.nothing.size, "question")) {
             items(all.nothing, key = { "nothing ${it.id}" }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }
         }
-        if (all.open.isNotEmpty()) {
-            item { Title("Can't tell yet") }
+        if (all.open.isNotEmpty()) fold("open", "Can't tell yet", listOfNotNull(many(all.open.size, "question"), all.next).joinToString(". ")) {
             items(all.open, key = { "open ${it.id}" }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }
         }
-        if (all.score != null || all.agreed != null) {
-            item { Title("How often Aniki was right") }
-            all.score?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
-            all.agreed?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
-            if (all.scores.size > 1) item { Facts(all.scores, null) {} }
+        (all.score ?: all.agreed)?.let { told ->
+            fold("score", "How often Aniki was right", told.substringBefore(". ").removeSuffix(".")) {
+                all.score?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
+                all.agreed?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
+                if (all.scores.size > 1) item { Facts(all.scores, null) {} }
+            }
         }
-        if (all.left.isNotEmpty()) item { Title("Not looked into, because you asked") }
-        items(all.left, key = { "left ${it.id}" }) { one ->
-            Line(one.says, "") { TextButton(onClick = { judge(one, null) }) { Text("Look into it again") } }
+        if (all.left.isNotEmpty()) fold("left", "Not looked into, because you asked", many(all.left.size, "sentence")) {
+            items(all.left, key = { "left ${it.id}" }) { one ->
+                Line(one.says, "") { TextButton(onClick = { judge(one, null) }) { Text("Look into it again") } }
+            }
         }
-        item { Title("More") }
-        item { HitLine(Hit(Page.VERSIONS, "With and without your entries", "Everything is worked out twice. Here both stand side by side."), actions) }
-        item { HitLine(Hit(Page.METHODS, "How it is worked out", "Every method, and what it still waits for"), actions) }
+        item { ask() }
+        item { Into("With and without your entries", "Everything is worked out twice. Here both stand side by side.") { actions.open(Page.VERSIONS) } }
+        if (all.days > 0) item { Quiet(all.about, Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+        item { Into("How it is worked out", "Every method, and what it still waits for") { actions.open(Page.METHODS) } }
     }
 }
 
-/** One sentence. What was seen stands as it is, what Aniki thinks stands on a card of its own colour, and what it can't tell yet is pale. */
+private fun many(n: Number, what: String) = if (n.toLong() == 1L) "1 $what" else "${Plain.count(n.toLong())} ${what}s"
+
+/**
+ * One sentence. What Aniki thinks stands on a card of its own colour, with dots for how sure it is, and what was only seen stands
+ * as it is. What found nothing or can't be told yet is a question, with what came of it below. The [first] of the page is larger, and may have a [chart].
+ */
 @Composable
-private fun LearnedLine(one: Learned, before: String?, open: Boolean, actions: Actions, judge: (Learned, String?) -> Unit, toggle: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
+private fun LearnedLine(one: Learned, before: String?, open: Boolean, actions: Actions, judge: (Learned, String?) -> Unit, toggle: () -> Unit, first: Boolean = false, chart: Columns? = null) {
+    val asks = one.ground == Ground.OPEN || !one.found
+    val card = one.ground == Ground.THINKS && !asks
+    // The percentage and the days wait behind the dots.
+    val sure = one.sure?.takeIf { card }
     val inside: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Show less" else "Show what is behind it", onClick = toggle).padding(horizontal = if (one.ground == Ground.THINKS) 14.dp else EDGE, vertical = if (one.ground == Ground.THINKS) 12.dp else 7.dp)) {
-            if (one.ground != Ground.SEEN) Text(one.ground.title, style = MaterialTheme.typography.labelMedium, color = if (one.ground == Ground.THINKS) scheme.primary else scheme.onSurfaceVariant)
-            Text(one.says, style = if (one.ground == Ground.OPEN) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = if (one.ground == Ground.OPEN) scheme.onSurfaceVariant else scheme.onSurface)
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = if (open) "Show less" else "Show what is behind it", onClick = toggle).padding(horizontal = if (card) 14.dp else EDGE, vertical = if (card) 12.dp else 7.dp),
+        ) {
+            Text(one.says, style = if (first) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge)
             before?.let { Quiet("Aniki changed its mind. Before, it was: $it.", Modifier.padding(top = 2.dp)) }
-            if (one.about.isNotEmpty()) Quiet(one.about, Modifier.padding(top = 2.dp))
-            one.said?.doubt?.let { Quiet(it, Modifier.padding(top = 2.dp)) }
+            if (sure != null) Box(Modifier.padding(top = 6.dp)) { Sure(Certainty.of(sure)) }
+            else if (!asks) Quiet(one.ground.title, Modifier.padding(top = 2.dp))
+            if (sure == null && one.about.isNotEmpty()) Quiet(one.about, Modifier.padding(top = 2.dp))
+            // The rival of a sentence that was called wrong is said at once (V9).
+            if (one.verdict == Verdict.WRONG) one.said?.doubt?.let { Quiet(it, Modifier.padding(top = 2.dp)) }
             when (one.verdict) {
                 Verdict.RIGHT -> Quiet("You said that's right.", Modifier.padding(top = 2.dp))
                 Verdict.WRONG -> Quiet("You said that's wrong.", Modifier.padding(top = 2.dp))
             }
         }
-        if (open) Behind(one, actions, judge)
+        chart?.let { ColumnsOf(it) }
+        if (open) Behind(one, listOfNotNull(one.about.takeIf { sure != null && it.isNotEmpty() }, one.said?.doubt.takeIf { one.verdict != Verdict.WRONG }), actions, judge)
     }
-    if (one.ground == Ground.THINKS) Card(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 5.dp)) { inside() } else Column(Modifier.fillMaxWidth()) { inside() }
+    if (card) Card(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 5.dp)) { inside() } else Column(Modifier.fillMaxWidth()) { inside() }
 }
 
 /** What is behind a sentence, and where its owner can say what they think of it. Nobody has to. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Behind(one: Learned, actions: Actions, judge: (Learned, String?) -> Unit) = Column(Modifier.padding(bottom = 8.dp)) {
+private fun Behind(one: Learned, lines: List<String>, actions: Actions, judge: (Learned, String?) -> Unit) = Column(Modifier.padding(bottom = 8.dp)) {
+    for (line in lines) Quiet(line, Modifier.padding(horizontal = EDGE, vertical = 2.dp))
     one.said?.moved?.let { ColumnsOf(it) }
     Facts(listOfNotNull(one.by?.let { "How it knows" to it }) + one.said?.facts.orEmpty(), null) {}
     FlowRow(Modifier.padding(horizontal = 8.dp)) {
@@ -228,7 +247,3 @@ private fun Behind(one: Learned, actions: Actions, judge: (Learned, String?) -> 
         one.page?.let { page -> TextButton(onClick = { actions.open(page) }) { Text("What is behind it") } }
     }
 }
-
-/** So many of a kind stand in front in each part, and so many news. */
-private const val BEST = 2
-private const val NEW = 6
