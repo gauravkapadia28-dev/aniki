@@ -37,6 +37,26 @@ class FiguresTest {
         for (measure in Register.own.measures) assertTrue(measure.id, figures(none, measure.id).all { it.value == null })
     }
 
+    /** L6: the recorder was up all the time, but what was erased is unknown and not zero. */
+    @Test
+    fun whatWasErasedIsUnknown() {
+        val one = Invented(601, 40)
+        val gone = Span(one.start + 15 * DAY, one.start + 20 * DAY)
+        fun less(vararg blank: Invented.Said) = one.with(*blank).let { book ->
+            object : Book {
+                override fun read(stream: String, from: Long, to: Long) = book.read(stream, from, to).filter { stream.startsWith("recorder.") || it.t1 < gone.from || it.t0 >= gone.to }
+                override fun lives() = book.lives()
+            }
+        }
+        fun within(book: Book) = chapters(one, book).flatMap { it.figures }.filter { it.day in Math.floorDiv(gone.from, DAY) + 2..Math.floorDiv(gone.to, DAY) - 2 && it.value != null }
+        assertTrue("without the note, silence counts", within(less()).any { it.measure == "steps" })
+        assertEquals(emptyList<Figure>(), within(less(Invented.Said(BLANK, gone.from, gone.to - 1))))
+        val some = within(less(Invented.Said(BLANK, gone.from, gone.to - 1, "source" to "steps")))
+        assertTrue("one source alone", some.isNotEmpty() && some.none { it.measure == "steps" })
+        val heard = one.with(Invented.Said(BLANK, gone.from, gone.to - 1)).listening("steps", one.start, one.end)
+        assertEquals(one.listening("steps", one.start, one.end).sumOf { it.length - it.shared(gone) }, heard.sumOf { it.length })
+    }
+
     /** The weather of a date and Samsung's sums of a day begin at midnight, hours before the day that they belong to. */
     @Test
     fun whatIsToldOfADateBelongsToThatDate() {

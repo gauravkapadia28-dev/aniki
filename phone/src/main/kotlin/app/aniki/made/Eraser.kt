@@ -48,7 +48,10 @@ class Eraser(private val ledger: Ledger) {
 
     /** Everything that a source has brought. [brings] are its streams, as its doors name them. */
     fun source(brings: List<String>): Picked =
-        Picked(ledger.names().filter { name -> brings.any { it == name || it.endsWith(".*") && name.startsWith(it.dropLast(1)) } }.flatMapTo(HashSet()) { ledger.numbers(it) })
+        Picked(names(brings).flatMapTo(HashSet()) { ledger.numbers(it) })
+
+    /** The streams in the ledger that [brings] stands for. */
+    fun names(brings: List<String>): List<String> = ledger.names().filter { name -> brings.any { it == name || it.endsWith(".*") && name.startsWith(it.dropLast(1)) } }
 
     /**
      * Whatever tells where a place is: positions near it, also those in photos, the networks there, the mobile cells during the [stays] and the weather of those days. That

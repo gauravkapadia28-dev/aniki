@@ -30,7 +30,7 @@ class Erasing(private val app: Aniki, private val story: Story, private val find
         val (title, about, meant) = when (what.substringBefore(':')) {
             "source" -> Triple(
                 "Everything from \"${app.recorder.state.value.sources.firstOrNull { it.source.id == name }?.source?.title ?: name}\"",
-                "All that this source has brought since the beginning. It stays switched on. If nothing new is to come either, switch it off as well.", Meant.Source(name),
+                "All that this source has brought since the beginning. A note stays that nothing is known of it until today. The source stays switched on. If nothing new is to come either, switch it off as well.", Meant.Source(name),
             )
             "place" -> Triple(
                 "Where \"${story.place(name.toInt())?.title ?: return@withContext null}\" is",
@@ -48,7 +48,7 @@ class Erasing(private val app: Aniki, private val story: Story, private val find
             } ?: return@withContext null
             else -> {
                 val hours = story.hours(name.toLong()) ?: return@withContext null
-                Triple("${hours.title}, ${hours.says(from)} to ${hours.says(to)}", "Everything that every source recorded in this time. What the recorder says about itself stays.", Meant.Stretch(from, to))
+                Triple("${hours.title}, ${hours.says(from)} to ${hours.says(to)}", "Everything that every source recorded in this time. What the recorder says about itself stays, with a note that nothing is known of this time any more.", Meant.Stretch(from, to))
             }
         }
         val picked = app.erasure.picked(meant)

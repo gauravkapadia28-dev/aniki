@@ -257,6 +257,8 @@ class EraseTest {
         assertEquals("nothing else reaches into it", emptyList<String>(), left.map { it.entry.stream })
         assertTrue("the recorder's own words stay", all().any { it.entry.stream == "recorder.source" })
         assertTrue(scribe.write())
+        val blank = all().single { it.entry.stream == "recorder.blank" }.entry
+        assertEquals("one note says that nothing is known of it", Triple(from, to, emptySet<String>()), Triple(blank.t0, blank.t1, Json.fields(Entry.text(blank.enc, blank.body)).keys))
         assertTrue("nobody was at the phone then", made.episodes(from, to, listOf(Kind.SESSION, Kind.WALK, Kind.CALL)).isEmpty())
     }
 
@@ -434,6 +436,8 @@ class EraseTest {
         val sums = counts()
         erasure.erase(Meant.Source("calls"), one.end)
         assertEquals(sums - "phone.calls", counts())
+        val blank = all().single { it.entry.stream == "recorder.blank" }.entry
+        assertEquals("calls" to one.end, Json.fields(Entry.text(blank.enc, blank.body))["source"] to blank.t1)
     }
 
     @Test

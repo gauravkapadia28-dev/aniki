@@ -39,14 +39,23 @@ interface Book {
 
 /**
  * When [source] was listening: while the recorder was up, and as long as the recorder didn't write that the source was
- * off, waiting or missing. Only then does silence mean that nothing happened.
+ * off, waiting or missing, or that nothing is known of the time any more. Only then does silence mean that nothing happened.
  */
 fun Book.listening(source: String, from: Long, to: Long): List<Span> {
     val lives = lives().filter { it.alive >= from && it.started <= to }
     // Each time it starts, the recorder says anew how every source stands.
     val states = read("recorder.source", (lives.minOfOrNull { it.started } ?: return emptyList()) - 1_000, to).filter { it.text("source") == source }
+    val blank = read(BLANK, from, to).filter { it.text("source").let { of -> of == null || of == source } }.map { Span(it.t0, it.t1 + 1) }
     return lives.flatMap { life ->
         val said = states.filter { it.t0 >= life.started - 1_000 && it.t0 <= life.alive }
         said.mapIndexedNotNull { i, page -> if (page.text("state") == "working") Span(page.t0, said.getOrNull(i + 1)?.t0 ?: life.alive) else null }
-    }.map { Span(maxOf(it.from, from), minOf(it.to, to)) }.filter { it.length > 0 }.merged(60_000)
+    }.map { Span(maxOf(it.from, from), minOf(it.to, to)) }.filter { it.length > 0 }.merged(60_000).without(blank)
+}
+
+/** The recorder's note that nothing is known of a time any more, because it was erased. */
+const val BLANK = "recorder.blank"
+
+/** What is left of these when the time of [others] is taken out. */
+internal fun List<Span>.without(others: List<Span>): List<Span> = others.fold(this) { left, gone ->
+    if (left.none(gone::touches)) left else left.flatMap { listOf(Span(it.from, minOf(it.to, gone.from)), Span(maxOf(it.from, gone.to), it.to)) }.filter { it.length > 0 }
 }

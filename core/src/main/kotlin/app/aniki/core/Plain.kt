@@ -223,6 +223,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             )
             "recorder.cost" -> Worded("What Aniki took from the battery")
             "recorder.note" -> Worded("Aniki noted something", listOfNotNull(text("note")))
+            "recorder.blank" -> Worded("Nothing is known of this time any more", listOfNotNull(text("source")?.let { "Of one source: ${words(it)}" }))
             "recorder.erased" -> Worded("You erased something for good", listOfNotNull(long("entries")?.let { "$it entries" }))
             else -> when {
                 e.stream.startsWith(Streams.HEALTH) -> body(e, o)

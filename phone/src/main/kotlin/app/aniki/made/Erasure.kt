@@ -2,6 +2,9 @@ package app.aniki.made
 
 import android.content.Context
 import app.aniki.core.Doors
+import app.aniki.core.Entry
+import app.aniki.core.Json
+import app.aniki.engine.BLANK
 import app.aniki.engine.Kind
 import app.aniki.engine.Numbers
 import app.aniki.engine.Span
@@ -68,11 +71,20 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
     /** Erases it. The recorder has to stand still meanwhile, or what it is just holding would come in afterwards. */
     fun erase(meant: Meant, now: Long = System.currentTimeMillis()): Erased = scribe.alone {
         val picked = picked(meant)
-        val note = ledger.erase(picked.numbers, picked.instead, backup.holding(picked.numbers), now, zone(now))
+        // The recorder was up and its sources were on, so without a word the time would count as one in which nothing happened.
+        val blank = when (meant) {
+            is Meant.Stretch -> blank(meant.from, minOf(meant.to, now), null)
+            is Meant.Source -> ledger.earliest(eraser.names(Doors.of(meant.id).flatMap { it.brings }), 0)?.let { blank(it, now, meant.id) }
+            else -> null
+        }
+        val note = ledger.erase(picked.numbers, picked.instead + listOfNotNull(blank).map { it to null }, backup.holding(picked.numbers), now, zone(now))
         // All of it is made anew from what is left.
         made.delete()
         note
     }
+
+    private fun blank(from: Long, to: Long, source: String?): Entry? =
+        if (to < from) null else Entry.packed(BLANK, from, to, zone(from), 1, Json.obj(*listOfNotNull(source?.let { "source" to it }).toTypedArray()))
 
     /** Puts one new file in the place of the backups in [files], and drops the copies that lie beside the ledger. */
     fun renew(files: List<String>, now: Long = System.currentTimeMillis()) {
