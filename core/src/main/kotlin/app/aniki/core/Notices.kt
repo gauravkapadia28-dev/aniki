@@ -34,7 +34,7 @@ class Posted(
  *
  * Apps show the same thing again and again. What says nothing new makes no entry.
  */
-class Notices(private val zone: (Long) -> Int) {
+class Notices(private val same: (String, String) -> Boolean = { a, b -> a == b }, private val zone: (Long) -> Int) {
     private class Seen(val first: Long) {
         var said: List<String?> = emptyList()
         var kept: Long? = null
@@ -48,17 +48,22 @@ class Notices(private val zone: (Long) -> Int) {
 
     /** Apps, and people or conversations, that the owner has left out. Nothing about them is kept. */
     @Volatile var withoutApps: Set<String> = emptySet()
-    @Volatile var withoutPeople: Set<String> = emptySet()
+    var withoutPeople: Set<String> = emptySet()
+        set(value) {
+            field = value
+            people = LeftOut(value, same)
+        }
+    @Volatile private var people = LeftOut(emptySet(), same)
 
     fun posted(p: Posted): List<Entry> {
         if (p.app in withoutApps || p.stands) return emptyList()
-        if (p.chat in withoutPeople || (personal(p) && p.title in withoutPeople)) return emptyList()
+        if (p.chat in people || (personal(p) && p.title in people)) return emptyList()
         val before = seen[p.id]
         val now = before ?: Seen(p.at).also { seen[p.id] = it }
         val last = now.said
         now.said = listOf(p.title, p.text)
         if (p.lines.isNotEmpty()) {
-            val new = p.lines.filter { it !in now.lines && it.who !in withoutPeople }
+            val new = p.lines.filter { it !in now.lines && it.who !in people }
             now.lines = p.lines.toSet()
             return new.flatMap { line -> entries(p, line.at, from = line.who, own = line.who == null, title = null, text = line.text) }
         }

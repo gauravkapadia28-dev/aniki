@@ -3,8 +3,10 @@ package app.aniki.made
 import android.content.Context
 import app.aniki.core.Doors
 import app.aniki.engine.Kind
+import app.aniki.engine.Numbers
 import app.aniki.engine.Span
 import app.aniki.record.Backup
+import app.aniki.record.Prefs
 import app.aniki.store.Erased
 import app.aniki.store.Ledger
 import java.io.File
@@ -38,7 +40,7 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
         is Meant.Stretch -> eraser.stretch(meant.from, meant.to)
         is Meant.Source -> eraser.source(Doors.of(meant.id).flatMap { it.brings })
         is Meant.Stream -> eraser.source(listOf(meant.name) + if (meant.name == "file.chat") listOf("file.chat_words") else emptyList())
-        is Meant.Person -> eraser.person(meant.names)
+        is Meant.Person -> eraser.person(alsoLeftOut(meant.names))
         is Meant.Place -> {
             val made = made.with
             val atlas = made.atlas()
@@ -46,6 +48,15 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
             val stays = here.flatMap { (chapter, place) -> made.stays(chapter, place) }.filter { it.episode.kind == Kind.STAY }.map { Span(it.episode.from, it.episode.to) }
             atlas.sites.getOrNull(meant.site - 1)?.let { eraser.place(it, stays) } ?: Picked(emptySet())
         }
+    }
+
+    /** [who], and what else those of them go by who are left out. Of them the ledger has no contact. */
+    private fun alsoLeftOut(who: Collection<String>): Set<String> {
+        val out = who.toMutableSet()
+        // A page can have a number as a text message wrote it, and the note as the contacts do.
+        fun meant(name: String) = who.any { it == name || Numbers.isOne(it) && Numbers.isOne(name) && Numbers.same(it, name) }
+        for ((one, others) in Prefs(context).alike) if ((others + one).any(::meant)) out += others + one
+        return out
     }
 
     /** Copies of an earlier state of the ledger that lie beside it. */

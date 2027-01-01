@@ -45,6 +45,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.app_data` | import | How many bytes each app received and sent in one stretch, as Android counted them. `rows` hold an app, `mobile` or `wifi`, the bytes received and the bytes sent. What was sent and to whom isn't known. |  |
 | `phone.diary` | import | Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery |  |
 | `phone.calls` | import | The phone's call list |  |
+| `phone.contacts` | event | A name in the phone's contacts and the `numbers` that are its own, only of people that a call, a text or a notification came from or went to. A number that stands under two names is left out, because it may be a shared line; if it was this name's alone before, it stands under `shared`. Stored when it is new or has changed |  |
 | `phone.notices` | event | Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation |  |
 | `phone.notice_words` | event | What notifications said, apart from who and when, so that it can be erased by itself. `of` names the entry in `phone.notices`. One-time codes, passwords and card numbers are taken out |  |
 | `phone.notices_gone` | event | How a notification went away, and how many seconds after it came |  |

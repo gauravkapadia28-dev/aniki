@@ -98,6 +98,10 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "phone.device" -> Worded("This phone", listOfNotNull(listOfNotNull(text("maker"), text("model")).joinToString(" ").ifEmpty { null }, text("android")?.let { "Android $it" }))
             "phone.sensors" -> Worded("The phone has ${(o["sensors"] as? List<*>)?.size ?: 0} sensors")
             "phone.calls" -> call(long("type")?.toInt(), text("name") ?: text("number") ?: "a hidden number", long("seconds") ?: 0).let { Worded(it, listOfNotNull(text("number")?.let { n -> "Number $n" })) }
+            "phone.contacts" -> Worded(
+                text("name")?.let { "$it is in your contacts" } ?: spec.title,
+                (o["numbers"] as? List<*>).orEmpty().map { "Number $it" }.ifEmpty { if ("numbers" in o) listOf("Without a number that is only theirs") else emptyList() },
+            )
             "phone.notices" -> Worded(notice(o), listOfNotNull(text("app")?.let { "In ${app(it)}" }, text("chat")?.takeIf { it != text("from") }?.let { "In the conversation $it" }, if (yes("lasting")) "It stays for as long as something goes on" else null))
             "phone.notice_words" -> Worded(text("title") ?: "What a notification said", listOfNotNull(text("text")))
             "phone.notices_gone" -> Worded(

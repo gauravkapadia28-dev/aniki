@@ -45,7 +45,7 @@ class Row(val from: Long, val to: Long, val fields: List<Pair<String, Any>>, val
 class Outcome(val new: Int, val known: Int, val left: Int)
 
 /** Reads a file that the owner picked, and stores its rows, each of them once. */
-class Added(private val files: ContentResolver, private val ledger: Ledger, private val looks: Looks, private val prefs: Prefs, private val zone: ZoneId = ZoneId.systemDefault()) {
+class Added(private val files: ContentResolver, private val ledger: Ledger, private val looks: Looks, private val prefs: Prefs, private val zone: ZoneId = ZoneId.systemDefault(), private val namesakes: Namesakes = Namesakes(prefs, ledger)) {
     /** Reads [uri]. Stores nothing, but the log has it. */
     fun open(uri: Uri): Opened {
         check(prefs.recording) { "Aniki is paused, and reads nothing" }
@@ -116,7 +116,7 @@ class Added(private val files: ContentResolver, private val ledger: Ledger, priv
         prefs.selves += self
         val others = chat.people - self
         val group = if (others.size > 1) title ?: others.take(3).joinToString(", ") else null
-        val out = prefs.without(Part.PERSON)
+        val out = namesakes.leftOut()
         val here = if (group in out || group == null && others.any { it in out }) emptyList() else chat.messages.filter { it.who !in out }
         val seen = HashMap<String, Int>()
         val entries = here.flatMap { m ->

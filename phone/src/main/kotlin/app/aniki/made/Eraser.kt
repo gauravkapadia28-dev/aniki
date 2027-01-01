@@ -1,5 +1,6 @@
 package app.aniki.made
 
+import app.aniki.core.Contact
 import app.aniki.core.Enc
 import app.aniki.core.Entry
 import app.aniki.core.Fix
@@ -93,12 +94,23 @@ class Eraser(private val ledger: Ledger) {
         return Picked(picked, instead)
     }
 
-    /** Every call, text and message with somebody who goes by these [names] and numbers, or in a group of that name. */
-    fun person(names: Collection<String>): Picked {
+    /** Every call, text and message with somebody who goes by the names and numbers in [who] or by those that the contacts add, or in a group of that name. */
+    fun person(who: Collection<String>): Picked {
+        val contacts = ArrayList<Pair<Long, Contact>>()
+        each("phone.contacts") { s ->
+            val o = said(s)
+            fun all(name: String) = (o[name] as? List<*>).orEmpty().map { "$it" }
+            contacts += s.id to Contact("${o["name"]}", all("numbers"), all("shared"))
+        }
+        contacts.sortBy { it.first }
+        // Who is the same person is told only by how each was seen last, because a number may have gone from one to another.
+        val now = Contact.alike(who.toSet(), contacts.associate { it.second.name to it.second }.values, Numbers::same)
+        val names = now + Contact.former(now, contacts.map { it.second }, Numbers::same)
         val numbers = names.filter(Numbers::isOne)
         fun meant(name: Any?, number: Any? = null): Boolean =
             name is String && (name in names || numbers.any { Numbers.same(it, name) }) || number is String && (number in names || numbers.any { Numbers.same(it, number) })
         val picked = HashSet<Long>()
+        for ((id, contact) in contacts) if (meant(contact.name) || contact.numbers.any { meant(it) }) picked += id
         each("phone.calls") { s -> said(s).let { if (meant(it["name"], it["number"])) picked += s.id } }
 
         val texts = HashSet<Any?>()
