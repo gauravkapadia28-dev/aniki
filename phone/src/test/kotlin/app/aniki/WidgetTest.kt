@@ -84,7 +84,7 @@ class WidgetTest {
 
     @Test
     fun withTheLockOnItSaysNothing() {
-        val view = shown(widgets.one(WidgetSays(LOCKED, "14:30", null), 250, high = true))
+        val view = shown(widgets.one(WidgetSays(LOCKED, "14:30", null), 250, 120f))
         assertEquals("Open Aniki", view.findViewById<TextView>(R.id.line).text.toString())
         assertEquals("", view.findViewById<TextView>(R.id.at).text.toString())
         val band = view.findViewById<ImageView>(R.id.band)
@@ -120,7 +120,7 @@ class WidgetTest {
 
     @Test
     fun theSentenceTheTimeAndTheStrip() {
-        val view = shown(widgets.one(says(), 250, high = false))
+        val view = shown(widgets.one(says(), 250, 48f))
         assertEquals(line, view.findViewById<TextView>(R.id.line).text.toString())
         assertEquals("14:30", view.findViewById<TextView>(R.id.at).text.toString())
         view.findViewById<ImageView>(R.id.band).run {
@@ -137,6 +137,18 @@ class WidgetTest {
             val picture = widgets.picture(band(), wide, high, dark)
             assertTrue("$wide", picture.width <= wide * density && picture.height <= (if (high) 58 else 16) * density + 1)
             assertTrue("$wide: ${picture.width} by ${picture.height}", picture.width * picture.height * 4 <= 1_048_576)
+        }
+    }
+
+    @Test
+    fun theSentenceHasRoomInEverySize() {
+        val long = WidgetSays("You sleep longer on the night after a day on which you have walked for an hour.", "14:30", band())
+        for ((height, lines) in listOf(40f to 1, 72f to 1, 100f to 2, 140f to 2)) {
+            val view = shown(widgets.one(long, 230, height))
+            val row = view.findViewById<View>(R.id.row).layoutParams as android.view.ViewGroup.MarginLayoutParams
+            val strip = view.findViewById<View>(R.id.band).layoutParams.height
+            assertEquals("$height", lines, view.findViewById<TextView>(R.id.line).maxLines)
+            assertTrue("$height: ${row.height} and ${row.topMargin} below $strip", row.height >= 17 && row.height + row.topMargin + strip <= height)
         }
     }
 

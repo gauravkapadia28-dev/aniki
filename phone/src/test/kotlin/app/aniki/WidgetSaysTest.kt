@@ -30,7 +30,7 @@ class WidgetSaysTest {
 
     @Test
     fun theFirstRowThatFitsWins() {
-        val (new, unusual) = "You sleep longer than in the month before." to "Steps, 14,200, far above usual."
+        val (new, unusual) = "You sleep longer than in the month before." to "Steps, 14,200, far above usual"
         says(new, unusual, locked = true, recording = false).run {
             assertEquals("Open Aniki", line)
             assertNull(band)
@@ -50,7 +50,7 @@ class WidgetSaysTest {
 
     @Test
     fun aSentenceWithANameOrTooLongStaysInside() {
-        val unusual = "Steps, 14,200, far above usual."
+        val unusual = "Steps, 14,200, far above usual"
         assertEquals(unusual, says("You talk with ROBIN more than before.", unusual).line)
         assertEquals("Nothing unusual so far.", says("You talk with Robin more than before.", "Longer at mill lane than usual.").line)
         assertEquals(80, "a".repeat(80).let { says(it).line }.length)
