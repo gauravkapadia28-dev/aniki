@@ -66,10 +66,12 @@ class LedgerBook(private val ledger: Ledger, private val now: Long) : Book {
 class Scribe(
     private val context: Context, private val ledger: Ledger, val made: Both, private val register: Register = Register.own, private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private val reads = Chronicle.reads(register.measures)
+    private val gathers = register.gathers
+    private val reads = Chronicle.reads(register.measures, gathers)
 
-    /** The measures that the version alone doesn't know. */
+    /** The measures that the version alone doesn't know, and the rows. */
     private val hidden = register.measures.filter { it.guna }.map { it.id }.toSet()
+    private val hiddenRows = gathers.asked - register.on(Side.ALONE).gathers.asked
 
     private val busy = AtomicBoolean()
 
@@ -325,10 +327,10 @@ class Scribe(
                 fun differing(side: Side): Map<String, List<Figure>>? = made.of(side).within(number).let { all ->
                     sources.associateWith { source ->
                         if (!may()) return null
-                        Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.on(side).measures).write(number, t).figures)
+                        Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.on(side).measures, register.on(side).gathers).write(number, t, rows = false).figures)
                     }
                 }
-                val shared = if (sides.size > 1 && alike(Chronicle.reach(number, register.measures), said, began.values.filterNotNull())) differing(Side.WITH) ?: return else null
+                val shared = if (sides.size > 1 && alike(Chronicle.reach(number, register.measures, gathers), said, began.values.filterNotNull())) differing(Side.WITH) ?: return else null
                 fun mine(side: Side, all: Map<String, List<Figure>>) = if (side == Side.WITH || hidden.isEmpty()) all else all.mapValues { (_, some) -> some.filter { it.measure !in hidden } }
                 for (side in sides) made.of(side).lessen(number, shared?.let { mine(side, it) } ?: differing(side) ?: return)
             }
@@ -361,7 +363,7 @@ class Scribe(
             val began = began(Side.WITH) ?: return
             for (source in sources - done) {
                 if (!may()) return
-                val known = LeftAlone.known(whole, Chronicle(Less.only(book, source, sources), began, register.measures).write(chapter, t).figures, clocks)
+                val known = LeftAlone.known(whole, Chronicle(Less.only(book, source, sources), began, register.measures, gathers).write(chapter, t, rows = false).figures, clocks)
                 val without = LeftAlone.known(whole, kept.less(source, chapter), clocks)
                 kept.alone(chapter, compared.map { Lone(source, it, chapter, it in known, it !in without) })
             }
@@ -376,7 +378,7 @@ class Scribe(
 
     /** What a version sees of the ledger, and since when. */
     private inner class View(val side: Side, val book: Book, val began: Long) {
-        val chronicle = Chronicle(side.of(book), began, register.on(side).measures)
+        val chronicle = Chronicle(side.of(book), began, register.on(side).measures, register.on(side).gathers)
         val written = made.of(side).chapters().associateBy { it.number }
 
         /** What was called wrong is said on another day than the one it is about, so that is looked at by itself. */
@@ -442,13 +444,13 @@ class Scribe(
             learnMoves()
             for (number in (Chronicle.number(views.minOf { it.began })..Chronicle.number(t)).reversed()) {
                 if (!may()) return changed
-                val reach = Chronicle.reach(number, register.measures)
+                val reach = Chronicle.reach(number, register.measures, gathers)
                 val due = views.filter { it.isDue(number, reach, said.about(reach), t, maxAge) }
                 if (due.isEmpty()) continue
                 val through = ledger.newestId
                 val shared = if (alike(reach, said, views.map { it.began })) due.maxBy { it.side }.chronicle.write(number, t) else null
                 for (view in due) {
-                    val chapter = shared?.let { if (view.side == Side.ALONE) it.without(hidden) else it } ?: view.chronicle.write(number, t)
+                    val chapter = shared?.let { if (view.side == Side.ALONE) it.without(hidden, hiddenRows) else it } ?: view.chronicle.write(number, t)
                     broke += chapter.trouble
                     made.of(view.side).put(chapter, through, register.print)
                 }
