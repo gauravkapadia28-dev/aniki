@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -119,6 +120,9 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "passphrase" -> PassphrasePage(model, actions, inset)
         "try" -> TryPage(model, inset)
         "back" -> BackPage(model, actions, inset)
+        "sources" -> SourcesScreen(board, model.numbers.collectAsState().value, actions, inset)
+        "reads" -> ReadsScreen(board, model, actions, inset)
+        "checks" -> ChecksScreen(model.checks.collectAsState().value, actions, inset)
         "gaps" -> GapsScreen(model, actions, inset)
         "battery" -> BatteryScreen(board, model, actions, inset)
         "storage" -> StorageScreen(model, inset)
@@ -127,6 +131,11 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "files" -> FilesPage(model, actions, inset)
         "ask" -> AskPage(id, model, actions, inset)
         "ahead" -> AheadPage(page, model, actions, inset)
+        "people" -> PeoplePage(model, actions, inset)
+        "everybody" -> EverybodyPage(model, actions, inset)
+        "listening" -> ListeningPage(board, model, actions, inset)
+        "gives" -> GivesPage(model, actions, inset)
+        "months" -> MonthsPage(model, actions, inset)
         else -> ReportPage(model, actions, inset)
     }
 }
@@ -163,11 +172,16 @@ private fun AheadPage(page: String, model: MainModel, actions: Actions, inset: P
 
 /** The log of reads. */
 @Composable
-fun ReadsScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
+fun ReadsScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingValues) {
     var limit by rememberSaveable { mutableIntStateOf(150) }
+    var today by rememberSaveable { mutableStateOf(false) }
+    val numbers by model.numbers.collectAsState()
     val looks = fresh(limit) { model.log.looks(null, limit) }
     ListPage(inset) {
         item { Heading("What was read", "Every time Aniki looked somewhere, and what came of it. What the phone reports by itself is counted by the hour. Tap one to see what it brought.") }
+        if (board.recording) item { FilledTonalButton(onClick = actions.roundNow, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) { Text("Read everything now") } }
+        item { Fold("Came in today", if (numbers.today.isEmpty()) "Nothing yet" else null, today) { today = !today } }
+        if (today) cameIn(numbers.today, actions)
         if (looks == null) return@ListPage
         if (looks.isEmpty()) item { Quiet("Nothing read yet.", Modifier.padding(horizontal = EDGE)) }
         itemsIndexed(looks, key = { _, it -> it.newest.id }) { i, it ->
