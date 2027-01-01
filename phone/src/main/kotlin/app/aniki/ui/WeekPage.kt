@@ -17,6 +17,9 @@ import kotlin.math.abs
 
 /** What a week from Monday to Sunday brought (S23). [quiet] says so when nothing was new, changed or unusual. */
 class WeekStory(val title: String, val fresh: List<Hit>, val changed: List<Hit>, val unusual: List<Hit>, val quiet: String?) {
+    /** Whether a link is among them. */
+    val links: Boolean get() = (fresh + changed).any { it.page.startsWith(Page.finding("")) }
+
     companion object {
         /** The number of the week in which a [date] lies, and the first and the last date of one. */
         fun number(date: Long) = Math.floorDiv(date + 3, 7L)
@@ -73,6 +76,7 @@ internal fun WeekScreen(week: Long, model: MainModel, actions: Actions, inset: P
         story.quiet?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 10.dp)) } }
         part("New", story.fresh, actions)
         part("Changed", story.changed, actions)
+        if (story.links) item { Quiet(LinkWords.NOT_WHY, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
         part("Unusual", story.unusual, actions)
     }
 }
