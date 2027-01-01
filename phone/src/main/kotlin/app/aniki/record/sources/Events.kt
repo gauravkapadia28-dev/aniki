@@ -195,6 +195,7 @@ class Operator : Source("operator", "Your network and its country", "Which count
 /** Whether the phone is shown on a car's screen (78.1). Android Auto tells it to any app that asks, so its library isn't needed. */
 class CarScreen : Announced(Doors.CAR, "On the car's screen", "When Android Auto showed the phone on a car's screen.", Group.PLACES) {
     private var before = ""
+    private var unanswered = false
 
     override fun missing(context: Context): String? =
         if (context.packageManager.resolveContentProvider(checkNotNull(door.provider), 0) != null) null else "Android Auto isn't on this phone"
@@ -206,8 +207,20 @@ class CarScreen : Announced(Doors.CAR, "On the car's screen", "When Android Auto
         note(r)
     }
 
-    /** What the call itself says isn't believed, because any app could send it. */
-    override fun heard(r: Recording, intent: Intent) = note(r)
+    /**
+     * What the call itself says isn't believed, because any app could send it. Android Auto may be gone for a moment, while
+     * it is updated for instance. Then it is asked once more on the next round.
+     */
+    override fun heard(r: Recording, intent: Intent) {
+        unanswered = runCatching { note(r) }.isFailure
+    }
+
+    override fun visit(r: Recording) {
+        if (!unanswered) return
+        unanswered = false
+        r.saw(door)
+        note(r)
+    }
 
     private fun note(r: Recording) {
         val uri = Uri.Builder().scheme("content").authority(door.provider).build()
