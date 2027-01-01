@@ -36,7 +36,7 @@ enum class Way(val title: String) {
 
 /** What the owner can leave out of a source, one by one. */
 enum class Part(val title: String, val about: String) {
-    APP("Apps", "An app that is off here is dropped as soon as Android names it: from app use, from the list of apps and from Android's diary."),
+    APP("Apps", "An app that is off here is dropped as soon as Android names it: from app use, from the list of apps and from Android's diary. If it sets your alarm clock, the time is noted without its name."),
     CALENDAR("Calendars", "A calendar that is off here is not asked for."),
     DEVICE("Devices", "A device that is off here is dropped as soon as Android names it. If sound goes to it, that is noted without its name."),
     WIFI("Wi-Fi names", "A Wi-Fi that is off here is recorded as Wi-Fi, without its name."),
@@ -80,6 +80,12 @@ abstract class Source(val id: String, val title: String, val about: String, val 
 
     /** Whether a visit is long work. It then waits for the charger, and for a battery that isn't warm. */
     open val heavy: Boolean get() = false
+
+    /**
+     * The least time between two looks that went well, also on the charger, where the others keep up by the hour, and also
+     * after a restart. Null if more of them do no harm.
+     */
+    open val apart: Long? get() = null
 
     /** Whether each charge brings something to read, however short the time since the last visit. */
     open val atCharge: Boolean get() = false

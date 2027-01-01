@@ -51,7 +51,7 @@ class Contacts(private val namesakes: Namesakes) : Errand(
             val known = Contact.met(all, heard.names, heard.numbers, ::sameNumber).toSet() + all.filter { it.name in before }
             val news = Contact.news(known.filter { c -> c.name !in out && c.numbers.none { it in out } }, stored)
             val t = r.now()
-            look.keep(news.map { Entry.packed(STREAM, t, t, r.zone(t), 1, Json.obj("name" to it.name, "numbers" to it.numbers)) })
+            look.keep(news.map { Entry.packed(STREAM, t, t, r.zone(t), 1, Json.obj("name" to it.name, "numbers" to it.numbers, "shared" to it.shared.ifEmpty { null })) })
         }
     }
 
@@ -67,7 +67,10 @@ class Contacts(private val namesakes: Namesakes) : Errand(
                 val newest = ledger.lastOf(stream)
                 if (before == null) all(ledger, stream, now) else {
                     // By their numbers and not by their times, because a list from long ago may come in late.
-                    for (id in ledger.numbers(stream)) if (id > before) ledger.record(id)?.let(::hear)
+                    for (id in ledger.numbers(stream)) if (id > before) {
+                        if (Thread.interrupted()) throw InterruptedException()
+                        ledger.record(id)?.let(::hear)
+                    }
                 }
                 last[stream] = newest
             }
@@ -112,13 +115,7 @@ class Namesakes(private val prefs: Prefs, private val ledger: Ledger) {
     private var worked: Worked? = null
 
     /** What is left out of the sources, people with everything they go by. */
-    fun without(part: Part): Set<String> = prefs.without(part).let { out ->
-        if (part != Part.PERSON) return@let out
-        if (out.isNotEmpty()) return@let all(out)
-        // With nobody left out, the note about them has no reason to stay.
-        if (prefs.alike.isNotEmpty()) prefs.alike = emptyMap()
-        out
-    }
+    fun without(part: Part): Set<String> = prefs.without(part).let { if (part == Part.PERSON && it.isNotEmpty()) all(it) else it }
 
     fun leftOut() = LeftOut(without(Part.PERSON), ::sameNumber)
 

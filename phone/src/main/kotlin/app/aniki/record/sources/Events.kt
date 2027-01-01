@@ -159,8 +159,11 @@ class NetworkState(private val whereabout: Whereabout) : Source("network", "Wi-F
     }
 }
 
-/** The entry of [stream] that came last, to compare with, so that a start of the recorder isn't taken for a change. */
-private fun Recording.last(stream: String): String = ledger.newest(stream)?.entry?.let { Entry.text(it.enc, it.body) }.orEmpty()
+/**
+ * The entry of [stream] that came last, to compare with, so that a start of the recorder isn't taken for a change. The time
+ * it bears doesn't count, because one that was made while the clock was wrong may seem to come from the future.
+ */
+private fun Recording.last(stream: String): String = ledger.record(ledger.lastOf(stream))?.entry?.let { Entry.text(it.enc, it.body) }.orEmpty()
 
 /** Which country's network the phone is on (72.3). None of the four answers needs a right, and none names the phone or its number. */
 class Operator : Source("operator", "Your network and its country", "Which country's mobile network the phone is on, whether it is roaming, and whose SIM it has. Never your number.", Group.PLACES, Way.ARRIVES) {
@@ -192,6 +195,7 @@ class Operator : Source("operator", "Your network and its country", "Which count
 /** Whether the phone is shown on a car's screen (78.1). Android Auto tells it to any app that asks, so its library isn't needed. */
 class CarScreen : Announced(Doors.CAR, "On the car's screen", "When Android Auto showed the phone on a car's screen.", Group.PLACES) {
     private var before = ""
+    private var unanswered = false
 
     override fun missing(context: Context): String? =
         if (context.packageManager.resolveContentProvider(checkNotNull(door.provider), 0) != null) null else "Android Auto isn't on this phone"
@@ -203,8 +207,20 @@ class CarScreen : Announced(Doors.CAR, "On the car's screen", "When Android Auto
         note(r)
     }
 
-    /** What the call itself says isn't believed, because any app could send it. */
-    override fun heard(r: Recording, intent: Intent) = note(r)
+    /**
+     * What the call itself says isn't believed, because any app could send it. Android Auto may be gone for a moment, while
+     * it is updated for instance. Then it is asked once more on the next round.
+     */
+    override fun heard(r: Recording, intent: Intent) {
+        unanswered = runCatching { note(r) }.isFailure
+    }
+
+    override fun visit(r: Recording) {
+        if (!unanswered) return
+        unanswered = false
+        r.saw(door)
+        note(r)
+    }
 
     private fun note(r: Recording) {
         val uri = Uri.Builder().scheme("content").authority(door.provider).build()
@@ -309,7 +325,8 @@ class Paired : Source("paired", "Paired devices", "Since when you have a watch, 
         off = !adapter.isEnabled
         if (off) return
         r.look(Doors.PAIRED) { look ->
-            val all = adapter.bondedDevices.orEmpty()
+            // Without an answer nobody knows, and that is not "none".
+            val all: Set<BluetoothDevice> = adapter.bondedDevices ?: error("Bluetooth gave no answer")
             look.saw(all.size)
             val without = r.without(Part.DEVICE).map { it.substringBefore('|') }
             val devices = all.filter { it.address !in without }.sortedBy { it.address }
@@ -376,39 +393,52 @@ class PhoneSettings : Source("settings", "Settings you change", "Brightness, fon
     }
 }
 
-/** When the phone got another face (73.6). The picture itself is never read, only its number and its main colours. */
+/**
+ * When the phone got another face (73.6). The picture itself is never read, only its number and its main colours. A note
+ * beside the ledger holds the last number and the days on which it changed, so that a wallpaper that changes by itself
+ * stays unheard for as long as it does so.
+ */
 class Wallpaper : Source("wallpaper", "Wallpaper", "When you gave the phone another wallpaper, and its main colours. The picture itself is never looked at.", Group.PHONE, Way.KEPT) {
     private var busy = false
     override val every get() = ONCE_A_DAY
+    override val apart get() = ONCE_A_DAY
     override val word get() = if (busy) "Your wallpaper changes by itself, on more than $OFTEN of 28 days. That says nothing about you, so for now nothing is noted." else null
+    private var numbered = true
 
-    override fun missing(context: Context): String? =
-        if (WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) >= 0) null else "This phone gives its wallpaper no number"
+    override fun missing(context: Context): String? {
+        if (!numbered) numbered = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) >= 0
+        return if (numbered) null else "This phone gives its wallpaper no number"
+    }
 
     override fun visit(r: Recording) = r.look(Doors.WALLPAPER) { look ->
         val wallpapers = WallpaperManager.getInstance(r.context)
         val number = wallpapers.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        numbered = number >= 0
+        if (!numbered) return@look
         look.saw(1)
-        val before = r.last("phone.wallpaper").ifEmpty { null }?.let { Json.fields(it)["number"] as? Number }?.toInt()
         val t = r.now()
-        // The first one that was ever seen is no change. Once the changes are older than this, it listens again.
-        val first = r.ledger.earliest(listOf("phone.wallpaper"), 0)
-        busy = r.ledger.read("phone.wallpaper", t - 28 * DAY, t).count { it.entry.t0 != first && it.entry.t0 > t - 28 * DAY } > OFTEN
-        if (number != before && !busy) {
-            val colours = wallpapers.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-            val three = listOfNotNull(colours?.primaryColor, colours?.secondaryColor, colours?.tertiaryColor).map { "#%06X".format(it.toArgb() and 0xFFFFFF) }
-            look.keep(listOf(Entry.json("phone.wallpaper", t, r.zone(t), "number" to number, "colours" to three.ifEmpty { null })))
-        }
+        val today = Math.floorDiv(t + r.zone(t) * 60_000L, DAY)
+        val before = r.ledger.mark(MARK)?.split(' ')?.map { it.toLong() }
+        // The one that was there first is no change.
+        val new = before != null && before[0] != number.toLong()
+        val days = before.orEmpty().drop(1).filter { it in today - 27..today }.toSet() + if (new) setOf(today) else emptySet()
+        busy = days.size > OFTEN
+        val colours = if (new && !busy) wallpapers.getWallpaperColors(WallpaperManager.FLAG_SYSTEM) else null
+        val three = listOfNotNull(colours?.primaryColor, colours?.secondaryColor, colours?.tertiaryColor).map { "#%06X".format(it.toArgb() and 0xFFFFFF) }
+        val entry = Entry.json("phone.wallpaper", t, r.zone(t), "number" to number, "colours" to three.ifEmpty { null })
+        look.keep(if (new && !busy) listOf(entry) else emptyList(), MARK, (listOf(number.toLong()) + days).joinToString(" "))
+        Unit
     }
 
     private companion object {
         const val OFTEN = 10
         const val DAY = 24 * 60 * 60_000L
+        const val MARK = "wallpaper.seen"
     }
 }
 
-/** For when the next alarm is set, and since when (75.6). That one rang is in `phone.audio`. */
-class NextAlarm : Announced(Doors.ALARM, "The next alarm", "For when your alarm clock is set, and when you set it.", Group.PHONE) {
+/** For when the next alarm is set, and since when that is the next one (75.6). That one rang is in `phone.audio`. */
+class NextAlarm : Announced(Doors.ALARM, "The next alarm", "For when your alarm clock is set, and since when that is the next one.", Group.PHONE) {
     override val parts get() = listOf(Part.APP)
     private var before = ""
 
