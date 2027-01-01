@@ -95,6 +95,16 @@ class PortraitTest {
         assertTrue(told(emptyMap()).chapters[0].also.single().about.endsWith("\nDevices alone: nothing yet"))
     }
 
+    /** S19: the picture shows one day at full strength only where the sentence says that the days differ. */
+    @Test
+    fun aDayStandsOutOnlyWhereTheSentenceSaysSo() {
+        val results = Results(Register.own) { x, unit -> "$x $unit" }
+        val method = Register.own.method("phone_week")!!
+        fun meant(sure: Double) = results.picture(method, Result(method.id, 1, Side.WITH, Standing.RUNS, mapOf("weekdays" to listOf(2.0, 2.0, 3.0, 2.0, 2.0, 2.5, 2.0), "sure" to sure)))!!.meant
+        assertEquals(2, meant(0.9))
+        assertNull(meant(0.5))
+    }
+
     /** V9: the last word on each sentence is counted with Guna only, and never moves a certainty or a score. */
     @Test
     fun howOftenWeAgreeIsCountedWithGunaOnly() {

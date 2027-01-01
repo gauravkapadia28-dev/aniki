@@ -35,7 +35,8 @@ class Wall : Activity() {
             }
             val view = host.createView(applicationContext, id, manager.getAppWidgetInfo(id))
             view.setPadding(0, 0, 0, 0)
-            view.updateAppWidgetSize(Bundle(), listOf(SizeF(WIDE.toFloat(), high.toFloat())))
+            // As a home screen does, it names the size on a phone held upright and the one on a phone on its side.
+            view.updateAppWidgetSize(Bundle(), listOf(SizeF(WIDE.toFloat(), high.toFloat()), SizeF(2f * WIDE, high.toFloat())))
             column.addView(view, LinearLayout.LayoutParams((WIDE * density).toInt(), (high * density).toInt()).apply { topMargin = (24 * density).toInt() })
         }
         setContentView(column)

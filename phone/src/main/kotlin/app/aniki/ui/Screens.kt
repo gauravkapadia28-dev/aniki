@@ -213,7 +213,7 @@ fun SourcesScreen(board: Board, numbers: Numbers, actions: Actions, inset: Paddi
         val tile = actions.tile
         Line("Mark a moment", "Another tile. One tap marks the moment, and a word can be added then or later.") { if (tile != null) FilledTonalButton(onClick = { tile(MarkTile::class.java) }) { Text("Add") } }
     }
-    item { Line("On the home screen", "Aniki has a widget: the day as a strip of colours, and one sentence. It names nobody and no place, and with Aniki's lock on it shows nothing. You add it where your home screen adds widgets.") {} }
+    item { Line("On the home screen", "Aniki has a widget: the day as a strip of colours, and one sentence. It names nobody and no place, and with Aniki's lock on it only says \"Open Aniki\". You add it where your home screen adds widgets.") {} }
     item { Line("In Android's settings", "Whatever is taken back there stays off, and Aniki doesn't ask for it again.") {} }
     item { Line("On the computer", "Over the cable: \"install.sh off places\" switches one source off, \"install.sh sources\" lists them. On Windows it is install.ps1.") {} }
 }

@@ -41,10 +41,11 @@ class Amount(val title: String, val about: String, val end: String)
 /** What the page about the months says. [apps] and [data] are those of the newest stretch, which went [span], [screen] has the lines about the screen with their dates, and [back] has the years before the first column. */
 class Months(val says: String, val columns: Columns, val span: String, val apps: List<Pair<String, Long>>, val data: List<Used>, val back: List<Pair<String, String>>, val screen: List<Amount> = emptyList())
 
-/** Puts Android's own totals into words, or gives null without a stretch of 30 days. [data] is what moved in the newest one. [date] writes the date of a moment, and [short] the same without a year, for below a column. */
+/** Puts Android's own totals into words, or gives null without a stretch of 30 days. The apps and the screen are sources of their own, so there can be one without the other. [data] is what moved in the newest one. [date] writes the date of a moment, and [short] the same without a year, for below a column. */
 fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, screen: List<Lit> = emptyList(), short: ((Long) -> String)? = null, date: (Long) -> String): Months? {
     val some = all.sortedBy { it.from }.takeLast(6)
-    val newest = some.lastOrNull() ?: return null
+    val lines = screen.maxByOrNull { it.from }?.let { lit(it, some.lastOrNull(), date) }.orEmpty()
+    val newest = some.lastOrNull() ?: return if (lines.isEmpty()) null else Months("There is no total of your apps yet.", Columns("", emptyList(), emptyList(), ""), "", emptyList(), emptyList(), emptyList(), lines)
     val before = some.getOrNull(some.size - 2)
     val apart = before?.let { newest.daily - it.daily }
     val beside = when {
@@ -64,16 +65,19 @@ fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, screen: 
         newest.apps.groupBy({ it.first }, { it.second }).map { (app, long) -> app to long.sum() }.filter { it.second > 0 }.sortedWith(compareByDescending<Pair<String, Long>> { it.second }.thenBy { it.first }).take(5),
         data.groupBy { it.app }.map { (app, rows) -> used(app, rows) }.filter { it.bytes > 0 }.sortedWith(compareByDescending<Used> { it.bytes }.thenBy { it.app }).take(5),
         years.filter { it.from < some.first().from }.sortedByDescending { it.from }.map { stretch(it, date).replaceFirstChar(Char::uppercase) to "${Checks.span(it.daily)} a day" },
-        screen.maxByOrNull { it.from }?.let { lit(it, newest, date) }.orEmpty(),
+        lines,
     )
 }
 
 /** The two lines about the screen. Where Android's stretch for it is another one than for the apps, they say which. */
-private fun lit(one: Lit, apps: Stretch, date: (Long) -> String): List<Amount> {
-    val about = if (date(one.from) == date(apps.from) && date(one.until - 1) == date(apps.until - 1)) "" else "${date(one.from)} to ${date(one.until - 1)}"
+private fun lit(one: Lit, apps: Stretch?, date: (Long) -> String): List<Amount> {
+    val about = if (apps != null && date(one.from) == date(apps.from) && date(one.until - 1) == date(apps.until - 1)) "" else "${date(one.from)} to ${date(one.until - 1)}"
     return listOfNotNull(
         one.on?.let { Amount("The screen was on", about, "${Checks.span((it / one.days).roundToLong())} a day") },
-        one.unlocked?.let { n -> (n / one.days).roundToLong().let { Amount("You unlocked the phone", about, if (it == 1L) "once a day" else "$it times a day") } },
+        one.unlocked?.let { n ->
+            val daily = (n / one.days).roundToLong()
+            Amount("You unlocked the phone", about, if (daily == 1L) "once a day" else if (daily == 0L && n > 0) "less than once a day" else "$daily times a day")
+        },
     )
 }
 
@@ -103,8 +107,10 @@ internal fun ToldMonths(told: Months?, met: Boolean, actions: Actions, inset: Pa
         return@ListPage
     }
     item { Text(told.says, Modifier.padding(horizontal = EDGE, vertical = 6.dp), style = MaterialTheme.typography.titleLarge) }
-    item { ColumnsOf(told.columns, LifePart.PHONE) }
-    item { Quiet("Hours a day. Android counts in stretches of 30 days, each named by its first day.", Modifier.padding(horizontal = EDGE)) }
+    if (told.columns.all.isNotEmpty()) {
+        item { ColumnsOf(told.columns, LifePart.PHONE) }
+        item { Quiet("Hours a day. Android counts in stretches of 30 days, each named by its first day.", Modifier.padding(horizontal = EDGE)) }
+    }
     items(told.screen, key = { "screen ${it.title}" }) { AmountLine(it.title, it.about, it.end) }
     if (told.apps.isNotEmpty()) {
         item { Title("From ${told.span}") }

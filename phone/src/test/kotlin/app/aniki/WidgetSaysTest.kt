@@ -62,7 +62,8 @@ class WidgetSaysTest {
     fun theBandHasNoNames() {
         val band = says().band!!
         assertTrue((band.parts + band.ways + band.plans).all { it.label.isEmpty() && it.page == null })
-        assertEquals("Today so far: asleep, elsewhere, at home", band.says)
+        assertEquals("Today so far: asleep, elsewhere, at home, on the way", band.says)
+        assertEquals("Today so far: at the phone", says(band = band(emptyList(), listOf(Span(10, 20)))).band!!.says)
         assertEquals(stays.map { Triple(it.from, it.to, it.tone) }, band.parts.map { Triple(it.from, it.to, it.tone) })
     }
 

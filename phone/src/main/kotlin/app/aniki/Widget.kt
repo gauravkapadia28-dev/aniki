@@ -80,11 +80,13 @@ class Widgets(
         // On a lock screen anybody can read it, so there it says no more than with Aniki's own lock on.
         val locked = options.getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY) and AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD != 0
         val shown = if (locked) WidgetSays(LOCKED, says.at, null) else says
-        val wide = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH).takeIf { it > 0 } ?: WIDE
-        return RemoteViews(mapOf(SizeF(WIDE.toFloat(), LOW.toFloat()) to one(shown, wide, false), SizeF(WIDE.toFloat(), HIGH.toFloat()) to one(shown, wide, true)))
+        // The home screen names the sizes it can have: one for a phone held upright, one for a phone on its side, and so on.
+        @Suppress("DEPRECATION")
+        val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty().distinct().take(4).ifEmpty { listOf(SizeF(WIDE, LOW), SizeF(WIDE, HIGH)) }
+        return RemoteViews(sizes.associateWith { one(shown, (it.width - BESIDE).toInt().coerceAtLeast(1), it.height >= HIGH) })
     }
 
-    /** One size of it, [wide] in dp, and [high] with the hours below the band. */
+    /** One size of it, the strip [wide] dp wide, and [high] with the hours below the band. */
     internal fun one(says: WidgetSays, wide: Int, high: Boolean) = RemoteViews(context.packageName, R.layout.widget).apply {
         setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
         setTextViewText(R.id.line, says.line)
@@ -164,9 +166,12 @@ class Widgets(
         private const val QUARTER = 15 * 60_000L
 
         /** The sizes in dp: four columns, one row, and from where on the hours have room. */
-        private const val WIDE = 250
-        private const val LOW = 40
-        private const val HIGH = 100
+        private const val WIDE = 250f
+        private const val LOW = 40f
+        private const val HIGH = 100f
+
+        /** What the layout leaves free on the left and the right together. */
+        private const val BESIDE = 24
         private const val LARGEST = 1_000_000f
 
         private fun tall(high: Boolean) = if (high) 58f else 16f
