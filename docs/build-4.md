@@ -48,6 +48,11 @@ Everything else stands on these, so nobody else starts before they are merged in
 | A computation | A line in `computes` of your file. It gets a `Work` with the valid figures and with everything else that is known, and returns names with values. It throws `NotYet` when days are missing, calls `go()` now and then if it is slow, and names the days it used with `only()` | `Usual.kt`, `Rhythms.kt`, `Statements.kt`, `Trends.kt` |
 | Where somebody was | `known.places` has the position of every place, by the number that the `what` of a stay and the `from` and `to` of a trip have in `known.episodes` | `FiguresTest.kt` |
 | Whom there was to do with | `known.ties(tie)`: people, groups, apps or devices, once for each chapter, with their days and ways. Somebody has one name in all of them | `BothTest.kt` |
+| Every single reading of a kind | `rows:looks` in `of`, and `known.rows("looks")`: the rows of each date. `Rows.kt` lists the gatherings and says what each row holds, and any stream can be asked for by its own name. A task brings one of its own with `gathers` in its `Piece` | `RowsTest.kt` |
+| What held at some moment | `known.stateAt("sound", at)`, the last row before it, with the same `rows:` in `of` | `RowsTest.kt` |
+| Times with a beginning and an end | `spells` in your `Piece`, `spells:name` in `of` and `known.spells(name)`. One that still runs has no end | `RowsTest.kt` |
+| What was written or played | `texts:others_words`, `own_words`, `notes` or `titles` in `of`, and `known.texts(name, from, to)`. For what runs once a week alone. Never put a word of it into a result | `RowsTest.kt` |
+| The apps, and the name behind a number | `known.apps`, and `known.nameOf(stream, field, number)` for a page that shows it | `RowsTest.kt` |
 | Several witnesses, and doubt handed on | `Witnesses.weigh` and `Witnesses.handOn` | `WitnessesTest.kt` |
 | Days from a source that stands in | `tendency` does it by itself: what the source told on the days that a better one saw as well says how much it counts, from 28 such days on | `StatementsTest.kt` |
 | The doubt of the days below a result | `work.handOn(sure, before)`, and `"rests" to work.sure` to show it | `Rhythms.kt` |

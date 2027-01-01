@@ -61,7 +61,7 @@ class NightTest {
         )
         fun of(compute: String) = entry(compute, compute, days = 5, reads = emptyList()) + ("of" to listOf("rows:looks"))
         val days = List(10) { Day(20_000L + it, 0, 1, true) }
-        val kept = Kept(listOf(Chapter(1, 0, 1, true, days = days)))
+        val kept = Kept(listOf(Chapter(1, 0, 1, true, days = days, rows = listOf(Packed("looks", 20_001L, true, RowCodec.write(listOf(Row(1))))))))
         assertEquals(0, Night(register(of("counts"), of("waits"), of("lacks"), computes = computes.keys), kept, computes).work())
         kept.result("counts").run { assertEquals(listOf(Standing.RUNS, 20_003L, 20_009L, emptyMap<String, Any>(), mapOf("today" to 20_009L, "sure" to 1.0)), listOf(standing, from, to, used, says)) }
         assertEquals(Standing.WAITS to 3, kept.result("waits").let { it.standing to it.more })

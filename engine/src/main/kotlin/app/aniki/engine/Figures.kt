@@ -51,7 +51,7 @@ class Way(
         From.EPISODES -> Chronicle.USES.getValue(checkNotNull(kind))
         From.TIES -> Chronicle.TIES.getValue(checkNotNull(tie))
         From.STEPS -> setOf("phone.steps")
-        From.WORKED -> checkNotNull(working).streams
+        From.WORKED -> checkNotNull(working).streams.filterNotTo(HashSet()) { it.startsWith(Gathers.ROWS) }
         else -> setOf(checkNotNull(stream))
     } + seen.flatMap { s ->
         when (s) {
@@ -117,10 +117,12 @@ class Part(val measure: String, val day: Long, val values: DoubleArray)
 /** Works out the figures of some days. They follow from the same entries as the chapter around them, and are written with it (E1). */
 class Figures(
     private val book: Book, private val zones: Zones, private val looks: Looks, sleeps: List<Episode>, others: List<Episode>, private val roles: Map<Int, Pair<Role, Double>>, private val bonds: List<Bond>,
-    private val span: Span, wrong: Wrong,
+    private val span: Span, wrong: Wrong, /** The days of the chapter, and [now], for what gathers rows. */ private val chapter: List<Day> = emptyList(), private val now: Long = Long.MAX_VALUE,
+    private val gathers: Gathers = Gathers.NONE, private val people: Heard? = null, /** The last row of a gathering before [span]. */ private val earlier: (String) -> Row? = { null },
 ) {
     private class Drop(val from: Long, val to: Long, val value: Double, val sure: Double = 1.0, /** Set for what was told of a whole date. */ val date: Long? = null, val rests: Map<String, Double> = emptyMap())
 
+    private val slept = sleeps
     private val sleeps = sleeps.filterNot(wrong::holds)
 
     /** A plan that was called off stands in the calendar still. What probably didn't happen isn't counted. */
@@ -140,11 +142,17 @@ class Figures(
     private val views = HashMap<Seen, List<Span>>()
     private val together = HashMap<Way, List<Span>>()
     private val steps by lazy { Steps.of(book, span.from, span.to) }
-    private val around by lazy { Around(book, span, zones, looks, this.sleeps, episodes, roles, ::standing, { steps }) }
+    private val around by lazy {
+        val wide by lazy { Days.of(slept, zones, span.from, span.to) }
+        Around(book, span, zones, looks, this.sleeps, episodes, roles, ::standing, Chaptered(chapter, { wide }, now, gathers, people, ::night, { date(it.entry.stream, it) }, { steps }, earlier))
+    }
     private val broke = LinkedHashMap<String, String>()
 
     /** What couldn't be worked out, one sentence for each working that failed, however many days it failed on. */
-    val trouble: List<String> get() = broke.values.toList()
+    val trouble: List<String> get() = broke.values + around.trouble.map { "Aniki couldn't gather “${Rows.title(it)}” for some days." }
+
+    /** The rows of everything that is asked for, on the days of the chapter. */
+    fun rows(): List<Packed> = gathers.asked.sorted().flatMap(around::packed)
 
     /** Where the recorder went slowly. Before its first word on that it is taken to have gone at full speed. */
     private val sparing: List<Span> by lazy {
@@ -188,7 +196,7 @@ class Figures(
     }
 
     private fun one(measure: Measure, day: Day, open: Boolean, now: Long): Figure {
-        val night = sleeps.filter { it.length >= 3 * HOUR && it.certainty >= 0.5 && it.to >= day.from - HOUR && it.to < day.to }.minByOrNull { it.to }
+        val night = night(day)
         val seen = LinkedHashMap<String, Double>()
         var used: Way? = null
         var value: Double? = null
@@ -199,7 +207,7 @@ class Figures(
             if (way.role != null && roles.values.none { it.first.name.lowercase() == way.role }) continue
             val window = window(way, day, night) ?: continue
             if (window.length <= 0) continue
-            val worked = if (way.from == From.WORKED) work(measure, way, day, night, now) ?: continue else null
+            val worked = if (way.from == From.WORKED) work(measure, way, day, now) ?: continue else null
             val some = if (worked == null) drops(way, day, night, window) else emptyList()
             val share = if (worked == null) share(way, window, some.isNotEmpty()) else min(worked.share, share(way, window, true))
             if (share <= 0) continue
@@ -233,12 +241,15 @@ class Figures(
         return Figure(measure.id, day.number, value, used?.id, share, seen, marks, sure, rests)
     }
 
+    /** The night that [day] began with. */
+    private fun night(day: Day): Episode? = sleeps.filter { it.length >= 3 * HOUR && it.certainty >= 0.5 && it.to >= day.from - HOUR && it.to < day.to }.minByOrNull { it.to }
+
     /** What the working of [way] makes of [day]. A day that it still needs isn't over yet makes a gap, and so does a working that fails (E18). */
-    private fun work(measure: Measure, way: Way, day: Day, night: Episode?, now: Long): Amount? {
+    private fun work(measure: Measure, way: Way, day: Day, now: Long): Amount? {
         val reading = checkNotNull(way.working)
         if (reading.after > 0 && day.to + reading.after * DAY >= now) return null
         return try {
-            reading.of.of(around.day(day, night, reading))?.takeIf { it.value.isFinite() && it.share > 0 && it.sure >= 0 }?.let { Amount(it.value, min(it.share, 1.0), min(it.sure, 1.0)) }
+            reading.of.of(around.day(day, reading))?.takeIf { it.value.isFinite() && it.share > 0 && it.sure >= 0 }?.let { Amount(it.value, min(it.share, 1.0), min(it.sure, 1.0)) }
         } catch (e: Throwable) {
             if (e is OutOfMemoryError) throw e
             broke.getOrPut(checkNotNull(way.by)) { "Aniki couldn't work out the number “${measure.title}” for some days." }
