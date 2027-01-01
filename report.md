@@ -1,0 +1,164 @@
+# Simulated phone: 154 of 154 passed
+
+- Android 17 (API 37), sdk_gphone64_x86_64
+- Over versionName=0.4.133: 328 entries before, 377 after
+- The weather of 11 days, the first: [{'city': 'London', 'country': 'United Kingdom', 'low': 8, 'high': 11.5, 'night': 8.5, 'dew_point': 7.5, 'rain': 0.09, 'rain_hours': 1, 'pressure': 1035.5, 'pressure_range': 1.6, 'gust': 14, 'sun': 4.8, 'cloud': 57, 'pm2_5': 6.48, 'pm10': 8.45, 'ozone': 66, 'no2': 9.25, 'uv': 0.8}]
+- The first day of a hundred was told after 26 s
+- Handing over WhatsApp Chat with Robin.txt: t=android.intent.action.VIEW dat=content://media/... typ=text/csv flg=0x1 cmp=app.aniki/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+- The methods of both versions took 86 s with the waiting: {'RUNS': 122, 'LACKS': 82, 'WAITS': 36}
+
+- passed: The phone's list of rights holds no stranger (Q8)
+- passed: Installed over the version that is out, it goes on by itself with the same ledger (Q2)
+- passed: What that version recorded, this one can show (Q2)
+- passed: Photos wait to be allowed (G3)
+- passed: The camera's folder is read, and nothing that others sent (Y2)
+- passed: A photo says where it was taken (Y2)
+- passed: And when, by the camera's own clock (Y2)
+- passed: A second look brings nothing twice (R9)
+- passed: A day of long ago has the weather of the nearest city (Y4)
+- passed: It comes once (R9)
+- passed: Its page names whom the numbers come from
+- passed: That day tells its weather (Y4)
+- passed: A day is told in lanes (S3)
+- passed: A finger along the lanes ends on the page of a moment (S17)
+- passed: A finger that goes upwards from the lanes scrolls the page (S17)
+- passed: A swipe on the head of the page brings back the day after (S17)
+- passed: A swipe along the kinds of things changes neither the date nor the page (S17)
+- passed: A sleep is in it
+- passed: It opens down to what it rests on (T8)
+- passed: Back from a page, the timeline is still on the same day (S17)
+- passed: A place has a page (S12)
+- passed: The search offers what came up most (S4)
+- passed: "sleep" finds Sleep (S4)
+- passed: "home" finds Home (S4)
+- passed: "hikers" finds The hikers (S4)
+- passed: "friend 1" finds Friend 1 (S4)
+- passed: A person has a page (S12)
+- passed: It goes day by day (S12)
+- passed: Erasing says first how much it is (L6)
+- passed: It asks once more, and then it is gone (L6)
+- passed: The ledger has fewer entries, and a note (L6)
+- passed: The recorder goes on afterwards (L6)
+- passed: Nobody finds them any more (L6)
+- passed: A week is told in strips (S3)
+- passed: A month is told in strips (S3)
+- passed: A year is told in strips (S3)
+- passed: A strip opens its day (S3)
+- passed: A moment is marked, and gets a word (Y1)
+- passed: A table is read before it is added (Y3)
+- passed: Its rows go into the ledger (Y3)
+- passed: A conversation is told from a table (Y2)
+- passed: It goes in without its secrets, and the owner is known by who else is there (Y2)
+- passed: The day has what the file says (Y3)
+- passed: Whoever is only in a file is found as well (Y2)
+- passed: A day says that the two versions differ, and then in what (V6)
+- passed: The devices alone know nobody who is only in a file (V4)
+- passed: What is being recorded now is told (S5)
+- passed: Where you are is only seen after a tap on What came in last (S5)
+- passed: A question is answered from the ledger (S7)
+- passed: What isn't understood is said (S7)
+- passed: The page of what Aniki understands has something from the first days (S6)
+- passed: Both versions stand side by side in one place (V6)
+- passed: Every method is listed with how it stands (E6)
+- passed: A method names its yardstick (E8)
+- passed: The day can be narrowed to one kind (S3)
+- passed: And one moment tells everything at once (S3)
+- passed: It opens with what is being recorded now (S5)
+- passed: The first screenful holds the rest of today, tomorrow and next week (S13)
+- passed: And says whether anything is unusual (S5)
+- passed: On the charger the methods are worked out (E7)
+- passed: None of them breaks (E18)
+- passed: Portrait says something, and how sure it is (S6)
+- passed: A method shows what came of it (E7)
+- passed: What is behind a sentence is one tap away (S6)
+- passed: And it can be called wrong (B4)
+- passed: The page now opens
+- passed: No text is cut on now (S11)
+- passed: Whatever can be tapped on now has a name (S11)
+- passed: Whatever can be tapped on now has room for a finger (S11)
+- passed: The page tomorrow opens
+- passed: No text is cut on tomorrow (S11)
+- passed: Whatever can be tapped on tomorrow has a name (S11)
+- passed: Whatever can be tapped on tomorrow has room for a finger (S11)
+- passed: The page next-week opens
+- passed: No text is cut on next-week (S11)
+- passed: Whatever can be tapped on next-week has a name (S11)
+- passed: Whatever can be tapped on next-week has room for a finger (S11)
+- passed: The page day opens
+- passed: No text is cut on day (S11)
+- passed: Whatever can be tapped on day has a name (S11)
+- passed: Whatever can be tapped on day has room for a finger (S11)
+- passed: The page week opens
+- passed: No text is cut on week (S11)
+- passed: Whatever can be tapped on week has a name (S11)
+- passed: Whatever can be tapped on week has room for a finger (S11)
+- passed: The page month opens
+- passed: No text is cut on month (S11)
+- passed: Whatever can be tapped on month has a name (S11)
+- passed: Whatever can be tapped on month has room for a finger (S11)
+- passed: The page portrait opens
+- passed: No text is cut on portrait (S11)
+- passed: Whatever can be tapped on portrait has a name (S11)
+- passed: Whatever can be tapped on portrait has room for a finger (S11)
+- passed: The page people opens
+- passed: No text is cut on people (S11)
+- passed: Whatever can be tapped on people has a name (S11)
+- passed: Whatever can be tapped on people has room for a finger (S11)
+- passed: The page everybody opens
+- passed: No text is cut on everybody (S11)
+- passed: Whatever can be tapped on everybody has a name (S11)
+- passed: Whatever can be tapped on everybody has room for a finger (S11)
+- passed: The page listening opens
+- passed: No text is cut on listening (S11)
+- passed: Whatever can be tapped on listening has a name (S11)
+- passed: Whatever can be tapped on listening has room for a finger (S11)
+- passed: The page gives-away opens
+- passed: No text is cut on gives-away (S11)
+- passed: Whatever can be tapped on gives-away has a name (S11)
+- passed: Whatever can be tapped on gives-away has room for a finger (S11)
+- passed: The page recorder opens
+- passed: No text is cut on recorder (S11)
+- passed: Whatever can be tapped on recorder has a name (S11)
+- passed: Whatever can be tapped on recorder has room for a finger (S11)
+- passed: The page sources opens
+- passed: No text is cut on sources (S11)
+- passed: Whatever can be tapped on sources has a name (S11)
+- passed: Whatever can be tapped on sources has room for a finger (S11)
+- passed: The page what-was-read opens
+- passed: No text is cut on what-was-read (S11)
+- passed: Whatever can be tapped on what-was-read has a name (S11)
+- passed: Whatever can be tapped on what-was-read has room for a finger (S11)
+- passed: The page gaps opens
+- passed: No text is cut on gaps (S11)
+- passed: Whatever can be tapped on gaps has a name (S11)
+- passed: Whatever can be tapped on gaps has room for a finger (S11)
+- passed: The page battery opens
+- passed: No text is cut on battery (S11)
+- passed: Whatever can be tapped on battery has a name (S11)
+- passed: Whatever can be tapped on battery has room for a finger (S11)
+- passed: The page storage opens
+- passed: No text is cut on storage (S11)
+- passed: Whatever can be tapped on storage has a name (S11)
+- passed: Whatever can be tapped on storage has room for a finger (S11)
+- passed: The page backup opens
+- passed: No text is cut on backup (S11)
+- passed: Whatever can be tapped on backup has a name (S11)
+- passed: Whatever can be tapped on backup has room for a finger (S11)
+- passed: The page lock opens
+- passed: No text is cut on lock (S11)
+- passed: Whatever can be tapped on lock has a name (S11)
+- passed: Whatever can be tapped on lock has room for a finger (S11)
+- passed: The page files opens
+- passed: No text is cut on files (S11)
+- passed: Whatever can be tapped on files has a name (S11)
+- passed: Whatever can be tapped on files has room for a finger (S11)
+- passed: The page checks-and-tests opens
+- passed: No text is cut on checks-and-tests (S11)
+- passed: Whatever can be tapped on checks-and-tests has a name (S11)
+- passed: Whatever can be tapped on checks-and-tests has room for a finger (S11)
+- passed: The page app-use opens
+- passed: No text is cut on app-use (S11)
+- passed: Whatever can be tapped on app-use has a name (S11)
+- passed: Whatever can be tapped on app-use has room for a finger (S11)
+- passed: No crash in the timeline
