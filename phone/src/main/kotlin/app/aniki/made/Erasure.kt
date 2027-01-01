@@ -14,6 +14,8 @@ import app.aniki.store.Erased
 import app.aniki.store.Ledger
 import java.io.File
 
+private const val DAY = 24 * 60 * 60_000L
+
 /** What to erase. */
 sealed interface Meant {
     class Stretch(val from: Long, val to: Long) : Meant
@@ -74,17 +76,18 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
         // The recorder was up and its sources were on, so without a word the time would count as one in which nothing happened.
         val blank = when (meant) {
             is Meant.Stretch -> blank(meant.from, minOf(meant.to, now), null)
-            is Meant.Source -> ledger.earliest(eraser.names(Doors.of(meant.id).flatMap { it.brings }), 0)?.let { blank(it, now, meant.id) }
-            else -> null
+            is Meant.Source -> ledger.earliest(eraser.names(Doors.of(meant.id).flatMap { it.brings }), 0)?.let { blank(it, now, meant.id) }.orEmpty()
+            else -> emptyList()
         }
-        val note = ledger.erase(picked.numbers, picked.instead + listOfNotNull(blank).map { it to null }, backup.holding(picked.numbers), now, zone(now))
+        val note = ledger.erase(picked.numbers, picked.instead + blank.map { it to null }, backup.holding(picked.numbers), now, zone(now))
         // All of it is made anew from what is left.
         made.delete()
         note
     }
 
-    private fun blank(from: Long, to: Long, source: String?): Entry? =
-        if (to < from) null else Entry.packed(BLANK, from, to, zone(from), 1, Json.obj(*listOfNotNull(source?.let { "source" to it }).toTypedArray()))
+    /** One note for each day, because whoever reads the ledger looks no more than a day back for what began earlier. */
+    private fun blank(from: Long, to: Long, source: String?): List<Entry> =
+        (from..to step DAY).map { Entry.packed(BLANK, it, minOf(it + DAY - 1, to), zone(it), 1, Json.obj(*listOfNotNull(source?.let { "source" to it }).toTypedArray())) }
 
     /** Puts one new file in the place of the backups in [files], and drops the copies that lie beside the ledger. */
     fun renew(files: List<String>, now: Long = System.currentTimeMillis()) {

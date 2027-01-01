@@ -31,7 +31,7 @@ class Looks(val all: List<Look>, val known: List<Span>) {
 
         fun of(book: Book, from: Long, to: Long): Looks {
             val log = book.read("phone.apps", from, to)
-            val covered = log.map { Span(it.t0, it.t1) }.merged(14 * HOUR)
+            val covered = log.map { Span(it.t0, it.t1) }.merged(14 * HOUR).without(book.blank("apps", from, to))
             val looks = ArrayList<Look>()
             val hand = Hand(looks)
             for (page in log) {

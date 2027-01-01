@@ -436,8 +436,15 @@ class EraseTest {
         val sums = counts()
         erasure.erase(Meant.Source("calls"), one.end)
         assertEquals(sums - "phone.calls", counts())
-        val blank = all().single { it.entry.stream == "recorder.blank" }.entry
-        assertEquals("calls" to one.end, Json.fields(Entry.text(blank.enc, blank.body))["source"] to blank.t1)
+        fun blank(source: String) = all().map { it.entry }.filter { it.stream == "recorder.blank" && Json.fields(Entry.text(it.enc, it.body))["source"] == source }.sortedBy { it.t0 }
+        assertEquals(one.end, blank("calls").last().t1)
+        assertTrue("one after the other, and none longer than a day", blank("calls").all { it.t1 - it.t0 < DAY } && blank("calls").zipWithNext().all { (a, b) -> b.t0 == a.t1 + 1 })
+        assertTrue(scribe.write())
+        assertTrue(made.figures("steps").any { it.way == "phone" })
+        erasure.erase(Meant.Source("steps"), one.end)
+        assertTrue(scribe.write())
+        assertEquals("no day says that there were none", emptyList<Any>(), made.figures("steps").filter { it.value != null })
+        assertTrue(made.figures("screen_hours").any { it.value != null })
     }
 
     @Test

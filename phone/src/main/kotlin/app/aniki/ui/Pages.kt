@@ -563,7 +563,7 @@ private fun ErasePage(what: String, model: MainModel, actions: Actions, inset: P
         counted = true
     }
     ListPage(inset) {
-        item { Heading("Erase for good", "It goes from the ledger and from everything that was worked out. Only a note stays that something was erased, and not what.") }
+        item { Heading("Erase for good", "It goes from the ledger and from everything that was worked out. Only a note stays that something was erased, and of a stretch of time or a whole source also that nothing is known of it any more.") }
         val now = doomed
         val all = hours
         if (gone == null && all != null) item {

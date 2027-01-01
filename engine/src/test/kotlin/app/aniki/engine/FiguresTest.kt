@@ -51,6 +51,11 @@ class FiguresTest {
         fun within(book: Book) = chapters(one, book).flatMap { it.figures }.filter { it.day in Math.floorDiv(gone.from, DAY) + 2..Math.floorDiv(gone.to, DAY) - 2 && it.value != null }
         assertTrue("without the note, silence counts", within(less()).any { it.measure == "steps" })
         assertEquals(emptyList<Figure>(), within(less(Invented.Said(BLANK, gone.from, gone.to - 1))))
+        val rest = less(Invented.Said(BLANK, gone.from, gone.to - 1))
+        assertEquals("the steps of that time aren't put anywhere", 0.0, Steps.of(rest, one.start, one.end).run { (count(gone.from, gone.to) ?: 0.0) }, 0.0)
+        assertEquals("no device stays connected through it, and no call goes on", 0L, (Ties.devices(rest, one.start, one.end).map { it.second } + Doings.calls(rest, one.start, one.end).map { Span(it.from, it.to) }).sumOf { it.shared(gone) })
+        assertEquals("nobody saw the screen", 0L, Looks.of(rest, one.start, one.end).known.sumOf { it.shared(gone) })
+
         // One source alone: nobody says that there were no walks, and the others tell what they told before.
         val some = within(one.without("phone.steps").let { book ->
             object : Book {
