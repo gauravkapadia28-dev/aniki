@@ -39,9 +39,19 @@ data class Contact(val name: String, val numbers: List<String>, val shared: List
             return now.filter { it.numbers != before[it.name].orEmpty() }.map { c -> c.copy(shared = c.shared.filter { it in before[c.name].orEmpty() }) }
         }
 
-        /** All names and numbers by which somebody in [who] goes, as [contacts] tie them. */
+        /**
+         * [who] without the numbers that are no longer theirs: those that a name in [who] had and has no more, and that are
+         * somebody else's now, or shared with them. Whoever is known by nothing but a number keeps it.
+         */
+        private fun still(who: Set<String>, contacts: Collection<Contact>, same: (String, String) -> Boolean): List<String> {
+            val (theirs, others) = contacts.partition { it.name in who }
+            fun List<String>.has(number: String) = any { it == number || same(it, number) }
+            return who.filterNot { n -> isNumber(n) && theirs.isNotEmpty() && theirs.none { it.numbers.has(n) } && (theirs.any { it.shared.has(n) } || others.any { it.numbers.has(n) }) }
+        }
+
+        /** All names and numbers by which somebody in [who] goes, as [contacts] tie them, each as it was seen last. */
         fun alike(who: Set<String>, contacts: Collection<Contact>, same: (String, String) -> Boolean): Set<String> {
-            val out = LinkedHashSet(who)
+            val out = LinkedHashSet(still(who, contacts, same))
             var rest = contacts.toList()
             do {
                 val gone = LeftOut(out, same)
