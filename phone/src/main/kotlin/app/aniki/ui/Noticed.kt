@@ -39,6 +39,13 @@ class Lack(val title: String, val why: String, val need: PhoneNeed?, val loud: B
 /** One card for all that is missing for the same reason. It [holds] back that many. */
 class Cause(val title: String, val about: String, val need: PhoneNeed?, val page: String, val loud: Boolean, val holds: Int)
 
+/** How much is held back by how many causes, or null when nothing is. */
+internal fun held(causes: List<Cause>): String? {
+    if (causes.isEmpty()) return null
+    val things = causes.sumOf { it.holds }
+    return "${if (causes.size == 1) "1 cause holds" else "${causes.size} causes hold"} back ${if (things == 1) "1 thing" else "$things things"}"
+}
+
 class NoticedStory(val things: List<Thing>, val lacks: List<Lack>, /** What the owner has switched off, by name. */ val off: List<String>, val causes: List<Cause>, /** What merely hasn't come yet today. */ val quiet: String?)
 
 /**
