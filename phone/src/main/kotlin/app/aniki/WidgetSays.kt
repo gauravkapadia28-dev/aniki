@@ -28,7 +28,8 @@ fun widgetSays(new: String?, unusual: String?, names: Set<String>, band: DayBand
 
 /** The band without the names of stays and plans, which its description doesn't say either. */
 private fun DayBand.bare(): DayBand {
-    val kinds = parts.sortedBy { it.from }.mapNotNull { KINDS[it.tone] }.distinct()
+    // The phone alone is named only where nothing else is known, so that this never says less than the sentence beside it.
+    val kinds = (parts.sortedBy { it.from }.mapNotNull { KINDS[it.tone] }.distinct() + listOfNotNull("on the way".takeIf { ways.isNotEmpty() })).ifEmpty { listOfNotNull("at the phone".takeIf { phone.isNotEmpty() }) }
     return DayBand(
         from, to, now, parts.map { it.bare() }, ways.map { it.bare() }, phone, plans.map { it.bare() }, unknown, before, axis,
         if (kinds.isEmpty()) "Nothing is known of today yet." else "Today so far: ${kinds.joinToString(", ")}",
