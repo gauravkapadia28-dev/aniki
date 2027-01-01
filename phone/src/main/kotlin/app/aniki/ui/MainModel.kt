@@ -187,17 +187,17 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Leaves something out of the sources that know it, or takes it in again. */
-    fun leave(part: Part, key: String, out: Boolean) {
-        app.prefs.leave(part, key, out)
-        app.recorder.review()
-    }
+    fun leave(part: Part, key: String, out: Boolean) = leave(part, listOf(key), out)
 
     /** The same for somebody who goes by several names. */
     fun leave(part: Part, keys: List<String>, out: Boolean) {
-        for (key in keys) app.prefs.leave(part, key, out)
+        // Somebody is left out by every name and number that is theirs, so one of them alone wouldn't bring them back.
+        val all = if (part == Part.PERSON && !out) keys + app.namesakes.chosen(keys) else keys
+        for (key in all) app.prefs.leave(part, key, out)
         app.recorder.review()
     }
 
+    /** How many were chosen. By what else these people go isn't counted. */
     fun left(part: Part): Int = app.prefs.without(part).size
 
     fun isMet(need: Need): Boolean = need.met(app)

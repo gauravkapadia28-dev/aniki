@@ -114,12 +114,13 @@ class Finder(private val app: Aniki, private val story: Story, private val log: 
             Tie.DEVICE -> log.choices(part).filter { it.title == name }.map { it.key }
             else -> listOf(name)
         }
-        val out = app.prefs.without(part)
+        val out = if (tie == Tie.PERSON) app.namesakes.leftOut() else null
+        val chosen = app.prefs.without(part)
         TieStory(
             title, ABOUT.getValue(tie), facts,
             listOf(byHour(hours), byWeek(days, dates, byTime)),
             days.take(DAYS).map { t -> Hit(Page.day(t.day), story.date(t.day, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_ALL), one(tie, t)) },
-            part, keys, keys.isNotEmpty() && keys.all { it in out },
+            part, keys, keys.isNotEmpty() && keys.all { if (out == null) it in chosen else it in out },
         )
     }
 

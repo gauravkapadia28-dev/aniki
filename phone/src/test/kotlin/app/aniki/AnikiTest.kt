@@ -35,6 +35,7 @@ import app.aniki.record.sources.HEALTH_TYPES
 import app.aniki.record.sources.Health
 import app.aniki.record.sources.SamsungExports
 import app.aniki.ui.MainModel
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,6 +48,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -405,6 +407,30 @@ class AnikiTest {
     @Test
     fun noNeedHasItsTitleTwice() {
         assertEquals(PhoneNeed.entries.size, PhoneNeed.entries.map { it.title }.distinct().size)
+    }
+
+    /** T5: whoever is left out by name is shown as left out by number too, and comes back as a whole. */
+    @Test
+    fun somebodyIsLeftOutAndTakenInByAllTheirNames() = runBlocking {
+        Locale.setDefault(Locale.US)
+        val t = System.currentTimeMillis() - 60_000
+        fun row(stream: String, key: String?, vararg fields: Pair<String, Any?>) = Entry.packed(stream, t, t, 570, 1, Json.obj(*fields), key)
+        app.ledger.append(
+            listOf(
+                row("phone.calls", "1", "name" to "Quokka Marlowe", "number" to "(650) 555-0109"), row("phone.texts", "2", "way" to "in", "number" to "+16505550109", "length" to 3),
+                row("phone.texts", "3", "way" to "in", "number" to "(650) 555-0101", "length" to 3), row("phone.contacts", null, "name" to "Quokka Marlowe", "numbers" to listOf("(650) 555-0109")),
+            ),
+        )
+        val model = MainModel(app)
+        suspend fun out() = model.choices(Part.PERSON).filter { it.out }.map { it.key }.toSet()
+        val all = setOf("Quokka Marlowe", "(650) 555-0109", "+16505550109")
+        assertEquals(emptySet<String>(), out())
+        model.leave(Part.PERSON, "Quokka Marlowe", true)
+        assertEquals(all, out())
+        assertEquals("one was chosen", 1, model.left(Part.PERSON))
+        model.leave(Part.PERSON, "+16505550109", false)
+        assertEquals("by the number they come back as well", emptySet<String>(), out())
+        assertEquals(0, model.left(Part.PERSON))
     }
 
     @Test

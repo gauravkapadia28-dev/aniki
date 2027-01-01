@@ -119,6 +119,12 @@ class Namesakes(private val prefs: Prefs, private val ledger: Ledger) {
 
     fun leftOut() = LeftOut(without(Part.PERSON), ::sameNumber)
 
+    /** Those of the owner's choices by which somebody in [who] is left out. All of them have to go before anything of theirs is kept again. */
+    fun chosen(who: Collection<String>): Set<String> {
+        val alike = prefs.alike
+        return prefs.without(Part.PERSON).filterTo(HashSet()) { one -> LeftOut(alike[one].orEmpty() + one, ::sameNumber).let { out -> who.any { it in out } } }
+    }
+
     @Synchronized
     private fun all(out: Set<String>): Set<String> {
         val newest = ledger.newest(Contacts.STREAM)?.id

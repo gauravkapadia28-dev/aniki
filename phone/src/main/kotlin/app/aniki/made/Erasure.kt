@@ -50,6 +50,13 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
         }
     }
 
+    /** By what else somebody goes whom a page knows as [who]. All of it is erased with them, and it can't be undone, so the page names it first. */
+    fun besides(who: List<String>): List<String> {
+        val out = ArrayList<String>()
+        for (name in eraser.goesBy(alsoLeftOut(who))) if ((who + out).none { it == name || Numbers.isOne(it) && Numbers.isOne(name) && Numbers.same(it, name) }) out += name
+        return out.sortedWith(compareBy({ Numbers.isOne(it) }, { it.lowercase() }))
+    }
+
     /** [who], and what else those of them go by who are left out. Of them the ledger has no contact. */
     private fun alsoLeftOut(who: Collection<String>): Set<String> {
         val out = who.toMutableSet()

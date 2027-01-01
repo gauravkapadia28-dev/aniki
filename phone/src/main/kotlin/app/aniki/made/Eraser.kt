@@ -94,18 +94,30 @@ class Eraser(private val ledger: Ledger) {
         return Picked(picked, instead)
     }
 
-    /** Every call, text and message with somebody who goes by the names and numbers in [who] or by those that the contacts add, or in a group of that name. */
-    fun person(who: Collection<String>): Picked {
-        val contacts = ArrayList<Pair<Long, Contact>>()
+    /** The contacts as the ledger has them, each time that they were stored, the oldest first. */
+    private fun contacts(): List<Pair<Long, Contact>> {
+        val out = ArrayList<Pair<Long, Contact>>()
         each("phone.contacts") { s ->
             val o = said(s)
             fun all(name: String) = (o[name] as? List<*>).orEmpty().map { "$it" }
-            contacts += s.id to Contact("${o["name"]}", all("numbers"), all("shared"))
+            out += s.id to Contact("${o["name"]}", all("numbers"), all("shared"))
         }
-        contacts.sortBy { it.first }
+        return out.sortedBy { it.first }
+    }
+
+    /** All names and numbers by which [who] would be looked for, those included that the contacts add. */
+    fun goesBy(who: Collection<String>): Set<String> = goesBy(who, contacts())
+
+    private fun goesBy(who: Collection<String>, contacts: List<Pair<Long, Contact>>): Set<String> {
         // Who is the same person is told only by how each was seen last, because a number may have gone from one to another.
         val now = Contact.alike(who.toSet(), contacts.associate { it.second.name to it.second }.values, Numbers::same)
-        val names = now + Contact.former(now, contacts.map { it.second }, Numbers::same)
+        return now + Contact.former(now, contacts.map { it.second }, Numbers::same)
+    }
+
+    /** Every call, text and message with somebody who goes by the names and numbers in [who] or by those that the contacts add, or in a group of that name. */
+    fun person(who: Collection<String>): Picked {
+        val contacts = contacts()
+        val names = goesBy(who, contacts)
         val numbers = names.filter(Numbers::isOne)
         fun meant(name: Any?, number: Any? = null): Boolean =
             name is String && (name in names || numbers.any { Numbers.same(it, name) }) || number is String && (number in names || numbers.any { Numbers.same(it, number) })

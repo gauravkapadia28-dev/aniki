@@ -180,6 +180,9 @@ class EraseTest {
                 entry("phone.texts", t, "602@$t", "way" to "in", "number" to "+995557650001", "length" to 3),
             ),
         )
+        assertEquals("the page names all of it before", listOf("Quokka Numbat", "0555 7650008", "0555 7650009"), erasure.besides(listOf("Quokka Marlowe")))
+        assertEquals("and nothing twice, however a number is written", listOf("Quokka Marlowe", "0555 7650009"), erasure.besides(listOf("Quokka Numbat", "+995557650008")))
+        assertTrue(erasure.besides(listOf("Nobody Known")).isEmpty())
         assertEquals(3, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
         val left = raw("erase.db")
         assertTrue(listOf("Quokka", "Numbat", "7650009", "7650008").none { it in left } && "Somebody Else" in left && "7650001" in left && "Zebulon" in left)

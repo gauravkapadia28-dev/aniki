@@ -748,7 +748,8 @@ internal fun Facts(facts: List<Pair<String, String>>, more: Pair<String, String>
 private fun LeavePage(part: Part, model: MainModel, actions: Actions, inset: PaddingValues) {
     var choices by remember { mutableStateOf<List<Choice>?>(null) }
     var trouble by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(part) { runCatching { model.choices(part) }.onSuccess { choices = it }.onFailure { trouble = it.message ?: it.javaClass.simpleName } }
+    var turn by remember { mutableIntStateOf(0) }
+    LaunchedEffect(part, turn) { runCatching { model.choices(part) }.onSuccess { choices = it }.onFailure { trouble = it.message ?: it.javaClass.simpleName } }
     ListPage(inset) {
         item { Heading(part.title, part.about) }
         trouble?.let { item { Notice("The list can't be read: $it") } }
@@ -759,13 +760,15 @@ private fun LeavePage(part: Part, model: MainModel, actions: Actions, inset: Pad
         }
         if (there.isEmpty()) item { Quiet(none, Modifier.padding(horizontal = EDGE)) }
         items(there, key = { it.key }) { choice ->
-            var on by remember(choice.key) { mutableStateOf(!choice.out) }
+            var on by remember(choice.key, choice.out) { mutableStateOf(!choice.out) }
             Line(choice.title, choice.about.orEmpty()) {
                 Switch(
                     checked = on,
                     onCheckedChange = {
                         on = it
                         model.leave(part, choice.key, !it)
+                        // Others on the list can be the same person.
+                        if (part == Part.PERSON) turn++
                     },
                     modifier = Modifier.semantics { contentDescription = choice.title },
                 )

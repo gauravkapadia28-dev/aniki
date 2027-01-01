@@ -133,6 +133,8 @@ class Log(private val app: Aniki) {
      */
     suspend fun choices(part: Part): List<Choice> = withContext(Dispatchers.IO) {
         val out = app.prefs.without(part)
+        // Whoever is left out by name is left out by number too.
+        val people = if (part == Part.PERSON) app.namesakes.leftOut() else null
         val there: List<Triple<String, String, String?>> = when (part) {
             Part.APP -> {
                 // Of the many parts of the system, only those that have been used.
@@ -152,7 +154,7 @@ class Log(private val app: Aniki) {
         }
         // What was left out before stays on the list, also when it is no longer there to be seen.
         val gone = (out - there.map { it.first }.toSet()).map { Triple(it, it.substringAfter('|').ifEmpty { it }, null) }
-        (there + gone).distinctBy { it.first }.sortedBy { it.second.lowercase() }.map { (key, title, about) -> Choice(key, title, about, key in out) }
+        (there + gone).distinctBy { it.first }.sortedBy { it.second.lowercase() }.map { (key, title, about) -> Choice(key, title, about, key in out || people != null && key in people) }
     }
 
     /** Whoever wrote, texted or called, and conversations by their names, each with where it was seen. */
