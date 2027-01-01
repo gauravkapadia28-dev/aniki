@@ -112,6 +112,7 @@ class FindingsTabTest {
         assertEquals("On trial since day 20000", bare.state)
         assertTrue(bare.went.isEmpty() && bare.others.isEmpty() && bare.alone == null)
         assertEquals("From the devices alone it can't be seen", page("steps>pickups>0", found(link("steps", "pickups", Stand.TRIAL, 0.3)), found())!!.alone)
+        assertNull("while the other version hasn't been worked out, nothing is said of it", page("steps>pickups>0", found(link("steps", "pickups", Stand.TRIAL, 0.3)), null)!!.alone)
         assertNull("a finding that is gone", page("steps>pickups>1", found(link("steps", "pickups", Stand.TRIAL, 0.3))))
         assertNull(page("steps>pickups>1", null))
     }

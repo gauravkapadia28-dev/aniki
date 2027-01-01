@@ -175,7 +175,7 @@ class FindingPage(
             return FindingPage(
                 said, state(link, words), words.facts(link, found.asked), link.moves.mapNotNull { (date, to) -> if (to == Stand.TRIAL) null else "${words.day(date)}: it ${if (to == Stand.STANDS) "came to stand" else "faded"}" },
                 listOf(link.x, link.y).distinct().map { m -> Hit(Page.measure(m), measures.firstOrNull { it.id == m }?.title ?: m, "All its days") },
-                group.filter { it.id != id }.map { Hit(Page.finding(it.id), sentence(it), words.sure(it)) }, beside(link, alone?.links?.firstOrNull { it.id == id && !it.held }, words), verdict?.word, verdict?.word == Verdict.LEAVE,
+                group.filter { it.id != id }.map { Hit(Page.finding(it.id), sentence(it), words.sure(it)) }, alone?.let { beside(link, it.links.firstOrNull { other -> other.id == id && !other.held }, words) }, verdict?.word, verdict?.word == Verdict.LEAVE,
             )
         }
 
@@ -236,7 +236,8 @@ internal fun FindingPageOf(page: FindingPage?, actions: Actions, inset: PaddingV
     }
     item {
         FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
-            for ((word, name) in listOf(Verdict.RIGHT to "That's right", Verdict.WRONG to "That's wrong")) {
+            // The last word counts, so one of these would bring back what was set aside.
+            if (!page.hidden) for ((word, name) in listOf(Verdict.RIGHT to "That's right", Verdict.WRONG to "That's wrong")) {
                 FilterChip(selected = page.word == word, onClick = { judge(page.sentence, if (page.word == word) null else word) }, label = { Text(name) }, modifier = Modifier.padding(horizontal = 4.dp))
             }
             TextButton(onClick = { judge(page.sentence, if (page.hidden) null else Verdict.LEAVE) }) { Text(if (page.hidden) "Show it again" else "Don't look into this") }
