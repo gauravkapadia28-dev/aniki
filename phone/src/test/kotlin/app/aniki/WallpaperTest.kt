@@ -46,36 +46,39 @@ class WallpaperTest {
 
     @Test
     fun anotherNumberIsStoredWithItsColours() {
-        colours = WallpaperColors(Color.valueOf(Color.rgb(0x11, 0x22, 0x33)), Color.valueOf(Color.rgb(0xFF, 0, 0)), null)
         one.start()
-        one.round(Lone.DAY)
-        assertEquals(listOf(mapOf("number" to 7L, "colours" to listOf("#112233", "#FF0000"))), one.kept())
-        colours = null
+        assertEquals("the one that was there first is no change", 0, one.kept().size)
+        colours = WallpaperColors(Color.valueOf(Color.rgb(0x11, 0x22, 0x33)), Color.valueOf(Color.rgb(0xFF, 0, 0)), null)
         number = 8
-        one.round(60_000)
-        assertEquals("once a day is enough", 1, one.kept().size)
         one.round(Lone.DAY)
-        assertEquals(mapOf("number" to 8L), one.kept().last())
+        assertEquals(listOf(mapOf("number" to 8L, "colours" to listOf("#112233", "#FF0000"))), one.kept())
+        colours = null
+        number = 9
+        repeat(3) { one.round(60 * 60_000L) }
+        assertEquals("once a day is enough, on the charger too", 1, one.kept().size)
+        one.round(Lone.DAY)
+        assertEquals(mapOf("number" to 9L), one.kept().last())
         assertEquals(listOf("A new wallpaper. Its main colours: #112233, #FF0000", "A new wallpaper"), one.words())
     }
 
     @Test
-    fun oneThatChangesByItselfFallsSilentAndSaysWhy() {
+    fun oneThatChangesByItselfFallsSilentForAsLongAsItDoes() {
         one.start()
-        repeat(11) {
-            number++
+        fun day(changes: Boolean) {
+            if (changes) number++
             one.round(Lone.DAY)
         }
-        assertEquals("the first and eleven changes", 12, one.kept().size)
-        number++
-        one.round(Lone.DAY)
-        assertEquals(12, one.kept().size)
+        repeat(10) { day(changes = true) }
+        assertEquals(10, one.kept().size)
+        assertNull(one.standing.source.word)
+        repeat(60) { day(changes = true) }
+        assertEquals("not for the weeks after that either", 10, one.kept().size)
         assertEquals(State.WORKING, one.standing.state)
         assertTrue("${one.standing.source.word}", "changes by itself" in one.standing.source.word!!)
-        // Once that is long ago, it is noted again.
-        one.round(28 * Lone.DAY)
-        assertEquals(13, one.kept().size)
+        repeat(28) { day(changes = false) }
         assertNull(one.standing.source.word)
+        day(changes = true)
+        assertEquals("once it has stopped, the next one counts again", 11, one.kept().size)
     }
 
     @Test

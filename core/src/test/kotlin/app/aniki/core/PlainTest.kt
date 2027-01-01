@@ -17,6 +17,7 @@ class PlainTest {
         val lit = of("phone.light_day", "bounds" to listOf(0, 0.3, 100, 10_000), "seconds" to listOf(600, 3_000, 1_200, 60))
         assertEquals("The screen was lit for 1 h 21 min" to "Half of that time it was darker than 100 lux around it", lit.title to lit.lines[0])
         assertEquals("Half of that time it was brighter than 10,000 lux around it", of("phone.light_day", "bounds" to listOf(0, 10_000), "seconds" to listOf(1, 60)).lines[0])
+        assertEquals("On a mobile network in the Faroe Islands", title("phone.operator", "network_country" to "fo"))
         assertEquals("On the Wi-Fi Attic", title("phone.network", "over" to "wifi", "wifi" to "Attic"))
         assertEquals(listOf("40% charged"), of("phone.bluetooth", "name" to "Speaker One", "connected" to false, "charge" to 40).lines)
         assertEquals("Speaker One disconnected", title("phone.bluetooth", "name" to "Speaker One", "connected" to false))

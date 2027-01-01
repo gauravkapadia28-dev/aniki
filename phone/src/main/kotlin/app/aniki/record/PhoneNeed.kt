@@ -35,7 +35,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     CALENDAR("Read the calendar", "For meetings, busy hours and free days."),
     PHOTOS("See when and where you took photos", "It tells of days before Aniki, too. If Android asks which photos, choose all of them. The pictures themselves aren't looked at."),
     RECORDINGS("See when you recorded something", "How long a voice note is and with which app you made it. Android has one right for all sound files. Aniki asks only for recordings, and nobody listens to them."),
-    BLUETOOTH("See Bluetooth devices", "When earbuds, the car or the watch connect and disconnect."),
+    BLUETOOTH("See Bluetooth devices", "Which earbuds, watches and cars belong to the phone, and when they connect and disconnect."),
     HEALTH("Read Health Connect", "Sleep, heart rate and the rest, as your health apps share them on the phone."),
     CONTACTS("Know names for numbers", "To see that a caller and a sender are the same person. Only for people you had contact with."),
     FILES("See the list of your files", "What you downloaded, sent and saved, and when. With this, Aniki reads the list and opens only an export from Samsung Health. It changes nothing."),

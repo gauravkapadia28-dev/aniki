@@ -3,6 +3,7 @@ package app.aniki.made
 import android.content.Context
 import app.aniki.core.Doors
 import app.aniki.engine.Kind
+import app.aniki.engine.Numbers
 import app.aniki.engine.Span
 import app.aniki.record.Backup
 import app.aniki.record.Prefs
@@ -52,7 +53,9 @@ class Erasure(private val context: Context, private val ledger: Ledger, private 
     /** [who], and what else those of them go by who are left out. Of them the ledger has no contact. */
     private fun alsoLeftOut(who: Collection<String>): Set<String> {
         val out = who.toMutableSet()
-        for ((one, others) in Prefs(context).alike) if (one in who || others.any { it in who }) out += others + one
+        // A page can have a number as a text message wrote it, and the note as the contacts do.
+        fun meant(name: String) = who.any { it == name || Numbers.isOne(it) && Numbers.isOne(name) && Numbers.same(it, name) }
+        for ((one, others) in Prefs(context).alike) if ((others + one).any(::meant)) out += others + one
         return out
     }
 

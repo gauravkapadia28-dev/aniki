@@ -244,6 +244,7 @@ fun movedSizes(now: List<AppSize>, before: Map<String, AppSize>): List<AppSize> 
 class AppSizes(private val listed: () -> Boolean) : Errand("app_sizes", "Room that apps take", "How much room each app and its data take on the phone, and how much is free, once a week.", Group.DEVICE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.USAGE)
     override val every get() = 7 * DAY
+    override val apart get() = 7 * DAY - HOUR
     override val heavy get() = true
     override val parts get() = listOf(Part.APP)
     override val patience get() = 5 * 60_000L

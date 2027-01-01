@@ -40,8 +40,8 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.cells` | event | Mobile cells in reach |  |
 | `phone.operator` | event | The country of the mobile network that the phone is on, the country and the provider of its SIM, and whether it is `roaming`. What the phone doesn't name is missing |  |
 | `phone.bluetooth` | event | Bluetooth devices that connect and disconnect. `charge` is how full the device is, 0 to 100, and is missing where nobody knows. It is told in one more entry a minute after a device joined, and as last known when it goes |  |
-| `phone.wallpaper` | event | The `number` that Android gives the wallpaper, which is another one for each, and up to three main `colours`. Stored when the number has changed. Nothing is stored while it changes on more than 10 of 28 days |  |
-| `phone.alarm` | event | `at` is when the next alarm clock is set for, `by` the app that set it. Without `at`, none is set. Stored when it changes, so its own time is when it was set |  |
+| `phone.wallpaper` | event | The `number` that Android gives the wallpaper, which is another one for each, and up to three main `colours`. Stored when the number has changed; the one that was there first is no change. Nothing is stored while it changes on more than 10 of 28 days |  |
+| `phone.alarm` | event | `at` is when the next alarm clock is set for, `by` the app that set it. Without `at`, none is set. Stored when it changes, so its own time is when it was set, or when the one before it had rung |  |
 | `phone.light_day` | import | For how long the lit screen was in how much light on one day, as Android counted it while its automatic brightness was on. `bounds` are the lower ends of the steps in lux, `seconds` the time in each. A day without any is missing |  |
 | `phone.car` | event | `is` says whether the phone is on a car's screen: no, screen, or built_in for Android Auto that runs in the car itself. Stored when it changes |  |
 | `phone.paired` | event | The Bluetooth devices that the phone is paired with, each with its name, address and Android's number for its kind. Stored when one joins or goes. Nothing is stored while Bluetooth is off |  |
@@ -52,7 +52,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.app_sizes` | event | `free_mb` is what is free on the phone. `rows` hold an app, its own size, its data without the cache, and its cache, in MB. Only apps that are new here or have moved by over 5% and 10 MB since they were stored last |  |
 | `phone.diary` | import | Android's own battery diary: screen, app in front, charger, sound, camera and torch in its own words, and what each app took from the battery |  |
 | `phone.calls` | import | The phone's call list |  |
-| `phone.contacts` | event | A name in the phone's contacts and the `numbers` that are its own, only of people that a call, a text or a notification came from or went to. A number that stands under two names is left out, because it may be a shared line. Stored when it is new or has changed |  |
+| `phone.contacts` | event | A name in the phone's contacts and the `numbers` that are its own, only of people that a call, a text or a notification came from or went to. A number that stands under two names is left out, because it may be a shared line; if it was this name's alone before, it stands under `shared`. Stored when it is new or has changed |  |
 | `phone.notices` | event | Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation |  |
 | `phone.notice_words` | event | What notifications said, apart from who and when, so that it can be erased by itself. `of` names the entry in `phone.notices`. One-time codes, passwords and card numbers are taken out |  |
 | `phone.notices_gone` | event | How a notification went away, and how many seconds after it came |  |

@@ -10,6 +10,7 @@ import app.aniki.record.PhoneNeed
 import app.aniki.record.Recording
 import app.aniki.record.Source
 import app.aniki.record.Way
+import java.lang.reflect.InvocationTargetException
 import java.time.LocalDate
 import kotlin.math.roundToLong
 
@@ -35,6 +36,11 @@ class LightDay internal constructor(private val ask: (Context) -> List<LitDay>) 
     override fun visit(r: Recording) = r.look(Doors.LIGHT_DAY) { look ->
         val days = try {
             ask(r.context)
+        } catch (e: InvocationTargetException) {
+            // The call is there and refused. What only went wrong this once is tried again like any other trouble.
+            if (e.cause !is SecurityException && e.cause !is UnsupportedOperationException) throw e
+            shut = true
+            return@look
         } catch (e: ReflectiveOperationException) {
             shut = true
             return@look
