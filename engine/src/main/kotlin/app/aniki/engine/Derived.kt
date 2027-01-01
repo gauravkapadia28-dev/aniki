@@ -8,7 +8,7 @@ import kotlin.math.min
 /** One number, or one listing, that is made of others. [of] is what it reads, and [print] changes with its entry and with those below it. */
 internal class Derived(val name: String, val of: Set<String>, val print: String, val measure: Measure? = null, val listing: Listing? = null)
 
-/** A chapter as it stands: its [first] date, a [stamp] that says something else once it is written anew, and whether its last day is still going on. */
+/** A chapter as it stands: its [first] date, or the one on which it begins if it has no days, a [stamp] that says something else once it is written anew, and whether its last day is still going on. */
 class Stands(val first: Long, val stamp: String, val open: Boolean)
 
 /**
@@ -19,24 +19,43 @@ class Stands(val first: Long, val stamp: String, val open: Boolean)
 internal class Deriver(private val side: Side, private val register: Register, private val results: Results) {
     private val all = register.derived
     private val stands = results.chapters(side).sortedBy { it.first }
-    private val chapters = stands.associate { it.first to it.stamp }
+    private val chapters = stands.groupBy { it.first }.mapValues { (_, some) -> some.joinToString(" ") { it.stamp } }
     private val known by lazy { Fresh(results.known(side)) }
     private val ground by lazy { Ground() }
     private val broken = LinkedHashMap<String, String>()
 
+    /** Those that asked for more memory than there is. Each day would only ask for it again. */
+    private val greedy = HashSet<String>()
+
+    /**
+     * What each of them is worked out by. Whoever gets a name later is the same person in older rows too, so what comes of rows is worked out again
+     * when that happens, with all that is made of it.
+     */
+    private val prints: Map<String, String> by lazy {
+        val people = results.people(side)
+        val rows = HashSet<String>()
+        for (one in all) if (one.of.any { it in rows || it.startsWith(Gathers.ROWS) || it.startsWith("spells:") || it == TIES }) rows += one.name
+        all.associate { it.name to if (it.name in rows) "${it.print} $people" else it.print }
+    }
+
     /** What went wrong with some of them, on one day or more. */
     val trouble: Collection<String> get() = broken.values
+
+    /** The first date on which something that [one] rests on has changed, or null. */
+    private fun changed(one: Derived, stamps: Map<String, String>): Long? {
+        val old = stamps[one.name]?.let(::stamped)?.takeIf { it.first == prints.getValue(one.name) }?.second ?: emptyMap()
+        return (chapters.keys + old.keys).sorted().firstOrNull { chapters[it] != old[it] }
+    }
+
+    /** Whether all of them are there as the chapters have it now. */
+    val done: Boolean get() = chapters.isEmpty() || results.derived(side).let { stamps -> all.all { changed(it, stamps) == null } }
 
     /** Returns false when the time was up before all of them were there. */
     fun work(may: () -> Boolean): Boolean {
         results.keepDerived(side, if (chapters.isEmpty()) emptySet() else all.mapTo(HashSet()) { it.name })
         if (chapters.isEmpty()) return true
         val before = results.derived(side)
-        for (one in all) {
-            val old = before[one.name]?.let(::stamped)?.takeIf { it.first == one.print }?.second ?: emptyMap()
-            val from = (chapters.keys + old.keys).sorted().firstOrNull { chapters[it] != old[it] } ?: continue
-            if (!derive(one, from, may)) return false
-        }
+        for (one in all) changed(one, before)?.let { if (!derive(one, it, may)) return false }
         return true
     }
 
@@ -45,7 +64,6 @@ internal class Deriver(private val side: Side, private val register: Register, p
         // Before the first chapter there can be days of one that is gone.
         val first = starts.lastOrNull { it <= from } ?: from
         var valued = one.measure != null && known.figures(one.name).any { it.value != null && it.day < first }
-        known.naming = one
         for ((i, start) in starts.withIndex()) {
             val end = starts.getOrNull(i + 1) ?: Long.MAX_VALUE
             if (end <= first) continue
@@ -60,7 +78,8 @@ internal class Deriver(private val side: Side, private val register: Register, p
                     if (valued) figures += f
                 }
             }
-            results.derive(side, one.name, begin until end, figures, rows, stamp(one.print, starts.take(i + 1).associateWith { chapters.getValue(it) }))
+            // What came after goes as well. It rests on what was there before, and a night can be cut short here.
+            results.derive(side, one.name, begin, figures, rows, stamp(prints.getValue(one.name), starts.take(i + 1).associateWith { chapters.getValue(it) }))
         }
         known.forget(one)
         ground.forget(one)
@@ -72,8 +91,6 @@ internal class Deriver(private val side: Side, private val register: Register, p
 
     /** What is kept is read once, but for what has just been worked out. */
     private inner class Fresh(private val all: Known) : Known by all {
-        /** The one that is being worked out. */
-        lateinit var naming: Derived
         private val figures = HashMap<String, List<Figure>>()
         private val rows = HashMap<String, Map<Long, List<Row>>>()
         private val hours = HashMap<String, Map<Long, DoubleArray>>()
@@ -92,7 +109,6 @@ internal class Deriver(private val side: Side, private val register: Register, p
         override fun episodes(kind: Kind) = episodes.getOrPut(kind) { all.episodes(kind) }
         override fun stays(role: Role) = stays.getOrPut(role) { all.stays(role) }
         override fun ties(tie: Tie) = ties.getOrPut(tie) { all.ties(tie) }
-        override fun spells(name: String) = spells(name, this)
 
         // As the days were told by then: whether there is a place of work isn't known before somebody has been there.
         override val kinds by lazy { KindOfDay.kinds(this, then = true) }
@@ -107,27 +123,15 @@ internal class Deriver(private val side: Side, private val register: Register, p
         }
     }
 
-    /** Spells out of what is known in [known]. What is worked out here has to be there before, so an entry that names such spells names it too. */
-    private fun spells(name: String, known: Known): List<Spell> = register.spells.getValue(name)(object : Known by known {
-        private val of = this@Deriver.known.naming.of
-        private fun there(what: String) = require(what in of || all.none { it.name == what }) { "an entry that reads the spells \"$name\" has to name \"$what\" too" }
-        private fun made(row: String) = there(Gathers.ROWS + row).also { require(row in register.gathers.asked || Gathers.ROWS + row in of) { "an entry that reads the spells \"$name\" has to name \"rows:$row\" too" } }
-        override fun figures(measure: String) = there(measure).let { known.figures(measure) }
-        override fun rows(name: String) = made(name).let { known.rows(name) }
-        override fun stateAt(name: String, at: Long) = made(name).let { known.stateAt(name, at) }
-    }).sortedBy { it.begin }
-
     /** What many days ask for. */
     private inner class Ground {
         val days = known.days
         private val byDate = days.associateBy { it.number }
         private val tracks = HashMap<String, Track>()
-        private val spells = HashMap<String, List<Spell>>()
-        private val weeks = HashMap<Pair<String, Long>, Any?>()
+        private val weeks = HashMap<Pair<String, Long>, Week>()
         private val episodes = HashMap<Kind, Map<Long, List<Episode>>>()
 
         fun track(measure: String) = tracks.getOrPut(measure) { Track(known.figures(measure)) }
-        fun spells(name: String) = spells.getOrPut(name) { known.spells(name) }
 
         /** Those that began on a date. */
         fun episodes(kind: Kind, date: Long): List<Episode> = if (date !in byDate) emptyList() else episodes.getOrPut(kind) {
@@ -135,14 +139,16 @@ internal class Deriver(private val side: Side, private val register: Register, p
         }[date].orEmpty().sortedBy { it.from }
 
         /** The same for all days of a week. */
-        fun week(name: String, sunday: Long, make: () -> Any?): Any? = (name to sunday).let { key -> if (key in weeks) weeks[key] else make().also { weeks[key] = it } }
+        fun week(name: String, sunday: Long, make: () -> Week): Week = weeks.getOrPut(name to sunday, make)
 
         fun forget(one: Derived) {
             tracks.remove(one.name)
-            spells.clear()
             weeks.clear()
         }
     }
+
+    /** What a function made of all that was known by a Sunday, and the figures it looked at: how sure they were, and their marks. */
+    private class Week(val made: Any?, val sure: Double, val marks: Set<Mark>)
 
     /** The valid figures of a measure by their dates. */
     private class Track(figures: List<Figure>) {
@@ -153,14 +159,7 @@ internal class Deriver(private val side: Side, private val register: Register, p
         fun isOpen(date: Long) = date in open
         fun at(date: Long): Figure? = dates.binarySearch(date).let { if (it >= 0) valid[it] else null }
 
-        /** All up to a [date]. Each tells [read] when somebody looks at it. */
-        fun history(date: Long, read: (Figure) -> Unit): List<Double> = object : AbstractList<Double>(), RandomAccess {
-            override val size = dates.binarySearch(date).let { if (it >= 0) it + 1 else -it - 1 }
-            override fun get(index: Int): Double {
-                if (index !in 0 until size) throw IndexOutOfBoundsException("$index of $size")
-                return valid[index].also(read).value!!
-            }
-        }
+        fun history(date: Long, read: (Figure) -> Unit): List<Double> = Watched(valid.subList(0, dates.binarySearch(date).let { if (it >= 0) it + 1 else -it - 1 }), read) { it.value!! }
     }
 
     /** What can be seen on one day of what [one] has named. It notes how sure that was. */
@@ -168,6 +167,7 @@ internal class Deriver(private val side: Side, private val register: Register, p
         private var of: Collection<String> = one.of
         private var sure = 1.0
         private val marks = HashSet<Mark>()
+        private val spells = HashMap<String, List<Spell>>()
 
         private fun named(what: String) = require(what in of) { "its entry doesn't name \"$what\"" }
         private fun read(figure: Figure) {
@@ -197,16 +197,24 @@ internal class Deriver(private val side: Side, private val register: Register, p
             if (it.certainty >= 0.5) sure = min(sure, it.certainty)
         }
 
-        override fun spells(name: String): List<Spell> = named("spells:$name").let { ground.spells(name).takeWhile { it.begin < date.to }.map { if (it.end != null && it.end <= date.to) it else Spell(it.begin, null) } }
+        override fun spells(name: String): List<Spell> = named("spells:$name").let { spells.getOrPut(name) { Until(known, day, of.toSet(), register).spells(name).filter { it.begin < date.to }.map { if (it.end != null && it.end <= date.to) it else Spell(it.begin, null) } } }
 
         @Suppress("UNCHECKED_CAST")
         override fun <T> weekly(name: String, make: (Known) -> T): T {
             // Day 3 after the first of January 1970 was a Sunday. On a Sunday it is the one a week ago.
             val sunday = day - 1 - Math.floorMod(day - 1 - 3, 7L)
-            return ground.week(name, sunday) { make(Until(known, sunday, of.toSet(), ::spells)) } as T
+            val week = ground.week(name, sunday) {
+                var sure = 1.0
+                val marks = HashSet<Mark>()
+                val it = make(Until(known, sunday, of.toSet(), register) { if (it.valid) { sure = min(sure, it.sure); marks += it.marks } })
+                Week(it, sure, marks)
+            }
+            sure = min(sure, week.sure)
+            marks += week.marks
+            return week.made as T
         }
 
-        private fun <T : Any> guarded(what: () -> T?): T? = try {
+        private fun <T : Any> guarded(what: () -> T?): T? = if (one.name in greedy) null else try {
             what()
         } catch (e: InterruptedException) {
             throw e
@@ -214,6 +222,9 @@ internal class Deriver(private val side: Side, private val register: Register, p
             broke(e.message ?: e.javaClass.simpleName)
         } catch (e: StackOverflowError) {
             broke("it went round in circles")
+        } catch (e: OutOfMemoryError) {
+            greedy += one.name
+            broke("it needs more memory than the phone has free")
         }
 
         private fun broke(why: String): Nothing? {
@@ -240,29 +251,39 @@ internal class Deriver(private val side: Side, private val register: Register, p
     }
 }
 
+private const val TIES = "known:ties"
+
 private fun Episode.until(end: Long) = if (to <= end) this else Episode(kind, from, end, certainty, what, emptyMap(), entries)
 
-/** What was known by the end of the date [until]. Of what it reads, [of] has to name all that an entry can name. */
-internal class Until(private val all: Known, private val until: Long, private val of: Set<String>, private val make: (String, Known) -> List<Spell>) : Known {
+/** Some figures, of which each tells [read] when somebody looks at it. */
+private class Watched<T>(private val some: List<Figure>, private val read: (Figure) -> Unit, private val of: (Figure) -> T) : AbstractList<T>(), RandomAccess {
+    override val size get() = some.size
+    override fun get(index: Int): T = of(some[index].also(read))
+}
+
+/** What was known by the end of the date [until]. Of what it reads, [of] has to name all that an entry can name. [read] hears of each figure that somebody looks at. */
+internal class Until(private val all: Known, private val until: Long, private val of: Set<String>, private val register: Register, private val read: (Figure) -> Unit = {}) : Known {
     private fun named(what: String) = require(what in of) { "its entry doesn't name \"$what\"" }
     private val end by lazy { days.lastOrNull()?.to ?: Long.MIN_VALUE }
 
     override val days by lazy { all.days.filter { it.number <= until } }
     override val zones get() = all.zones
-    override fun figures(measure: String) = all.figures(measure).also { named(measure) }.filter { it.day <= until }
+    override fun figures(measure: String): List<Figure> = named(measure).let { Watched(all.figures(measure).filter { it.day <= until }, read) { it } }
     override fun hours(name: String) = all.hours(name).also { named("hours:$name") }.filterKeys { it <= until }
     override fun episodes(kind: Kind) = all.episodes(kind).by()
     override fun stays(role: Role) = all.stays(role).by()
     private fun List<Episode>.by() = filter { it.from < end }.map { it.until(end) }
-    override val places get() = all.places
 
-    /** At which hours and places is only known for a whole chapter, so that is left out. */
-    override fun ties(tie: Tie) = all.ties(tie).mapNotNull { bond -> bond.days.filter { it.day <= until }.takeIf { it.isNotEmpty() }?.let { days -> if (days.size == bond.days.size) bond else Bond(bond.tie, bond.name, days, List(bond.hours.size) { 0L }, emptyMap(), emptyMap()) } }
+    /** Those where somebody had been. Where one is, in metres, is still told by all visits to it. */
+    override val places by lazy { (episodes(Kind.STAY).map { it.what } + episodes(Kind.TRIP).flatMap { listOf(it.detail["from"], it.detail["to"]) }).mapNotNullTo(HashSet()) { "$it".toDoubleOrNull()?.toInt() }.let { all.places.filterKeys(it::contains) } }
+
+    /** Whoever asks names them, because somebody can turn out to be somebody else. At which hours and places is only known for a whole chapter, so that is left out. */
+    override fun ties(tie: Tie) = named(TIES).let { all.ties(tie) }.mapNotNull { bond -> bond.days.filter { it.day <= until }.takeIf { it.isNotEmpty() }?.let { days -> if (days.size == bond.days.size) bond else Bond(bond.tie, bond.name, days, List(bond.hours.size) { 0L }, emptyMap(), emptyMap()) } }
     override val kinds by lazy { all.kinds.filterKeys { it <= until } }
     override fun rows(name: String): Map<Long, List<Row>> = all.rows(name).also { named("rows:$name") }.let { some -> Dated(some.keys.filter { it <= until }, some::getValue) }
-    override fun stateAt(name: String, at: Long) = all.stateAt(name, minOf(at, end - 1)).also { named("rows:$name") }
-    override fun spells(name: String) = named("spells:$name").let { make(name, this) }
-    override fun texts(name: String, from: Long, to: Long) = named("texts:$name").let { all.texts(name, from, minOf(to, end)) }
+    override fun stateAt(name: String, at: Long) = named("rows:$name").let { if (days.isEmpty()) null else all.stateAt(name, minOf(at, end - 1)) }
+    override fun spells(name: String) = named("spells:$name").let { register.spells.getValue(name)(this).sortedBy { it.begin } }
+    override fun texts(name: String, from: Long, to: Long) = named("texts:$name").let { if (days.isEmpty()) emptySequence() else all.texts(name, from, minOf(to, end)) }
     override val apps by lazy { all.apps.filterValues { it.installed < end }.mapValues { (_, app) -> App(app.category, app.installed, app.updates.filter { it < end }) } }
     override fun nameOf(stream: String, field: String, number: Double) = all.nameOf(stream, field, number)
     override val holidays by lazy { all.holidays.filterTo(HashSet()) { it <= until } }

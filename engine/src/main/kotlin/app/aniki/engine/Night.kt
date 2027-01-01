@@ -174,14 +174,17 @@ interface Results {
     /** Drops the results of methods that aren't among [methods]. */
     fun keep(methods: Set<String>)
 
-    /** The chapters that have any days. */
+    /** All chapters, without what is in them. */
     fun chapters(side: Side): List<Stands> = emptyList()
 
     /** The stamps of the numbers and listings that are made of others, by their names. */
     fun derived(side: Side): Map<String, String> = emptyMap()
 
-    /** Puts the [figures] or the [rows] of one of them in the place of all that it had on [dates], and keeps the [stamp]. */
-    fun derive(side: Side, name: String, dates: LongRange, figures: List<Figure>, rows: List<Packed>, stamp: String) {}
+    /** Puts the [figures] or the [rows] of one of them in the place of all that it had [from] a date on, and keeps the [stamp]. */
+    fun derive(side: Side, name: String, from: Long, figures: List<Figure>, rows: List<Packed>, stamp: String) {}
+
+    /** Says something else when somebody in older rows is known to be somebody else by now. */
+    fun people(side: Side): String = ""
 
     /** Drops what there is of all but [names]. */
     fun keepDerived(side: Side, names: Set<String>) {}
@@ -211,6 +214,9 @@ class Night(
     var trouble: List<String> = emptyList()
         private set
 
+    /** Whether all that is made of other numbers is there, as the chapters have it now. */
+    val derived: Boolean get() = Side.entries.all { Deriver(it, register.on(it), results).done }
+
     /** Works out what is made of other numbers. Returns false when the time is up. */
     private fun derive(may: () -> Boolean): Boolean {
         val derivers = Side.entries.map { side -> Deriver(side, register.on(side), results) }
@@ -221,7 +227,7 @@ class Night(
     fun work(may: () -> Boolean = { true }): Int {
         results.keep(methods.map { it.id }.toSet())
         // A method may read any of these, so none of them runs before all are there.
-        val derived = derive(may)
+        val there = derive(may)
         val stamps = results.stamps()
         val begun = results.begun()
         val now = Side.entries.associateWith(results::stamp)
@@ -247,7 +253,7 @@ class Night(
             if (method == phases) choices.remove(side)
             return true
         }
-        if (!derived) return maxOf(1, due().size)
+        if (!there) return maxOf(1, due().size)
         // One that didn't end the last time it was begun waits its turn like the others, or it would stand in their way every night.
         val early = Side.entries.filter { side ->
             val turn = phases?.let { begun[it.id to side] }

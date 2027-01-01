@@ -148,7 +148,7 @@ class Register private constructor(
         /** Whether something that is read can't be told without what is entered. */
         private fun entered(name: String, measures: Map<String, Measure>, gathers: Gathers, listings: Map<String, Listing>): Boolean = when {
             name.startsWith(Gathers.ROWS) -> name.removePrefix(Gathers.ROWS).let { row -> listings[row]?.of?.any { entered(it, measures, gathers, listings) } ?: gathers.entered(row) }
-            else -> measures[name]?.guna == true
+            else -> measures[name]?.let { it.guna || it.ways.all(Way::entered) } == true
         }
 
         /** Each has a file of its name, and a chapter without one is empty. `common` holds measures that several of them read. */
@@ -232,10 +232,13 @@ class Register private constructor(
             fun known(id: String) = require(id in measures) { "nobody measures \"$id\"" }
 
             /** What an entry reads beside its measures is a kind with a name behind it, such as `rows:looks`. */
-            fun reads(of: List<String>) = of.forEach { one ->
+            fun reads(of: List<String>): Unit = of.forEach { one ->
                 val name = one.substringAfter(':', "")
                 when (one.substringBefore(':')) {
-                    "rows" -> if (name in listings) round("rows:$name", measures, listings) else gathers.reach(name)
+                    "rows" -> listings[name]?.let { listing ->
+                        round(one, measures, listings)
+                        listing.of.forEach { if (':' in it) reads(listOf(it)) else known(it) }
+                    } ?: gathers.reach(name)
                     "hours" -> require(name in Hours.NAMES) { "no course of a day is called \"$name\"" }
                     "spells" -> require(name in spells) { "nothing works out the spells \"$name\"" }
                     "texts" -> require(name in Rows.TEXTS) { "nobody writes \"$name\"" }
@@ -250,7 +253,7 @@ class Register private constructor(
                 val (gone, why) = measures.values.filter { it.derived }.firstNotNullOfOrNull { m ->
                     try {
                         round(m.id, measures, listings)
-                        for (one in m.ways.flatMap { it.of } + below(m, listings)) if (':' in one) reads(listOf(one)) else known(one)
+                        for (one in m.ways.flatMap { it.of }) if (':' in one) reads(listOf(one)) else known(one)
                         null
                     } catch (e: IllegalArgumentException) {
                         m.id to (e.message ?: "it can't be read")
@@ -321,14 +324,6 @@ class Register private constructor(
                 val asked = all.gathers.asked - Rows.ALWAYS
                 if (asked.isEmpty()) all else Register(all.measures, all.methods, all.old, refused, print(prints.values.joinToString("\n") + asked.sorted().joinToString("") { "\nrows:$it" }), questions, all.cases, all.tools, gathers, spells, listings, prints)
             }
-        }
-
-        /** What the listings read that [measure] reads, and those below them. */
-        private fun below(measure: Measure, listings: Map<String, Listing>): List<String> {
-            val seen = LinkedHashSet<String>()
-            fun add(name: String): Unit = listings[name.removePrefix(Gathers.ROWS)].takeIf { name.startsWith(Gathers.ROWS) }?.of?.forEach { if (seen.add(it)) add(it) } ?: Unit
-            measure.ways.forEach { it.of.forEach(::add) }
-            return seen.toList()
         }
 
         /** Refuses what can't be told before it is known itself. */
@@ -419,9 +414,9 @@ class Register private constructor(
             val from = f.one<From>("from")
             val stream = f.text("stream")
             val by = f.text("by")
-            require((from == From.WORKED || from == From.DERIVED) == (by != null)) { "only a worked or a derived way names in \"by\" what works it out" }
+            require((from == From.WORKED) == (by != null) || from == From.DERIVED) { "only a worked way names its working in \"by\"" }
             if (from == From.DERIVED) {
-                require(by in derivings) { "nothing derives \"$by\"" }
+                require(by in derivings) { "nothing derives \"${by.orEmpty()}\"" }
                 val of = f.words("of")
                 require(of.isNotEmpty()) { "a derived way says in \"of\" what it reads" }
                 listOf("stream", "kind", "tie", "field", "role", "where", "unless", "none", "seen", "least", "take", "during").firstOrNull { it in f.all }?.let { throw IllegalArgumentException("a derived way has no \"$it\"") }

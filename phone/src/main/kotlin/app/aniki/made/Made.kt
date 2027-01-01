@@ -191,27 +191,31 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     // What is made of other numbers (E4). It isn't written with the chapters, and stays when one of them is written anew, until the next night.
 
-    /** The chapters that have any days, each with a stamp that is another once it was written anew. */
-    fun stands(): List<Stands> = readableDatabase.rawQuery("SELECT min(number), stamp, settled FROM day JOIN chapter USING(chapter) GROUP BY chapter ORDER BY 1", null).map { Stands(getLong(0), "${getLong(1)}", getInt(2) == 0) }
+    /** All chapters, each with a stamp that is another once it was written anew. */
+    fun stands(): List<Stands> = readableDatabase.rawQuery(
+        "SELECT ifnull((SELECT min(number) FROM day WHERE day.chapter = chapter.chapter), t0 / 86400000), stamp, settled FROM chapter ORDER BY 1", null,
+    ).map { Stands(getLong(0), "${getLong(1)}", getInt(2) == 0) }
 
     /** What each of them was worked out from. */
     fun derived(): Map<String, String> = readableDatabase.rawQuery("SELECT name, stamp FROM derives", null).map { getString(0) to getString(1) }.toMap()
 
-    /** Puts [figures] or [rows] in the place of all that [name] had on [dates]. */
-    fun derive(name: String, dates: LongRange, figures: List<Figure>, rows: List<Packed>, stamp: String) = writableDatabase.atomically {
-        execSQL("DELETE FROM derived WHERE measure = ? AND day BETWEEN ? AND ?", arrayOf(name, dates.first, dates.last))
-        execSQL("DELETE FROM listed WHERE name = ? AND day BETWEEN ? AND ?", arrayOf(name.removePrefix(Gathers.ROWS), dates.first, dates.last))
+    /** Puts [figures] or [rows] in the place of all that [name] had [from] a date on. A number and a listing can have the same name behind `rows:`. */
+    fun derive(name: String, from: Long, figures: List<Figure>, rows: List<Packed>, stamp: String) = writableDatabase.atomically {
+        drop(name, from)
         compileStatement("INSERT INTO derived(measure, day, chapter, value, way, share, seen, marks, sure, rests) VALUES(?,?,?,?,?,?,?,?,?,?)").use { insert -> for (f in figures) insert.figure(f, 0) }
         for (r in rows) execSQL("INSERT INTO listed(name, day, says) VALUES(?,?,?)", arrayOf<Any>(r.name, r.day, r.says))
         execSQL("INSERT OR REPLACE INTO derives(name, stamp) VALUES(?,?)", arrayOf(name, stamp))
         changed()
     }
 
+    private fun SQLiteDatabase.drop(name: String, from: Long) =
+        if (name.startsWith(Gathers.ROWS)) execSQL("DELETE FROM listed WHERE name = ? AND day >= ?", arrayOf(name.removePrefix(Gathers.ROWS), from))
+        else execSQL("DELETE FROM derived WHERE measure = ? AND day >= ?", arrayOf(name, from))
+
     /** Drops all of them but [names]. */
     fun keepDerived(names: Set<String>) {
         for (gone in derived().keys - names) writableDatabase.atomically {
-            execSQL("DELETE FROM derived WHERE measure = ?", arrayOf(gone))
-            execSQL("DELETE FROM listed WHERE name = ?", arrayOf(gone.removePrefix(Gathers.ROWS)))
+            drop(gone, Long.MIN_VALUE)
             execSQL("DELETE FROM derives WHERE name = ?", arrayOf(gone))
             changed()
         }

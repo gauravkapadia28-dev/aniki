@@ -112,6 +112,111 @@ class DerivedTest {
         assertTrue(once.listed("good").values.sumOf { it.size } > 100)
     }
 
+    /** Works out [id] for 84 days at once and day by day, with the chapters that [build] gives for so many days. */
+    private fun alike(register: Register, id: String = "made", build: (Int) -> List<Chapter>): Map<Int, Double?> {
+        register.refused.none()
+        val once = Kept(build(84))
+        assertEquals(emptyList<String>(), once.night(register).trouble)
+        val slowly = Kept(emptyList())
+        val finished = ArrayList<Chapter>()
+        for (days in 1..84) {
+            val now = build(days)
+            finished += now.dropLast(1).drop(finished.size)
+            slowly.chapters = both(finished + now.last())
+            slowly.night(register)
+        }
+        assertEquals(once.told(id), slowly.told(id))
+        return once.values(id)
+    }
+
+    private fun one(vararg of: String, spells: Map<String, (Known) -> List<Spell>> = emptyMap(), make: Deriving) =
+        register(listOf(plain("walk"), made("made", way("make", *of))), mapOf("make" to make), spells = spells)
+
+    @Test
+    fun soDoTimesPlacesPeopleAndWhatHeld() {
+        // Ten days in a row without a step make a spell, and nobody can tell before the tenth. They lie across the border of two chapters.
+        val still = mapOf("still" to { k: Known -> k.figures("walk").filter { it.valid && it.value == 0.0 }.map { it.day }.let { on -> on.filter { d -> d - 1 !in on && (0L..9L).all { d + it in on } } }.map { Spell(it * DAY, null) } })
+        val spells = alike(one("walk", "spells:still", spells = still) { b -> Amount(b.spells("still").size.toDouble()) }) { n -> (0..(n - 1) / 28).map { c -> chapter(c, n, figures = { listOf(figure(it, if (it in 24..36) 0.0 else 1.0)) }) } }
+        assertEquals("from the tenth day on, and not before", 0.0 to 1.0, spells.getValue(32) to spells.getValue(33))
+
+        // Each chapter has a place of its own.
+        val places = alike(one("walk") { b -> Amount(b.weekly("places") { it.places.size }.toDouble()) }) { n ->
+            (0..(n - 1) / 28).map { chapter(it, n) }.map { c ->
+                val first = c.days.first().from
+                Chapter(c.number, c.from, c.to, c.settled, c.days, listOf(Episode(Kind.STAY, first + HOUR, first + 3 * HOUR, 0.9, "1")), listOf(Place(1, c.number.toDouble(), 0.0, setOf("r${c.number}"), 1)), figures = c.figures)
+            }
+        }
+        assertEquals(0.0 to 3.0, places.getValue(0) to places.getValue(82))
+
+        // Somebody calls who is only known by name in the third chapter, and is the same person in the first.
+        val number = "+49000012345"
+        val people = alike(one("rows:phone.calls") { b -> Amount((0..13).flatMap { b.rows("phone.calls", it).orEmpty() }.mapNotNull { it.fields["person"] }.distinct().size.toDouble()) }) { n ->
+            fun calls(i: Int) = listOf(Packed("phone.calls", D + i, true, RowCodec.write(listOf(Row((D + i) * DAY + HOUR, mapOf("person" to numberOf(if (i % 2 == 0) number else "Somebody")))))))
+            (0..(n - 1) / 28).map { chapter(it, n, rows = ::calls) }.map { c ->
+                val bonds = listOf(number, "Somebody").map { Bond(Tie.PERSON, it, emptyList(), emptyList(), emptyMap(), emptyMap()) }
+                Chapter(c.number, c.from, c.to, c.settled, c.days, figures = c.figures, rows = c.rows, bonds = bonds, names = if (c.number == 2L) mapOf(number to "Somebody") else emptyMap())
+            }
+        }
+        assertEquals(setOf(1.0), people.values.filterNotNull().toSet())
+
+        fun screen(i: Int) = listOf(Packed("phone.screen", D + i, true, RowCodec.write(listOf(Row((D + i) * DAY + HOUR, mapOf("on" to i.toDouble()))))))
+        val held = alike(one("rows:phone.screen") { b -> b.weekly("held") { it.stateAt("phone.screen", Long.MAX_VALUE)?.fields?.get("on") }?.let { Amount(it) } }) { n -> (0..(n - 1) / 28).map { chapter(it, n, rows = ::screen) } }
+        assertEquals("the Sunday before", 2.0, held.getValue(9))
+        assertEquals(setOf(3), setOf(held.keys.min()))
+    }
+
+    /** Chapters come, go and change at random, entries change, and nights are cut short. What stands there in the end is what would be worked out from nothing. */
+    @Test
+    fun whateverHappensItIsAsIfWorkedOutAnew() {
+        val random = java.util.Random(7)
+        val spells = mapOf("low" to { k: Known -> k.figures("walk").filter { it.valid && it.value!! < 1_200 }.map { Spell(it.day * DAY, (it.day + 3) * DAY) } })
+        val more = derivings + mapOf(
+            "kinds" to Deriving { b -> Amount((b.kind?.ordinal ?: -1) * 1_000 + (b.workingHours?.second ?: 0.0) * 10 + (b.endOfWork?.let { (it - b.day * DAY) / HOUR.toDouble() } ?: -1.0)) },
+            "stays" to Deriving { b -> Amount((0..5).sumOf { back -> b.episodes(Kind.STAY, back).sumOf { it.length / HOUR.toDouble() } }) },
+            "low" to Deriving { b -> Amount(b.spells("low").sumOf { (it.end ?: 1L) % 1_000 + 1.0 }) },
+            "wide" to Deriving { b -> Amount(b.weekly("wide") { k -> k.kinds.size + k.episodes(Kind.STAY).sumOf { it.length / HOUR.toDouble() } + k.days.size + (k.days.lastOrNull()?.let { k.workingHours(it.number)?.first } ?: 0.0) }) },
+        )
+        val some = measures + listOf(made("kinds", way("kinds", "walk")), made("stays", way("stays", "walk")), made("low", way("low", "walk", "spells:low")), made("wide", way("wide", "walk", "week")))
+        val registers = listOf(some, some.map { if (it["id"] == "week") made("week", way("week", "walk") + ("times" to 2)) else it }).map { register(it, more, listings = listings, spells = spells).also { r -> r.refused.none() } }
+        fun chapter(number: Int): Chapter {
+            val all = chapter(number, 224, over = number < 7, figures = { i -> if (random.nextInt(9) == 0) emptyList() else listOf(figure(i, if (random.nextInt(6) == 0) null else 1_000.0 + random.nextInt(1_000), sure = 0.5 + random.nextInt(5) / 10.0)) })
+            val days = if (random.nextInt(12) == 0) emptyList() else all.days.drop(if (random.nextInt(6) == 0) random.nextInt(28) else 0).filter { random.nextInt(20) != 0 }
+            val work = all.days.filter { Rhythms.weekday(it.number) < 5 && random.nextInt(5) > 0 }.map { Episode(Kind.STAY, it.from + 9 * HOUR, it.from + (15 + random.nextInt(4)) * HOUR, 0.9, "1") }
+            return Chapter(
+                all.number, all.from, all.to, all.settled, days, work, listOf(Place(1, 0.0, 0.0, setOf("a"), 1)), if (random.nextInt(4) > 0) mapOf(1 to (Role.WORK to 0.9)) else emptyMap(),
+                figures = all.figures.filter { f -> days.any { it.number == f.day } },
+            )
+        }
+        val there = (0..7).associateWithTo(java.util.TreeMap(), ::chapter)
+        val kept = Kept(there.values.toList())
+        var register = registers[0]
+        var compared = 0
+        for (step in 1..150) {
+            when (random.nextInt(6)) {
+                0 -> there.remove(random.nextInt(8))
+                1 -> register = registers[random.nextInt(2)]
+                else -> random.nextInt(8).let { there[it] = chapter(it) }
+            }
+            kept.chapters = both(there.values.toList())
+            if (random.nextInt(3) == 0) {
+                var left = random.nextInt(40)
+                kept.night(register) { left-- > 0 }
+                continue
+            }
+            val night = kept.night(register)
+            assertEquals(emptyList<String>(), night.trouble)
+            assertTrue(night.derived)
+            val anew = Kept(kept.chapters).apply { night(register) }
+            for (id in some.map { "${it["id"]}" }) for (side in Side.entries) {
+                val (right, here) = anew.told(id, side) to kept.told(id, side)
+                assertEquals("$step $id $side", emptyList<String>() to emptyList<String>(), right - here.toSet() to here - right.toSet())
+            }
+            assertEquals("$step", anew.listed("good"), kept.listed("good"))
+            compared++
+        }
+        assertTrue("$compared", compared > 50)
+    }
+
     @Test
     fun anErasedDayChangesAllThatRestOnItAndNoneBefore() {
         val kept = Kept(FIRST.values.toList()).apply { night(register) }
@@ -143,14 +248,14 @@ class DerivedTest {
         kept.chapters = both(FIRST.values.map { if (it.number == 10L) chapter(10) else it })
         kept.night(register)
         assertEquals(order, kept.derived.map { it.second }.toSet())
-        assertEquals("from the first day of that chapter on", D + 280, kept.derived.minOf { it.third.first })
+        assertEquals("from the first day of that chapter on", D + 280, kept.derived.minOf { it.third })
         kept.derived.clear()
         // Another entry for one of them works it out from the first day, with what is made of it, and the rest stays.
         val other = register(measures.map { if (it["id"] == "week") made("week", way("week", "walk") + ("times" to 2)) else it }, derivings, listings = listings)
         val habit = kept.told("habit")
         kept.night(other)
         assertEquals(order - "habit", kept.derived.map { it.second }.toSet())
-        assertEquals(D, kept.derived.minOf { it.third.first })
+        assertEquals(D, kept.derived.minOf { it.third })
         assertEquals(habit, kept.told("habit"))
         kept.night(register(listOf(plain("walk"), made("week", way("week", "walk"))), derivings))
         assertEquals("what nobody names any more is gone", emptyList<String>(), kept.told("habit"))
@@ -169,6 +274,7 @@ class DerivedTest {
             val done = kept.derived.size
             val more = Night(register, kept, mapOf("mean" to mean)).work { left-- > 0 }
             nights++
+            assertEquals("whoever can't wait knows whether all are there", more == 0, Night(register, kept).derived)
             assertTrue("it goes on", more == 0 || kept.derived.size > done)
         } while (more > 0)
         assertTrue("$nights", nights > 10)
@@ -213,6 +319,11 @@ class DerivedTest {
         assertEquals(setOf("a", "b", "m"), gone.keys)
         for (of in listOf("rows:nothing", "hours:nothing", "spells:nothing")) assertEquals(of, setOf("a"), refused(made("a", way("any", of))).keys)
         assertEquals(setOf("a"), refused(made("a", way("any", "rows:some")), listings = mapOf("some" to Listing(setOf("nothing")) { emptyList() })).keys)
+        // A method that names a listing rests on all that the listing reads.
+        for (of in listOf("nothing", "b", "rows:nothing")) {
+            val through = refused(made("b", way("any", "nothing")), listings = mapOf("some" to Listing(setOf("walk", "rows:more")) { emptyList() }, "more" to Listing(setOf(of)) { emptyList() }), methods = listOf(method("m", emptyList(), listOf("rows:some"))))
+            assertEquals(of, setOf("b", "m"), through.keys)
+        }
         assertEquals(setOf("a"), refused(made("a", way("other", "walk"))).keys)
         assertEquals(setOf("a"), refused(made("a", way("any"))).keys)
         assertEquals("nothing of the other kinds", setOf("a"), refused(made("a", way("any", "walk") + ("least" to 0.5))).keys)
@@ -274,12 +385,17 @@ class DerivedTest {
     fun aWeeklyFunctionNeverSeesADayAfterItsSunday() {
         val sleep = (0 until 80).map { Episode(Kind.SLEEP, (D + it) * DAY + 20 * HOUR, (D + it) * DAY + 28 * HOUR, 0.9, null) }
         val spells = mapOf("off" to { k: Known -> k.days.map { Spell(it.from, null) } })
-        val seen = HashMap<Long, Long>()
+        val seen = HashMap<Long, Long?>()
         var times = 0
         val of = listOf("walk", "rows:phone.screen", "spells:off")
         fun look(b: Before) {
             val sunday = b.weekly("all") { k ->
                 times++
+                if (k.days.isEmpty()) {
+                    assertTrue(k.figures("walk").isEmpty() && k.rows("phone.screen").isEmpty() && k.episodes(Kind.SLEEP).isEmpty() && k.spells("off").isEmpty() && k.kinds.isEmpty())
+                    assertNull("before there was a Sunday nothing is known", k.stateAt("phone.screen", Long.MAX_VALUE))
+                    return@weekly null
+                }
                 val last = k.days.last()
                 assertEquals("it is a Sunday", 6, Rhythms.weekday(last.number))
                 assertEquals(last.number, k.figures("walk").maxOf { it.day })
@@ -292,12 +408,12 @@ class DerivedTest {
             }
             seen[b.day] = sunday
         }
-        val register = register(listOf(plain("walk"), made("seen", way("look", *of.toTypedArray()))), mapOf("look" to Deriving { b -> if (b.day >= D + 5) look(b); Amount(1.0) }), spells = spells)
+        val register = register(listOf(plain("walk"), made("seen", way("look", *of.toTypedArray()))), mapOf("look" to Deriving { b -> look(b); Amount(1.0) }), spells = spells)
         val rows = { i: Int -> listOf(Packed("phone.screen", D + i, true, RowCodec.write(listOf(Row((D + i) * DAY + HOUR, mapOf("on" to 1.0)))))) }
         val kept = Kept(mapOf(Side.WITH to (0..2).map { c -> chapter(c, 84, over = true, rows = rows, episodes = sleep, figures = { listOf(figure(it, 1.0)) }) }, Side.ALONE to emptyList()))
         assertEquals(emptyList<String>(), kept.night(register).trouble)
-        assertEquals(79, seen.size)
-        assertTrue(seen.all { (day, sunday) -> day - sunday in 1..7 })
+        assertEquals(84, seen.size)
+        assertTrue(seen.all { (day, sunday) -> if (sunday == null) day < D + 7 else day - sunday in 1..7 })
         assertEquals("once for each week", seen.values.toSet().size, times)
     }
 
@@ -328,17 +444,26 @@ class DerivedTest {
         assertEquals(0.9 to setOf(Mark.SPARING), told("week", 20))
         assertEquals(0.5 to setOf(Mark.SPARING), told("doubt", 20))
         assertEquals(0.2 to setOf(Mark.THIN), told("doubt", 9))
+
+        // Through a whole week's view as well, from the days that the function looked at. Day 9 is a Sunday.
+        val weekly = one("walk") { b -> b.weekly("last") { k -> k.figures("walk").takeLast(6).sumOf { it.value!! } }.let { Amount(it) } }
+        val seen = Kept(listOf(chapter(0, 28, over = true, figures = figures))).apply { night(weekly) }.known(Side.WITH).figures("made").associateBy { (it.day - D).toInt() }
+        assertEquals("the second and the day before", 0.9 to emptySet<Mark>(), seen.getValue(3).let { it.sure to it.marks })
+        assertEquals("days 4 to 9", 0.9 to emptySet<Mark>(), seen.getValue(10).let { it.sure to it.marks })
+        assertEquals("days 11 to 16", 0.9 to emptySet<Mark>(), seen.getValue(17).let { it.sure to it.marks })
+        assertEquals("days 18 to 23", 0.9 to setOf(Mark.SPARING), seen.getValue(24).let { it.sure to it.marks })
     }
 
     @Test
     fun oneThatBreaksSaysSoAndStopsNobody() {
         val register = register(
-            listOf(plain("walk"), made("breaks", way("breaks", "walk")), made("circles", way("circles", "walk")), made("week", way("week", "walk")), made("rests", way("rests", "breaks"))),
-            derivings + mapOf("breaks" to Deriving { b -> if (b.day == D + 9) error("no idea") else Amount(1.0) }, "circles" to Deriving { Amount(round(1).toDouble()) }, "rests" to Deriving { b -> b.value("breaks")?.let { Amount(it) } }),
+            listOf(plain("walk"), made("breaks", way("breaks", "walk")), made("greedy", way("greedy", "walk")), made("circles", way("circles", "walk")), made("week", way("week", "walk")), made("rests", way("rests", "breaks"))),
+            methods = listOf(method("m", listOf("walk"))), derivings = derivings + mapOf("breaks" to Deriving { b -> if (b.day == D + 9) error("no idea") else Amount(1.0) }, "circles" to Deriving { Amount(round(1).toDouble()) }, "greedy" to Deriving { throw OutOfMemoryError("no room") }, "rests" to Deriving { b -> b.value("breaks")?.let { Amount(it) } }),
         )
         val kept = Kept(chapters(40))
         val trouble = kept.night(register).trouble
-        assertEquals(2, trouble.size)
+        assertEquals(3, trouble.size)
+        assertEquals("the methods run all the same", Standing.RUNS, kept.result("m").standing)
         assertTrue("$trouble", trouble.any { "the breaks" in it && "no idea" in it })
         assertEquals(setOf(9, 39), kept.values("breaks").filterValues { it == null }.keys)
         assertEquals(setOf(9, 39), kept.values("rests").filterValues { it == null }.keys)
@@ -367,6 +492,16 @@ class DerivedTest {
         assertEquals(List(28) { 10.0 }, kept.values("twice", Side.ALONE).values.toList())
         assertEquals(setOf("by_two"), kept.known(Side.ALONE).figures("full").map { it.way }.toSet())
         assertEquals(emptyList<String>(), kept.told("only", Side.ALONE))
+    }
+
+    /** Most of what is entered stands in the register as a way through its stream, and nobody has said of it that it is Guna's. */
+    @Test
+    fun whatIsEnteredIsKnownByItsStream() {
+        val eaten = named("eaten") + ("ways" to listOf(mapOf("id" to "guna", "title" to "what was entered", "from" to "entries", "stream" to "guna.food", "take" to "count", "seen" to listOf("value"))))
+        val register = register(listOf(plain("walk"), eaten, made("full", way("one", "eaten"), way("two", "walk")), made("only", way("one", "eaten")), made("twice", way("twice", "only"))), twice)
+        register.refused.none()
+        assertEquals(setOf("walk", "eaten", "full"), register.on(Side.ALONE).measures.map { it.id }.toSet())
+        assertEquals(listOf("by_two"), register.on(Side.ALONE).measure("full")!!.ways.map { it.id })
     }
 
     /** V3: with entries and without them the version alone says the same. */

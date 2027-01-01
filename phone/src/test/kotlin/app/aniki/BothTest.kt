@@ -268,11 +268,12 @@ class BothTest {
     @Test
     fun numbersMadeOfOthersAreKept() {
         fun measure(id: String, by: String, of: String) = """{ "id": "$id", "title": "The $id", "unit": "1", "high": "much", "low": "little", "ways": [ { "id": "made", "title": "other numbers", "from": "derived", "by": "$by", "of": [$of] } ] }"""
-        val entry = """{ "measures": [ ${measure("long_looks", "long_looks", "\"rows:long\"")}, ${measure("slept", "slept", "\"sleep_hours\"")},
+        val entry = """{ "measures": [ ${measure("long", "long_looks", "\"rows:long\"")}, ${measure("slept", "slept", "\"sleep_hours\"")},
             { "id": "sleep_hours", "title": "Sleep", "unit": "h", "high": "much", "low": "little", "ways": [ { "id": "phone", "title": "how the phone lay still", "from": "episodes", "kind": "sleep", "during": "night", "take": "sum", "field": "asleep_min", "seen": ["phone"], "least": 0.8 } ] } ] }"""
         val derivings = mapOf(
             "slept" to Deriving { b -> b.history("sleep_hours").takeLast(3).takeIf { it.size == 3 }?.let { Amount(it.average()) } }, "long_looks" to Deriving { b -> b.rows("long")?.let { Amount(it.size.toDouble()) } },
         )
+        // A number may be called what the rows are called that it is made of.
         val listings = mapOf("long" to Listing(setOf("rows:looks")) { b -> b.rows("looks").orEmpty().filter { it.fields.getValue("seconds") > 600 } })
         val register = Register.of(mapOf("sleep" to entry), derivings = derivings, listings = listings)
         assertEquals(emptyList<String>(), register.refused.map { "$it" })
@@ -290,11 +291,11 @@ class BothTest {
             assertTrue(slept.count { it.valid } > 50)
             for (f in slept.filter { it.valid }) assertEquals(sleep.filterKeys { it <= f.day }.toSortedMap().values.toList().takeLast(3).average(), f.value!!, 1e-9)
             val day = slept.first { it.valid }.day
-            assertEquals("on the page of a day as well", setOf("sleep_hours", "slept", "long_looks"), both.of(side).figures(day).map { it.measure }.toSet())
+            assertEquals("on the page of a day as well", setOf("sleep_hours", "slept", "long"), both.of(side).figures(day).map { it.measure }.toSet())
             val looks = both.known(side).rows("looks").mapValues { (_, some) -> some.count { it.fields.getValue("seconds") > 600 } }
             val long = both.known(side).rows("long")
             assertEquals(looks, long.mapValues { it.value.size }.filterKeys { it in looks })
-            assertEquals(looks.toSortedMap(), both.of(side).figures("long_looks").filter { it.valid && it.day in looks }.associate { it.day to it.value!!.toInt() }.toSortedMap())
+            assertEquals(looks.toSortedMap(), both.of(side).figures("long").filter { it.valid && it.day in looks }.associate { it.day to it.value!!.toInt() }.toSortedMap())
             assertTrue(looks.values.sum() > 0)
         }
         val before = dump(both.with)
@@ -319,7 +320,7 @@ class BothTest {
         assertEquals(0, Scribe(app, ledger, both, Register.of(mapOf("sleep" to entry), derivings = derivings - "slept", listings = listings)) { one.end }.work())
         assertEquals("one that is gone leaves nothing behind", 0, both.with.figures("slept").size)
         both.clear()
-        assertEquals(0, both.with.figures("long_looks").size + both.with.rows("long").size + both.with.derived().size)
+        assertEquals(0, both.with.figures("long").size + both.with.rows("long").size + both.with.derived().size)
     }
 
     /** Right after installing, the recorder still has much to ask for, so Now comes first only when a whole day is over. */

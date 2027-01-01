@@ -29,10 +29,10 @@ class Kept(
         override fun hours(name: String) = all.flatMap { it.hours }.filter { it.name == name }.associate { it.day to it.values }
         private val atlas by lazy { Atlas(all.map(::Sighted)) }
         override val places get() = atlas.places
-        private val directory by lazy { Directory(all.reversed().map { it.names }, all.flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct()) }
+        private val directory by lazy { directory(side) }
         private val seen by lazy { side.of(book ?: Nothing) }
         private val rows = HashMap<String, RowBook>()
-        private fun book(name: String) = rows.getOrPut(name) { RowBook(made[side to "rows:$name"]?.rows?.values?.toList() ?: all.flatMap { it.rows }.filter { it.name == name }, directory.numbers(all.flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct())) }
+        private fun book(name: String) = rows.getOrPut(name) { RowBook(made[side to "rows:$name"]?.rows?.values?.toList() ?: all.flatMap { it.rows }.filter { it.name == name }, directory.numbers(persons(side))) }
         override fun rows(name: String) = book(name).byDate
         override fun stateAt(name: String, at: Long) = book(name).at(at)
         override val holidays by lazy { Rows.holidays(book("plans").every) }
@@ -53,18 +53,22 @@ class Kept(
 
     private val made = HashMap<Pair<Side, String>, Made>()
 
-    /** What was worked out for numbers that are made of others, one line each: which, and for which dates. */
-    val derived = ArrayList<Triple<Side, String, LongRange>>()
+    /** What was worked out for numbers that are made of others, one line each: which, and from which date on. */
+    val derived = ArrayList<Triple<Side, String, Long>>()
 
-    override fun chapters(side: Side) = chapters.getValue(side).filter { it.days.isNotEmpty() }.map { Stands(it.days.first().number, "${System.identityHashCode(it)}", !it.settled) }
+    override fun chapters(side: Side) = chapters.getValue(side).map { Stands(it.days.firstOrNull()?.number ?: Math.floorDiv(it.from, 86_400_000L), "${System.identityHashCode(it)}", !it.settled) }
     override fun derived(side: Side) = made.filterKeys { it.first == side }.map { (key, some) -> key.second to some.stamp }.toMap()
-    override fun derive(side: Side, name: String, dates: LongRange, figures: List<Figure>, rows: List<Packed>, stamp: String) = made.getOrPut(side to name) { Made() }.let { some ->
-        derived += Triple(side, name, dates)
-        for (all in listOf(some.figures, some.rows)) all.keys.removeIf { it in dates }
+    override fun derive(side: Side, name: String, from: Long, figures: List<Figure>, rows: List<Packed>, stamp: String) = made.getOrPut(side to name) { Made() }.let { some ->
+        derived += Triple(side, name, from)
+        for (all in listOf(some.figures, some.rows)) all.keys.removeIf { it >= from }
         figures.associateByTo(some.figures) { it.day }
         rows.associateByTo(some.rows) { it.day }
         some.stamp = stamp
     }
+
+    private fun persons(side: Side) = chapters.getValue(side).flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct()
+    private fun directory(side: Side) = Directory(chapters.getValue(side).reversed().map { it.names }, persons(side))
+    override fun people(side: Side) = "${directory(side).numbers(persons(side)).toSortedMap()}"
 
     override fun keepDerived(side: Side, names: Set<String>) {
         made.keys.removeIf { it.first == side && it.second !in names }
