@@ -95,7 +95,7 @@ class PortraitTest {
         assertTrue(told(emptyMap()).chapters[0].also.single().about.endsWith("\nDevices alone: nothing yet"))
     }
 
-    /** S19: the picture shows one day at full strength only where the sentence says that the days differ. */
+    /** The picture shows one day at full strength only where the sentence says that the days differ. */
     @Test
     fun aDayStandsOutOnlyWhereTheSentenceSaysSo() {
         val results = Results(Register.own) { x, unit -> "$x $unit" }
