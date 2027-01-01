@@ -68,8 +68,10 @@ import app.aniki.record.Part
 import app.aniki.record.Standing
 import app.aniki.record.State
 import app.aniki.store.Read
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToLong
@@ -130,6 +132,7 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "backup" -> BackupPage(model, actions, inset)
         "lock" -> LockPage(model, actions, inset)
         "files" -> FilesPage(model, actions, inset)
+        "rights" -> RightsPage(model, inset)
         "ask" -> AskPage(id, model, actions, inset)
         "ahead" -> AheadPage(page, model, actions, inset)
         "people" -> PeoplePage(model, actions, inset)
@@ -502,7 +505,13 @@ private fun TiePage(tie: Tie, name: String, model: MainModel, actions: Actions, 
         item { Heading(story.title, if (both.here == null) "Only the version from the devices alone knows of this." else story.about) }
         if (both.apart && both.here != null && both.there == null) item { Apart(Page.both(Page.tie(tie, name)), actions) }
         item { Facts(if (both.here == null) story.facts else story.facts.beside(both.there?.facts), null) {} }
-        items(story.columns) { ColumnsOf(it) }
+        items(story.columns) {
+            ColumnsOf(it, when (tie) {
+                Tie.PERSON, Tie.GROUP -> LifePart.PEOPLE
+                Tie.APP -> LifePart.PHONE
+                Tie.DEVICE -> null
+            })
+        }
         if (story.keys.isNotEmpty()) item {
             Line("Record from now on", if (story.left) "Left out: nothing new is kept. What is here stays." else "Switched off, nothing new is kept. What is here stays.") {
                 Switch(
@@ -769,7 +778,7 @@ private fun LeavePage(part: Part, model: MainModel, actions: Actions, inset: Pad
 @Composable
 private fun ReportPage(model: MainModel, actions: Actions, inset: PaddingValues) {
     var text by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { text = model.report() }
+    LaunchedEffect(Unit) { text = withContext(Dispatchers.IO) { model.report() } }
     ListPage(inset) {
         item { Heading("The test report", "This is all of it. It describes the phone and names the apps that write to Health Connect. Places, contacts, readings and other apps stay out of it.") }
         val report = text ?: return@ListPage

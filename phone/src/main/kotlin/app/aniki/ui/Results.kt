@@ -141,7 +141,7 @@ internal class Results(private val register: Register, private val value: (Doubl
         some("weekdays")?.takeIf { it.size == 7 && method.with["clock"] != true }?.let { all ->
             val most = all.maxOf { it ?: 0.0 }.takeIf { it > 0 && all.none { v -> v != null && v < 0 } } ?: return null
             val unit = measure(method)?.unit.orEmpty()
-            return Columns("Monday to Sunday", all.map { v -> v?.let { it / most } }, DAYS.withIndex().map { it.index to it.value }, "What is usual on each day, from ${value(all.filterNotNull().min(), unit)} to ${value(most, unit)}")
+            return Columns("Monday to Sunday", all.map { v -> v?.let { it / most } }, DAYS.withIndex().map { it.index to it.value }, "What is usual on each day, from ${value(all.filterNotNull().min(), unit)} to ${value(most, unit)}", meant = all.indexOf(most).takeIf { (says.number("sure") ?: 0.0) >= CLEAR })
         }
         return null
     }

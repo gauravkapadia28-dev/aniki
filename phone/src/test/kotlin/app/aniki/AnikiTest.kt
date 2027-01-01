@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.pm.PermissionInfo
 import android.hardware.Sensor
 import android.location.Location
 import android.location.LocationManager
@@ -420,9 +421,16 @@ class AnikiTest {
                 row("phone.location", "latitude" to secrets[5]),
             ),
         )
+        shadowOf(app.packageManager).installPackage(
+            PackageInfo().apply {
+                packageName = secrets[4]
+                permissions = arrayOf(PermissionInfo().apply { name = "${secrets[4]}.MEET"; packageName = secrets[4] })
+            },
+        )
         app.recorder.start("test")
         settle()
         val report = MainModel(app).report()
+        assertTrue(report, "rights that this version doesn't know" in report || "right that this version doesn't know" in report)
         assertTrue(report, "Aniki test report" in report && "Sources" in report)
         for (secret in secrets + "Dentist") assertFalse("$secret is in the report", secret in report)
     }

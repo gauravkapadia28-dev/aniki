@@ -29,7 +29,10 @@ class Hit(val page: String, val title: String, val about: String)
 class Hits(val title: String, val some: List<Hit>)
 
 /** Columns beside each other. Each is a share of the highest one, or null where nothing is known. */
-class Columns(val title: String, val all: List<Double?>, val names: List<Pair<Int, String>>, val says: String)
+class Columns(
+    val title: String, val all: List<Double?>, val names: List<Pair<Int, String>>, val says: String,
+    /** The one that is meant, where a sentence speaks of one. */ val meant: Int? = null,
+)
 
 /**
  * A person, a group, an app or a device: when, how often, how long and what goes on around it. [part] and [keys] are

@@ -154,16 +154,16 @@ internal fun PortraitPage(all: Understood?, actions: Actions, inset: PaddingValu
         item { Heading("What Aniki understands so far", if (all == null) "Reading…" else if (all.days == 0L) "Nothing has been recorded yet." else "From ${many(all.days, "day")}") }
         if (all == null) return@ListPage
         fun toggle(id: String) = { open = if (open == id) null else id }
-        fun fold(name: String, title: String, about: String, inside: LazyListScope.() -> Unit) {
+        fun fold(name: String, title: String, about: String, part: LifePart? = null, inside: LazyListScope.() -> Unit) {
             val names = unfolded.split(' ')
-            item(key = "fold $name") { Fold(title, about, name in names) { unfolded = (if (name in names) names - name else names + name).joinToString(" ") } }
+            item(key = "fold $name") { Fold(title, about, name in names, part) { unfolded = (if (name in names) names - name else names + name).joinToString(" ") } }
             if (name in names) inside()
         }
         itemsIndexed(all.opening.some, key = { _, it -> "first ${it.id}" }) { i, one ->
             val key = "first ${one.id}"
-            LearnedLine(one, null, open == key, actions, judge, toggle(key), first = i == 0, chart = all.opening.chart.takeIf { i == 0 })
+            LearnedLine(one, null, open == key, actions, judge, toggle(key), top = true, first = i == 0, chart = all.opening.chart.takeIf { i == 0 })
         }
-        item { Into("People", "Who is in your life, and how that changes") { actions.open(Page.PEOPLE) } }
+        item { Into("People", "Who is in your life, and how that changes", part = LifePart.PEOPLE) { actions.open(Page.PEOPLE) } }
         item { Into("Listening and watching", "What played, and what comes back") { actions.open(Page.LISTENING) } }
         item { Into("What gives you away", "What each source tells about you") { actions.open(Page.GIVES) } }
         if (all.news.isNotEmpty()) fold("new", "New since you last looked", many(all.news.size, "sentence")) {
@@ -172,7 +172,7 @@ internal fun PortraitPage(all: Understood?, actions: Actions, inset: PaddingValu
                 LearnedLine(news.one, news.before, open == key, actions, judge, toggle(key))
             }
         }
-        for (story in all.areas) fold(story.area.name, story.area.title, many(story.some.size, "sentence")) {
+        for (story in all.areas) fold(story.area.name, story.area.title, many(story.some.size, "sentence"), story.area.part) {
             items(story.some, key = { it.id }) { LearnedLine(it, null, open == it.id, actions, judge, toggle(it.id)) }
             if (story.area == Area.PHONE) item { Into("App use over the months", "Android's own totals, as far back as this phone has them") { actions.open(Page.MONTHS) } }
         }
@@ -205,18 +205,21 @@ internal fun many(n: Number, what: String) = if (n.toLong() == 1L) "1 $what" els
 
 /**
  * One sentence. What Aniki thinks stands on a card of its own colour, with dots for how sure it is, and what was only seen stands
- * as it is. What found nothing or can't be told yet is a question, with what came of it below. The [first] of the page is larger, and may have a [chart].
+ * as it is. What found nothing or can't be told yet is a question, with what came of it below. At the [top] of the page a sentence stands on the
+ * plain page under the name of its part, because its colour never lies on a card. The [first] is larger, and may have a [chart].
  */
 @Composable
-private fun LearnedLine(one: Learned, before: String?, open: Boolean, actions: Actions, judge: (Learned, String?) -> Unit, toggle: () -> Unit, first: Boolean = false, chart: Columns? = null) {
+private fun LearnedLine(one: Learned, before: String?, open: Boolean, actions: Actions, judge: (Learned, String?) -> Unit, toggle: () -> Unit, top: Boolean = false, first: Boolean = false, chart: Columns? = null) {
     val asks = one.ground == Ground.OPEN || !one.found
-    val card = one.ground == Ground.THINKS && !asks
+    val thinks = one.ground == Ground.THINKS && !asks
+    val card = thinks && !top
     // The percentage and the days wait behind the dots.
-    val sure = one.sure?.takeIf { card }
+    val sure = one.sure?.takeIf { thinks }
     val inside: @Composable () -> Unit = {
         Column(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = if (open) "Show less" else "Show what is behind it", onClick = toggle).padding(horizontal = if (card) 14.dp else EDGE, vertical = if (card) 12.dp else 7.dp),
         ) {
+            if (top) PartName(one.part.part, Modifier.padding(bottom = 3.dp))
             Text(one.says, style = if (first) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge)
             before?.let { Quiet("Aniki changed its mind. Before, it was: $it.", Modifier.padding(top = 2.dp)) }
             if (sure != null) Box(Modifier.padding(top = 6.dp)) { Sure(Certainty.of(sure)) }
@@ -229,7 +232,7 @@ private fun LearnedLine(one: Learned, before: String?, open: Boolean, actions: A
                 Verdict.WRONG -> Quiet("You said that's wrong.", Modifier.padding(top = 2.dp))
             }
         }
-        chart?.let { ColumnsOf(it) }
+        chart?.let { ColumnsOf(it, one.part.part) }
         if (open) Behind(one, listOfNotNull(one.about.takeIf { sure != null && it.isNotEmpty() }, one.said?.doubt.takeIf { one.verdict != Verdict.WRONG }), actions, judge)
     }
     if (card) Card(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 5.dp)) { inside() } else Column(Modifier.fillMaxWidth()) { inside() }

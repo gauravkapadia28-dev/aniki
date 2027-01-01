@@ -37,13 +37,14 @@ enum class Certainty(val dots: Int, val word: String) {
     }
 }
 
-/** A row over the whole width that opens something more. */
+/** A row over the whole width that opens something more. With a [part] of life, its square stands before the name. */
 @Composable
-fun Into(title: String, about: String?, end: String? = null, open: () -> Unit) =
+fun Into(title: String, about: String?, end: String? = null, part: LifePart? = null, open: () -> Unit) =
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = open).padding(horizontal = EDGE, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        part?.let { PartMark(it, Modifier.padding(end = 14.dp)) }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (about != null) Quiet(about)
@@ -54,13 +55,14 @@ fun Into(title: String, about: String?, end: String? = null, open: () -> Unit) =
 
 /** A row over the whole width that folds something in or out. */
 @Composable
-fun Fold(title: String, about: String?, open: Boolean, toggle: () -> Unit) =
+fun Fold(title: String, about: String?, open: Boolean, part: LifePart? = null, toggle: () -> Unit) =
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = toggle)
             .semantics { stateDescription = if (open) "Open" else "Closed" }
             .padding(horizontal = EDGE, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        part?.let { PartMark(it, Modifier.padding(end = 14.dp)) }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (about != null) Quiet(about)

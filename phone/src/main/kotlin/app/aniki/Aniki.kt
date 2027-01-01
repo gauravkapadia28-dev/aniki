@@ -78,6 +78,7 @@ class Aniki : Application(), Host {
     val leads by lazy { Leads(ledger, made, looked) }
     val tonight by lazy { Tonight(ledger, made) }
     val gate by lazy { Gate(this, prefs::guarded) }
+    val widgets by lazy { Widgets(this, { widgetNow() }) }
     override val recorder by lazy {
         Recorder(
             this, ledger, sources(), BuildConfig.VERSION_NAME, prefs::isOn,
@@ -86,6 +87,7 @@ class Aniki : Application(), Host {
                 prefs.note(this)
                 backup.ifDue(battery)
                 scribe.onTheCharger(battery)
+                widgets.soon(anew = false)
             },
             leftOut = prefs::without,
             stored = { dark -> Notices.refresh(this, dark) },
@@ -105,12 +107,14 @@ class Aniki : Application(), Host {
         RecorderService.end(this)
         Notices.paused(this)
         PauseTile.refresh(this)
+        widgets.soon()
     }
 
     override fun go() {
         prefs.recording = true
         if (!RecorderService.ensure(this, "started")) Notices.stopped(this)
         PauseTile.refresh(this)
+        widgets.soon()
     }
 
     /**

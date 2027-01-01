@@ -28,11 +28,14 @@ class Gate(private val context: Context, private val wanted: () -> Boolean, priv
 
     val possible: Boolean get() = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
 
+    /** Whether Aniki is kept behind the phone's lock. One that is wanted on a phone without a lock keeps nothing shut. */
+    val locks: Boolean get() = wanted() && possible
+
     /** Somebody comes. After more than a minute, or in a new start, they are asked once. */
     fun comes(ask: () -> Unit) {
         val away = left?.let { now() - it }
         left = null
-        if (!wanted() || !possible) {
+        if (!locks) {
             state.value = true
         } else if (state.value && away != null && away > AWAY) {
             state.value = false
