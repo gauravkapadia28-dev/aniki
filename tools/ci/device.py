@@ -614,12 +614,14 @@ BEHIND = {
     "READ_EXTERNAL_STORAGE": {"photos"}, "READ_MEDIA_AUDIO": {"photos"},
     "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
     "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "screen_totals", "data_use", "battery_diary"},
-    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"},
+    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"}, "RECEIVE_SENSITIVE_NOTIFICATIONS": {"notifications"},
 }
 # Accesses that read nothing about anyone.
 ITS_OWN = {
     "WAKE_LOCK", "POST_NOTIFICATION", "START_FOREGROUND", "RUN_IN_BACKGROUND", "RUN_ANY_IN_BACKGROUND", "SCHEDULE_EXACT_ALARM", "FOREGROUND_SERVICE_SPECIAL_USE",
     "USE_BIOMETRIC", "TOAST_WINDOW", "VIBRATE", "TURN_SCREEN_ON", "WRITE_CLIPBOARD",
+    # Noted although no code of Aniki's opens a file with it yet. A source that does belongs under BEHIND.
+    "MANAGE_EXTERNAL_STORAGE",
 }
 
 
