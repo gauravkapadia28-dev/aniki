@@ -18,7 +18,9 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.wifi.WifiInfo
 import android.provider.Settings
+import android.telephony.TelephonyManager
 import app.aniki.core.Doors
+import app.aniki.core.Entry
 import app.aniki.core.Json
 import app.aniki.record.Group
 import app.aniki.record.Part
@@ -152,6 +154,39 @@ class NetworkState(private val whereabout: Whereabout) : Source("network", "Wi-F
         if (text == before) return
         before = text
         r.event(Doors.NETWORK, "phone.network", *fields)
+    }
+}
+
+/**
+ * The entry of [stream] that came last, to compare with, so that a start of the recorder isn't taken for a change. The time
+ * it bears doesn't count, because one that was made while the clock was wrong may seem to come from the future.
+ */
+private fun Recording.last(stream: String): String = ledger.record(ledger.lastOf(stream))?.entry?.let { Entry.text(it.enc, it.body) }.orEmpty()
+
+/** Which country's network the phone is on (72.3). None of the four answers needs a right, and none names the phone or its number. */
+class Operator : Source("operator", "Your network and its country", "Which country's mobile network the phone is on, whether it is roaming, and whose SIM it has. Never your number.", Group.PLACES, Way.ARRIVES) {
+    private var before = ""
+
+    override fun missing(context: Context): String? =
+        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) null else "This device has no mobile network"
+
+    override fun start(r: Recording) {
+        before = r.last("phone.operator")
+    }
+
+    override fun visit(r: Recording) {
+        r.saw(Doors.OPERATOR)
+        val phone = r.context.getSystemService(TelephonyManager::class.java)
+        val fields = arrayOf(
+            "network_country" to phone.networkCountryIso?.lowercase()?.ifEmpty { null },
+            "sim_country" to phone.simCountryIso?.lowercase()?.ifEmpty { null },
+            "provider" to phone.simOperatorName?.trim()?.ifEmpty { null },
+            "roaming" to phone.isNetworkRoaming,
+        )
+        val now = Json.obj(*fields)
+        if (now == before) return
+        before = now
+        r.event(Doors.OPERATOR, "phone.operator", *fields)
     }
 }
 

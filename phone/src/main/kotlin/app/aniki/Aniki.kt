@@ -48,6 +48,7 @@ import app.aniki.record.sources.Listening
 import app.aniki.record.sources.Namesakes
 import app.aniki.record.sources.NetworkState
 import app.aniki.record.sources.Notifications
+import app.aniki.record.sources.Operator
 import app.aniki.record.sources.OwnFiles
 import app.aniki.record.sources.PhoneSettings
 import app.aniki.record.sources.Photos
@@ -143,6 +144,7 @@ class Aniki : Application(), Host {
             Places(strides, whereabout),
             NetworkState(whereabout),
             Cells(whereabout),
+            Operator(),
             Glance(Doors.LIGHT, "Light", "How bright it is around the phone.", "phone.light") {
                 Thinner(step = 50.0, share = 0.25, minGapMs = 10_000, maxGapMs = 10 * 60_000L)
             },

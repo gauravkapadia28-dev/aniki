@@ -21,6 +21,7 @@ fails when a class uses something that is listed for another, or that is listed 
 | `wifi_stays` | `places` | Whether the phone is on a Wi-Fi that stays in its place, without its name | none | `phone.moves` | `android.net.ConnectivityManager`, `android.net.Network`, `android.net.NetworkCapabilities` | `Places` |
 | `connection` | `network` | Which connection is in use, and the name of the Wi-Fi | ACCESS_FINE_LOCATION | `phone.network` | `android.net.ConnectivityManager`, `android.net.Network`, `android.net.NetworkCapabilities`, `android.net.wifi` | `NetworkState` |
 | `cells` | `cells` | The mobile cells in reach | ACCESS_FINE_LOCATION | `phone.cells` | `android.telephony` | `Cells` |
+| `operator` | `operator` | Which country's mobile network the phone is on, and whose SIM it has | none | `phone.operator` | `android.telephony.TelephonyManager` | `Operator` |
 | `light` | `light` | The light sensor | none | `phone.light` | sensor number 5 |  |
 | `near` | `near` | The sensor for something close to the screen | none | `phone.near` | sensor number 8 |  |
 | `pressure` | `pressure` | The barometer | none | `phone.pressure` | sensor number 6 |  |

@@ -108,6 +108,10 @@ object Doors {
         listOf("android.net.ConnectivityManager", "android.net.Network", "android.net.NetworkCapabilities", "android.net.wifi"), listOf("NetworkState"),
     )
     val CELLS = Door("cells", "cells", "The mobile cells in reach", listOf(FINE), listOf("phone.cells"), listOf("android.telephony"), listOf("Cells"))
+    val OPERATOR = Door(
+        "operator", "operator", "Which country's mobile network the phone is on, and whose SIM it has", brings = listOf("phone.operator"),
+        by = listOf("android.telephony.TelephonyManager"), where = listOf("Operator"),
+    )
     val LIGHT = Door("light", "light", "The light sensor", brings = listOf("phone.light"), sensor = 5)
     val NEAR = Door("near", "near", "The sensor for something close to the screen", brings = listOf("phone.near"), sensor = 8)
     val PRESSURE = Door("pressure", "pressure", "The barometer", brings = listOf("phone.pressure"), sensor = 6)
@@ -208,7 +212,7 @@ object Doors {
 
     /** In the order in which the app shows its sources. */
     val all = listOf(
-        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
+        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, LIGHT, NEAR, PRESSURE,
         TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
         CALLS, CONTACTS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
