@@ -197,7 +197,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         app.recorder.review()
     }
 
-    /** How many were chosen. By what else these people go isn't counted. */
+    /** How many were chosen. Of people, that counts names and numbers, but not what the contacts add to them. */
     fun left(part: Part): Int = app.prefs.without(part).size
 
     fun isMet(need: Need): Boolean = need.met(app)

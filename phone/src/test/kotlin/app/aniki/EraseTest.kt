@@ -19,6 +19,7 @@ import app.aniki.made.Meant
 import app.aniki.made.Scribe
 import app.aniki.record.Backup
 import app.aniki.record.Part
+import app.aniki.ui.besides
 import app.aniki.record.Prefs
 import app.aniki.record.Restore
 import app.aniki.record.Shelf
@@ -180,10 +181,13 @@ class EraseTest {
                 entry("phone.texts", t, "602@$t", "way" to "in", "number" to "+995557650001", "length" to 3),
             ),
         )
-        assertEquals("the page names all of it before", listOf("Quokka Numbat", "0555 7650008", "0555 7650009"), erasure.besides(listOf("Quokka Marlowe")))
-        assertEquals("and nothing twice, however a number is written", listOf("Quokka Marlowe", "0555 7650009"), erasure.besides(listOf("Quokka Numbat", "+995557650008")))
-        assertTrue(erasure.besides(listOf("Nobody Known")).isEmpty())
-        assertEquals(3, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
+        val all = erasure.goesBy(listOf("Quokka Marlowe", "0555 7650009"))
+        assertEquals("the page names all of it before", listOf("Quokka Numbat", "0555 7650008", "0555 7650009"), besides("Quokka Marlowe", all))
+        assertEquals("and no number twice, however it is written", listOf("Quokka Marlowe", "Quokka Numbat", "0555 7650009"), besides("+995557650008", all))
+        assertTrue(besides("Nobody Known", erasure.goesBy(listOf("Nobody Known"))).isEmpty())
+        // What the page named is what goes, whatever the contacts say by then.
+        assertEquals(erasure.picked(Meant.Person(listOf("Quokka Marlowe"))).numbers, erasure.picked(Meant.Person(all, exactly = true)).numbers)
+        assertEquals(3, erasure.erase(Meant.Person(all, exactly = true), one.end).count)
         val left = raw("erase.db")
         assertTrue(listOf("Quokka", "Numbat", "7650009", "7650008").none { it in left } && "Somebody Else" in left && "7650001" in left && "Zebulon" in left)
     }

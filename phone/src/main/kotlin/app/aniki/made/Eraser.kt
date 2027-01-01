@@ -106,18 +106,16 @@ class Eraser(private val ledger: Ledger) {
     }
 
     /** All names and numbers by which [who] would be looked for, those included that the contacts add. */
-    fun goesBy(who: Collection<String>): Set<String> = goesBy(who, contacts())
-
-    private fun goesBy(who: Collection<String>, contacts: List<Pair<Long, Contact>>): Set<String> {
+    fun goesBy(who: Collection<String>): Set<String> {
+        val contacts = contacts().map { it.second }
         // Who is the same person is told only by how each was seen last, because a number may have gone from one to another.
-        val now = Contact.alike(who.toSet(), contacts.associate { it.second.name to it.second }.values, Numbers::same)
-        return now + Contact.former(now, contacts.map { it.second }, Numbers::same)
+        val now = Contact.alike(who.toSet(), contacts.associateBy { it.name }.values, Numbers::same)
+        return now + Contact.former(now, contacts, Numbers::same)
     }
 
-    /** Every call, text and message with somebody who goes by the names and numbers in [who] or by those that the contacts add, or in a group of that name. */
-    fun person(who: Collection<String>): Picked {
+    /** Every call, text and message with somebody who goes by [names], names and numbers, or in a group of that name. [goesBy] adds what the contacts know. */
+    fun person(names: Set<String>): Picked {
         val contacts = contacts()
-        val names = goesBy(who, contacts)
         val numbers = names.filter(Numbers::isOne)
         fun meant(name: Any?, number: Any? = null): Boolean =
             name is String && (name in names || numbers.any { Numbers.same(it, name) }) || number is String && (number in names || numbers.any { Numbers.same(it, number) })

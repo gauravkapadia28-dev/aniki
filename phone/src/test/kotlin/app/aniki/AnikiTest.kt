@@ -428,9 +428,18 @@ class AnikiTest {
         model.leave(Part.PERSON, "Quokka Marlowe", true)
         assertEquals(all, out())
         assertEquals("one was chosen", 1, model.left(Part.PERSON))
-        model.leave(Part.PERSON, "+16505550109", false)
-        assertEquals("by the number they come back as well", emptySet<String>(), out())
-        assertEquals(0, model.left(Part.PERSON))
+        for (again in 1..2) {
+            model.leave(Part.PERSON, "+16505550109", false)
+            assertEquals("by the number they come back as well", emptySet<String>(), out())
+            assertEquals(0, model.left(Part.PERSON))
+            model.leave(Part.PERSON, "Quokka Marlowe", true)
+            assertEquals("and go again", all, out())
+        }
+        // The same when nobody looked in between.
+        model.leave(Part.PERSON, "Quokka Marlowe", false)
+        model.leave(Part.PERSON, "Quokka Marlowe", true)
+        assertEquals(all, out())
+        assertEquals(setOf("Quokka Marlowe"), app.namesakes.chosen(listOf("(650) 555-0109")))
     }
 
     @Test

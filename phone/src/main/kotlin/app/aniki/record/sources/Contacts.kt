@@ -110,7 +110,7 @@ class Contacts(private val namesakes: Namesakes) : Errand(
  * those in the ledger, and for people who are left out, of whom nothing goes there, a note beside the owner's choice.
  */
 class Namesakes(private val prefs: Prefs, private val ledger: Ledger) {
-    private class Worked(val out: Set<String>, val newest: Long?, val all: Set<String>)
+    private class Worked(val out: Set<String>, val newest: Long?, val alike: Map<String, Set<String>>, val all: Set<String>)
 
     private var worked: Worked? = null
 
@@ -128,8 +128,9 @@ class Namesakes(private val prefs: Prefs, private val ledger: Ledger) {
     @Synchronized
     private fun all(out: Set<String>): Set<String> {
         val newest = ledger.newest(Contacts.STREAM)?.id
-        worked?.takeIf { it.out == out && it.newest == newest }?.let { return it.all }
-        return note(out, Contacts.kept(ledger)).also { worked = Worked(out, newest, it) }
+        // The note goes when nobody is left out any more, and has to be written anew when somebody is again.
+        worked?.takeIf { it.out == out && it.newest == newest && it.alike == prefs.alike }?.let { return it.all }
+        return note(out, Contacts.kept(ledger)).also { worked = Worked(out, newest, prefs.alike, it) }
     }
 
     /** Takes from [contacts] by what else those go who are left out. */

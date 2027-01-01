@@ -68,6 +68,7 @@ import app.aniki.record.Part
 import app.aniki.record.Standing
 import app.aniki.record.State
 import app.aniki.store.Read
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -270,7 +271,14 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
         for (part in source.parts) {
             item(key = "part ${part.name}") {
                 val left = model.left(part)
-                Line(if (left == 0) "Nothing" else "$left ${part.title.lowercase()}", part.about) {
+                Line(
+                    when {
+                        left == 0 -> "Nothing"
+                        part == Part.PERSON -> if (left == 1) "One name or number" else "$left names and numbers"
+                        else -> "$left ${part.title.lowercase()}"
+                    },
+                    part.about,
+                ) {
                     FilledTonalButton(onClick = { actions.open(Page.leave(part)) }) { Text("Choose") }
                 }
             }
@@ -749,7 +757,18 @@ private fun LeavePage(part: Part, model: MainModel, actions: Actions, inset: Pad
     var choices by remember { mutableStateOf<List<Choice>?>(null) }
     var trouble by remember { mutableStateOf<String?>(null) }
     var turn by remember { mutableIntStateOf(0) }
-    LaunchedEffect(part, turn) { runCatching { model.choices(part) }.onSuccess { choices = it }.onFailure { trouble = it.message ?: it.javaClass.simpleName } }
+    LaunchedEffect(part, turn) {
+        try {
+            val now = model.choices(part)
+            // Whoever was just taken in again stays on the list, also when nothing of theirs was seen lately.
+            val gone = choices.orEmpty().filter { old -> now.none { it.key == old.key } }.map { Choice(it.key, it.title, it.about, false) }
+            choices = if (gone.isEmpty()) now else (now + gone).sortedBy { it.title.lowercase() }
+        } catch (e: Exception) {
+            // Another switch in the meantime is no trouble.
+            if (e is CancellationException) throw e
+            trouble = e.message ?: e.javaClass.simpleName
+        }
+    }
     ListPage(inset) {
         item { Heading(part.title, part.about) }
         trouble?.let { item { Notice("The list can't be read: $it") } }

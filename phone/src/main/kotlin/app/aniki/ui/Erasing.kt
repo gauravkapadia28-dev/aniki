@@ -2,6 +2,7 @@ package app.aniki.ui
 
 import app.aniki.Aniki
 import app.aniki.core.Streams
+import app.aniki.engine.Numbers
 import app.aniki.engine.Tie
 import app.aniki.made.Meant
 import app.aniki.record.RecorderService
@@ -40,9 +41,10 @@ class Erasing(private val app: Aniki, private val story: Story, private val find
                 "\"${Streams.describe(name).title}\" from your files", "Every row of this kind, from all the files that you added. The files themselves stay where they are, and you can add them again.", Meant.Stream(name),
             )
             "tie" -> finder.tie(Tie.valueOf(name.substringBefore(':')), name.substringAfter(':'))?.let { tie ->
-                val besides = if (name.startsWith(Tie.PERSON.name)) app.erasure.besides(tie.keys) else emptyList()
-                val too = if (besides.isEmpty()) "" else " By your contacts they also go by ${besides.joinToString(", ")}. That goes too."
-                Triple("\"${tie.title}\"", "Every call, text message, message and notification with them, and what it said.$too What others wrote about them stays.", Meant.Person(tie.keys))
+                val all = app.erasure.goesBy(tie.keys)
+                val besides = besides(tie.title, all)
+                val too = if (besides.isEmpty()) "" else " They also go by ${besides.joinToString(", ")}. Everything with those is erased too."
+                Triple("\"${tie.title}\"", "Every call, text message, message and notification with them, and what it said.$too What others wrote about them stays.", Meant.Person(all, exactly = true))
             } ?: return@withContext null
             else -> {
                 val hours = story.hours(name.toLong()) ?: return@withContext null
@@ -69,4 +71,11 @@ class Erasing(private val app: Aniki, private val story: Story, private val find
     }
 
     suspend fun renew(gone: Gone) = withContext(Dispatchers.IO + NonCancellable) { app.erasure.renew(gone.files) }
+}
+
+/** What is in [all] and isn't [title] itself, names first and each number once. It can't be undone, so the page names every one of them. */
+internal fun besides(title: String, all: Set<String>): List<String> {
+    val out = ArrayList<String>()
+    for (name in all) if ((out + title).none { it == name || Numbers.isOne(it) && Numbers.isOne(name) && Numbers.same(it, name) }) out += name
+    return out.sortedWith(compareBy({ Numbers.isOne(it) }, { it.lowercase() }))
 }
