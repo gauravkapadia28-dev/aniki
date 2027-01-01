@@ -100,6 +100,29 @@ class BluetoothTest {
     }
 
     @Test
+    fun aDeviceThatIsLeftOutWithinTheMinuteIsNotToldAgain() {
+        ready()
+        full(50)
+        one.start()
+        tell(joins = true)
+        out = setOf("$ADDRESS|Example Buds")
+        aMinute()
+        assertEquals(listOf<Pair<Any?, Any?>>(true to null), said())
+    }
+
+    @Test
+    fun oneThatWasThereBeforeTheRecorderIsKnownToo() {
+        ready()
+        shadowOf(one.app.getSystemService(BluetoothManager::class.java).adapter).setBondedDevices(setOf(buds))
+        full(80)
+        one.start()
+        full(-1)
+        tell(joins = false)
+        one.round(1_000)
+        assertEquals(listOf<Pair<Any?, Any?>>(false to 80L), said())
+    }
+
+    @Test
     fun withNothingAllowedItWaits() {
         ready(allowed = false)
         one.start()

@@ -314,7 +314,8 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
 
     private fun charged(first: Int?, last: Int?): String = when {
         first != null && last != null && first != last -> ", from $first% to $last% charged"
-        else -> (last ?: first)?.let { ", $it% charged" } ?: ""
+        last != null -> ", $last% charged"
+        else -> first?.let { ", $it% charged at first" } ?: ""
     }
 
     private fun connection(): List<Moment> = raw("phone.network").groupBy { part(it.t0) }.values.flatMap { some ->

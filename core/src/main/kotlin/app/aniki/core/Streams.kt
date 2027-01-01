@@ -81,7 +81,7 @@ object Streams {
         event("phone.network", "Wi-Fi or mobile", "Wi-Fi or mobile, and which Wi-Fi"),
         event("phone.cells", "Mobile cells", "Mobile cells in reach"),
         event("phone.operator", "Mobile network", "The country of the mobile network that the phone is on, the country and the provider of its SIM, and whether it is `roaming`. What the phone doesn't name is missing"),
-        event("phone.bluetooth", "Bluetooth", "Bluetooth devices that connect and disconnect"),
+        event("phone.bluetooth", "Bluetooth", "Bluetooth devices that connect and disconnect. `charge` is how full the device is, 0 to 100, and is missing where nobody knows. It is told in one more entry a minute after a device joined, and as last known when it goes"),
         event("phone.wallpaper", "Wallpaper", "The `number` that Android gives the wallpaper, which is another one for each, and up to three main `colours`. Stored when the number has changed; the one that was there first is no change. Nothing is stored while it changes on more than 10 of 28 days"),
         event("phone.alarm", "The next alarm", "`at` is when the next alarm clock is set for, `by` the app that set it. Without `at`, none is set. Stored when it changes, so its own time is when it was set, or when the one before it had rung"),
         event("phone.car", "On the car's screen", "`is` says whether the phone is on a car's screen: no, screen, or built_in for Android Auto that runs in the car itself. Stored when it changes"),

@@ -39,7 +39,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `phone.network` | event | Wi-Fi or mobile, and which Wi-Fi |  |
 | `phone.cells` | event | Mobile cells in reach |  |
 | `phone.operator` | event | The country of the mobile network that the phone is on, the country and the provider of its SIM, and whether it is `roaming`. What the phone doesn't name is missing |  |
-| `phone.bluetooth` | event | Bluetooth devices that connect and disconnect |  |
+| `phone.bluetooth` | event | Bluetooth devices that connect and disconnect. `charge` is how full the device is, 0 to 100, and is missing where nobody knows. It is told in one more entry a minute after a device joined, and as last known when it goes |  |
 | `phone.wallpaper` | event | The `number` that Android gives the wallpaper, which is another one for each, and up to three main `colours`. Stored when the number has changed; the one that was there first is no change. Nothing is stored while it changes on more than 10 of 28 days |  |
 | `phone.alarm` | event | `at` is when the next alarm clock is set for, `by` the app that set it. Without `at`, none is set. Stored when it changes, so its own time is when it was set, or when the one before it had rung |  |
 | `phone.car` | event | `is` says whether the phone is on a car's screen: no, screen, or built_in for Android Auto that runs in the car itself. Stored when it changes |  |

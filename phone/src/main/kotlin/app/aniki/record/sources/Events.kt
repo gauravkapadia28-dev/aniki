@@ -253,15 +253,15 @@ class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds,
     @Suppress("DEPRECATION")
     override fun heard(r: Recording, intent: Intent) {
         val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE) ?: return
-        if (r.without(Part.DEVICE).any { it.substringBefore('|') == device.address }) return
         waiting.remove(device.address)?.let(r.handler::removeCallbacks)
+        if (isOut(r, device)) return
         if (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED) {
             there[device.address] = There(device)
             note(r, device, true, null)
             // It tells how full it is a little after it has joined.
             val later = Runnable {
                 waiting -= device.address
-                there[device.address]?.let { charge(r, it) }?.let { note(r, device, true, it) }
+                there[device.address]?.takeIf { !isOut(r, device) }?.let { charge(r, it) }?.let { note(r, device, true, it) }
             }
             waiting[device.address] = later
             r.handler.postDelayed(later, A_MINUTE)
@@ -271,10 +271,18 @@ class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds,
         }
     }
 
+    private fun isOut(r: Recording, device: BluetoothDevice) = r.without(Part.DEVICE).any { it.substringBefore('|') == device.address }
+
+    /** Nobody calls out those that are there already. Of them Android knows how full they are, and of the others it doesn't. */
+    override fun start(r: Recording) {
+        super.start(r)
+        val paired = r.context.getSystemService(BluetoothManager::class.java).adapter.bondedDevices.orEmpty()
+        for (device in paired) if (!isOut(r, device)) There(device).let { if (charge(r, it) != null) there[device.address] = it }
+    }
+
     /** Once a device has gone, Android may no longer know how full it was. */
     override fun visit(r: Recording) {
-        val out = r.without(Part.DEVICE).map { it.substringBefore('|') }
-        there -= out.toSet()
+        there.values.removeAll { isOut(r, it.device) }
         for (one in there.values) if (one.device.address !in waiting) charge(r, one)
     }
 
