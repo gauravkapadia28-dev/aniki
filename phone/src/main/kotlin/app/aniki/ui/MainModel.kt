@@ -473,7 +473,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     suspend fun event(kind: What, lastBefore: Long): EventPage? = withContext(Dispatchers.IO) { EventPage.of(kind, lastBefore, app.made.with.found(), Register.own.measures, words) }
 
     /** The review that was made on a date, or null when there is none. Only that of the version with everything in it is shown. */
-    suspend fun review(date: Long): ReviewStory? = withContext(Dispatchers.IO) { Reviews.all(ledger, Side.WITH).lastOrNull { it.date == date }?.let { ReviewStory.of(it, Register.own.measures, words) } }
+    suspend fun review(date: Long): ReviewStory? = withContext(Dispatchers.IO) { ReviewStory.on(ledger, date, Register.own.measures, words) }
 
     /** The weeks that are over, and what one of them brought. */
     suspend fun weeks(): List<Long> = withContext(Dispatchers.IO) { WeekStory.weeks(app.made.known(Side.WITH), Register.own.measures, story.names().zones.day(System.currentTimeMillis())) }

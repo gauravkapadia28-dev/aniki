@@ -29,6 +29,8 @@ import app.aniki.made.Review
 import app.aniki.made.Reviews
 import app.aniki.made.Scribe
 import app.aniki.store.Ledger
+import app.aniki.ui.LinkWords
+import app.aniki.ui.ReviewStory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -251,5 +253,22 @@ class ReviewsTest {
         for (side in Side.entries) both.of(side).put(Found(FIRST, FIRST + 241, emptyList(), emptyList(), null, 0), "two")
         Reviews.write(ledger, both, Register.own, now + 28 * DAY)
         assertEquals(2, stored(ledger).size)
+    }
+
+    /** V7: the review of the version alone is stored, and no page shows it. */
+    @Test
+    fun noPageShowsTheReviewOfTheVersionAlone() {
+        val ledger = ledger()
+        fun put(side: Side, date: Long, missed: Double) = Review(side, date, date - 27, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), missed, null, emptyList(), emptyList()).let {
+            ledger.append(listOf(Entry.packed(Reviews.STREAM, date * DAY, date * DAY, 0, 1, it.json(), "$side@$date")))
+        }
+        put(Side.WITH, FIRST + 84, 2.0)
+        put(Side.ALONE, FIRST + 84, 5.0)
+        put(Side.ALONE, FIRST + 112, 5.0)
+        val words = LinkWords(Register.own, { "day $it" }) { x, _ -> "$x" }
+        fun page(date: Long) = ReviewStory.on(ledger, date, Register.own.measures, words)
+        assertEquals("2 h of these four weeks were not recorded.", page(FIRST + 84)!!.missed)
+        assertNull(page(FIRST + 112))
+        assertEquals("both are kept", 3, stored(ledger).size)
     }
 }
