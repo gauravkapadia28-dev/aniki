@@ -1088,7 +1088,10 @@ def timeline() -> None:
     tap("Month", 5)
     time.sleep(2)
     w, h = size()
-    sh(f"input tap {w // 2} {h // 2}")
+    # The strips lie under the head of the page. Tap the middle of them, where they are.
+    strip = next((n for n in nodes() if (n.get("content-desc") or "").startswith("On average")), None)
+    x, y = centre(strip) if strip is not None else (w // 2, h // 2)
+    sh(f"input tap {x} {y}")
     expect("A strip opens its day (S3)", until(lambda: shows("Hour by hour") or shows("Places"), 15), [n.get("text") for n in nodes()][:20])
     to_timeline()
     marked = tap("Mark this moment", 5) and until(lambda: shows("Marked"), 10) and fill(0, "coffee") and tap("Keep", 5)
