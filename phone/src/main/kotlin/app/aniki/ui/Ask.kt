@@ -357,7 +357,8 @@ class Asker(private val app: Aniki, private val story: Story, private val worked
     private fun two(one: Measure, other: Measure): Reply {
         val all = findings()
         val some = all.links.filter { it.x == one.id && it.y == other.id || it.x == other.id && it.y == one.id }.sortedWith(compareBy({ STATES.indexOf(it.state) }, { -it.sure }))
-        val link = some.firstOrNull() ?: return look(one, other)
+        // What is held back, or was set aside, is being asked about already.
+        val link = some.firstOrNull() ?: return look(one, other, all.found?.links.orEmpty().none { setOf(it.x, it.y) == setOf(one.id, other.id) })
         fun state(it: FoundLink) = when (it.state) {
             Stand.STANDS -> "Standing, ${sentences.sure(it)}"
             Stand.TRIAL -> "On trial, ${sentences.soFar(it, all.found?.asked ?: 0)}"
@@ -369,8 +370,8 @@ class Asker(private val app: Aniki, private val story: Story, private val worked
         )
     }
 
-    /** Works out on the spot whether two measures go together that nothing has asked about. That is seven looks, so chance gets seven tries. */
-    private fun look(one: Measure, other: Measure): Reply {
+    /** Works out on the spot whether two measures go together. That is seven looks, so chance gets seven tries. What came of it is only kept to be tested when it is [new]. */
+    private fun look(one: Measure, other: Measure, new: Boolean): Reply {
         val rests = listOf(Hits("What it rests on", listOf(source(one), source(other))))
         val columns = Table.of(worked.known, register.measures)?.finished().orEmpty()
         val a = columns[one.id]
@@ -388,7 +389,7 @@ class Asker(private val app: Aniki, private val story: Story, private val worked
         val best = tries.mapNotNull { (x, y, lag) -> together(columns.getValue(x), columns.getValue(y), lag)?.let { Look(x, y, lag, if (it.r > 0) 1 else -1) to it } }.minByOrNull { (_, size) -> Bell.chance(size.r, size.days) }
         if (best == null || Bell.chance(best.second.r, best.second.days) * tries.size >= SHARE) return Reply("No link can be seen between them so far", "${one.title}, and ${other.title}, on ${days(common)}. $LITTLE", rests, false)
         val (look, size) = best
-        return Reply("It looks as if they go together", "${sentences.sentence(look.x, look.y, look.lag, look.sign)} On ${days(size.days)}. ${kin(one, other, look.lag)}$LITTLE", rests, look = look)
+        return Reply("It looks as if they go together", "${sentences.sentence(look.x, look.y, look.lag, look.sign)} On ${days(size.days)}. ${kin(one, other, look.lag)}$LITTLE", rests, look = look.takeIf { new })
     }
 
     /** The days that are over and have a figure that counts. */

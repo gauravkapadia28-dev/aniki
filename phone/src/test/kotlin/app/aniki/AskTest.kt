@@ -144,6 +144,11 @@ class AskTest {
         assertEquals("It looks as if they go together", seen.title)
         assertEquals(Look("screen_hours", "sleep_hours", 1, -1), seen.look)
         assertTrue(seen.about, seen.about.startsWith("After a day with many hours at the screen, the next night mostly brings a short night.") && seen.about.endsWith("so it proves little.") && seen.well)
+        found(link("screen_hours", "sleep_hours", Stand.STANDS, 0.97, held = true, sign = -1))
+        asker.ask("Is my sleep linked to my phone?").run {
+            assertEquals("what is held back isn't told as a finding", "It looks as if they go together", title)
+            assertNull("and not offered a second time", look)
+        }
         val none = asker.ask("Do my steps go with my sleep?")
         assertEquals("No link can be seen between them so far", none.title)
         assertTrue(none.about, "proves little" in none.about && !none.well)
