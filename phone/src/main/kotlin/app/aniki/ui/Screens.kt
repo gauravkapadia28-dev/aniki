@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -342,7 +344,7 @@ internal fun CheckCard(check: Check, open: Boolean = false) {
                     if (shown) "Hide details" else "Details",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { shown = !shown }.padding(top = 10.dp, bottom = 4.dp),
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable { shown = !shown }.wrapContentSize(Alignment.CenterStart),
                 )
                 if (shown) check.details.forEach { Quiet(it, Modifier.padding(vertical = 2.dp)) }
             }

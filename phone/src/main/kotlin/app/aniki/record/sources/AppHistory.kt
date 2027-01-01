@@ -1,7 +1,9 @@
 package app.aniki.record.sources
 
+import android.app.usage.EventStats
 import android.app.usage.NetworkStats
 import android.app.usage.NetworkStatsManager
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.net.ConnectivityManager
 import app.aniki.core.Doors
@@ -24,26 +26,43 @@ class AppTotalRow(val span: String, val begin: Long, val app: String, val millis
  * The stretches that are over, with the apps of each and what they came to. [rows] are plain rows, so this can be
  * tried without Android's totals.
  */
-fun appTotals(rows: List<AppTotalRow>, now: Long, erased: Long?, without: Set<String>, zone: (Long) -> Int): List<Entry> {
+fun appTotals(rows: List<AppTotalRow>, now: Long, erased: Long?, without: Set<String>, zone: (Long) -> Int): List<Entry> =
+    stretches(rows, { it.span }, { it.begin }, now, erased) { span, begin, until, some ->
+        val apps = LinkedHashMap<String, Long>()
+        for (row in some) {
+            if (row.app in without) continue
+            apps[row.app] = (apps[row.app] ?: 0) + row.millis
+        }
+        val kept = apps.filterValues { it > 0 }.map { listOf(it.key, it.value) }
+        if (kept.isEmpty()) null
+        else Entry.packed("phone.app_totals", begin, begin, zone(begin), kept.size, Json.obj("span" to span, "until" to until, "rows" to kept), "$span:$begin")
+    }
+
+/** How often something happened in a stretch of one interval and how long it lasted: the screen on, or the lock gone. */
+class ScreenTotalRow(val span: String, val begin: Long, val unlocked: Boolean, val times: Int, val millis: Long)
+
+/** The same for the screen. What Android has no total of is left out, because that is unknown and not zero. */
+fun screenTotals(rows: List<ScreenTotalRow>, now: Long, erased: Long?, zone: (Long) -> Int): List<Entry> =
+    stretches(rows, { it.span }, { it.begin }, now, erased) { span, begin, until, some ->
+        val (unlocked, on) = some.partition { it.unlocked }
+        fun times(of: List<ScreenTotalRow>) = of.takeIf { it.isNotEmpty() }?.sumOf { it.times }
+        fun millis(of: List<ScreenTotalRow>) = of.takeIf { it.isNotEmpty() }?.sumOf { it.millis }
+        val json = Json.obj("span" to span, "until" to until, "on" to times(on), "on_ms" to millis(on), "unlocked" to times(unlocked), "unlocked_ms" to millis(unlocked))
+        Entry.packed("phone.screen_totals", begin, begin, zone(begin), 1, json, "$span:$begin")
+    }
+
+/** What [made] makes of each stretch that is over and began after the last erasure. One ends where the next one of its kind begins. */
+private fun <T> stretches(rows: List<T>, span: (T) -> String, begin: (T) -> Long, now: Long, erased: Long?, made: (String, Long, Long, List<T>) -> Entry?): List<Entry> {
     val out = ArrayList<Entry>()
-    for ((span, length) in SPANS) {
-        val byBegin = rows.filter { it.span == span }.groupBy { it.begin }
+    for ((name, length) in SPANS) {
+        val byBegin = rows.filter { span(it) == name }.groupBy(begin)
         val begins = byBegin.keys.sorted()
-        for ((i, begin) in begins.withIndex()) {
-            if (erased != null && begin < erased) continue
+        for ((i, first) in begins.withIndex()) {
+            if (erased != null && first < erased) continue
             val next = begins.getOrNull(i + 1)
-            val ends = begin + length
+            val ends = first + length
             if (ends > now && next == null) continue
-            val until = if (next != null) minOf(ends, next) else ends
-            val apps = LinkedHashMap<String, Long>()
-            for (row in byBegin.getValue(begin)) {
-                if (row.app in without) continue
-                apps[row.app] = (apps[row.app] ?: 0) + row.millis
-            }
-            val kept = apps.filterValues { it > 0 }.map { listOf(it.key, it.value) }
-            if (kept.isEmpty()) continue
-            val json = Json.obj("span" to span, "until" to until, "rows" to kept)
-            out += Entry.packed("phone.app_totals", begin, begin, zone(begin), kept.size, json, "$span:$begin")
+            made(name, first, if (next != null) minOf(ends, next) else ends, byBegin.getValue(first))?.let(out::add)
         }
     }
     return out
@@ -98,6 +117,11 @@ private val SPANS = linkedMapOf(
     "day" to DAY, "week" to 7 * DAY, "month" to 30 * DAY, "year" to 365 * DAY,
 )
 
+private val INTERVALS = listOf(
+    UsageStatsManager.INTERVAL_DAILY to "day", UsageStatsManager.INTERVAL_WEEKLY to "week",
+    UsageStatsManager.INTERVAL_MONTHLY to "month", UsageStatsManager.INTERVAL_YEARLY to "year",
+)
+
 /** Android's own sums of app use, for each day, week, month and year that it still holds. */
 class AppTotals : Source("app_totals", "App use before Aniki", "Android's own totals, up to two years back.", Group.PHONE, Way.KEPT) {
     override val needs get() = listOf(PhoneNeed.USAGE)
@@ -111,10 +135,7 @@ class AppTotals : Source("app_totals", "App use before Aniki", "Android's own to
         val without = r.without(Part.APP)
         val erased = r.ledger.newest("recorder.erased")?.entry?.t0
         val rows = ArrayList<AppTotalRow>()
-        for ((interval, span) in listOf(
-            UsageStatsManager.INTERVAL_DAILY to "day", UsageStatsManager.INTERVAL_WEEKLY to "week",
-            UsageStatsManager.INTERVAL_MONTHLY to "month", UsageStatsManager.INTERVAL_YEARLY to "year",
-        )) {
+        for ((interval, span) in INTERVALS) {
             val stats = usage.queryUsageStats(interval, 0, now) ?: emptyList()
             look.saw(stats.size)
             for (s in stats) {
@@ -123,6 +144,37 @@ class AppTotals : Source("app_totals", "App use before Aniki", "Android's own to
             }
         }
         look.keep(appTotals(rows, now, erased, without, r::zone))
+        Unit
+    }
+}
+
+/** Android's own sums of the screen: how long it was on and how often the phone was unlocked. They are never mixed with single events (R18). */
+class ScreenTotals : Source("screen_totals", "The screen before Aniki", "How long the screen was on and how often you unlocked it, from Android's own totals, up to two years back.", Group.PHONE, Way.KEPT) {
+    /** Until the phone has been unlocked once after its start, Android has no answer. */
+    private var locked = false
+    override val needs get() = listOf(PhoneNeed.USAGE)
+    override val every get() = if (locked) HOUR else ONCE_A_DAY
+    override val heavy get() = true
+
+    override fun visit(r: Recording) = r.look(Doors.SCREEN_TOTALS) { look ->
+        val usage = r.context.getSystemService(UsageStatsManager::class.java)
+        val now = r.now()
+        val erased = r.ledger.newest("recorder.erased")?.entry?.t0
+        val rows = ArrayList<ScreenTotalRow>()
+        locked = false
+        for ((interval, span) in INTERVALS) {
+            val stats: List<EventStats>? = usage.queryEventStats(interval, 0, now)
+            if (stats == null) {
+                locked = true
+                continue
+            }
+            for (s in stats) {
+                if (s.eventType != UsageEvents.Event.SCREEN_INTERACTIVE && s.eventType != UsageEvents.Event.KEYGUARD_HIDDEN) continue
+                look.saw(1)
+                rows += ScreenTotalRow(span, s.firstTimeStamp, s.eventType == UsageEvents.Event.KEYGUARD_HIDDEN, s.count, s.totalTime)
+            }
+        }
+        look.keep(screenTotals(rows, now, erased, r::zone))
         Unit
     }
 }

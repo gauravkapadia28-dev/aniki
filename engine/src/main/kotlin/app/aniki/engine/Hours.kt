@@ -19,6 +19,8 @@ class Hours(val name: String, val day: Long, val values: DoubleArray) {
         const val LIGHT = "light"
         const val ASLEEP = "asleep"
 
+        val NAMES = setOf(PULSE, STEPS, SCREEN, LIGHT, ASLEEP)
+
         internal val ADD = setOf(STEPS, SCREEN, ASLEEP)
 
         /** Those of [dates] of which anything is known. [last] gives the pages of a stream, each in its last version. */
