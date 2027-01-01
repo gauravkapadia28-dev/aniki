@@ -20,7 +20,7 @@ class FileKind(val stream: String, val title: String, val facts: List<Pair<Strin
 
 /** Brings in what the owner adds from files (Y2, Y3). */
 class Adding(private val app: Aniki, private val log: Log) {
-    private val added get() = Added(app.contentResolver, app.ledger, app.recorder.looks, app.prefs)
+    private val added get() = Added(app.contentResolver, app.ledger, app.recorder.looks, app.prefs, namesakes = app.namesakes)
 
     fun texts(uris: List<Uri>): List<Uri> = added.texts(uris)
 
