@@ -460,12 +460,12 @@ internal fun HitLine(hit: Hit, actions: Actions) = Column(Modifier.fillMaxWidth(
     Quiet(hit.about)
 }
 
-/** Columns of one colour. Where nothing is known there is no ground to stand on either. */
+/** Columns of one colour, that of a [part] of life or the app's own. Those that aren't meant have half the strength. Where nothing is known there is no ground to stand on either. */
 @Composable
-internal fun ColumnsOf(columns: Columns) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 10.dp)) {
+internal fun ColumnsOf(columns: Columns, part: LifePart? = null) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 10.dp)) {
     Text(columns.title, style = MaterialTheme.typography.labelLarge)
     Quiet(columns.says)
-    val fill = MaterialTheme.colorScheme.primary
+    val fill = part?.color ?: MaterialTheme.colorScheme.primary
     val ground = MaterialTheme.colorScheme.outline
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -476,7 +476,7 @@ internal fun ColumnsOf(columns: Columns) = Column(Modifier.fillMaxWidth().paddin
         for ((i, share) in columns.all.withIndex()) {
             if (share == null) continue
             val high = (share * foot).toFloat()
-            if (high > 0) drawRoundRect(fill, Offset(i * wide, foot - max(high, 1.dp.toPx())), Size(wide - gap, max(high, 1.dp.toPx())), CornerRadius(2.dp.toPx()))
+            if (high > 0) drawRoundRect(if (part == null || columns.meant == null || columns.meant == i) fill else fill.copy(alpha = 0.5f), Offset(i * wide, foot - max(high, 1.dp.toPx())), Size(wide - gap, max(high, 1.dp.toPx())), CornerRadius(2.dp.toPx()))
             drawLine(ground, Offset(i * wide, foot), Offset((i + 1) * wide, foot), 1.dp.toPx())
         }
         // With large text not every name has room. One that would lie on the one before it is left out.

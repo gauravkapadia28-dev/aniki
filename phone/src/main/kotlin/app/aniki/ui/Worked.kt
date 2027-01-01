@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /** A method with how it stands, what came of it in words, as a picture and in numbers, and what it rests on. */
-class MethodStory(val title: String, val question: String, val state: String, val words: String?, val lasts: String?, val picture: Columns?, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>)
+class MethodStory(val title: String, val question: String, val state: String, val words: String?, val lasts: String?, val picture: Columns?, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>, val part: LifePart? = null)
 
 /** What is known of a measure: its sources in the order in which they are trusted, and the last days. */
 class MeasureStory(val title: String, val ways: List<Pair<String, String>>, val days: List<Hit>)
@@ -61,7 +61,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         val result = made.results()[id]
         MethodStory(
             method.title, method.question, state(result), told.sentence(method, result), told.lasts(result), told.picture(method, result), told.numbers(method, result, ::plain),
-            method.reads.flatten().mapNotNull { register.measure(it) }.map { m -> Hit(Page.measure(m.id), m.title, used(m, result)) }, about(method, result),
+            method.reads.flatten().mapNotNull { register.measure(it) }.map { m -> Hit(Page.measure(m.id), m.title, used(m, result)) }, about(method, result), LifePart.of(method.chapter),
         )
     }
 

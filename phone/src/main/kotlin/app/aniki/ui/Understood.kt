@@ -34,7 +34,10 @@ enum class Ground(val title: String) { SEEN("Seen"), THINKS("Aniki thinks"), OPE
 
 /** A part of a life, with the chapters of the register that belong to it. */
 enum class Area(val title: String, val chapters: Set<String>) {
-    PLACES("Home and places", setOf("places")), SLEEP("Sleep", setOf("sleep")), PEOPLE("People", setOf("people")), PHONE("The phone", setOf("attention")), BODY("Body", setOf("heart", "illness", "body", "food")), HABITS("Habits", setOf("mind", "common")),
+    PLACES("Home and places", setOf("places")), SLEEP("Sleep", setOf("sleep")), PEOPLE("People", setOf("people")), PHONE("The phone", setOf("attention")), BODY("Body", setOf("heart", "illness", "body", "food")), HABITS("Habits", setOf("mind", "common"));
+
+    /** The same part with its colour. */
+    val part: LifePart get() = LifePart.valueOf(name)
 }
 
 /**

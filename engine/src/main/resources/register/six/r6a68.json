@@ -4,5 +4,7 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    { "id": "part_colours", "title": "One colour for each part of life", "idea": "70.6" }
+  ]
 }

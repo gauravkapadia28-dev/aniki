@@ -103,7 +103,7 @@ internal fun ToldMonths(told: Months?, met: Boolean, actions: Actions, inset: Pa
         return@ListPage
     }
     item { Text(told.says, Modifier.padding(horizontal = EDGE, vertical = 6.dp), style = MaterialTheme.typography.titleLarge) }
-    item { ColumnsOf(told.columns) }
+    item { ColumnsOf(told.columns, LifePart.PHONE) }
     item { Quiet("Hours a day. Android counts in stretches of 30 days, each named by its first day.", Modifier.padding(horizontal = EDGE)) }
     items(told.screen, key = { "screen ${it.title}" }) { AmountLine(it.title, it.about, it.end) }
     if (told.apps.isNotEmpty()) {

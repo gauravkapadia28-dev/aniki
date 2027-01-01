@@ -41,7 +41,7 @@ internal fun MethodPage(id: String, model: MainModel, actions: Actions, inset: P
                 elsewhere?.let { Quiet(it, Modifier.padding(top = 6.dp)) }
             }
         }
-        story.picture?.let { item { ColumnsOf(it) } }
+        story.picture?.let { item { ColumnsOf(it, story.part) } }
         if (says.isNotEmpty()) item { Facts(says, null) {} }
         item { Title("What it rests on") }
         items(story.rests) { HitLine(it, actions) }
