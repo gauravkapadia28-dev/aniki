@@ -75,7 +75,7 @@ class ChoiceTest {
             NightForecasts.of(Side.WITH, "day", date + 1, date + 1, rows)
         }
         val scored = Forecasts.score(written, Register.own, { _, m -> all.getValue(m) }, { _, _ -> true })
-        return Run(scored, Forecasts.leads(scored, Register.own), written)
+        return Run(scored, Forecasts.contests(scored, Register.own).choices, written)
     }
 
     private fun better(run: Run, method: String, choice: String): Double {
@@ -116,18 +116,19 @@ class ChoiceTest {
         assertTrue(run.written.all { e -> e.all.all { it.choice == "all" } })
     }
 
-    private fun scored(choice: String, dates: IntRange, score: Double, asked: String = "", id: String = "sleep_usual") =
-        dates.map { Scored(Side.WITH, "day", first + it, id, Register.own.method(id)!!.version, choice, score + 0.01 * (it % 3), 0.0, asked) }
+    private fun scored(choice: String, dates: IntRange, score: Double, below: Double? = null, id: String = "sleep_usual") =
+        dates.map { Scored(Side.WITH, "day", first + it, id, Register.own.method(id)!!.version, choice, score + 0.01 * (it % 3), 0.0, below = below) }
 
     @Test
     fun theLeadNeedsTwentyEightDaysOnWhichBothWereWritten() {
-        fun leads(vararg some: List<Scored>) = Forecasts.leads(some.flatMap { it }, Register.own)[Side.WITH to "sleep_usual"]
+        fun leads(vararg some: List<Scored>) = Forecasts.contests(some.flatMap { it }, Register.own).choices[Side.WITH to "sleep_usual"]
         assertNull(leads(scored("all", 0..99, 2.0), scored("phase", 0..26, 1.0)))
-        assertEquals("phase", leads(scored("all", 0..99, 2.0), scored("phase", 0..27, 1.0)))
-        assertNull("they asked different things", leads(scored("all", 0..99, 2.0, "a"), scored("phase", 0..99, 1.0, "b")))
+        assertEquals("phase", leads(scored("all", 0..40, 2.0), scored("phase", 0..27, 1.0)))
+        assertNull("one that fell silent gives way", leads(scored("all", 0..99, 2.0), scored("phase", 0..27, 1.0)))
+        assertNull("they asked different things", leads(scored("all", 0..99, 2.0, 7.0), scored("phase", 0..99, 1.0, 8.0)))
         assertNull("no better", leads(scored("all", 0..99, 1.0), scored("phase", 0..99, 1.0)))
         // Later changes go by the same rule: the other one has to be better than the one that leads.
-        assertEquals("phase", leads(scored("all", 0..199, 3.0), scored("phase", 0..199, 1.0), scored("like", 100..126, 0.5)))
-        assertEquals("like", leads(scored("all", 0..199, 3.0), scored("phase", 0..199, 1.0), scored("like", 100..127, 0.5)))
+        assertEquals("phase", leads(scored("all", 0..140, 3.0), scored("phase", 0..140, 1.0), scored("like", 100..126, 0.5)))
+        assertEquals("like", leads(scored("all", 0..140, 3.0), scored("phase", 0..140, 1.0), scored("like", 100..127, 0.5)))
     }
 }
