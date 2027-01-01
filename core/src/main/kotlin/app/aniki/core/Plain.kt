@@ -129,14 +129,15 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "phone.calendar" -> plan(o, e.t0).let { Worded(text("title") ?: "A plan without a name", it) }
             "phone.photos" -> Worded("A ${text("kind") ?: "photo"}", listOfNotNull(if ("latitude" in o) "The camera noted where" else null, (e.t1 - e.t0).takeIf { it > 0 }?.let { "${Checks.span(it)} long" }))
             "phone.apps" -> Worded("Apps in front of you", listOf((o["names"] as? List<*>).orEmpty().map { app("$it".substringBefore('/')) }.distinct().joinToString(", ")))
+            "phone.screen_totals" -> Worded(
+                PERIODS[text("span")]?.let { "Android's total of the screen for $it" } ?: spec.title,
+                listOfNotNull(
+                    long("on")?.let { n -> "The screen went on ${count(n)} ${if (n == 1L) "time" else "times"}${long("on_ms")?.let { ", ${Checks.span(it)} in all" } ?: ""}" },
+                    long("unlocked")?.let { n -> "You unlocked the phone ${count(n)} ${if (n == 1L) "time" else "times"}${long("unlocked_ms")?.let { ", ${Checks.span(it)} in all" } ?: ""}" },
+                ),
+            )
             "phone.app_totals" -> {
-                val period = when (text("span")) {
-                    "day" -> "1 day"
-                    "week" -> "7 days"
-                    "month" -> "30 days"
-                    "year" -> "365 days"
-                    else -> null
-                }
+                val period = PERIODS[text("span")]
                 val rows = (o["rows"] as? List<*>).orEmpty().mapNotNull { row ->
                     val pair = row as? List<*> ?: return@mapNotNull null
                     val name = pair.getOrNull(0) as? String ?: return@mapNotNull null
@@ -422,6 +423,9 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
 
     companion object {
         private const val CLOSE = 3.0
+
+        /** What a `span` of Android's totals comes to. */
+        private val PERIODS = mapOf("day" to "1 day", "week" to "7 days", "month" to "30 days", "year" to "365 days")
         private val KEY = Regex("[a-z]+(_[a-z0-9]+)+")
 
         fun words(name: String) = name.replace('_', ' ')

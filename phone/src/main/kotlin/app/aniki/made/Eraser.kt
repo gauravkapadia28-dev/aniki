@@ -27,7 +27,7 @@ class Eraser(private val ledger: Ledger) {
      */
     fun withForecasts(picked: Picked): Picked {
         // Nothing is computed from these, and a total begins up to a year before what is erased.
-        val unused = listOf("phone.app_totals", "phone.app_data").flatMapTo(HashSet()) { ledger.numbers(it) }
+        val unused = listOf("phone.app_totals", "phone.screen_totals", "phone.app_data").flatMapTo(HashSet()) { ledger.numbers(it) }
         val since = ledger.firstOf(picked.numbers - unused, Streams.MADE) ?: return picked
         val more = ledger.names().filter { it.startsWith(Streams.MADE) }.flatMap { ledger.numbersSeen(it, since) }.filterNot { it in picked.numbers }
         return if (more.isEmpty()) picked else Picked(picked.numbers + more, picked.instead, forecasts = true)
@@ -41,7 +41,7 @@ class Eraser(private val ledger: Ledger) {
         val picked = cut(ledger.names().filterNot { it.startsWith("recorder.") || it.startsWith(Streams.MADE) }.flatMap { ledger.read(it, from, to, Int.MAX_VALUE) }) { it in from..to }
         // A total is stored at its beginning, which can be long before what it holds.
         val totals = HashSet<Long>()
-        each("phone.app_totals") { if (it.entry.t0 <= to && (said(it)["until"] as Number).toLong() > from) totals += it.id }
+        for (stream in listOf("phone.app_totals", "phone.screen_totals")) each(stream) { if (it.entry.t0 <= to && (said(it)["until"] as Number).toLong() > from) totals += it.id }
         return Picked(picked.numbers + totals, picked.instead)
     }
 

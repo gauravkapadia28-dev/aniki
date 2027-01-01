@@ -504,7 +504,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         const val DAY = 24 * 60 * 60_000L
 
         /** Kept in the ledger but no news on a screen. */
-        val QUIET = setOf("phone.device", "phone.sensors", "phone.installed", "phone.clock", "phone.capacity", "phone.app_totals", "phone.app_data")
+        val QUIET = setOf("phone.device", "phone.sensors", "phone.installed", "phone.clock", "phone.capacity", "phone.app_totals", "phone.screen_totals", "phone.app_data")
         const val SAMSUNG_HEALTH = "com.sec.android.app.shealth"
     }
 }
