@@ -9,8 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.aniki.core.Checks
 import app.aniki.engine.Measure
+import app.aniki.engine.Side
 import app.aniki.engine.find.Event
 import app.aniki.made.Review
+import app.aniki.made.Reviews
+import app.aniki.store.Ledger
 
 /** What the page of one review says (S10), from the stored entry alone. What came out then stays as it was, whatever is found later. */
 class ReviewStory(
@@ -18,6 +21,9 @@ class ReviewStory(
     val standing: String, val missed: String, val entries: List<String>, val shuffled: String, val quiet: String?,
 ) {
     companion object {
+        /** The review of a [date], or null. The one of the version alone is only there to be compared, so no page shows it. */
+        fun on(ledger: Ledger, date: Long, measures: List<Measure>, words: LinkWords): ReviewStory? = Reviews.all(ledger, Side.WITH).firstOrNull { it.date == date }?.let { of(it, measures, words) }
+
         fun of(review: Review, measures: List<Measure>, words: LinkWords): ReviewStory {
             val titles = measures.associate { it.id to it.title }
             // A measure can be gone from the register since then.
@@ -61,6 +67,7 @@ internal fun ReviewPageOf(review: ReviewStory?, actions: Actions, inset: Padding
     part("Faded", review.faded, actions)
     part("Taken back", review.back, actions)
     if (review.back.isNotEmpty()) item { Quiet("Worked out afresh from your days, these did not come out again.", Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
+    if (review.found.isNotEmpty() || review.faded.isNotEmpty() || review.back.isNotEmpty()) item { Quiet(LinkWords.NOT_WHY, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
     part("Happened", review.events, actions)
     item { Title("In all") }
     items(listOf(review.standing, review.missed) + review.entries + review.shuffled) { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
