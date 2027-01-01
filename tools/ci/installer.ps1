@@ -54,6 +54,13 @@ Expect 'Without the companion beside it, nothing is said of it' (-not ($asked -m
 Try-It @()
 Expect 'The companion goes along' ($done -and ($asked -match '^-s TEST123 install -r .*aniki-companion\.apk'))
 Expect 'And gets the two rights it is there for' (($asked -match 'cmd notification allow_listener app\.aniki\.companion/app\.aniki\.companion\.Ears') -and ($asked -match 'pm grant app\.aniki\.companion android\.permission\.READ_SMS'))
+Expect 'Without the reader beside it, nothing is said of it' ($said -match 'Done\. Two things' -and -not ($asked -match 'aniki\.reader'))
+'x' | Set-Content "$work\app\aniki-reader.apk"
+Try-It @()
+Expect 'The reader goes along' ($done -and ($asked -match '^-s TEST123 install -r .*aniki-reader\.apk'))
+Expect 'It may show its notification, and switch itself on again after a pause' (($asked -match 'pm grant app\.aniki\.reader android\.permission\.POST_NOTIFICATIONS') -and ($asked -match 'pm grant app\.aniki\.reader android\.permission\.WRITE_SECURE_SETTINGS'))
+Expect 'Its switch is not greyed out, and it is not stopped' (($asked -match 'appops set app\.aniki\.reader ACCESS_RESTRICTED_SETTINGS allow') -and ($asked -match 'appops set app\.aniki\.reader AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore') -and ($asked -match 'whitelist \+app\.aniki\.reader'))
+Expect 'It is not switched on, and is named as a third thing that is left' (-not ($asked -match 'accessibility') -and $said -match 'Done\. Three things' -and $said -match '3\. If you want the reader: in Aniki, Recorder, Text on the screen\.')
 Try-It @('sources')
 Expect 'It lists the sources, line by line' ($done -and $said -match '(?m)^on   screen: Screen\s*$')
 Try-It @('off', 'places')
