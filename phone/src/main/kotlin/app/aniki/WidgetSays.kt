@@ -75,7 +75,7 @@ internal fun Aniki.widgetNow(now: Long = System.currentTimeMillis()): WidgetSays
     val new = FindingsStory.of(made.with.found(), null, emptyList(), Verdict.left(ledger), emptyMap()).links.filter { it.state == Stand.STANDS }
         .mapNotNull { link -> link.moves.lastOrNull { it.second == Stand.STANDS }?.let { it.first to link } }.filter { (day, _) -> day > today - NEWS }.maxByOrNull { it.first }?.second
     // The first line of a figure says its name, its value and how it lies.
-    val unusual = Nows(app, story, worked).now(today).days.firstOrNull { it.first == "Today" }?.second?.firstOrNull { it.far }?.hit?.let { "${it.title}, ${it.about.substringBefore('\n').removeSuffix(".")}." }
+    val unusual = Nows(app, story, worked).now(today).days.firstOrNull { it.first == "Today" }?.second?.firstOrNull { it.far }?.hit?.let { "${it.title}, ${it.about.substringBefore('\n').removeSuffix(".")}" }
     val known = made.with.known().filter { it.tie == Tie.PERSON || it.tie == Tie.GROUP }.flatMap { listOf(it.name, story.called(it.tie, it.name, names)) }
     widgetSays(new?.let { words.sentence(it.x, it.y, it.lag, it.sign) }, unusual, (known + names.given.values + band.plans.map { it.label }).toSet(), band, at, false, prefs.recording)
 }
