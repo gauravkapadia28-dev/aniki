@@ -481,7 +481,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     suspend fun understood(): Understood = Learner(app, story, worked(Side.WITH), ::sourceName).tell()
 
     /** One link that was found, or null when it is gone. */
-    suspend fun finding(id: String): FindingPage? = withContext(Dispatchers.IO) { FindingPage.of(id, app.made.with.found(), app.made.alone.found(), Verdict.all(ledger), Register.own.measures, words) }
+    suspend fun finding(id: String): FindingPage? = withContext(Dispatchers.IO) { FindingPage.of(id, app.made.with.found(), app.made.alone.found(), Verdict.all(ledger), Register.own.measures, words, Reviews.all(ledger, Side.WITH).firstOrNull()) }
 
     /** What was different after something happened, or null when it is gone. */
     suspend fun event(kind: What, lastBefore: Long): EventPage? = withContext(Dispatchers.IO) { EventPage.of(kind, lastBefore, app.made.with.found(), Register.own.measures, words) }

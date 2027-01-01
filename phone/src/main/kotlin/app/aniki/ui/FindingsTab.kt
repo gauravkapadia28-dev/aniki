@@ -28,9 +28,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.aniki.engine.Measure
 import app.aniki.engine.find.Event
+import app.aniki.engine.find.FADES
 import app.aniki.engine.find.Found
 import app.aniki.engine.find.FoundLink
 import app.aniki.engine.find.Group
+import app.aniki.engine.find.Leaning
+import app.aniki.engine.find.STANDS
 import app.aniki.engine.find.Saved
 import app.aniki.engine.find.Stand
 import app.aniki.engine.find.What
@@ -202,9 +205,11 @@ internal fun FoundLine(sentence: String, link: FoundLink, also: String?, actions
  */
 class FindingPage(
     val sentence: String, val state: String, val facts: List<Pair<String, String>>, val went: List<String>, val measures: List<Hit>, val others: List<Hit>, val alone: String?, val word: String?, val hidden: Boolean,
+    /** How sure it stays without one source, from the last review. */
+    val without: List<Leaning> = emptyList(),
 ) {
     companion object {
-        fun of(id: String, found: Found?, alone: Found?, verdicts: Map<String, Verdict>, measures: List<Measure>, words: LinkWords): FindingPage? {
+        fun of(id: String, found: Found?, alone: Found?, verdicts: Map<String, Verdict>, measures: List<Measure>, words: LinkWords, review: Review? = null): FindingPage? {
             val link = found?.links?.firstOrNull { it.id == id } ?: return null
             fun sentence(one: FoundLink) = words.sentence(one.x, one.y, one.lag, one.sign)
             val said = sentence(link)
@@ -216,7 +221,17 @@ class FindingPage(
                 said, state(link, words), words.facts(link, found.asked), link.moves.mapNotNull { (date, to) -> if (to == Stand.TRIAL) null else "${words.day(date)}: it ${if (to == Stand.STANDS) "came to stand" else "faded"}" },
                 listOf(link.x, link.y).distinct().map { m -> Hit(Page.measure(m), measures.firstOrNull { it.id == m }?.title ?: m, "All its days") },
                 group.filter { it.id != id }.map { Hit(Page.finding(it.id), sentence(it), words.sure(it)) }, alone?.let { beside(link, it.links.firstOrNull { other -> other.id == id && !other.held }, words) }, verdict?.word, verdict?.word == Verdict.LEAVE,
+                // What the review says holds for a link that stands, and for one that goes the same way as then.
+                review?.without.orEmpty().filter { it.id == id && link.state == Stand.STANDS && review!!.standing.any { then -> then.id == id && then.sign == link.sign } },
             )
+        }
+
+        /** What the link is worth without a [source], in one line. */
+        fun without(less: Double, source: String): String = "Without $source: " + when {
+            less >= STANDS -> "it still stands"
+            // Rounded down, so that none below the line looks as if it stood.
+            less >= FADES -> "only ${(less * 100).toInt()}% sure"
+            else -> "it can't be seen"
         }
 
         private fun state(link: FoundLink, words: LinkWords): String {
@@ -270,6 +285,10 @@ internal fun FindingPageOf(page: FindingPage?, actions: Actions, inset: PaddingV
     }
     item { Title("What it rests on") }
     items(page.measures, key = { "measure ${it.page}" }) { HitLine(it, actions) }
+    if (page.without.isNotEmpty()) {
+        item { Title("Without one source") }
+        items(page.without, key = { "without ${it.source}" }) { Quiet(FindingPage.without(it.less, actions.nameOf(it.source)), Modifier.padding(horizontal = EDGE, vertical = 3.dp)) }
+    }
     if (page.others.isNotEmpty()) {
         item { Title("Nearly the same") }
         items(page.others, key = { "other ${it.page}" }) { HitLine(it, actions) }

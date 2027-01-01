@@ -231,6 +231,36 @@ class ReviewsTest {
         assertTrue(energy.right.toDouble() / energy.judged in 0.4..0.6)
     }
 
+    /** E9: what stands is tried without each source. A night that is cut short writes nothing, and the next one all of it. */
+    @Test
+    fun aReviewSaysWhatEachSourceIsWorth() {
+        val raw = Small.person(3, 0.5, 400)
+        val values = mapOf("steps" to raw.getValue("m00"), "sleep_hours" to raw.getValue("m01"))
+        val ledger = ledger()
+        val both = Both(context, null)
+        both.with.days(values)
+        val way = Register.own.measure("steps")!!.ways.first().id
+        val known = both.known(Side.WITH)
+        assertTrue("before it was worked out, no source is asked about", known.sources.isEmpty())
+        both.with.lessen(1, emptyMap())
+        val (gone, same) = known.sources
+        both.with.lessen(1, mapOf(gone to values.getValue("steps").indices.map { Figure("steps", FIRST + it, null, null, 0.0, emptyMap()) }, same to known.figures("steps").take(1).map { Figure("steps", it.day, it.value, way, 1.0, emptyMap()) }))
+        val link = FoundLink("steps", "sleep_hours", 1, 1, Origin.SEARCH, false, false, FIRST + 60, Stand.STANDS, 0.1, 0.89, 300, listOf(FIRST + 120 to Stand.STANDS), null, null, null, emptyList())
+        both.with.put(Found(FIRST, FIRST + 398, listOf(link), emptyList(), null, 1), "one")
+        val now = (FIRST + 400) * DAY
+        var asked = 0
+        try {
+            Reviews.write(ledger, both, Register.own, now) { if (++asked == 3) throw IllegalStateException("time is up") }
+            assertTrue("it went on", false)
+        } catch (e: IllegalStateException) {
+            assertTrue("nothing is written by halves", stored(ledger).isEmpty())
+        }
+        Reviews.write(ledger, both, Register.own, now)
+        val told = Reviews.all(ledger, Side.WITH).single().without.single()
+        assertEquals(link.id to gone, told.id to told.source)
+        assertTrue(told.whole >= 0.95 && told.less < 0.5)
+    }
+
     @Test
     fun anErasedReviewStaysAwayAndAForecastDoesNot() {
         val ledger = ledger()

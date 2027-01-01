@@ -7,6 +7,7 @@ import app.aniki.engine.find.Check
 import app.aniki.engine.find.Event
 import app.aniki.engine.find.Found
 import app.aniki.engine.find.FoundLink
+import app.aniki.engine.find.Leaning
 import app.aniki.engine.find.Origin
 import app.aniki.engine.find.Saved
 import app.aniki.engine.find.Stand
@@ -130,6 +131,20 @@ class FindingsTabTest {
         assertNull("while the other version hasn't been worked out, nothing is said of it", page("steps>pickups>0", found(link("steps", "pickups", Stand.TRIAL, 0.3)), null)!!.alone)
         assertNull("a finding that is gone", page("steps>pickups>1", found(link("steps", "pickups", Stand.TRIAL, 0.3))))
         assertNull(page("steps>pickups>1", null))
+    }
+
+    @Test
+    fun thePageSaysWhatEachSourceIsWorth() {
+        val id = "steps>sleep_hours>1"
+        val one = link("steps", "sleep_hours", Stand.STANDS, 0.96, lag = 1)
+        fun review(sign: Int, vararg without: Leaning) = Review(Side.WITH, 20_328, 20_301, listOf(Review.Standing(id, sign, 0.97)), emptyList(), emptyList(), emptyList(), emptyList(), 0.0, null, emptyList(), emptyList(), without.toList())
+        val told = arrayOf(Leaning(id, "phone.steps", 0.97, 0.9499), Leaning("steps>pickups>0", "phone.steps", 0.97, 0.2), Leaning(id, "health", 0.97, 0.3), Leaning(id, "phone.screen", 0.97, 0.95))
+        fun page(link: FoundLink, review: Review?) = FindingPage.of(id, found(link), null, emptyMap(), Register.own.measures, words, review)!!.without.map { FindingPage.without(it.less, it.source) }
+        assertEquals(listOf("Without phone.steps: only 94% sure", "Without health: it can't be seen", "Without phone.screen: it still stands"), page(one, review(1, *told)))
+        assertTrue("an older review has none", page(one, Review.read(review(1).json().replace(Regex(",\\s*\"without\":\\s*\\[]"), ""))).isEmpty())
+        assertTrue("no review yet", page(one, null).isEmpty())
+        assertTrue("it said the opposite then", page(one, review(-1, *told)).isEmpty())
+        assertTrue("it stands no more", page(link("steps", "sleep_hours", Stand.FADED, 0.3, lag = 1), review(1, *told)).isEmpty())
     }
 
     @Test
