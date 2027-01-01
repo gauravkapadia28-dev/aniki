@@ -132,7 +132,7 @@ After the update, Aniki works everything out again. Until the phone has been on 
 
 ## Install
 
-1. Download the five files below into one folder on your computer: `aniki-phone.apk`, `aniki-companion.apk`, `install.ps1` (Windows), `install.sh` (Mac and Linux) and `ledger.py`.
+1. Download the six files below into one folder on your computer: `aniki-phone.apk`, `aniki-companion.apk`, `aniki-reader.apk`, `install.ps1` (Windows), `install.sh` (Mac and Linux) and `ledger.py`.
 2. On a Samsung phone, switch off *Settings, Security and privacy, Auto Blocker* for now. While it is on, the phone takes no commands over the cable.
 3. *Settings, About phone, Software information*: tap *Build number* until the phone says that developer mode is on. Then *Settings, Developer options*: switch on *USB debugging*.
 4. Connect the cable, open a terminal in that folder and run one of these:
@@ -140,7 +140,7 @@ After the update, Aniki works everything out again. Until the phone has been on 
        powershell -ExecutionPolicy Bypass -File .\install.ps1
        bash install.sh
 
-   The phone asks whether it may trust the computer. The script asks whether to install the companion as well, and whether to allow the apps everything they can use. The companion hears notifications and reads text messages; leave it out if you don't want that.
+   The phone asks whether it may trust the computer. The script asks whether to install the companion as well, and whether to allow the apps everything they can use. The companion hears notifications and reads text messages; leave it out if you don't want that. If the reader lies in the folder, the script asks about it too. It reads the text on the screen, but only once you have switched it on in Aniki and in Android.
 5. Open Aniki and go through what stands under *Recorder, Sources, To record more*. Health Connect always does, because Android has its own page for it.
 6. If you like, make an export in Samsung Health: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
 7. In Aniki, under *Recorder, Backup*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.

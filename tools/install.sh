@@ -7,15 +7,17 @@
 #   bash install.sh on places        and on again
 #   bash install.sh off everything   pauses Aniki, until "on everything"
 #
-# To install, aniki-phone.apk has to lie beside this script, and aniki-companion.apk if you want notifications and text
-# messages as well. If the computer has no adb, Google's is fetched into ~/.aniki. The rights it gives only let the apps
-# read. They stay when developer options are switched off again.
+# To install, aniki-phone.apk has to lie beside this script, aniki-companion.apk if you want notifications and text
+# messages as well, and aniki-reader.apk for the text on your screen. If the computer has no adb, Google's is fetched into
+# ~/.aniki. The rights it gives only let the apps read, but for one: the reader may switch itself on again when you tap
+# Resume. They stay when developer options are switched off again.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 home=${ANIKI_HOME:-$HOME/.aniki}
 app=app.aniki
 mate=app.aniki.companion
+lens=app.aniki.reader
 
 say() { printf '\n%s\n' "$*"; }
 fail() { printf '\n%s\n' "$*" >&2; exit 1; }
@@ -75,7 +77,7 @@ case "${1:-}" in
     find_adb; find_phone
     if [ "$1" = on ]; then order ON "$2"; else order OFF "$2"; fi
     exit 0 ;;
-  *) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  *) sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 0 ;;
 esac
 [ -f "$here/aniki-phone.apk" ] || fail "aniki-phone.apk is not here. Download it from the same page as this script and put it beside it."
 find_adb
@@ -85,6 +87,10 @@ on install -r "$here/aniki-phone.apk" || fail "The install was refused. If it sp
 along=
 if [ -f "$here/aniki-companion.apk" ] && yes "Install the companion as well? It hears notifications and reads text messages, takes out codes, passwords and card numbers, and hands the rest to Aniki and to nobody else."; then
   if on install -r "$here/aniki-companion.apk"; then along=1; else say "The companion was refused. Aniki works without it. If the phone asked something, look at it and run the script once more."; fi
+fi
+reads=
+if [ -f "$here/aniki-reader.apk" ] && yes "Install the reader as well? It reads the text on your screen for Aniki, never password fields, and hands it to nobody else. It stays off until you switch it on."; then
+  if on install -r "$here/aniki-reader.apk"; then reads=1; else say "The reader was refused. Aniki works without it. If the phone asked something, look at it and run the script once more."; fi
 fi
 if yes "Allow it everything it can use now? You can also do that one by one in the app."; then
   for right in ACTIVITY_RECOGNITION BLUETOOTH_CONNECT POST_NOTIFICATIONS READ_CALL_LOG READ_CONTACTS READ_CALENDAR READ_CELL_BROADCASTS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION PACKAGE_USAGE_STATS DUMP; do
@@ -100,11 +106,24 @@ if yes "Allow it everything it can use now? You can also do that one by one in t
     on shell pm grant "$mate" android.permission.READ_SMS >/dev/null 2>&1 || true
     # Android 17 hides some messages from every app but the messages app, and lets its owner allow more only over the cable.
     on shell appops set --uid "$mate" READ_RESTRICTED_MESSAGES allow >/dev/null 2>&1 || true
+    # From Android 15 on, Android hides the words of notifications in which it suspects a code, and the companion takes the codes out itself.
+    on shell appops set --uid "$mate" RECEIVE_SENSITIVE_NOTIFICATIONS allow >/dev/null 2>&1 || true
     on shell cmd notification allow_listener "$mate/$mate.Ears" >/dev/null 2>&1 || true
     on shell dumpsys deviceidle whitelist "+$mate" >/dev/null
   fi
+  if [ -n "$reads" ]; then
+    on shell pm grant "$lens" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+    # Only for switching itself on again when you tap Resume.
+    on shell pm grant "$lens" android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1 || true
+    # Without it, Android greys out the reader's switch. Turning that on is left to you.
+    on shell appops set "$lens" ACCESS_RESTRICTED_SETTINGS allow >/dev/null 2>&1 || true
+    on shell appops set "$lens" AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore >/dev/null 2>&1 || true
+    on shell dumpsys deviceidle whitelist "+$lens" >/dev/null
+  fi
 fi
 on shell am start -n "$app/.MainActivity" >/dev/null
-say "Done. Two things are left:
+left=Two; [ -z "$reads" ] || left=Three
+say "Done. $left things are left:
 1. In Aniki, go through what stands under Recorder, Sources, \"To record more\". Health Connect and a few others only take a yes on the phone.
 2. Switch Settings, Developer options off again. Some bank apps won't work while they are on, and Aniki doesn't need them any more."
+[ -z "$reads" ] || echo "3. If you want the reader: in Aniki, Recorder, Text on the screen."
