@@ -759,10 +759,8 @@ private fun LeavePage(part: Part, model: MainModel, actions: Actions, inset: Pad
     var turn by remember { mutableIntStateOf(0) }
     LaunchedEffect(part, turn) {
         try {
-            val now = model.choices(part)
             // Whoever was just taken in again stays on the list, also when nothing of theirs was seen lately.
-            val gone = choices.orEmpty().filter { old -> now.none { it.key == old.key } }.map { Choice(it.key, it.title, it.about, false) }
-            choices = if (gone.isEmpty()) now else (now + gone).sortedBy { it.title.lowercase() }
+            choices = model.choices(part, choices.orEmpty())
         } catch (e: Exception) {
             // Another switch in the meantime is no trouble.
             if (e is CancellationException) throw e

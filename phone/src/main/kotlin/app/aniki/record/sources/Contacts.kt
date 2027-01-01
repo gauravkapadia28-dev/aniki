@@ -114,6 +114,9 @@ class Namesakes(private val prefs: Prefs, private val ledger: Ledger) {
 
     private var worked: Worked? = null
 
+    /** What the note said of those who were taken in again. It is never stored, and there for whoever changes their mind: the contacts are asked only once a day. */
+    private var lately = emptyMap<String, Set<String>>()
+
     /** What is left out of the sources, people with everything they go by. */
     fun without(part: Part): Set<String> = prefs.without(part).let { if (part == Part.PERSON && it.isNotEmpty()) all(it) else it }
 
@@ -145,7 +148,8 @@ class Namesakes(private val prefs: Prefs, private val ledger: Ledger) {
     private fun note(out: Set<String>, contacts: List<Contact>): Set<String> {
         val before = prefs.alike
         // Somebody who got another name in the contacts is still known by the number they had.
-        val now = out.associateWith { who -> Contact.alike(before[who].orEmpty() + who, contacts, ::sameNumber) - who }.filterValues { it.isNotEmpty() }
+        val now = out.associateWith { who -> Contact.alike((before[who] ?: lately[who]).orEmpty() + who, contacts, ::sameNumber) - who }.filterValues { it.isNotEmpty() }
+        lately = lately - out + now
         if (now != before) prefs.alike = now
         return out + now.values.flatten()
     }

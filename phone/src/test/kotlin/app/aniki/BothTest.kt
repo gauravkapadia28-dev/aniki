@@ -10,6 +10,7 @@ import app.aniki.engine.Chronicle
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
+import app.aniki.engine.Mark
 import app.aniki.engine.Night
 import app.aniki.engine.Register
 import app.aniki.engine.Role
@@ -269,18 +270,21 @@ class BothTest {
     fun aNumberMadeOfOthersSaysOfWhich() = runBlocking {
         val entry = """{ "measures": [ { "id": "slept", "title": "Three nights", "unit": "h", "high": "much", "low": "little", "ways": [ { "id": "made", "title": "the last three", "from": "derived", "by": "slept", "of": ["sleep_hours"] } ] },
             { "id": "sleep_hours", "title": "Sleep", "unit": "h", "high": "much", "low": "little", "ways": [ { "id": "phone", "title": "how the phone lay still", "from": "episodes", "kind": "sleep", "during": "night", "take": "sum", "field": "asleep_min", "seen": ["phone"], "least": 0.8 } ] } ] }"""
-        val register = Register.of(mapOf("sleep" to entry), derivings = mapOf("slept" to Deriving { b -> b.history("sleep_hours").takeLast(3).takeIf { it.size == 3 }?.let { Amount(it.average()) } }))
+        // On one day a week it can't be told.
+        val slept = Deriving { b -> b.history("sleep_hours").takeLast(3).takeIf { it.size == 3 && b.days.last().number % 7 != 0L }?.let { Amount(it.average()) } }
+        val register = Register.of(mapOf("sleep" to entry), derivings = mapOf("slept" to slept))
         app.ledger.fill()
         val scribe = Scribe(app, app.ledger, app.made, register) { one.end }
         assertTrue(scribe.write() && scribe.work() == 0)
         val worked = Worked(app, Story(app, Log(app), Side.WITH), register)
         assertEquals(listOf("First" to "the last three", "Made of" to "Sleep"), worked.measure("slept")!!.ways)
+        assertEquals("A number for each day, made of other numbers.", worked.measure("slept")!!.about)
         assertEquals(listOf("First" to "how the phone lay still, if it saw 80% of the night"), worked.measure("sleep_hours")!!.ways)
         val figures = app.made.with.figures("slept")
         val full = worked.figure("slept", figures.last { it.valid }.day)!!
         assertTrue("${full.facts}", full.facts.none { it.first.startsWith("Seen by") || it.first == "Mind that" })
         assertEquals(listOf(Page.measure("sleep_hours") to "Sleep"), full.entries.map { it.page to it.title })
-        val blank = worked.figure("slept", figures.first { it.value == null }.day)!!
+        val blank = worked.figure("slept", figures.first { it.value == null && Mark.OPEN !in it.marks }.day)!!
         assertEquals("Mind that" to "something that it is made of was missing", blank.facts.last())
         val streams = register.measure("sleep_hours")!!.ways.single().reads.toList()
         assertEquals(setOf(Page.measure("sleep_hours"), Page.measure("slept")), worked.restsOn(streams).map { it.page }.toSet())

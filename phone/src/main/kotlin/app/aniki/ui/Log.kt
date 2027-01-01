@@ -129,9 +129,9 @@ class Log(private val app: Aniki) {
 
     /**
      * What the owner can choose from for [part], by name. It comes from the ledger, except for the names of the
-     * calendars, which are asked for. That is a look like any other, so there is none while the calendar is off.
+     * calendars, which are asked for. Whatever is [shown] already stays on the list. That is a look like any other, so there is none while the calendar is off.
      */
-    suspend fun choices(part: Part): List<Choice> = withContext(Dispatchers.IO) {
+    suspend fun choices(part: Part, shown: List<Choice> = emptyList()): List<Choice> = withContext(Dispatchers.IO) {
         val out = app.prefs.without(part)
         // Whoever is left out by name is left out by number too.
         val people = if (part == Part.PERSON) app.namesakes.leftOut() else null
@@ -154,7 +154,7 @@ class Log(private val app: Aniki) {
         }
         // What was left out before stays on the list, also when it is no longer there to be seen.
         val gone = (out - there.map { it.first }.toSet()).map { Triple(it, it.substringAfter('|').ifEmpty { it }, null) }
-        (there + gone).distinctBy { it.first }.sortedBy { it.second.lowercase() }.map { (key, title, about) -> Choice(key, title, about, key in out || people != null && key in people) }
+        (there + gone + shown.map { Triple(it.key, it.title, it.about) }).distinctBy { it.first }.sortedBy { it.second.lowercase() }.map { (key, title, about) -> Choice(key, title, about, key in out || people != null && key in people) }
     }
 
     /** Whoever wrote, texted or called, and conversations by their names, each with where it was seen. */

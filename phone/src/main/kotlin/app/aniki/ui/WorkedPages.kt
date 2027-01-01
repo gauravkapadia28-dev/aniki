@@ -55,7 +55,7 @@ internal fun MeasurePage(id: String, model: MainModel, actions: Actions, inset: 
     val both = besides(id, model) { model.worked(it).measure(id) } ?: return
     val story = both.here ?: return
     ListPage(inset) {
-        item { Heading(story.title, "A number for each day, from the first of its sources that saw enough of it.") }
+        item { Heading(story.title, story.about) }
         if (both.apart && both.there == null) item { Apart(Page.both(Page.measure(id)), actions) }
         item { Facts(story.ways, null) {} }
         item { Title("Day by day") }

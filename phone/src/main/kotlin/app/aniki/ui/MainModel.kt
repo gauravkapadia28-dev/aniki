@@ -511,7 +511,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     suspend fun credits(): List<String> = withContext(Dispatchers.IO) { CityWeather.credits(app) }
 
     /** What can be left out one by one. */
-    suspend fun choices(part: Part): List<Choice> = if (part == Part.PLACE) story.places() else log.choices(part)
+    suspend fun choices(part: Part, shown: List<Choice> = emptyList()): List<Choice> = if (part == Part.PLACE) story.places() else log.choices(part, shown)
 
     fun removeOpen() {
         viewModelScope.launch(Dispatchers.IO) {

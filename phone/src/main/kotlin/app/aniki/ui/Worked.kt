@@ -32,7 +32,7 @@ import kotlin.math.roundToLong
 class MethodStory(val title: String, val question: String, val state: String, val words: String?, val lasts: String?, val picture: Columns?, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>, val part: LifePart? = null)
 
 /** What is known of a measure: its sources in the order in which they are trusted, and the last days. */
-class MeasureStory(val title: String, val ways: List<Pair<String, String>>, val days: List<Hit>)
+class MeasureStory(val title: String, val about: String, val ways: List<Pair<String, String>>, val days: List<Hit>)
 
 /** One number of one day, and the entries of its source on that day. */
 class FigureStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Hit>)
@@ -93,7 +93,8 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         val last = made.dates()?.last
         val days = if (last == null) emptyList() else made.figures(id, last - DAYS, last).reversed()
         MeasureStory(
-            measure.title, measure.ways.mapIndexed { i, w -> (if (i == 0) "First" else "Or else") to if (measure.derived) w.title else "${w.title}, if it saw ${percent(w.least)} of ${part(w.during)}" } +
+            measure.title, if (measure.derived) "A number for each day, made of other numbers." else "A number for each day, from the first of its sources that saw enough of it.",
+            measure.ways.mapIndexed { i, w -> (if (i == 0) "First" else "Or else") to if (measure.derived) w.title else "${w.title}, if it saw ${percent(w.least)} of ${part(w.during)}" } +
                 listOfNotNull(if (measure.derived) "Made of" to measure.ways.flatMap { it.of }.distinct().joinToString(", ") { register.measure(it)?.title ?: Rows.title(it.substringAfter(':')) } else null),
             days.map { f -> Hit(Page.figure(id, f.day), date(f.day), "${value(f, measure)}${notes(f, measure).let { if (it.isEmpty()) "" else ", ${it.joinToString(", ")}" }}") },
         )
@@ -126,8 +127,9 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     suspend fun restsOn(brings: List<String>): List<Hit> = withContext(Dispatchers.IO) {
         fun touches(streams: Set<String>) = streams.any { s -> brings.any { it == s || it.endsWith(".*") && s.startsWith(it.dropLast(1)) } }
         val names = register.measures.filter { m -> m.ways.any { touches(it.reads) } }.mapTo(HashSet()) { it.id }
-        // A number that is made of others rests on what they rest on.
-        do { val more = names.addAll(register.measures.filter { m -> m.ways.any { w -> w.of.any { it in names } } }.map { it.id }) } while (more)
+        // A number that is made of others, or of rows, rests on what they rest on.
+        fun rests(of: String) = of in names || of.startsWith("rows:") && register.gathers.find(of.substringAfter(':')) != null && touches(register.gathers.reach(setOf(of)).streams)
+        do { val more = names.addAll(register.measures.filter { m -> m.derived && m.ways.any { w -> w.of.any(::rests) } }.map { it.id }) } while (more)
         val measures = register.measures.filter { it.id in names }
         measures.map { Hit(Page.measure(it.id), it.title, "A number for each day") } + register.methods.filter { m -> m.reads.flatten().any { it in names } }.map { Hit(Page.method(it.id), it.title, it.question) }
     }
