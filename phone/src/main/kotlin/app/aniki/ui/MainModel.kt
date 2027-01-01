@@ -163,6 +163,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     fun guard(on: Boolean) {
         app.prefs.guarded = on
         guarded.value = on
+        app.widgets.soon()
     }
 
     /** Whether the phone has a lock at all. */

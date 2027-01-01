@@ -2106,6 +2106,51 @@ def backed_up() -> None:
     picture("backup-failed")
 
 
+def widget() -> None:
+    """The day on a home screen (S24). The small test app plays the home screen, because those of simulated phones differ."""
+    adb("install", "-r", str(Path(APK).with_name("neighbour.apk")), check=True)
+    sh(f"appwidget grantbind --package {NEIGHBOUR} --user 0")
+
+    def wall() -> None:
+        awake()
+        sh(f"am force-stop {NEIGHBOUR}")
+        sh(f"am start -W -n {NEIGHBOUR}/.Wall")
+        time.sleep(2)
+
+    def strips() -> list:
+        return [n for n in nodes() if (n.get("content-desc") or "").startswith(("Today so far", "Nothing is known of today"))]
+
+    launch(4)
+    wall()
+    drawn = until(lambda: len(strips()) == 2, 60)
+    expect("The widget shows the day in one row and in two (S24)", drawn, [described(n) for n in nodes()][:3])
+    picture("widget")
+    sh("cmd uimode night yes")
+    time.sleep(3)
+    wall()
+    expect("And in the dark (S24)", until(lambda: len(strips()) == 2, 20), [described(n) for n in nodes()][:3])
+    picture("widget-dark")
+    sh("cmd uimode night no")
+    sh("settings put system font_scale 2.0")
+    wall()
+    expect("And with large letters (S24, S11)", until(lambda: len(strips()) == 2, 20), [described(n) for n in nodes()][:3])
+    picture("widget-large")
+    sh("settings put system font_scale 1.0")
+    wall()
+    for strip in strips()[:1]:
+        sh("input tap {} {}".format(*centre(strip)))
+    expect("A tap on it opens Aniki (S24)", until(lambda: shows("Recording"), 20), [n.get("text") for n in nodes()][:12])
+    notes.append(f"A PIN for the widget: {sh(f'locksettings set-pin {PIN}')}")
+    # Aniki's lock is on from the start, but counts only now that the phone has one. The next round draws it again.
+    wall()
+    look()
+    shut = until(lambda: not strips() and shows("Open Aniki"), 60, 5)
+    expect("With Aniki's lock on it says Open Aniki and nothing else (S24, P1)", shut, [described(n) for n in nodes()][:3])
+    picture("widget-locked")
+    notes.append(sh(f"locksettings clear --old {PIN}"))
+    expect("No crash in the widget (S24)", not crashes(), crashes()[:1500])
+
+
 def readable() -> None:
     """The screens in the dark and with large letters (S11)."""
     sh("cmd uimode night yes")
@@ -2576,7 +2621,7 @@ PARTS = {
         install, nothing_allowed, with_nothing, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
         nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, reader_taken_away, companion_taken_away,
     ],
-    "tells": [install, over_the_last, photos, weathers, timeline],
+    "tells": [install, over_the_last, photos, weathers, timeline, widget],
     "reports": [install, reports],
     "lives": [
         install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,

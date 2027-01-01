@@ -68,6 +68,7 @@ Also while every source is off. It reaches the ledger only as words about the re
 | Whether the screen is on and the charger connected | `android.os.PowerManager.isInteractive`, `android.content.Context.registerReceiver`, `android.content.Context.unregisterReceiver` | `Recorder` |
 | Whether the phone is unlocked, so that its notification says no more than "Recording" on a locked one | `android.app.KeyguardManager.isKeyguardLocked`, `android.os.PowerManager.isInteractive` | `Notices` |
 | Whether Aniki's own notification is still there, so that one you swiped away stays away. Android shows an app only its own here | `android.service.notification.StatusBarNotification.getId` | `Notices` |
+| Whether the screen is on, because the widget is only drawn while it is | `android.os.PowerManager.isInteractive` | `Widgets` |
 | How its last run ended | `android.app.ActivityManager`, `android.app.ApplicationExitInfo` | `Recorder` |
 | How often the phone was started | `android.provider.Settings.Global` | `Time` |
 | What it took from the battery itself | `android.os.health` | `CostBook` |
@@ -89,4 +90,5 @@ Nothing leaves the phone by itself.
 | The backup, locked, into the folder you chose on the phone. There it looks for its own files, and opens the newest when you try the passphrase | `android.content.ContentResolver.openOutputStream`, `android.content.ContentResolver.openInputStream`, `android.content.ContentResolver.query`, `android.provider.DocumentsContract` | `BackupFolder`, `ShelfKt` |
 | A full copy, locked as well, in the place you chose on the phone | `android.provider.DocumentsContract` | `Backup` |
 | The test report, once you have seen it and tapped Share | `android.content.Intent.createChooser`, `android.content.Context.startActivity`, `android.app.Activity.startActivity` | `MainActivity` |
+| The day as a picture and one sentence, to the home screen, if you add the widget | `android.appwidget`, `android.widget.RemoteViews` | `Widget`, `Widgets` |
 | One line in Android's own log, when the recorder isn't let start. It says nothing about you | `android.util.Log` | `RecorderService` |

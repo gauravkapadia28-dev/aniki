@@ -178,6 +178,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- The day on the home screen, for whoever adds it there. -->
+        <receiver
+            android:name=".Widget"
+            android:exported="false"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget" />
+        </receiver>
+
         <!-- The switch in the quick settings. -->
         <service
             android:name=".record.PauseTile"

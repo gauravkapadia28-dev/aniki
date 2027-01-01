@@ -37,6 +37,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -128,9 +129,9 @@ private val AWAY = 48.dp
 internal class Tint(val fill: Color, val words: Color)
 
 @Composable
-internal fun tints(): Map<Tone, Tint> {
-    val dark = isSystemInDarkTheme()
-    val scheme = MaterialTheme.colorScheme
+internal fun tints(): Map<Tone, Tint> = tints(MaterialTheme.colorScheme, isSystemInDarkTheme())
+
+internal fun tints(scheme: ColorScheme, dark: Boolean): Map<Tone, Tint> {
     val ink = Color(0xFF111111)
     return mapOf(
         Tone.ASLEEP to Tint(if (dark) Color(0xFF338CED) else Color(0xFF257DE0), ink),

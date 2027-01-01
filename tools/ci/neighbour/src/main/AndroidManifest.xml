@@ -24,6 +24,13 @@
             android:permission="android.permission.DUMP"
             android:theme="@android:style/Theme.Material.Light" />
 
+        <!-- A home screen with Aniki's widget in two sizes, opened only by the cable. -->
+        <activity
+            android:name=".Wall"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:theme="@android:style/Theme.DeviceDefault.DayNight" />
+
         <!-- A second, empty accessibility service. -->
         <service
             android:name=".Other"
