@@ -96,7 +96,7 @@ class Offer(val questions: List<String>) {
 }
 
 /**
- * Where a question can be typed (S7), with the answer below it. What is asked is stored nowhere. Some of the questions of
+ * Where a question can be typed (S7), with the answer below it. What is asked is stored nowhere, but for what the owner wants tested. Some of the questions of
  * an [offer] stand below it, and only such that can be answered already.
  */
 @Composable
@@ -152,7 +152,7 @@ fun AskLine(actions: Actions, about: String = "") {
     Into("Ask a question", example) { actions.open(page) }
 }
 
-/** Where a question is typed, about nothing in particular, about a long time, or about one day. What is asked is stored nowhere. */
+/** Where a question is typed, about nothing in particular, about a long time, or about one day. */
 @Composable
 fun AskPage(about: String, model: MainModel, actions: Actions, inset: PaddingValues) {
     val offer = when {
@@ -161,7 +161,7 @@ fun AskPage(about: String, model: MainModel, actions: Actions, inset: PaddingVal
         else -> Offer.ANY
     }
     ListPage(inset) {
-        item { Heading("Ask a question", "What you ask is stored nowhere.") }
+        item { Heading("Ask a question", "What you ask is stored nowhere, unless you have it tested.") }
         item { AskBar(model, actions, offer) }
     }
 }

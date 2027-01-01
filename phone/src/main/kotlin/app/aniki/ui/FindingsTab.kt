@@ -87,11 +87,13 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
         }
 
         /** How a question that the owner saved is doing. */
-        fun doing(link: FoundLink?, asked: Int, words: LinkWords): String = when (link?.state) {
-            null -> "Its first day comes tonight"
-            Stand.STANDS -> "${many(link.days, "day")}, standing"
-            Stand.TRIAL -> "${many(link.days, "day")}, ${words.soFar(link, asked)}"
-            Stand.FADED -> "${many(link.days, "day")}, faded"
+        fun doing(link: FoundLink?, asked: Int, words: LinkWords): String = when {
+            link == null -> "Its first day comes tonight"
+            // What is held back isn't told as a finding.
+            link.held -> "${many(link.days, "day")}, ${words.sure(link)}"
+            link.state == Stand.STANDS -> "Standing"
+            link.state == Stand.FADED -> "Faded"
+            else -> "${many(link.days, "day")}, ${words.soFar(link, asked)}"
         }
 
         /** From when to when a link stood that has faded. */
@@ -119,7 +121,10 @@ fun FindingsScreen(model: MainModel, actions: Actions, inset: PaddingValues) {
     val story = fresh("findings" to turn, 60_000) { model.findings() }
     // A week is over once in seven days.
     val weeks = fresh("weeks", 600_000) { model.weeks() }.orEmpty()
-    FindingsPage(story, weeks, model.words, model::titled, model::dated, actions, inset, { one -> model.untest(one) { turn++ } }) { AskLine(actions, "long") }
+    // While it is read anew, what was there stays.
+    val last = remember { arrayOfNulls<FindingsStory>(1) }
+    if (story != null) last[0] = story
+    FindingsPage(story ?: last[0], weeks, model.words, model::titled, model::dated, actions, inset, { one -> model.untest(one) { turn++ } }) { AskLine(actions, "long") }
 }
 
 @Composable
@@ -151,21 +156,22 @@ internal fun FindingsPage(story: FindingsStory?, weeks: List<Long>, words: LinkW
             items(story.trial, key = { "trial ${it.id}" }) { Into(sentence(it), words.soFar(it, asked)) { actions.open(Page.finding(it.id)) } }
             if (story.less > 0) item { Quiet("${story.less} more below 10%", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
         }
+        if (story.faded.isNotEmpty()) fold("faded", "Faded", many(story.faded.size, "finding")) {
+            items(story.faded, key = { "faded ${it.id}" }) { Into(sentence(it), FindingsStory.stood(it, dated)) { actions.open(Page.finding(it.id)) } }
+        }
         if (story.yours.isNotEmpty()) fold("yours", "Questions you saved", many(story.yours.size, "question")) {
             items(story.yours, key = { (one) -> "yours ${one.x}>${one.y}>${one.lag}" }) { (one, link) ->
-                val sentence = words.sentence(one.x, one.y, one.lag, one.sign)
+                // The search may have named the same two the other way round, and then that is what is being tested.
+                val text = if (link == null) words.sentence(one.x, one.y, one.lag, one.sign) else sentence(link)
                 val doing = FindingsStory.doing(link, asked, words)
                 Column {
-                    if (link != null) Into(sentence, doing) { actions.open(Page.finding(link.id)) } else Column(Modifier.padding(horizontal = EDGE, vertical = 10.dp)) {
-                        Text(sentence, style = MaterialTheme.typography.bodyLarge)
+                    if (link != null) Into(text, doing) { actions.open(Page.finding(link.id)) } else Column(Modifier.padding(horizontal = EDGE, vertical = 10.dp)) {
+                        Text(text, style = MaterialTheme.typography.bodyLarge)
                         Quiet(doing, Modifier.padding(top = 4.dp))
                     }
                     TextButton(onClick = { back(one) }, Modifier.padding(horizontal = 8.dp)) { Text("Take it back") }
                 }
             }
-        }
-        if (story.faded.isNotEmpty()) fold("faded", "Faded", many(story.faded.size, "finding")) {
-            items(story.faded, key = { "faded ${it.id}" }) { Into(sentence(it), FindingsStory.stood(it, dated)) { actions.open(Page.finding(it.id)) } }
         }
         if (story.reviews.isNotEmpty()) fold("back", "Looking back", many(story.reviews.size, "review")) {
             items(story.reviews, key = { "review ${it.date}" }) { Into("${dated(it.from)} to ${dated(it.date)}", null) { actions.open(Page.review(it.date)) } }

@@ -102,7 +102,7 @@ class FindingsTabTest {
         )
         val story = FindingsStory.of(found, null, emptyList(), emptySet(), families, saved)
         assertEquals("on the same day the order says nothing, and on later ones it does", listOf("steps>sleep_hours>1", "steps>pickups>0", "steps>woke>1", "steps>fell_asleep>2", null), story.yours.map { it.second?.id })
-        assertEquals(listOf("100 days, 35% so far", "100 days, standing", "100 days, faded", "100 days, 20% so far", "Its first day comes tonight"), story.yours.map { FindingsStory.doing(it.second, 20, words) })
+        assertEquals(listOf("100 days, 35% so far", "Standing", "Faded", "100 days, 20% sure", "Its first day comes tonight"), story.yours.map { FindingsStory.doing(it.second, 20, words) })
         assertTrue("without any the fold isn't there", of(found).yours.isEmpty())
         assertEquals("before the first night", listOf(null), FindingsStory.of(null, null, emptyList(), emptySet(), families, saved.take(1)).yours.map { it.second })
     }
