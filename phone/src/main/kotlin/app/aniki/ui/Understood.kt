@@ -48,8 +48,8 @@ class News(val one: Learned, val before: String?)
 
 class AreaStory(val area: Area, val some: List<Learned>)
 
-/** [about] says from how much all of it comes. [left] is what the owner doesn't want to have looked into. */
-class Understood(val about: String, val news: List<News>, val areas: List<AreaStory>, val left: List<Learned>, val score: String?, val scores: List<Pair<String, String>>, val agreed: String? = null, val nothing: List<Learned> = emptyList(), val open: List<Learned> = emptyList(), val next: String? = null)
+/** [about] says from how much all of it comes. [left] is what the owner doesn't want to have looked into, and with [opening] the page begins. */
+class Understood(val about: String, val news: List<News>, val areas: List<AreaStory>, val left: List<Learned>, val score: String?, val scores: List<Pair<String, String>>, val agreed: String? = null, val nothing: List<Learned> = emptyList(), val open: List<Learned> = emptyList(), val next: String? = null, val opening: Opening = Opening(emptyList(), null))
 
 /**
  * All that Aniki understands so far, from the first hour on: what it has simply seen, what it thinks and how sure it is, and
@@ -80,13 +80,15 @@ class Learner(private val app: Aniki, private val story: Story, private val work
         val news = made.looked(here.filter { it.found && it.ground != Ground.OPEN }.associate { it.id to it.core }, now)
         val by = here.associateBy { it.id }
         val first = ledger.lives("phone").firstOrNull()?.started
+        val areas = Area.entries.map { part -> AreaStory(part, here.filter { it.part == part && it.found && it.ground != Ground.OPEN }.sortedWith(compareBy({ it.ground }, { rank(it, results) }))) }.filter { it.some.isNotEmpty() }
+        val pictures = register.methods.mapNotNull { m -> worked.picture(m, results[m.id])?.let { m.id to it } }.toMap()
         Understood(
             if (first == null) "Nothing has been recorded yet." else "From ${days(names.zones.day(now) - names.zones.day(first) + 1)} of recording, since ${date(names.zones.day(first))}. " +
                 if (results.isEmpty()) "So far these are things that Aniki has seen. What it thinks is worked out while the phone charges." else "Tap a sentence for what is behind it.",
             // A sentence that was an opinion before and is one still has changed. One that has only just become one is new.
             news.mapNotNull { (id, before) -> by[id]?.let { News(it, before?.takeIf { b -> b != it.id && it.core != it.id }) } }.sortedByDescending { it.before != null },
-            Area.entries.map { part -> AreaStory(part, here.filter { it.part == part && it.found && it.ground != Ground.OPEN }.sortedWith(compareBy({ it.ground }, { rank(it, results) }))) }.filter { it.some.isNotEmpty() },
-            left, portrait.score.takeIf { portrait.scores.isNotEmpty() }, portrait.scores, portrait.agreed, nothing, open, next,
+            areas,
+            left, portrait.score.takeIf { portrait.scores.isNotEmpty() }, portrait.scores, portrait.agreed, nothing, open, next, opening(areas.flatMap { it.some }, pictures) { register.method(it)?.view },
         )
     }
 
