@@ -12,11 +12,14 @@ import app.aniki.engine.Less
 import app.aniki.engine.Night
 import app.aniki.engine.Register
 import app.aniki.engine.Role
+import app.aniki.engine.Row
+import app.aniki.engine.RowBook
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.engine.Statement
 import app.aniki.engine.Tie
 import app.aniki.engine.View
+import app.aniki.engine.numberOf
 import app.aniki.made.Both
 import app.aniki.made.Made
 import app.aniki.made.Scribe
@@ -202,6 +205,60 @@ class BothTest {
         assertEquals(setOf("usual_calls"), both.with.results().keys)
         assertEquals(Standing.RUNS, both.with.results().getValue("usual_calls").standing)
         assertTrue(both.with.figures("sleep_hours").isEmpty())
+    }
+
+    /** A register whose one method asks for the rows of some gatherings and streams. */
+    private fun asking(vararg of: String) = Register.of(
+        mapOf(
+            "people" to """{ "measures": [], "methods": [ { "id": "asks", "title": "Asks", "question": "What is there?", "reads": [], "of": [${of.joinToString { "\"$it\"" }}], "compute": "asks", "view": "none", "days": 1, "expects": "Nothing", "origin": "a test" } ] }""",
+        ),
+        setOf("asks"),
+    )
+
+    /** Single readings are kept as the engine gathered them. What was written is read in the ledger, and stands nowhere else. */
+    @Test
+    fun rowsAreKeptAsTheyWereGathered() {
+        val register = asking("rows:looks", "rows:uses", "rows:notices", "rows:phone.settings", "rows:guna.food", "texts:others_words")
+        assertEquals(emptyList<String>(), register.refused.map { "$it" })
+        val t = one.start + 30 * DAY + 14 * HOUR
+        val more = listOf(
+            entry("phone.settings", one.start + 9 * DAY, null, "brightness" to 40),
+            entry("guna.food", t, "f@1", "payload" to mapOf("name" to "Quince stew", "protein" to 12)),
+            entry("phone.notices", t, null, "id" to "n@1", "app" to "com.example.chat", "kind" to "msg", "from" to "Somebody else"),
+            entry("phone.notice_words", t, null, "of" to "n@1", "title" to "Marmalade", "text" to "bring the xylophone"),
+        )
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        ledger.fill()
+        ledger.append(more)
+        val both = Both(app, null) { ledger }
+        val scribe = Scribe(app, ledger, both, register) { one.end }
+        assertTrue("${scribe.trouble}", scribe.write())
+        assertNull(scribe.trouble)
+
+        val book = one.with(*more.map { e -> Invented.Said(e.stream, e.t0, e.t1, *Json.fields(Entry.text(e.enc, e.body)).toList().toTypedArray(), key = e.key) }.toTypedArray())
+        val memory = Side.entries.associateWith { side ->
+            val chronicle = Chronicle(side.of(book), ledger.earliest(Chronicle.TELLS - "recorder.source", 0)!!, register.on(side).measures, register.on(side).gathers)
+            both.of(side).chapters().flatMap { chronicle.write(it.number, one.end).rows }.groupBy { it.name }
+        }
+        fun told(rows: Map<Long, List<Row>>) = rows.toSortedMap().map { (day, some) -> "$day $some" }
+        for (side in Side.entries) {
+            val known = both.known(side)
+            for (name in register.gathers.asked) assertEquals("$side $name", told(RowBook(memory.getValue(side)[name].orEmpty()).byDate), told(known.rows(name)))
+            assertTrue(known.rows("looks").values.sumOf { it.size } > 1_000)
+            assertEquals(40.0, known.stateAt("phone.settings", one.end)!!.fields.getValue("brightness"), 0.0)
+            assertEquals(listOf("Marmalade\nbring the xylophone"), known.texts("others_words", 0, one.end).map { it.words }.toList())
+            assertEquals("only what is asked for", 0, known.rows("pieces").size)
+        }
+        assertEquals(1, both.known(Side.WITH).rows("guna.food").values.sumOf { it.size })
+        assertEquals("Quince stew", both.known(Side.WITH).nameOf("guna.food", "name", numberOf("quince stew")))
+        assertEquals("the version alone knows nothing of what is entered", 0 to null, both.known(Side.ALONE).run { rows("guna.food").size to nameOf("guna.food", "name", numberOf("quince stew")) })
+        val everything = Side.entries.flatMap { side -> dump(both.of(side)) + both.of(side).run { listOf("looks", "uses", "notices", "guna.food").flatMap { rows(it) }.flatMap { p -> p.rows.map { "$it" } } } }
+        for (word in listOf("Marmalade", "xylophone", "Quince")) assertTrue(word, everything.none { word in it })
+
+        // Another entry in the register, and other rows.
+        val anew = Scribe(app, ledger, both, asking("rows:notices")) { one.end }
+        assertTrue(anew.write(maxAge = HOUR))
+        assertEquals(0 to true, both.known(Side.WITH).run { rows("looks").size to rows("notices").isNotEmpty() })
     }
 
     /** Right after installing, the recorder still has much to ask for, so Now comes first only when a whole day is over. */

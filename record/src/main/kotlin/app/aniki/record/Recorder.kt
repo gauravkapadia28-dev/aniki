@@ -434,10 +434,18 @@ class Recorder(
     }
 
     /** Whether [source] should be visited on this round. */
-    private fun due(source: Source, battery: Power, asked: Boolean, up: Long): Boolean {
+    private fun due(source: Source, battery: Power, asked: Boolean, up: Long): Boolean = asked || due(source, battery, up) && !early(source)
+
+    /** Whether the last look of a source whose looks lie [Source.apart] is still too new. The log knows it after a restart as well. */
+    private fun early(source: Source): Boolean {
+        val gap = source.apart ?: return false
+        val last = ledger.reads(source.id, limit = 1).firstOrNull() ?: return false
+        return last.trouble == null && now() - last.from in 0 until gap
+    }
+
+    private fun due(source: Source, battery: Power, up: Long): Boolean {
         val last = calls[source]
         return when {
-            asked -> true
             pace == Pace.BARE && source.way != Way.ARRIVES -> false
             // What is kept can wait until the phone has started up. By then its clock is right as well.
             source.way == Way.KEPT && up < STARTED_UP -> false

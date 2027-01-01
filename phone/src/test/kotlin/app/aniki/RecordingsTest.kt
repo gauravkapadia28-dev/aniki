@@ -3,9 +3,11 @@ package app.aniki
 import android.Manifest.permission
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Intent
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Bundle
 import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.State
@@ -31,6 +33,7 @@ class RecordingsTest {
             return MatrixCursor(columns).apply { rows.forEach { addRow(it) } }
         }
 
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle = Bundle().apply { putString(Intent.EXTRA_TEXT, version) }
         override fun getType(uri: Uri): String? = null
         override fun insert(uri: Uri, values: ContentValues?): Uri? = null
         override fun delete(uri: Uri, where: String?, having: Array<String>?) = 0
@@ -40,6 +43,7 @@ class RecordingsTest {
     private companion object {
         val rows = ArrayList<Array<Any?>>()
         val asked = ArrayList<String>()
+        var version = "one"
     }
 
     private var out = emptySet<String>()
@@ -51,14 +55,16 @@ class RecordingsTest {
 
     private fun allow() = shadowOf(one.app).grantPermissions(permission.READ_MEDIA_AUDIO)
 
-    private fun tape(id: Long, days: Long, ms: Long?, app: String? = "com.example.recorder") {
-        rows += arrayOf(id, (Lone.NOON - days * Lone.DAY) / 1000, ms, app)
+    /** Recorded so many [days] before noon. Android may have put it on its list later than that, if it had to write the list anew. */
+    private fun tape(id: Long, days: Long, ms: Long?, app: String? = "com.example.recorder", listed: Long = days) {
+        rows += arrayOf(id, (Lone.NOON - listed * Lone.DAY) / 1000, ms, app, (Lone.NOON - days * Lone.DAY) / 1000)
     }
 
     @After
     fun away() {
         rows.clear()
         asked.clear()
+        version = "one"
     }
 
     @Test
@@ -70,15 +76,27 @@ class RecordingsTest {
         assertEquals(State.WORKING to null, one.standing.state to one.standing.detail)
         assertEquals(listOf(mapOf("length_s" to 95L, "app" to "com.example.recorder"), emptyMap()), one.kept())
         assertEquals(listOf("You recorded 2 min of sound. With Recorder", "You made a sound recording"), one.words())
-        assertEquals("only what a recorder made is asked for, and no name of a file", "content://media/external/audio/media _id,date_added,duration,owner_package_name is_recording = 1", asked.single())
+        assertEquals("only what a recorder made is asked for, and no name of a file", "content://media/external/audio/media _id,date_added,duration,owner_package_name,date_modified is_recording = 1", asked.single())
         one.round(Lone.DAY)
         assertEquals("a second look brings nothing twice", 2 to 2, asked.size to one.kept().size)
+    }
+
+    /** After a repair, or an update of Android. Then the files are as old as before, and everything else about them is new. */
+    @Test
+    fun aListThatWasWrittenAnewBringsNothingTwice() {
+        allow()
+        tape(7, 3, 95_400)
+        tape(9, 1, 2_000)
+        one.start()
+        val old = one.entries().first { it.key!!.startsWith("7@") }
+        one.ledger.erase(one.ledger.read("phone.recordings", old.t0, old.t0).map { it.id }.toSet(), emptyList(), emptyList(), one.now, 0)
         rows.clear()
-        tape(1, 3, 95_400)
-        tape(2, 1, null, null)
-        tape(3, 0, 1_000)
-        one.round(Lone.DAY)
-        assertEquals("nor does a list with new numbers", 3, one.kept().size)
+        version = "two"
+        tape(1, 3, 95_400, listed = -1)
+        tape(2, 1, 2_000, listed = -1)
+        tape(3, -2, 1_000)
+        repeat(2) { one.round(3 * Lone.DAY) }
+        assertEquals("nor what was erased, and a new one comes in", listOf(2L, 1L), one.kept().map { it["length_s"] })
     }
 
     @Test
@@ -101,6 +119,8 @@ class RecordingsTest {
         out = setOf("com.example.recorder")
         tape(7, 3, 95_400)
         tape(8, 2, 5_000, "com.example.notes")
+        // Made with an app that was removed since, and nobody knows which.
+        tape(9, 1, 5_000, null)
         one.start()
         assertEquals(listOf("com.example.notes"), one.kept().map { it["app"] })
     }

@@ -2,8 +2,10 @@ package app.aniki.engine.six
 
 import app.aniki.engine.Amount
 import app.aniki.engine.Computation
+import app.aniki.engine.Gathering
 import app.aniki.engine.Known
 import app.aniki.engine.Reading
+import app.aniki.engine.Spell
 
 /** What a [Deriving] can look at: a date and all that was known by then, and never a later one. */
 interface Before {
@@ -26,6 +28,12 @@ interface Piece {
     val workings: Map<String, Reading> get() = emptyMap()
     val derivings: Map<String, Deriving> get() = emptyMap()
     val markings: Map<String, Marking> get() = emptyMap()
+
+    /** What it takes out of each day, beside the gatherings of `Rows`. */
+    val gathers: Map<String, Gathering> get() = emptyMap()
+
+    /** Times that have a beginning and an end, worked out from everything that is known. An entry that names one names what it reads as well. */
+    val spells: Map<String, (Known) -> List<Spell>> get() = emptyMap()
 }
 
 /** All of them. */
@@ -56,4 +64,6 @@ object Pieces {
 
     val computes: Map<String, Computation> get() = all.fold(emptyMap()) { some, it -> some + it.computes }
     val workings: Map<String, Reading> get() = all.fold(emptyMap()) { some, it -> some + it.workings }
+    val gathers: Map<String, Gathering> get() = all.fold(emptyMap()) { some, it -> some + it.gathers }
+    val spells: Map<String, (Known) -> List<Spell>> get() = all.fold(emptyMap()) { some, it -> some + it.spells }
 }

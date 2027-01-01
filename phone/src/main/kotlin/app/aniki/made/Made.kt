@@ -17,6 +17,7 @@ import app.aniki.engine.Hours
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
 import app.aniki.engine.Mark
+import app.aniki.engine.Packed
 import app.aniki.engine.Part
 import app.aniki.engine.Place
 import app.aniki.engine.Result
@@ -110,6 +111,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             val says = ByteBuffer.allocate(h.values.size * 4).apply { h.values.forEach { putFloat(it.toFloat()) } }.array()
             execSQL("INSERT OR REPLACE INTO hours(name, day, chapter, says) VALUES(?,?,?,?)", arrayOf<Any>(h.name, h.day, number, says))
         }
+        for (r in chapter.rows) execSQL("INSERT OR REPLACE INTO rows(name, day, chapter, whole, says) VALUES(?,?,?,?,?)", arrayOf<Any>(r.name, r.day, number, if (r.whole) 1 else 0, r.says))
         for ((n, name) in chapter.names) execSQL("INSERT OR REPLACE INTO alias(chapter, number, name) VALUES(?,?,?)", arrayOf(number, n, name))
         compileStatement("INSERT INTO touch(chapter, tie, name, day, t0, t1, often, long) VALUES(?,?,?,?,?,?,?,?)").use { insert ->
             for (b in chapter.bonds) {
@@ -174,6 +176,9 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     /** The course of each date for which [name] is known, see [Hours]. */
     fun hours(name: String): Map<Long, DoubleArray> = readableDatabase.rawQuery("SELECT day, says FROM hours WHERE name = ? ORDER BY day", arrayOf(name))
         .map { getLong(0) to ByteBuffer.wrap(getBlob(1)).let { b -> DoubleArray(b.remaining() / 4) { b.float.toDouble() } } }.toMap()
+
+    /** The rows of a gathering, one date after another, still put up small. */
+    fun rows(name: String): List<Packed> = readableDatabase.rawQuery("SELECT day, whole, says FROM rows WHERE name = ? ORDER BY day", arrayOf(name)).map { Packed(name, getLong(0), getInt(1) == 1, getBlob(2)) }
 
     // The same with one source taken out (E9). Only what differs is kept, and it goes when its chapter is written anew.
 
@@ -257,12 +262,12 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         val used = Json.fields(getString(6)).mapValues { (_, some) -> (some as Map<String, Any?>).mapValues { (it.value as Number).toInt() } }
         return Result(
             getString(0), getInt(1), side, Standing.valueOf(getString(2)), Json.fields(getString(3)), if (isNull(4)) null else getLong(4), if (isNull(5)) null else getLong(5), used, getInt(7),
-            getString(8).split(' ').filter { it.isNotEmpty() }, if (isNull(9)) null else getString(9),
+            getString(8).split(LINE).filter { it.isNotEmpty() }, if (isNull(9)) null else getString(9),
         )
     }
 
     private fun values(result: Result): Array<Any?> = arrayOf(
-        result.method, result.version, result.standing.name, Json.write(result.says), result.from, result.to, Json.write(result.used), result.more, result.lacks.joinToString(" "), result.trouble,
+        result.method, result.version, result.standing.name, Json.write(result.says), result.from, result.to, Json.write(result.used), result.more, result.lacks.joinToString(LINE), result.trouble,
     )
 
     fun put(result: Result, stamp: String) = writableDatabase.execSQL("INSERT OR REPLACE INTO result($RESULT, stamp) VALUES(?,?,?,?,?,?,?,?,?,?,?)", arrayOf(*values(result), stamp))
@@ -448,12 +453,15 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         readableDatabase.rawQuery("SELECT $EPISODE FROM episode WHERE kind = ? AND t0 = ? ORDER BY ifnull(what, '') = ? DESC LIMIT 1", arrayOf("${kind.ordinal}", "$from", what.orEmpty())).map { kept() }.firstOrNull()
 
     private companion object {
-        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "hours", "removed", "lesser", "alone")
+        val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "hours", "rows", "removed", "lesser", "alone")
         val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen", "finding")
-        const val SHAPE = 11
+        const val SHAPE = 12
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
+
+        /** Between the things that a method lacks. A title has spaces of its own. */
+        const val LINE = "\n"
         const val FIGURE = "measure, day, value, way, share, seen, marks, sure, rests"
         const val RESULT = "method, version, standing, says, t0, t1, used, more, lacks, trouble"
         const val EPISODE = "id, chapter, kind, t0, t1, certainty, what, detail, entries"
@@ -485,6 +493,9 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE INDEX part_by_chapter ON part(chapter)",
             "CREATE TABLE hours(name TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, says BLOB NOT NULL, PRIMARY KEY(name, day)) WITHOUT ROWID",
             "CREATE INDEX hours_by_chapter ON hours(chapter)",
+            // Not WITHOUT ROWID: a busy day of some gatherings takes several kilobytes, which such a table is slow with.
+            "CREATE TABLE rows(name TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, whole INTEGER NOT NULL, says BLOB NOT NULL, PRIMARY KEY(name, day))",
+            "CREATE INDEX rows_by_chapter ON rows(chapter)",
             """CREATE TABLE removed(source TEXT NOT NULL, measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL,
                 marks INTEGER NOT NULL, sure REAL NOT NULL, rests TEXT NOT NULL, PRIMARY KEY(source, measure, day)) WITHOUT ROWID""",
             "CREATE INDEX removed_by_chapter ON removed(chapter)",

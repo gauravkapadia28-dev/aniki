@@ -26,8 +26,8 @@ class CarScreenTest {
     /** Plays Android Auto. */
     class Stand : ContentProvider() {
         override fun onCreate() = true
-        override fun query(uri: Uri, columns: Array<String>?, where: String?, having: Array<String>?, order: String?): Cursor =
-            MatrixCursor(arrayOf("CarConnectionState")).apply { state?.let { addRow(arrayOf(it)) } }
+        override fun query(uri: Uri, columns: Array<String>?, where: String?, having: Array<String>?, order: String?): Cursor? =
+            if (shut) null else MatrixCursor(arrayOf("CarConnectionState")).apply { state?.let { addRow(arrayOf(it)) } }
 
         override fun getType(uri: Uri): String? = null
         override fun insert(uri: Uri, values: ContentValues?): Uri? = null
@@ -38,6 +38,7 @@ class CarScreenTest {
     private companion object {
         const val STORE = "androidx.car.app.connection"
         var state: Int? = 0
+        var shut = false
     }
 
     private val one = Lone(CarScreen())
@@ -64,6 +65,23 @@ class CarScreenTest {
     @After
     fun asBefore() {
         state = 0
+        shut = false
+    }
+
+    /** Any app can send the call, and Android Auto may be in the middle of an update. Neither may end the recorder. */
+    @Test
+    fun withoutAnAnswerItAsksAgainOnTheNextRound() {
+        install()
+        one.start()
+        shut = true
+        state = 2
+        one.app.sendBroadcast(Intent("$STORE.action.CAR_CONNECTION_UPDATED"))
+        one.settle()
+        assertEquals(State.WORKING, one.standing.state)
+        shut = false
+        one.round()
+        one.round()
+        assertEquals(listOf("no", "screen"), one.kept().map { it["is"] })
     }
 
     @Test
