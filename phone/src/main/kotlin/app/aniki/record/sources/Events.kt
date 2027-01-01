@@ -356,7 +356,7 @@ class Wallpaper : Source("wallpaper", "Wallpaper", "When you gave the phone anot
     override val every get() = ONCE_A_DAY
     override val apart get() = ONCE_A_DAY
     override val word get() = if (busy) "Your wallpaper changes by itself, on more than $OFTEN of 28 days. That says nothing about you, so for now nothing is noted." else null
-    private var numbered = true
+    private var numbered = false
 
     override fun missing(context: Context): String? {
         if (!numbered) numbered = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) >= 0
