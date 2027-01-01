@@ -80,6 +80,7 @@ object Streams {
         event("phone.audio", "Listening", "What sound goes where: headphones, speaker, calls, volume. Never the sound itself"),
         event("phone.network", "Wi-Fi or mobile", "Wi-Fi or mobile, and which Wi-Fi"),
         event("phone.cells", "Mobile cells", "Mobile cells in reach"),
+        event("phone.operator", "Mobile network", "The country of the mobile network that the phone is on, the country and the provider of its SIM, and whether it is `roaming`. What the phone doesn't name is missing"),
         event("phone.bluetooth", "Bluetooth", "Bluetooth devices that connect and disconnect"),
         import("phone.apps", "App use", "Which app and screen came to the front, to the millisecond"),
         import("phone.app_totals", "Android's totals of app use", "How long each app was in front in one stretch, as Android counted it. `span` is day, week, month (30 days) or year (365 days), `until` its end, `rows` hold an app and its milliseconds. Stored at the beginning of the stretch. Never mixed with what Aniki saw itself."),

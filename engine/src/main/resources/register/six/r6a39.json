@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "operator", "title": "Your network and its country", "question": "Which country’s network is the phone on, and is it roaming?", "of": ["rows:phone.operator"], "idea": "72.3"
+    }
+  ]
 }
