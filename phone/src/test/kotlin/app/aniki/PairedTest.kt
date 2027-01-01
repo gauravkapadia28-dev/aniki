@@ -76,6 +76,10 @@ class PairedTest {
         ready()
         pair(WATCH, BUDS)
         one.start()
+        pair(WATCH, BUDS.first to "My buds")
+        one.round(Lone.DAY)
+        pair(WATCH)
+        one.round(Lone.DAY)
         val app = one.app as Aniki
         app.ledger.append(one.entries())
         assertEquals(listOf("${BUDS.first}|Example Buds", "${WATCH.first}|Example Watch"), runBlocking { Log(app).choices(Part.DEVICE) }.map { it.key })

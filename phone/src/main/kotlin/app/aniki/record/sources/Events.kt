@@ -363,6 +363,17 @@ class Wallpaper : Source("wallpaper", "Wallpaper", "When you gave the phone anot
         return if (numbered) null else "This phone gives its wallpaper no number"
     }
 
+    private fun day(r: Recording) = r.now().let { t -> Math.floorDiv(t + r.zone(t) * 60_000L, DAY) }
+
+    private fun changes(mark: List<Long>, today: Long) = mark.drop(1).filter { it in today - 27..today }.toSet()
+
+    private fun mark(r: Recording) = r.ledger.mark(MARK)?.split(' ')?.map { it.toLong() }
+
+    /** So that the page can say why nothing comes, also before the next look. */
+    override fun start(r: Recording) {
+        busy = changes(mark(r).orEmpty(), day(r)).size > OFTEN
+    }
+
     override fun visit(r: Recording) = r.look(Doors.WALLPAPER) { look ->
         val wallpapers = WallpaperManager.getInstance(r.context)
         val number = wallpapers.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
@@ -370,11 +381,11 @@ class Wallpaper : Source("wallpaper", "Wallpaper", "When you gave the phone anot
         if (!numbered) return@look
         look.saw(1)
         val t = r.now()
-        val today = Math.floorDiv(t + r.zone(t) * 60_000L, DAY)
-        val before = r.ledger.mark(MARK)?.split(' ')?.map { it.toLong() }
+        val today = day(r)
+        val before = mark(r)
         // The one that was there first is no change.
         val new = before != null && before[0] != number.toLong()
-        val days = before.orEmpty().drop(1).filter { it in today - 27..today }.toSet() + if (new) setOf(today) else emptySet()
+        val days = changes(before.orEmpty(), today) + if (new) setOf(today) else emptySet()
         busy = days.size > OFTEN
         val colours = if (new && !busy) wallpapers.getWallpaperColors(WallpaperManager.FLAG_SYSTEM) else null
         val three = listOfNotNull(colours?.primaryColor, colours?.secondaryColor, colours?.tertiaryColor).map { "#%06X".format(it.toArgb() and 0xFFFFFF) }
