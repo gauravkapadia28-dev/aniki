@@ -538,8 +538,12 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val data = app.ledger.read(DATA, newest.from, newest.until - 1, Int.MAX_VALUE).filter { it.entry.t0 >= newest.from }.associateBy { it.entry.t0 }.values.flatMap { s ->
             rows(said(s)).map { (name, network, received, sent) -> Moved("$name".split('+').joinToString(" and ", transform = app.labels::of), network == "mobile", (received as Number).toLong(), (sent as Number).toLong()) }
         }
+        val screen = app.ledger.read(SCREEN, 0, Long.MAX_VALUE / 2, Int.MAX_VALUE).filter { it.entry.key?.startsWith("month:") == true }.associateBy { it.entry.t0 }.values.map { s ->
+            val o = said(s)
+            Lit(s.entry.t0, (o["until"] as Number).toLong(), (o["on_ms"] as? Number)?.toLong(), (o["unlocked"] as? Number)?.toLong())
+        }
         val how = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL
-        months(some, spans["year"].orEmpty(), data, short = { t -> zones.day(t).let { date(it, how, year(it)) } }) { date(zones.day(it), how) }
+        months(some, spans["year"].orEmpty(), data, screen, short = { t -> zones.day(t).let { date(it, how, year(it)) } }) { date(zones.day(it), how) }
     }
 
     /** Whom and what there was to do with on one day, those with the most first. */
@@ -857,6 +861,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         const val PLAYING = "phone.playing"
         const val TOTALS = "phone.app_totals"
         const val DATA = "phone.app_data"
+        const val SCREEN = "phone.screen_totals"
         val LONG_SPANS = setOf("month", "year")
         val MARKS = setOf("said.mark")
 

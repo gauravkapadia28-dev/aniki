@@ -1,5 +1,6 @@
 package app.aniki
 
+import app.aniki.ui.Lit
 import app.aniki.ui.Months
 import app.aniki.ui.Moved
 import app.aniki.ui.Stretch
@@ -52,6 +53,15 @@ class MonthsTest {
         assertTrue(bare.data.isEmpty() && bare.back.isEmpty())
         val years = listOf(stretch(-330, 90, days = 365), stretch(35, 120, days = 365), stretch(400, 100, days = 365))
         assertEquals("a year that begins with the first column says nothing new", listOf("365 days from day 35" to "2 h a day", "365 days from day -330" to "1 h 30 min a day"), told(stretch(400, 100), years = years).back)
+    }
+
+    @Test
+    fun theScreenHasTwoLinesOfItsOwn() {
+        fun lines(vararg some: Lit) = months(listOf(stretch(30, 180)), emptyList(), emptyList(), some.toList()) { "day ${it / DAY}" }!!.screen.map { Triple(it.title, it.about, it.end) }
+        fun lit(from: Long, hours: Long?, times: Long?, days: Long = 30) = Lit(from * DAY, (from + days) * DAY, hours?.let { it * HOUR * days }, times?.let { it * days })
+        assertEquals("only the newest stretch counts", listOf(Triple("The screen was on", "", "4 h a day"), Triple("You unlocked the phone", "", "63 times a day")), lines(lit(0, 5, 70), lit(30, 4, 63)))
+        assertEquals("another stretch than that of the apps says so", listOf(Triple("You unlocked the phone", "day 20 to day 31", "once a day")), lines(lit(20, null, 1, days = 12)))
+        assertTrue("what Android has no total of has no line", lines(lit(30, null, null)).isEmpty() && lines().isEmpty())
     }
 
     @Test

@@ -24,17 +24,25 @@ class Stretch(val from: Long, val until: Long, val apps: List<Pair<String, Long>
     val daily: Long = (apps.sumOf { it.second } / days).roundToLong()
 }
 
+/** What Android summed up about the screen in one stretch: how long it was on, and how often the lock was gone. Null is what it has no total of. */
+class Lit(val from: Long, val until: Long, val on: Long?, val unlocked: Long?) {
+    val days = (until - from).coerceAtLeast(1) / DAY.toDouble()
+}
+
 /** The bytes that went to an app and came from it over one network. */
 class Moved(val app: String, val mobile: Boolean, val received: Long, val sent: Long)
 
 /** An app with the bytes that went either way, and what stands out about them. */
 class Used(val app: String, val bytes: Long, val about: String)
 
-/** What the page about the months says. [apps] and [data] are those of the newest stretch, which went [span], and [back] has the years before the first column. */
-class Months(val says: String, val columns: Columns, val span: String, val apps: List<Pair<String, Long>>, val data: List<Used>, val back: List<Pair<String, String>>)
+/** A line with its amount at the end. */
+class Amount(val title: String, val about: String, val end: String)
+
+/** What the page about the months says. [apps] and [data] are those of the newest stretch, which went [span], [screen] has the lines about the screen with their dates, and [back] has the years before the first column. */
+class Months(val says: String, val columns: Columns, val span: String, val apps: List<Pair<String, Long>>, val data: List<Used>, val back: List<Pair<String, String>>, val screen: List<Amount> = emptyList())
 
 /** Puts Android's own totals into words, or gives null without a stretch of 30 days. [data] is what moved in the newest one. [date] writes the date of a moment, and [short] the same without a year, for below a column. */
-fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, short: ((Long) -> String)? = null, date: (Long) -> String): Months? {
+fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, screen: List<Lit> = emptyList(), short: ((Long) -> String)? = null, date: (Long) -> String): Months? {
     val some = all.sortedBy { it.from }.takeLast(6)
     val newest = some.lastOrNull() ?: return null
     val before = some.getOrNull(some.size - 2)
@@ -56,6 +64,16 @@ fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, short: (
         newest.apps.groupBy({ it.first }, { it.second }).map { (app, long) -> app to long.sum() }.filter { it.second > 0 }.sortedWith(compareByDescending<Pair<String, Long>> { it.second }.thenBy { it.first }).take(5),
         data.groupBy { it.app }.map { (app, rows) -> used(app, rows) }.filter { it.bytes > 0 }.sortedWith(compareByDescending<Used> { it.bytes }.thenBy { it.app }).take(5),
         years.filter { it.from < some.first().from }.sortedByDescending { it.from }.map { stretch(it, date).replaceFirstChar(Char::uppercase) to "${Checks.span(it.daily)} a day" },
+        screen.maxByOrNull { it.from }?.let { lit(it, newest, date) }.orEmpty(),
+    )
+}
+
+/** The two lines about the screen. Where Android's stretch for it is another one than for the apps, they say which. */
+private fun lit(one: Lit, apps: Stretch, date: (Long) -> String): List<Amount> {
+    val about = if (date(one.from) == date(apps.from) && date(one.until - 1) == date(apps.until - 1)) "" else "${date(one.from)} to ${date(one.until - 1)}"
+    return listOfNotNull(
+        one.on?.let { Amount("The screen was on", about, "${Checks.span((it / one.days).roundToLong())} a day") },
+        one.unlocked?.let { n -> (n / one.days).roundToLong().let { Amount("You unlocked the phone", about, if (it == 1L) "once a day" else "$it times a day") } },
     )
 }
 
@@ -87,6 +105,7 @@ internal fun ToldMonths(told: Months?, met: Boolean, actions: Actions, inset: Pa
     item { Text(told.says, Modifier.padding(horizontal = EDGE, vertical = 6.dp), style = MaterialTheme.typography.titleLarge) }
     item { ColumnsOf(told.columns) }
     item { Quiet("Hours a day. Android counts in stretches of 30 days, each named by its first day.", Modifier.padding(horizontal = EDGE)) }
+    items(told.screen, key = { "screen ${it.title}" }) { AmountLine(it.title, it.about, it.end) }
     if (told.apps.isNotEmpty()) {
         item { Title("From ${told.span}") }
         val most = told.apps.first().second.toFloat()

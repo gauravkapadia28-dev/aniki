@@ -628,6 +628,9 @@ class MadeTest {
             val rows = listOf(listOf("com.example.video", "wifi", 610_000_000L, 9_000_000L), listOf("com.example.reader", "wifi", 95_000_000L, 6_000_000L), listOf("com.example.chat", "mobile", 14_000_000L, 21_000_000L), listOf("com.example.maps", "mobile", 8_000_000L, 1_000_000L))
             Entry.packed("phone.app_data", from, from + 2 * HOUR - 1, 120, rows.size, Json.obj("rows" to rows), "$from")
         }
-        return listOf(total("year", 400, 365, 242)) + months + data
+        val screen = ((today - 33) * DAY - zone).let { from ->
+            Entry.packed("phone.screen_totals", from, from, 120, 1, Json.obj("span" to "month", "until" to from + 30 * DAY, "on" to 2_700, "on_ms" to 30 * 252 * 60_000L, "unlocked" to 1_890, "unlocked_ms" to 30 * 231 * 60_000L), "month:$from")
+        }
+        return listOf(total("year", 400, 365, 242)) + months + data + screen
     }
 }
