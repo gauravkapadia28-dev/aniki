@@ -10,9 +10,12 @@ import app.aniki.engine.Atlas
 import app.aniki.engine.Bond
 import app.aniki.engine.Chapter
 import app.aniki.engine.Chronicle
+import app.aniki.engine.Contest
 import app.aniki.engine.Day
 import app.aniki.engine.Episode
 import app.aniki.engine.Figure
+import app.aniki.engine.Forecasts
+import app.aniki.engine.Gathers
 import app.aniki.engine.Hours
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
@@ -20,11 +23,14 @@ import app.aniki.engine.Mark
 import app.aniki.engine.Packed
 import app.aniki.engine.Part
 import app.aniki.engine.Place
+import app.aniki.engine.Question
 import app.aniki.engine.Result
+import app.aniki.engine.Rival
 import app.aniki.engine.Role
 import app.aniki.engine.Side
 import app.aniki.engine.Sighted
 import app.aniki.engine.Standing
+import app.aniki.engine.Stands
 import app.aniki.engine.Tie
 import app.aniki.engine.Touch
 import app.aniki.engine.Zones
@@ -79,7 +85,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         val number = chapter.number
         for (table in BY_CHAPTER) execSQL("DELETE FROM $table WHERE chapter = ?", arrayOf(number))
         changed()
-        execSQL("INSERT INTO chapter(chapter, t0, t1, settled, through, measures) VALUES(?,?,?,?,?,?)", arrayOf(number, chapter.from, chapter.to, if (chapter.settled) 1 else 0, through, measures))
+        execSQL("INSERT INTO chapter(chapter, t0, t1, settled, through, measures, stamp) VALUES(?,?,?,?,?,?,(SELECT value FROM note WHERE name = 'changes'))", arrayOf(number, chapter.from, chapter.to, if (chapter.settled) 1 else 0, through, measures))
         compileStatement("INSERT INTO episode(chapter, kind, t0, t1, certainty, what, detail, entries, wrong) VALUES(?,?,?,?,?,?,?,?,?)").use { insert ->
             for (e in chapter.episodes) {
                 insert.clearBindings()
@@ -163,11 +169,13 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     // Figures and results
 
     /** The figures of a measure, the oldest first, also those that are blank. */
-    fun figures(measure: String, from: Long = Long.MIN_VALUE, to: Long = Long.MAX_VALUE): List<Figure> =
-        readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE measure = ? AND day BETWEEN ? AND ? ORDER BY day", arrayOf(measure, "$from", "$to")).map { figure() }
+    fun figures(measure: String, from: Long = Long.MIN_VALUE, to: Long = Long.MAX_VALUE): List<Figure> = readableDatabase.rawQuery(
+        "SELECT $FIGURE FROM figure WHERE measure = ?1 AND day BETWEEN ?2 AND ?3 UNION ALL SELECT $FIGURE FROM derived WHERE measure = ?1 AND day BETWEEN ?2 AND ?3 ORDER BY day", arrayOf(measure, "$from", "$to"),
+    ).map { figure() }
 
     /** All figures of one date. */
-    fun figures(date: Long): List<Figure> = readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE day = ? ORDER BY measure", arrayOf("$date")).map { figure() }
+    fun figures(date: Long): List<Figure> =
+        readableDatabase.rawQuery("SELECT $FIGURE FROM figure WHERE day = ?1 UNION ALL SELECT $FIGURE FROM derived WHERE day = ?1 ORDER BY measure", arrayOf("$date")).map { figure() }
 
     /** How far a measure had come by some hours, on each finished day of which that is known, the oldest first. */
     fun parts(measure: String): List<Part> = readableDatabase.rawQuery("SELECT day, says FROM part WHERE measure = ? ORDER BY day", arrayOf(measure))
@@ -178,7 +186,40 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         .map { getLong(0) to ByteBuffer.wrap(getBlob(1)).let { b -> DoubleArray(b.remaining() / 4) { b.float.toDouble() } } }.toMap()
 
     /** The rows of a gathering, one date after another, still put up small. */
-    fun rows(name: String): List<Packed> = readableDatabase.rawQuery("SELECT day, whole, says FROM rows WHERE name = ? ORDER BY day", arrayOf(name)).map { Packed(name, getLong(0), getInt(1) == 1, getBlob(2)) }
+    fun rows(name: String): List<Packed> = readableDatabase.rawQuery("SELECT day, whole, says FROM rows WHERE name = ?1 UNION ALL SELECT day, 1, says FROM listed WHERE name = ?1 ORDER BY day", arrayOf(name))
+        .map { Packed(name, getLong(0), getInt(1) == 1, getBlob(2)) }
+
+    // What is made of other numbers (E4). It isn't written with the chapters, and stays when one of them is written anew, until the next night.
+
+    /** All chapters, each with a stamp that is another once it was written anew. */
+    fun stands(): List<Stands> = readableDatabase.rawQuery(
+        "SELECT ifnull((SELECT min(number) FROM day WHERE day.chapter = chapter.chapter), t0 / 86400000), stamp, settled FROM chapter ORDER BY 1", null,
+    ).map { Stands(getLong(0), "${getLong(1)}", getInt(2) == 0) }
+
+    /** What each of them was worked out from. */
+    fun derived(): Map<String, String> = readableDatabase.rawQuery("SELECT name, stamp FROM derives", null).map { getString(0) to getString(1) }.toMap()
+
+    /** Puts [figures] or [rows] in the place of all that [name] had [from] a date on. A number and a listing can have the same name behind `rows:`. */
+    fun derive(name: String, from: Long, figures: List<Figure>, rows: List<Packed>, stamp: String) = writableDatabase.atomically {
+        drop(name, from)
+        compileStatement("INSERT INTO derived(measure, day, chapter, value, way, share, seen, marks, sure, rests) VALUES(?,?,?,?,?,?,?,?,?,?)").use { insert -> for (f in figures) insert.figure(f, 0) }
+        for (r in rows) execSQL("INSERT INTO listed(name, day, says) VALUES(?,?,?)", arrayOf<Any>(r.name, r.day, r.says))
+        execSQL("INSERT OR REPLACE INTO derives(name, stamp) VALUES(?,?)", arrayOf(name, stamp))
+        changed()
+    }
+
+    private fun SQLiteDatabase.drop(name: String, from: Long) =
+        if (name.startsWith(Gathers.ROWS)) execSQL("DELETE FROM listed WHERE name = ? AND day >= ?", arrayOf(name.removePrefix(Gathers.ROWS), from))
+        else execSQL("DELETE FROM derived WHERE measure = ? AND day >= ?", arrayOf(name, from))
+
+    /** Drops all of them but [names]. */
+    fun keepDerived(names: Set<String>) {
+        for (gone in derived().keys - names) writableDatabase.atomically {
+            drop(gone, Long.MIN_VALUE)
+            execSQL("DELETE FROM derives WHERE name = ?", arrayOf(gone))
+            changed()
+        }
+    }
 
     // The same with one source taken out (E9). Only what differs is kept, and it goes when its chapter is written anew.
 
@@ -277,11 +318,43 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         for ((choice, result) in results) execSQL("INSERT INTO other($RESULT, choice) VALUES(?,?,?,?,?,?,?,?,?,?,?)", arrayOf(*values(result), choice))
     }
 
-    /** Which choice of days leads for each method, where it isn't all of them. */
-    fun lead(leads: Map<String, String>) = writableDatabase.atomically {
-        execSQL("DELETE FROM lead")
-        for ((method, choice) in leads) execSQL("INSERT INTO lead(method, choice) VALUES(?,?)", arrayOf(method, choice))
+    /**
+     * Keeps who leads each question that more than one answers (E35), and with which choice of days a method is shown where it isn't all of them, in the
+     * place of what was kept before.
+     */
+    fun lead(contests: Forecasts.Contests) = writableDatabase.atomically {
+        for (table in listOf("lead", "contest")) execSQL("DELETE FROM $table")
+        for ((key, choice) in contests.choices) if (key.first == side) execSQL("INSERT INTO lead(method, choice) VALUES(?,?)", arrayOf(key.second, choice))
+        for ((question, outcome) in contests.outcomes) {
+            if (question.side != side) continue
+            if (outcome.rivals.size < 2) continue
+            fun told(rival: Rival) = listOf(rival.method, rival.version, rival.choice)
+            val says = Json.obj(
+                "changes" to outcome.changes.map { listOf(it.date, told(it.from), told(it.to), it.days, it.errors, it.attempts) },
+                "rivals" to outcome.rivals.map { (rival, stand) -> listOf(told(rival), stand.days, stand.mean, stand.until) },
+            )
+            execSQL(
+                "INSERT INTO contest(view, measure, form, method, version, choice, says) VALUES(?,?,?,?,?,?,?)",
+                arrayOf<Any>(question.view, question.measure, form(question), outcome.leader.method, outcome.leader.version, outcome.leader.choice, says),
+            )
+        }
     }
+
+    /** The limits of a question, both of which can be missing. */
+    private fun form(question: Question) = "${question.below ?: ""} ${question.above ?: ""}"
+
+    /** Who leads what, how it came to that and how the others did. A question that only one answers is missing. */
+    fun contests(): Map<Question, Contest.Outcome> = readableDatabase.rawQuery("SELECT view, measure, form, method, version, choice, says FROM contest ORDER BY view, measure, form", null).map {
+        fun rival(told: Any?) = (told as List<*>).let { (method, version, choice) -> Rival(method as String, (version as Number).toInt(), choice as String) }
+        fun rows(says: Any?) = (says as List<*>).map { it as List<*> }
+        val (below, above) = getString(2).split(' ').map { it.toDoubleOrNull() }
+        val says = Json.fields(getString(6))
+        Question(side, getString(0), getString(1), below, above) to Contest.Outcome(
+            Rival(getString(3), getInt(4), getString(5)),
+            rows(says["changes"]).map { c -> Contest.Change((c[0] as Number).toLong(), rival(c[1]), rival(c[2]), (c[3] as Number).toInt(), (c[4] as Number).toDouble(), (c[5] as Number).toInt()) },
+            rows(says["rivals"]).associate { r -> rival(r[0]) to Contest.Stand((r[1] as Number).toInt(), (r[2] as Number).toDouble(), (r[3] as Number).toLong()) },
+        )
+    }.toMap()
 
     fun stamps(): Map<String, String> = readableDatabase.rawQuery("SELECT method, stamp FROM result", null).map { getString(0) to getString(1) }.toMap()
     fun begun(): Map<String, Long> = readableDatabase.rawQuery("SELECT method, turn FROM begun", null).map { getString(0) to getLong(1) }.toMap()
@@ -454,8 +527,8 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     private companion object {
         val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "hours", "rows", "removed", "lesser", "alone")
-        val ALL = BY_CHAPTER + listOf("result", "other", "lead", "begun", "note", "seen", "finding")
-        const val SHAPE = 12
+        val ALL = BY_CHAPTER + listOf("result", "other", "lead", "contest", "begun", "note", "seen", "finding", "derived", "listed", "derives")
+        const val SHAPE = 14
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
@@ -471,7 +544,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
         val TABLES = listOf(
             "CREATE TABLE seen(id TEXT PRIMARY KEY, says TEXT NOT NULL, before TEXT, at INTEGER NOT NULL) WITHOUT ROWID",
-            "CREATE TABLE chapter(chapter INTEGER PRIMARY KEY, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, settled INTEGER NOT NULL, through INTEGER NOT NULL, measures TEXT NOT NULL)",
+            "CREATE TABLE chapter(chapter INTEGER PRIMARY KEY, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, settled INTEGER NOT NULL, through INTEGER NOT NULL, measures TEXT NOT NULL, stamp INTEGER NOT NULL)",
             """CREATE TABLE episode(id INTEGER PRIMARY KEY, chapter INTEGER NOT NULL, kind INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL,
                 certainty REAL NOT NULL, what TEXT, detail TEXT, entries TEXT NOT NULL, wrong INTEGER NOT NULL)""",
             "CREATE INDEX episode_by_time ON episode(t0)",
@@ -502,12 +575,19 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE TABLE lesser(chapter INTEGER PRIMARY KEY)",
             "CREATE TABLE alone(source TEXT NOT NULL, measure TEXT NOT NULL, chapter INTEGER NOT NULL, known INTEGER NOT NULL, lost INTEGER NOT NULL, PRIMARY KEY(source, measure)) WITHOUT ROWID",
             "CREATE INDEX figure_by_day ON figure(day)",
+            """CREATE TABLE derived(measure TEXT NOT NULL, day INTEGER NOT NULL, chapter INTEGER NOT NULL, value REAL, way TEXT, share REAL NOT NULL, seen TEXT NOT NULL, marks INTEGER NOT NULL,
+                sure REAL NOT NULL, rests TEXT NOT NULL, PRIMARY KEY(measure, day)) WITHOUT ROWID""",
+            "CREATE INDEX derived_by_day ON derived(day)",
+            "CREATE TABLE listed(name TEXT NOT NULL, day INTEGER NOT NULL, says BLOB NOT NULL, PRIMARY KEY(name, day))",
+            "CREATE TABLE derives(name TEXT PRIMARY KEY, stamp TEXT NOT NULL) WITHOUT ROWID",
             "CREATE INDEX figure_by_chapter ON figure(chapter)",
             """CREATE TABLE result(method TEXT PRIMARY KEY, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL, more INTEGER NOT NULL,
                 lacks TEXT NOT NULL, trouble TEXT, stamp TEXT NOT NULL) WITHOUT ROWID""",
             """CREATE TABLE other(method TEXT NOT NULL, choice TEXT NOT NULL, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL,
                 more INTEGER NOT NULL, lacks TEXT NOT NULL, trouble TEXT, PRIMARY KEY(method, choice)) WITHOUT ROWID""",
             "CREATE TABLE lead(method TEXT PRIMARY KEY, choice TEXT NOT NULL) WITHOUT ROWID",
+            """CREATE TABLE contest(view TEXT NOT NULL, measure TEXT NOT NULL, form TEXT NOT NULL, method TEXT NOT NULL, version INTEGER NOT NULL, choice TEXT NOT NULL, says TEXT NOT NULL,
+                PRIMARY KEY(view, measure, form)) WITHOUT ROWID""",
             "CREATE TABLE begun(method TEXT PRIMARY KEY, turn INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE note(name TEXT PRIMARY KEY, value INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE alias(chapter INTEGER NOT NULL, number TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(chapter, number)) WITHOUT ROWID",
