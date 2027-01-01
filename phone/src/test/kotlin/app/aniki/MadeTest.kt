@@ -479,7 +479,7 @@ class MadeTest {
         val ledger = Ledger(app, "phone", "invented", "test", null)
         val both = Both(app, null)
         val scribe = Scribe(app, ledger, both) { (FIRST + 400) * DAY }
-        for (side in Side.entries) both.of(side).days(some(200))
+        for (side in Side.entries) both.of(side).days(some(400))
         val id = "night_pulse>sleep_hours>1"
         fun night(): Found {
             assertTrue("${scribe.trouble}", scribe.find())
@@ -497,21 +497,22 @@ class MadeTest {
         val link = asked.links.single { it.id == id }
         assertEquals(Origin.YOURS, link.origin)
         assertEquals(FIRST + 100, link.named)
-        assertTrue("only the days after the 100th: ${link.days}", link.days in 50..98)
+        assertTrue("only the days after the 100th: ${link.days}", link.days in 150..298)
         assertEquals(before.asked + 1, asked.asked)
-        fun stood(found: Found) = found.links.filter { l -> l.moves.any { it.first <= FIRST + 100 } }.map { it.id to it.moves }
-        assertTrue(stood(before).isNotEmpty())
-        assertEquals("what stood before keeps its place", stood(before), stood(asked))
 
         say(120)
         assertEquals("saved twice, it keeps its days", asked.json(), night().json())
         say(150, gone = true)
         assertEquals("taken back, it is gone", before.json(), night().json())
-        say(199)
-        night().links.single { it.id == id }.let {
+        say(399)
+        val anew = night()
+        anew.links.single { it.id == id }.let {
             assertEquals(0, it.days)
             assertEquals("it begins anew", 0.2, it.sure, 1e-9)
         }
+        fun stood(found: Found) = found.links.filter { it.moves.isNotEmpty() }.associate { it.id to it.moves }
+        assertTrue("${before.links.map { it.id to it.sure }}", stood(before).isNotEmpty())
+        assertEquals("what stood before its date keeps its place", stood(before), stood(anew))
         assertEquals("the version alone never hears of it", alone, both.alone.found()!!.json())
     }
 
