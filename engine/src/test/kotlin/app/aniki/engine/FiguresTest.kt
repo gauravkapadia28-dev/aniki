@@ -51,8 +51,18 @@ class FiguresTest {
         fun within(book: Book) = chapters(one, book).flatMap { it.figures }.filter { it.day in Math.floorDiv(gone.from, DAY) + 2..Math.floorDiv(gone.to, DAY) - 2 && it.value != null }
         assertTrue("without the note, silence counts", within(less()).any { it.measure == "steps" })
         assertEquals(emptyList<Figure>(), within(less(Invented.Said(BLANK, gone.from, gone.to - 1))))
-        val some = within(less(Invented.Said(BLANK, gone.from, gone.to - 1, "source" to "steps")))
-        assertTrue("one source alone", some.isNotEmpty() && some.none { it.measure == "steps" })
+        // One source alone: nobody says that there were no walks, and the others tell what they told before.
+        val some = within(one.without("phone.steps").let { book ->
+            object : Book {
+                override fun read(stream: String, from: Long, to: Long) = when (stream) {
+                    "recorder.source" -> one.read(stream, from, to)
+                    BLANK -> one.with(Invented.Said(BLANK, gone.from, gone.to - 1, "source" to "steps")).read(stream, from, to)
+                    else -> book.read(stream, from, to)
+                }
+                override fun lives() = book.lives()
+            }
+        })
+        assertTrue("$some", some.none { it.measure == "steps" || it.measure == "walk_hours" } && some.any { it.measure == "screen_hours" } && some.any { it.measure == "sleep_hours" })
         val heard = one.with(Invented.Said(BLANK, gone.from, gone.to - 1)).listening("steps", one.start, one.end)
         assertEquals(one.listening("steps", one.start, one.end).sumOf { it.length - it.shared(gone) }, heard.sumOf { it.length })
     }
