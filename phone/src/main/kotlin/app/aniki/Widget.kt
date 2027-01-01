@@ -83,14 +83,22 @@ class Widgets(
         // The home screen names the sizes it can have: one for a phone held upright, one for a phone on its side, and so on.
         @Suppress("DEPRECATION")
         val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty().distinct().take(4).ifEmpty { listOf(SizeF(WIDE, LOW), SizeF(WIDE, HIGH)) }
-        return RemoteViews(sizes.associateWith { one(shown, (it.width - BESIDE).toInt().coerceAtLeast(1), it.height >= HIGH) })
+        return RemoteViews(sizes.associateWith { one(shown, (it.width - BESIDE).toInt().coerceAtLeast(1), it.height) })
     }
 
-    /** One size of it, the strip [wide] dp wide, and [high] with the hours below the band. */
-    internal fun one(says: WidgetSays, wide: Int, high: Boolean) = RemoteViews(context.packageName, R.layout.widget).apply {
+    /** One size of it, [height] dp high and its strip [wide] dp wide. Where there is room, the hours stand below the strip. */
+    internal fun one(says: WidgetSays, wide: Int, height: Float) = RemoteViews(context.packageName, R.layout.widget).apply {
+        val high = height >= HIGH
+        val letters = context.resources.configuration.fontScale
+        // About how wide the sentence is, without drawing it.
+        val lines = if (high && says.line.length * LETTER * letters > wide - TIME * letters) 2 else 1
+        val room = (height - ABOVE - if (says.band == null) 0f else tall(high)).coerceAtLeast(1f)
+        val row = (LINE * lines * letters).coerceAtMost(room)
+        setViewLayoutHeight(R.id.row, row, TypedValue.COMPLEX_UNIT_DIP)
+        setViewLayoutMargin(R.id.row, RemoteViews.MARGIN_TOP, if (says.band == null) 0f else (room - row).coerceIn(0f, GAP), TypedValue.COMPLEX_UNIT_DIP)
         setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
         setTextViewText(R.id.line, says.line)
-        setInt(R.id.line, "setMaxLines", if (high) 2 else 1)
+        setInt(R.id.line, "setMaxLines", lines)
         val band = says.band
         setTextViewText(R.id.at, if (band == null) "" else says.at)
         // In one row there is no room for larger letters. The sentence beside it takes the size that fits by itself.
@@ -156,7 +164,7 @@ class Widgets(
         canvas.drawRect(until.coerceAtMost(width - 2 * scale), 0f, until.coerceAtMost(width - 2 * scale) + 2 * scale, foot, paint)
         if (high) {
             paint.color = scheme.onSurfaceVariant.toArgb()
-            paint.textSize = 11 * scale
+            paint.textSize = 12 * scale
             for ((t, name) in band.axis) canvas.drawText(name, (x(t) - if (t == band.from) 0f else paint.measureText(name) / 2).coerceIn(0f, max(0f, width - paint.measureText(name))), foot + 14 * scale, paint)
         }
         return bitmap
@@ -171,7 +179,16 @@ class Widgets(
         private const val HIGH = 100f
 
         /** What the layout leaves free on the left and the right together. */
-        private const val BESIDE = 24
+        private const val BESIDE = 36
+
+        /** The same above and below, and between the strip and the sentence where there is room for it. */
+        private const val ABOVE = 6f
+        private const val GAP = 8f
+
+        /** A line of the sentence, one of its letters, and the time beside it, with letters of the usual size. */
+        private const val LINE = 19f
+        private const val LETTER = 7f
+        private const val TIME = 60f
         private const val LARGEST = 1_000_000f
 
         private fun tall(high: Boolean) = if (high) 58f else 16f
