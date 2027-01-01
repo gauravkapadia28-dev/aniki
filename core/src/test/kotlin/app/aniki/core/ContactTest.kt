@@ -62,6 +62,16 @@ class ContactTest {
         assertEquals("one that came back is theirs again", setOf("0555 000 1234", "0555 000 2222"), Contact.former(setOf("Robin"), listOf(Contact("Lee", listOf("0555 000 2222")), first), ::same))
     }
 
+    /** L6: a page of a person names every number they ever had. */
+    @Test
+    fun aNumberThatWentToSomebodyElseDoesNotTieThem() {
+        val now = listOf(Contact("Robin", listOf("0555 000 2222")), Contact("Kim", listOf("0555 000 1234", "0555 000 7777")))
+        assertEquals(setOf("Robin", "0555 000 2222"), Contact.alike(setOf("Robin", "+99 555 000 1234"), now, ::same))
+        assertEquals("the number alone is Kim's", setOf("0555 000 1234", "Kim", "0555 000 7777"), Contact.alike(setOf("0555 000 1234"), now, ::same))
+        val both = listOf(Contact("Robin", emptyList(), listOf("0555 000 1234")), Contact("Kim", listOf("0555 000 7777")))
+        assertEquals("nor does a line that two share now", setOf("Robin"), Contact.alike(setOf("Robin", "0555 000 1234"), both, ::same))
+    }
+
     @Test
     fun whoeverIsLeftOutIsSoHoweverTheNumberIsWritten() {
         val out = LeftOut(setOf("Robin", "0555 000 1234", "321"), ::same)

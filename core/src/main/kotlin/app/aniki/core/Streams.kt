@@ -120,7 +120,7 @@ object Streams {
             "A day in the city that was nearest: `low`, `high`, `night` (from ten to six before that day) and `dew_point` in °C, `rain` in mm and `rain_hours`, `pressure` and `pressure_range` in hPa, `gust` in m/s, " +
                 "`sun` in MJ/m², `cloud` by day in %, `pm2_5`, `pm10`, `ozone` (the highest mean of eight hours) and `no2` in µg/m³, and the highest `uv`. Worked out by tools/weather.py from models of weather and air, not measured where the phone was",
         ),
-        import("phone.recordings", "Recordings you made", "When the owner made a sound recording. `length_s` is how long it is in seconds, `app` what it was made with. Its time is when the file came into the phone's list. Of what was said nothing is kept"),
+        import("phone.recordings", "Recordings you made", "When the owner made a sound recording. `length_s` is how long it is in seconds, `app` what it was made with. Its time is when the file was last written, or when it came into the phone's list if that was earlier. Of what was said nothing is kept"),
         import("file.chat", "Conversations you added", "Who wrote when, in a conversation that a chat app wrote out. `with` is the other one of two, `chat` the name of a group, `own` marks the owner's messages"),
         import("file.chat_words", "Words of conversations you added", "What those messages said, apart from who and when. `of` names the entry in `file.chat`. One-time codes, passwords and card numbers are taken out"),
         event("samsung.export", "Samsung Health's export", "An export that was read: when it was made, how many rows of each kind it held, and what could not be read"),
