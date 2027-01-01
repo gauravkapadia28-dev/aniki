@@ -289,6 +289,15 @@ class MadeTest {
         assertTrue("${place.others.map { it.title }}", place.others.map { it.title }.containsAll(listOf("People you were in touch with there", "Apps you used there")))
         assertEquals(listOf("Calls", "People"), finder.restsOn(listOf("phone.calls")).map { it.title })
 
+        // S18: who is in this life, by calls and messages alone.
+        val circle = timed("the people", 1_000) { story.circle(now) }!!
+        assertTrue("${circle.says}", circle.says!!.startsWith("You are in touch with ") && circle.most.size == 5)
+        assertTrue("${circle.most.map { it.name }}", circle.most.any { it.name == "Friend 1" } && circle.most.all { it.weeks.size == 26 })
+        val everybody = timed("everybody", 1_000) { story.everybody() }
+        assertEquals(circle.people + circle.groups, everybody.size)
+        assertEquals(everybody.size, everybody.map { it.page }.distinct().size)
+        assertTrue("${everybody.map { it.title }}", everybody.single { it.title == "The hikers" }.about.startsWith("A group, last on "))
+
         // T5: whoever is left out is so by all their names.
         for (key in friend.keys) app.prefs.leave(friend.part, key, true)
         assertTrue(finder.tie(Tie.PERSON, "Friend 1")!!.left && !finder.tie(Tie.PERSON, "Friend 2")!!.left)
@@ -535,9 +544,47 @@ class MadeTest {
         val ms = today * DAY - zone - one.end
         assertEquals(0L, Math.floorMod(ms, 7 * DAY))
         val name = "invented.db"
-        Ledger(app, "phone", "an invented phone", "test", name).use { it.fill(one, ms) }
+        Ledger(app, "phone", "an invented phone", "test", name).use {
+            it.fill(one, ms)
+            it.append(pieces(today, zone))
+            it.append(totals(today, zone))
+        }
         val made = File("build/invented-ledger.db")
         app.getDatabasePath(name).copyTo(made, overwrite = true)
         assertTrue("${made.length()} bytes", made.length() > 1_000_000 && !File(app.getDatabasePath(name).path + "-wal").exists())
+    }
+
+    /** What played on the 35 dates before [today], for the page about listening. */
+    private fun pieces(today: Long, zone: Long): List<Entry> {
+        val names = listOf("music", "podcasts").map { Entry.packed("phone.installed", today * DAY - zone - 98 * DAY, today * DAY - zone - 98 * DAY, 120, 1, Json.obj("app" to "com.example.$it", "name" to it.replaceFirstChar(Char::uppercase)), "com.example.$it@1@0") }
+        fun piece(date: Long, hour: Double, app: String, title: String, by: String?, minutes: Long): List<Entry> {
+            val at = date * DAY - zone + (hour * HOUR).toLong()
+            fun one(t: Long, state: String, into: Long) = Entry.packed("phone.playing", t, t, 120, 1, Json.obj("app" to "com.example.$app", "state" to state, "title" to title, "by" to by, "length_s" to minutes * 60, "at_s" to into), "com.example.$app@$t")
+            return listOf(one(at, "playing", 0), one(at + minutes * 60_000, "paused", minutes * 60))
+        }
+        return names + (today - 35 until today).flatMap { date ->
+            val weekday = Math.floorMod(date + 3, 7L)
+            listOfNotNull(
+                if (weekday < 5) piece(date, 8.1 + date % 3 / 20.0, "podcasts", "Morning Talk", null, 25) else null,
+                if (date % 3 == 0L) piece(date, 22.2, "music", "Slow Rivers", "The Lanterns", 34) else null,
+                if (weekday == 5L) piece(date, 17.5, "music", "Paper Boats", "Ada and the Tide", 12) else null,
+            ).flatten()
+        }
+    }
+
+    /** What Android counted by itself in six stretches of 30 days and in a year before them, and the data of the newest stretch. */
+    private fun totals(today: Long, zone: Long): List<Entry> {
+        fun total(span: String, back: Long, days: Long, minutes: Long): Entry {
+            val from = (today - back) * DAY - zone
+            val rows = listOf("chat" to 38, "reader" to 26, "video" to 18, "maps" to 10, "mail" to 6, "shop" to 2).map { (app, share) -> listOf("com.example.$app", minutes * days * 600L * share) }
+            return Entry.packed("phone.app_totals", from, from, 120, rows.size, Json.obj("span" to span, "until" to from + days * DAY, "rows" to rows), "$span:$from")
+        }
+        val months = listOf(236L, 221L, 214L, 228L, 225L, 205L).mapIndexed { i, minutes -> total("month", 183L - i * 30, 30, minutes) }
+        val data = (33L downTo 4L).map { back ->
+            val from = (today - back) * DAY - zone + 20 * HOUR
+            val rows = listOf(listOf("com.example.video", "wifi", 610_000_000L, 9_000_000L), listOf("com.example.reader", "wifi", 95_000_000L, 6_000_000L), listOf("com.example.chat", "mobile", 14_000_000L, 21_000_000L), listOf("com.example.maps", "mobile", 8_000_000L, 1_000_000L))
+            Entry.packed("phone.app_data", from, from + 2 * HOUR - 1, 120, rows.size, Json.obj("rows" to rows), "$from")
+        }
+        return listOf(total("year", 400, 365, 242)) + months + data
     }
 }

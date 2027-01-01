@@ -46,7 +46,12 @@ enum class Tone(val title: String) { ASLEEP("Asleep"), HOME("At home"), WORK("At
 class Bar(val page: String?, val from: Long, val to: Long, val label: String, val tone: Tone, val sure: Double)
 
 /** [says] is the lane in words, for whoever can't see it. */
-class Lane(val title: String, val bars: List<Bar>, val says: String)
+class Lane(val title: String, val bars: List<Bar>, val says: String) {
+    companion object {
+        /** The one lane whose bars have no length. */
+        const val MARKS = "Marks"
+    }
+}
 
 /** One line of the day, hour by hour. It lasts [from] one time [to] another, is about one [sort] of thing, and [names] those in it. [streams] are where it comes from. */
 class Moment(
@@ -63,6 +68,10 @@ class DayStory(
     val number: Long,
     val span: Span,
     val title: String,
+    /** The weekday of the day, as it stands above the timeline. */
+    val weekday: String,
+    /** The date of the day, without the weekday. */
+    val date: String,
     val summary: String,
     /** The weather and the air of the city that was nearest, or null when nobody knows. */
     val weather: String?,
@@ -88,13 +97,15 @@ class DayStory(
     val later: Long?,
     /** In what the other version differs on this day, or null when it doesn't (V6). */
     val differs: String?,
+    /** A time as it is written on this day. */
+    val clock: (Long) -> String,
 )
 
 /** A date as a strip, from midnight to midnight. Parts of it are shares of that day. */
 class Strip(val number: Long, val label: String?, val parts: List<Triple<Double, Double, Tone>>)
 
 /** Some weeks at a glance. */
-class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?, /** On how many of these days the other version shows something else. */ val differing: Int)
+class Spread(val title: String, val strips: List<Strip>, /** Midnight, six, noon, six and midnight. */ val hours: List<String>, val summary: String, val earlier: Long?, val later: Long?, /** On how many of these days the other version shows something else. */ val differing: Int, /** The mean of the valid figures of these days, by measure, when there are seven of them. */ val means: List<Pair<String, Double>>)
 
 /** An episode by itself, with the entries it rests on. [subject] leads on to all about the place or the person in it. [wrong] when its owner says so. */
 class EpisodeStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Told>, val more: Int, val subject: Hit?, val wrong: Boolean)
@@ -210,9 +221,12 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
     }
 
     /** Notes what the owner says about a sentence of the portrait. */
-    suspend fun verdict(one: Learned, word: String?) = withContext(Dispatchers.IO) {
+    suspend fun verdict(one: Learned, word: String?) = verdict(one.id, if (one.core == one.id) one.says else one.core, word)
+
+    /** The same about anything that has a name: [of] is the name, and [says] the sentence that stands there now. */
+    suspend fun verdict(of: String, says: String, word: String?) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        app.ledger.append(listOf(Entry.json(Verdict.STREAM, now, app.recorder.zone(now), "of" to one.id, "says" to if (one.core == one.id) one.says else one.core, "verdict" to word)))
+        app.ledger.append(listOf(Entry.json(Verdict.STREAM, now, app.recorder.zone(now), "of" to of, "says" to says, "verdict" to word)))
     }
 
     /** Brings the results up to date. Returns whether something changed. */
@@ -358,7 +372,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
             lane("Sleep", sleeps, names, span), lane("Places", stays, names, span), lane("Moving", (ways + walks).sortedBy { it.episode.from }, names, span), lane("People", people, names, span),
             Lane("Phone", phone.map { bar(it, names) }, "${phone.size} times, ${Checks.span(phone.sumOf { it.episode.span().shared(span) })} in all"),
             some.music.takeIf { it.isNotEmpty() }?.let { m -> Lane("Sound", m, m.joinToString(", ") { "${it.label} from ${time(it.from, names.zones)} to ${time(it.to, names.zones)}" }) },
-            Lane("Marks", marks.map { Bar(Page.mark(it.at), it.at, it.at, "", Tone.INK, 1.0) }, marks.joinToString(", ") { "${it.word ?: "a mark"} at ${time(it.at, names.zones)}" }).takeIf { marks.isNotEmpty() },
+            Lane(Lane.MARKS, marks.map { Bar(Page.mark(it.at), it.at, it.at, "", Tone.INK, 1.0) }, marks.joinToString(", ") { "${it.word ?: "a mark"} at ${time(it.at, names.zones)}" }).takeIf { marks.isNotEmpty() },
         )
         // A walk that is part of a way on foot is told once. The times at the phone are read off what the phone noted.
         val told = all.filter { k ->
@@ -377,9 +391,10 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val dates = open(names, now)
         DayStory(
             day.number, span, date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE),
+            date(day.number, DateUtils.FORMAT_SHOW_WEEKDAY), date(day.number, DateUtils.FORMAT_SHOW_DATE),
             if (silent && early && (moments.isNotEmpty() || files.isNotEmpty())) "From before Aniki. What is here comes from your photos and files." else summary,
             weather(day), if (silent) emptyList() else lanes, heart(span), hours(span, names.zones), moments, some.ahead(), some.missed.map { Span(it.from, it.to) }, goes(day, names, now), now in day.from..day.to, files, others(day.number, names),
-            (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last }, differs(day),
+            (day.number - 1).takeIf { dates != null && it >= dates.first }, (day.number + 1).takeIf { dates != null && it <= dates.last }, differs(day), { time(it, names.zones) },
         )
     }
 
@@ -460,6 +475,65 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         }
     }
 
+    /** Who is in the owner's life, or null when nothing was worked out yet (S18). */
+    suspend fun circle(now: Long = System.currentTimeMillis()): Circle? = withContext(Dispatchers.IO) {
+        val names = names()
+        made.dates()?.let { circle(contacts(names), names.zones.day(now), it.first) }
+    }
+
+    /** Everybody there ever was contact with, by name, with the date of the last one. */
+    suspend fun everybody(): List<Hit> = withContext(Dispatchers.IO) {
+        contacts(names()).entries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.key.first }).map { (who, days) ->
+            val (name, group) = who
+            Hit(Page.tie(if (group) Tie.GROUP else Tie.PERSON, name), name, "${if (group) "A group, last" else "Last"} on ${date(days.max(), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}")
+        }
+    }
+
+    /** The dates of contact with each person and each group. Whoever only wrote to a group or by mail wasn't in touch with the owner. */
+    private fun contacts(names: Names): Map<Pair<String, Boolean>, Set<Long>> = listOf(Tie.PERSON, Tie.GROUP).flatMap(made::ties)
+        .groupBy({ called(it.tie, it.name, names) to (it.tie == Tie.GROUP) }, { bond -> bond.days.filter { it.often > 0 }.map { it.day } })
+        .mapValues { it.value.flatten().toSet() }.filterValues { it.isNotEmpty() }
+
+    /** What played in the last seven dates beside the four weeks before, or null when nothing was ever recorded of it (S19). */
+    suspend fun listening(now: Long = System.currentTimeMillis()): Listened? = withContext(Dispatchers.IO) {
+        val first = app.ledger.earliest(listOf(PLAYING), OLDEST) ?: return@withContext null
+        val zones = names().zones
+        val today = zones.day(now)
+        val plain = Plain({ "" })
+        val some = app.ledger.read(PLAYING, zones.time(today - 34, 0.0), now, Int.MAX_VALUE).map { s ->
+            val o = Json.fields(Entry.text(s.entry.enc, s.entry.body))
+            Piece(s.entry.t0, app.labels.of("${o["app"]}"), o["state"] == "playing", (o["length_s"] as? Number)?.toDouble(), (o["at_s"] as? Number)?.toDouble(), plain.piece(o))
+        }
+        val told = listening(sounded(some, now), now, made.dates()?.first ?: today, zones::day, zones::hour) { h -> time(zones.time(today, h), zones) }
+        val most = told.hours.max()
+        val hours = if (most == 0L) null else told.hours.indexOf(most).let { top ->
+            Columns("When", told.hours.map { it / most.toDouble() }, listOf(0, 6, 12, 18).map { it to hour(it) }, "Most between ${hour(top)} and ${hour((top + 1) % 24)}")
+        }
+        Listened(told, hours, "Since ${date(zones.day(first), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}", Page.entries(PLAYING, zones.time(today - 6, 0.0), now))
+    }
+
+    /** Android's own totals of app use by stretches of 30 days, or null while there are none (R18, R19, S15). */
+    suspend fun months(): Months? = withContext(Dispatchers.IO) {
+        val zones = names().zones
+        fun rows(o: Map<String, Any?>) = (o["rows"] as? List<*>).orEmpty().filterIsInstance<List<*>>()
+        fun said(s: Stored) = Json.fields(Entry.text(s.entry.enc, s.entry.body))
+        // Days and weeks are the same time once more. The newest entry about a stretch counts.
+        val spans = app.ledger.read(TOTALS, 0, Long.MAX_VALUE / 2, Int.MAX_VALUE).filter { s -> LONG_SPANS.any { s.entry.key?.startsWith("$it:") == true } }.groupBy { it.entry.key!!.substringBefore(':') }
+            .mapValues { (_, some) ->
+                some.associateBy { it.entry.t0 }.values.map { s ->
+                    val o = said(s)
+                    Stretch(s.entry.t0, (o["until"] as Number).toLong(), rows(o).map { app.labels.of("${it[0]}") to (it[1] as Number).toLong() })
+                }
+            }
+        val some = spans["month"].orEmpty()
+        val newest = some.maxByOrNull { it.from } ?: return@withContext null
+        val data = app.ledger.read(DATA, newest.from, newest.until - 1, Int.MAX_VALUE).filter { it.entry.t0 >= newest.from }.associateBy { it.entry.t0 }.values.flatMap { s ->
+            rows(said(s)).map { (name, network, received, sent) -> Moved("$name".split('+').joinToString(" and ", transform = app.labels::of), network == "mobile", (received as Number).toLong(), (sent as Number).toLong()) }
+        }
+        val how = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL
+        months(some, spans["year"].orEmpty(), data, short = { t -> zones.day(t).let { date(it, how, year(it)) } }) { date(zones.day(it), how) }
+    }
+
     /** Whom and what there was to do with on one day, those with the most first. */
     private fun others(number: Long, names: Names): List<Hits> {
         val all = made.on(number)
@@ -493,9 +567,13 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val out = all.of(Kind.STAY).filter { tone(it, names) != Tone.HOME && it.episode.what != null }.sumOf { it.episode.span().shared(Span(from, to)) }
         val some = strips.count { it.parts.isNotEmpty() }.coerceAtLeast(1)
         val said = listOfNotNull(nights.takeIf { it.isNotEmpty() }?.let { "asleep ${Checks.span(it.sum() / it.size)} a day" }, "away from home ${Checks.span(out / some)} a day")
+        val means = if (count == 7) listOf("sleep_hours", "screen_hours", "steps").mapNotNull { id ->
+            val values = numbers.mapNotNull { n -> made.figures(n).firstOrNull { it.measure == id && it.valid }?.value }
+            if (values.isEmpty()) null else id to values.average()
+        } else emptyList()
         Spread(
             if (count > 60) "The year to ${date(numbers.last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)}" else dates(numbers.first, numbers.last), strips, listOf(0, 6, 12, 18, 0).map(::hour), "On average ${said.joinToString(", ")}.",
-            (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last }, differing(from, to, names.zones),
+            (last - count).takeIf { it >= dates.first }, min(last + count, dates.last).takeIf { it > last }, differing(from, to, names.zones), means,
         )
     }
 
@@ -716,7 +794,7 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         val date = LocalDate.ofEpochDay(number)
         val here = java.util.Locale.getDefault()
         return when {
-            count <= 7 -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, here)
+            count <= 7 -> "${date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, here)} ${date.dayOfMonth}"
             count <= 60 -> if (date.dayOfWeek == java.time.DayOfWeek.MONDAY) written(number, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) else null
             else -> if (date.dayOfMonth == 1) date.month.getDisplayName(java.time.format.TextStyle.NARROW, here) else null
         }
@@ -768,6 +846,10 @@ class Story(private val app: Aniki, private val log: Log, val side: Side = Side.
         const val OLDEST = 1_199_145_600_000L
 
         const val PHOTOS = "phone.photos"
+        const val PLAYING = "phone.playing"
+        const val TOTALS = "phone.app_totals"
+        const val DATA = "phone.app_data"
+        val LONG_SPANS = setOf("month", "year")
         val MARKS = setOf("said.mark")
 
         /** So many days of the calendar are shown before they come. */

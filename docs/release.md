@@ -39,7 +39,7 @@ After the update, Aniki works everything out again. Until the phone has been on 
 - *Portrait* is now *What Aniki understands so far*, and has something to say from the first day. It tells apart what was seen, what Aniki thinks, and what it can't tell yet. What is new since your last look comes first. You can say that a sentence is right or wrong, or that Aniki shouldn't look into it. Nobody asks you to.
 - Every entry is written in words. How it is stored is one tap further.
 - With and without your entries: both versions stand side by side on a page of their own, under *Portrait*. The switch at the top of the screens is gone. A small mark shows where your entries change something.
-- Backup and the app's lock have a page of their own: *Recorder, Backup and lock*.
+- Backup and the app's lock have pages of their own: *Recorder, Backup* and *Recorder, Lock*.
 - The line for questions offers some that can be answered with what is there.
 
 ## New in 0.4
@@ -72,13 +72,13 @@ After the update, Aniki works everything out again. Until the phone has been on 
 - Your own files can be added: a table with times in it, or a conversation that a chat app has written out. Share them with Aniki, or choose them under *Recorder, Sources, Your own files*.
 - Weather and air of the nearest large city come inside each version, for 400 cities at once, so the phone still fetches nothing.
 - A stretch of a day, a source, a place or a person can be erased for good, also from the backups.
-- The screens ask for the phone's own lock after a minute away. *Recorder, Backup and lock* has a switch for that.
-- A ledger can be brought back from its backups, on a new phone or after a damage: *Recorder, Backup and lock, Bring back a ledger*.
+- The screens ask for the phone's own lock after a minute away. *Recorder, Lock* has a switch for that.
+- A ledger can be brought back from its backups, on a new phone or after a damage: *Recorder, Backup, Bring back a ledger*.
 
 ## New in 0.2
 
 - Notifications, what plays, and text messages, by way of a companion: a second app without a screen, which hands what it hears to Aniki and to no other app. One-time codes, passwords and card numbers are taken out before anything is stored. You can leave out single apps and people.
-- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either. If you had picked a folder before, the backups wait until you have chosen one: *Recorder, Backup and lock*. The next backup then holds everything, and the older files, which aren't locked, can be removed there.
+- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either. If you had picked a folder before, the backups wait until you have chosen one: *Recorder, Backup*. The next backup then holds everything, and the older files, which aren't locked, can be removed there.
 - What you enter in Guna, once Guna offers it.
 
 ## Install
@@ -92,9 +92,9 @@ After the update, Aniki works everything out again. Until the phone has been on 
        bash install.sh
 
    The phone asks whether it may trust the computer. The script asks whether to install the companion as well, and whether to allow the apps everything they can use. The companion hears notifications and reads text messages; leave it out if you don't want that.
-5. Open Aniki and go through what stands under *To record more*. Health Connect always does, because Android has its own page for it.
+5. Open Aniki and go through what stands under *Recorder, Sources, To record more*. Health Connect always does, because Android has its own page for it.
 6. If you like, make an export in Samsung Health: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
-7. In Aniki, under *Recorder, Backup and lock*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
+7. In Aniki, under *Recorder, Backup*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
 8. Switch *Developer options* off again and *Auto Blocker* on. Then open your bank and payment apps and see that they work as before.
 
 You can refuse anything. The rest goes on without it.
