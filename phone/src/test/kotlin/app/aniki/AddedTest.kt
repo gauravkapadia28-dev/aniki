@@ -108,6 +108,17 @@ class AddedTest {
         assertEquals(listOf(0, 4), added.store(alone.chat!!, "Kim", alone.title).let { listOf(it.new, it.left) })
     }
 
+    /** P2: a chat app names somebody who isn't among its contacts by their number. */
+    @Test
+    fun whoeverIsLeftOutByNameDoesNotComeInByNumber() {
+        java.util.Locale.setDefault(java.util.Locale.US)
+        ledger.append(listOf(Entry.json("phone.contacts", at("2026-03-04T12:30"), 120, "name" to "Robin", "numbers" to listOf("(212) 555-0101"))))
+        prefs.leave(Part.PERSON, "Robin", true)
+        val file = added.read("WhatsApp Chat with +1 212 555 0101.txt", chat.replace("Robin", "+1 212 555 0101"))
+        assertEquals(listOf(0, 4), added.store(file.chat!!, "Kim", file.title).let { listOf(it.new, it.left) })
+        assertTrue(all("file.chat").isEmpty())
+    }
+
     @Test
     fun aFileIsOnlyReadWhileTheSourceIsOnAndTheLogHasIt() {
         val uri = Uri.parse("content://com.example.files/1")

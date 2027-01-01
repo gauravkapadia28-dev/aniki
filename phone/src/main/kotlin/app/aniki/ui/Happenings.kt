@@ -82,6 +82,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         out += guna()
         out += said()
         out += chats()
+        out += contacts()
         out += installed()
         out += blocks()
         out += aniki()
@@ -440,6 +441,11 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
 
     private fun chats(): List<Moment> = raw("file.chat").groupBy { it.text("chat") ?: it.text("with") ?: it.text("from") ?: "somebody" }.flatMap { (who, all) ->
         folded(all, { it.t0 }, { it.t0 }, HOUR).map { some -> line(some[0].t0, some.last().t0, if (some.size == 1) "A message with $who" else "${count(some.size)} messages with $who", "From a conversation you added", Sort.PEOPLE, some, "file.chat", listOf(who)) }
+    }
+
+    private fun contacts(): List<Moment> = folded(raw("phone.contacts"), { it.t0 }, { it.t0 }, HOUR).map { some ->
+        val names = some.mapNotNull { it.text("name") }.distinct()
+        line(some[0].t0, some.last().t0, if (some.size == 1) plain.of(some[0].s.entry).title else "${count(some.size)} names for numbers were noted", if (some.size == 1) "" else Plain.some(names, 3), Sort.PEOPLE, some, "phone.contacts", names)
     }
 
     private fun installed(): List<Moment> = folded(raw("phone.installed"), { it.t0 }, { it.t0 }, HOUR).map { some ->

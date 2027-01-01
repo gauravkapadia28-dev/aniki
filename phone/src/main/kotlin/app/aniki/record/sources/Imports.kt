@@ -11,6 +11,7 @@ import android.provider.CallLog
 import app.aniki.core.Doors
 import app.aniki.core.Entry
 import app.aniki.core.Json
+import app.aniki.core.LeftOut
 import app.aniki.core.Plans
 import app.aniki.record.Group
 import app.aniki.record.Look
@@ -91,7 +92,7 @@ class Calls : Source("calls", "Calls", "Who called or was called, when and for h
 
     override fun visit(r: Recording) = r.look(Doors.CALLS) { look ->
         val after = r.ledger.mark(MARK)?.toLongOrNull() ?: 0
-        val without = r.without(Part.PERSON)
+        val without = LeftOut(r.without(Part.PERSON), ::sameNumber)
         val columns = arrayOf(
             CallLog.Calls._ID, CallLog.Calls.DATE, CallLog.Calls.DURATION, CallLog.Calls.TYPE, CallLog.Calls.NUMBER,
             CallLog.Calls.CACHED_NAME, CallLog.Calls.CACHED_NUMBER_TYPE, CallLog.Calls.FEATURES, CallLog.Calls.PHONE_ACCOUNT_ID,

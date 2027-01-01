@@ -122,6 +122,10 @@ object Doors {
         "call_list", "calls", "The phone's call list", listOf("READ_CALL_LOG"), listOf("phone.calls"), listOf("android.provider.CallLog"), listOf("Calls"),
         looked = true, provider = "call_log",
     )
+    val CONTACTS = Door(
+        "contacts", "contacts", "The names and numbers in the phone's contacts", listOf("READ_CONTACTS"), listOf("phone.contacts"), listOf("android.provider.ContactsContract"), listOf("Contacts"),
+        looked = true, provider = "com.android.contacts",
+    )
     val CALENDAR = Door(
         "calendar", "calendar", "The phone's calendar", listOf("READ_CALENDAR"), listOf("phone.calendar"), listOf("android.provider.CalendarContract"), listOf("CalendarEvents"),
         looked = true, provider = "com.android.calendar",
@@ -207,7 +211,7 @@ object Doors {
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
         TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
-        CALLS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        CALLS, CONTACTS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
         APP_TOTALS,
         SCREEN_TOTALS,
         APP_DATA,

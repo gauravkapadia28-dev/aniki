@@ -47,6 +47,7 @@ android.os.Build.VERSION.SDK_INT android.os.Bundle android.os.Debug android.os.H
 android.os.LocaleList android.os.Looper android.os.Process android.os.SystemClock android.os.PowerManager.newWakeLock android.os.PowerManager.WakeLock
 android.provider.DocumentsContract.buildDocumentUri
 android.service.quicksettings
+android.telephony.PhoneNumberUtils.areSamePhoneNumber
 android.text.format android.util.DisplayMetrics android.util.SizeF android.util.TypedValue android.view.Window android.view.WindowManager
 """.split()
 

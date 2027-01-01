@@ -18,6 +18,7 @@ import app.aniki.made.Both
 import app.aniki.made.Meant
 import app.aniki.made.Scribe
 import app.aniki.record.Backup
+import app.aniki.record.Part
 import app.aniki.record.Prefs
 import app.aniki.record.Restore
 import app.aniki.record.Shelf
@@ -30,6 +31,7 @@ import app.aniki.store.Joined
 import app.aniki.store.Ledger
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -82,6 +84,7 @@ class EraseTest {
             Entry("phone.calls", t, t + 60_000, 120, 1, 0, Json.obj("seconds" to 60, "type" to 1, "number" to "0555 7654321", "name" to "Quentin Zebulon").toByteArray(), "77@$t"),
             entry("phone.texts", t + HOUR, "501@${t + HOUR}", "way" to "in", "number" to "+995557654321", "length" to 12),
             entry("phone.text_words", t + HOUR, "501@${t + HOUR}", "of" to "501@${t + HOUR}", "text" to "xylophone at nine"),
+            entry("phone.contacts", t + HOUR, null, "name" to "Quentin Zebulon", "numbers" to listOf("0555 7654321")),
             entry("phone.notices", t + 2 * HOUR, null, "id" to "$id@${t + 2 * HOUR}", "app" to "com.example.chat", "kind" to "msg", "from" to "Quentin Zebulon"),
             entry("phone.notice_words", t + 2 * HOUR, null, "of" to "$id@${t + 2 * HOUR}", "text" to "bring the xylophone"),
             entry("phone.notices", t + 2 * HOUR + 1, null, "id" to "$id@${t + 2 * HOUR + 1}", "app" to "com.example.chat", "kind" to "msg", "own" to true),
@@ -164,6 +167,55 @@ class EraseTest {
         assertTrue(scribe.write())
         assertTrue(made.touches(Tie.PERSON, listOf("Quentin Zebulon")).isEmpty() && made.touches(Tie.PERSON, listOf("Friend 1")).isNotEmpty())
         assertEquals("adding the same file by hand is the owner's own doing, and works", 2, ledger.append(met.filter { it.stream.startsWith("file.") }))
+    }
+
+    /** P2: the contacts say which number belongs to a name, so the name alone is enough, and a name they had before. */
+    @Test
+    fun aPersonGoesWithTheNumbersThatTheContactsKnow() {
+        val t = one.start + 21 * DAY
+        ledger.append(
+            listOf(
+                entry("phone.contacts", t, null, "name" to "Quokka Marlowe", "numbers" to listOf("0555 7650009")), entry("phone.contacts", t + DAY, null, "name" to "Quokka Numbat", "numbers" to listOf("0555 7650009", "0555 7650008")),
+                entry("phone.contacts", t, null, "name" to "Somebody Else", "numbers" to listOf("0555 7650001")), entry("phone.texts", t, "601@$t", "way" to "in", "number" to "+995557650008", "length" to 3),
+                entry("phone.texts", t, "602@$t", "way" to "in", "number" to "+995557650001", "length" to 3),
+            ),
+        )
+        assertEquals(3, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
+        val left = raw("erase.db")
+        assertTrue(listOf("Quokka", "Numbat", "7650009", "7650008").none { it in left } && "Somebody Else" in left && "7650001" in left && "Zebulon" in left)
+    }
+
+    /** Texts have only a number, so the one that somebody had before is looked up as well. Once it is another person's, it stays. */
+    @Test
+    fun aPersonGoesWithTheNumbersTheyUsedToHave() {
+        val t = one.start + 21 * DAY
+        fun contact(at: Long, name: String, vararg numbers: String) = entry("phone.contacts", at, null, "name" to name, "numbers" to numbers.toList())
+        fun text(id: Int, number: String) = entry("phone.texts", t, "$id@$t", "way" to "in", "number" to number, "length" to 3)
+        ledger.append(
+            listOf(
+                contact(t, "Quokka Marlowe", "0555 7650009", "0555 7650007"), contact(t + DAY, "Quokka Marlowe", "0555 7650008"), contact(t + 2 * DAY, "Somebody Else", "0555 7650007"),
+                text(601, "+995557650009"), text(602, "+995557650008"), text(603, "+995557650007"),
+            ),
+        )
+        // The number that is somebody else's by now comes along, as it does from the person's page.
+        assertEquals(4, erasure.erase(Meant.Person(listOf("Quokka Marlowe", "0555 7650009", "0555 7650007")), one.end).count)
+        val left = raw("erase.db")
+        assertTrue(listOf("Quokka", "557650009", "557650008").none { it in left } && "Somebody Else" in left && "+995557650007" in left)
+    }
+
+    /** T5: nobody who is left out stands among the contacts in the ledger, but what they go by was noted beside the choice. */
+    @Test
+    fun aPersonWhoIsLeftOutGoesWithTheirNumberToo() {
+        val t = one.start + 21 * DAY
+        ledger.append(listOf(entry("phone.texts", t, "601@$t", "way" to "in", "number" to "+995557650009", "length" to 3)))
+        prefs.leave(Part.PERSON, "Quokka Marlowe", true)
+        prefs.alike = mapOf("Quokka Marlowe" to setOf("0555 7650009"))
+        assertEquals(1, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
+        assertFalse("557650009" in raw("erase.db"))
+        // And by the number alone, as a text message writes it.
+        ledger.append(listOf(entry("phone.notices", t + 1, null, "id" to "q@1", "app" to "com.example.chat", "kind" to "msg", "from" to "Quokka Marlowe")))
+        assertEquals(1, erasure.erase(Meant.Person(listOf("+995557650009")), one.end).count)
+        assertFalse("Quokka" in raw("erase.db"))
     }
 
     @Test

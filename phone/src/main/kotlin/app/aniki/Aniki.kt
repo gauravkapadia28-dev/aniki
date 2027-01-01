@@ -37,6 +37,7 @@ import app.aniki.record.sources.Calls
 import app.aniki.record.sources.Cells
 import app.aniki.record.sources.CityWeather
 import app.aniki.record.sources.Clock
+import app.aniki.record.sources.Contacts
 import app.aniki.record.sources.DeviceFacts
 import app.aniki.record.sources.Glance
 import app.aniki.record.sources.Guna
@@ -44,6 +45,7 @@ import app.aniki.record.sources.Health
 import app.aniki.record.sources.Hold
 import app.aniki.record.sources.Installed
 import app.aniki.record.sources.Listening
+import app.aniki.record.sources.Namesakes
 import app.aniki.record.sources.NetworkState
 import app.aniki.record.sources.Notifications
 import app.aniki.record.sources.OwnFiles
@@ -73,6 +75,7 @@ class Aniki : Application(), Host {
     val scribe by lazy { Scribe(this, ledger, made) }
     val labels by lazy { Labels(ledger) }
     val erasure by lazy { Erasure(this, ledger, made, scribe, backup) { recorder.zone(it) } }
+    val namesakes by lazy { Namesakes(prefs, ledger) }
     val marks by lazy { Marks(ledger, { recorder.zone(it) }) }
     val looked by lazy { Looked(ledger) { recorder.zone(it) } }
     val leads by lazy { Leads(ledger, made, looked) }
@@ -89,7 +92,8 @@ class Aniki : Application(), Host {
                 scribe.onTheCharger(battery)
                 widgets.soon(anew = false)
             },
-            leftOut = prefs::without,
+            leftOut = namesakes::without,
+            chosen = { prefs.without(it).size },
             stored = { dark -> Notices.refresh(this, dark) },
         )
     }
@@ -155,6 +159,7 @@ class Aniki : Application(), Host {
             Listening(),
             TextsKept(),
             Calls(),
+            Contacts(namesakes),
             CalendarEvents(),
             Photos(),
             CityWeather(),
