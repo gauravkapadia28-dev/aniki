@@ -5,8 +5,10 @@ import app.aniki.engine.Bond
 import app.aniki.engine.Book
 import app.aniki.engine.Directory
 import app.aniki.engine.Episode
+import app.aniki.engine.Figure
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
+import app.aniki.engine.Packed
 import app.aniki.engine.Register
 import app.aniki.engine.Result
 import app.aniki.engine.Results
@@ -83,6 +85,15 @@ class Both(
     fun told(): Boolean = with.dates()?.let { it.first < it.last } ?: false
 
     override fun stamp(side: Side) = "${of(side).changes()}"
+    override fun chapters(side: Side) = of(side).stands()
+    override fun derived(side: Side) = of(side).derived()
+    override fun derive(side: Side, name: String, from: Long, figures: List<Figure>, rows: List<Packed>, stamp: String) = of(side).derive(name, from, figures, rows, stamp)
+    override fun people(side: Side): String = of(side).let { made ->
+        val people = made.known().filter { it.tie == Tie.PERSON }.map { it.name }.distinct()
+        Directory(made.aliases(), people).numbers(people).toSortedMap().toString().hashCode().toString()
+    }
+
+    override fun keepDerived(side: Side, names: Set<String>) = of(side).keepDerived(names)
     override fun stamps() = each { it.stamps() }
     override fun begun() = each { it.begun() }
     override fun begin(method: String, side: Side) = of(side).begin(method)

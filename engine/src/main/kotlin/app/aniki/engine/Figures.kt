@@ -4,6 +4,7 @@ import app.aniki.core.Json
 import app.aniki.core.Kind as Form
 import app.aniki.core.Streams
 import app.aniki.engine.find.MARKS
+import app.aniki.engine.six.Deriving
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -13,7 +14,7 @@ private const val HOUR = 60 * MIN
 private const val DAY = 24 * HOUR
 
 /** Where a way gets its values from. */
-enum class From { EPISODES, ENTRIES, SERIES, STEPS, TIES, WORKED }
+enum class From { EPISODES, ENTRIES, SERIES, STEPS, TIES, WORKED, DERIVED }
 
 /** What becomes of the values of a day. [BEGINS], [ENDS] and [MIDDLE], which lies halfway between them, are those of the longest and in hours after the midnight with which the date begins, so eleven in the evening before is -1. */
 enum class Take { SUM, MEAN, MEDIAN, LOW, HIGH, SPREAD, COUNT, FIRST, LAST, LONGEST, BEGINS, ENDS, MIDDLE }
@@ -45,6 +46,8 @@ class Way(
     val stream: String? = null, val kind: Kind? = null, val tie: Tie? = null, val field: String? = null, val role: String? = null,
     val where: Map<String, String> = emptyMap(), /** An entry that fits all of it is left out. */ val unless: Map<String, String> = emptyMap(), val during: During = During.DAY, val times: Double = 1.0, /** What it is when somebody looked and there was nothing. */ val none: Double? = null,
     /** For [From.WORKED]: the name of the working, and the working itself. */ val by: String? = null, val working: Reading? = null,
+    /** For [From.DERIVED], whose name is in [by] as well, and the measures and rows that it reads. */ val deriving: Deriving? = null, val of: List<String> = emptyList(),
+    /** Whether only the version with what is entered has this way. */ val guna: Boolean = false,
 ) {
     /** The streams it rests on, apart from the recorder's word on when it was listening. */
     val reads: Set<String> = when (from) {
@@ -52,6 +55,8 @@ class Way(
         From.TIES -> Chronicle.TIES.getValue(checkNotNull(tie))
         From.STEPS -> setOf("phone.steps")
         From.WORKED -> checkNotNull(working).streams.filterNotTo(HashSet()) { it.startsWith(Gathers.ROWS) }
+        // It rests on other measures, and not on streams of its own.
+        From.DERIVED -> emptySet()
         else -> setOf(checkNotNull(stream))
     } + seen.flatMap { s ->
         when (s) {
@@ -62,8 +67,11 @@ class Way(
         }
     }
 
-    /** Whether it can tell anything to the version alone. */
-    val entered get() = stream?.let(Streams::entered) == true || working?.streams?.any { it.startsWith(Streams.GUNA) } == true
+    /** The same for the version with what is entered only. */
+    fun forGuna() = Way(id, title, from, take, seen, least, stream, kind, tie, field, role, where, unless, during, times, none, by, working, deriving, of, guna = true)
+
+    /** Whether it tells of something that is entered, so that it can't tell the version alone anything. */
+    val entered get() = guna || stream?.let(Streams::entered) == true || working?.streams?.any { it.startsWith(Streams.GUNA) } == true
 }
 
 /**
@@ -78,6 +86,8 @@ class Measure(
     /** The ideas it works out, as numbers with a space between them (E37). */
     val idea: String? = null,
 ) {
+    /** Whether it is made of other numbers once they are there, and not with the chapters. */
+    val derived get() = ways.any { it.from == From.DERIVED }
     fun way(id: String?) = ways.firstOrNull { it.id == id }
 }
 
@@ -175,7 +185,7 @@ class Figures(
      * but where a measure was never seen at all there is nothing to say about it.
      */
     fun of(measures: List<Measure>, days: List<Day>, now: Long): List<Figure> =
-        measures.flatMap { m -> days.map { one(m, it, open = it.to >= now, now) }.takeIf { some -> some.any { it.seen.isNotEmpty() } }.orEmpty() }
+        measures.filterNot { it.derived }.flatMap { m -> days.map { one(m, it, open = it.to >= now, now) }.takeIf { some -> some.any { it.seen.isNotEmpty() } }.orEmpty() }
 
     /**
      * For each finished day of the measures that add up over a day, what each was at the [MARKS]. A day is left out unless the
@@ -273,7 +283,7 @@ class Figures(
             .map { Drop(it.from, it.to, if (way.field == "hours") it.long / HOUR.toDouble() else it.often.toDouble()) }
         From.STEPS -> steps.count(window.from, window.to)?.let { listOf(Drop(window.from, window.to, it)) }.orEmpty()
         From.EPISODES -> episodes(way, day, night, window)
-        From.WORKED -> emptyList()
+        From.WORKED, From.DERIVED -> emptyList()
         else -> drops.getOrPut(way) { (if (way.from == From.SERIES) samples(way) else fields(way)).sortedBy { it.from } }.let { all ->
             // What is told of a date belongs to the day of that date, whenever somebody woke.
             if (all.any { it.date != null }) return all.filter { if (it.date != null) it.date == day.number else it.from >= window.from && it.from < window.to }
