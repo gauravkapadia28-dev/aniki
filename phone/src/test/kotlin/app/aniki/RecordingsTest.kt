@@ -94,9 +94,10 @@ class RecordingsTest {
         version = "two"
         tape(1, 3, 95_400, listed = -1)
         tape(2, 1, 2_000, listed = -1)
-        tape(3, -2, 1_000)
+        tape(3, -2, 1_000, listed = -3)
         repeat(2) { one.round(3 * Lone.DAY) }
         assertEquals("nor what was erased, and a new one comes in", listOf(2L, 1L), one.kept().map { it["length_s"] })
+        assertEquals("with the time at which it was made", Lone.NOON + 2 * Lone.DAY, one.entries().last().t0)
     }
 
     @Test
@@ -105,7 +106,9 @@ class RecordingsTest {
         one.start()
         assertEquals("None so far", one.standing.source.word)
         one.round(Lone.DAY)
-        assertEquals(1, asked.size)
+        one.stop()
+        one.start()
+        assertEquals("also after a restart", 1 to "None so far", asked.size to one.standing.source.word)
         tape(7, -2, 60_000)
         one.round(6 * Lone.DAY)
         assertEquals(2 to 1, asked.size to one.kept().size)
