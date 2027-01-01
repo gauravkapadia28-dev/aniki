@@ -2,7 +2,7 @@ package app.aniki.engine
 
 /** What the app keeps in its database, kept in memory: the chapters of both versions, and the results of the nights. */
 class Kept(
-    val chapters: Map<Side, List<Chapter>>, private val sources: List<String> = emptyList(), /** The ledger, for what is only read while somebody asks. */ private val book: Book? = null,
+    /** A test can put others in their place, and they count as written anew. */ var chapters: Map<Side, List<Chapter>>, private val sources: List<String> = emptyList(), /** The ledger, for what is only read while somebody asks. */ private val book: Book? = null,
     /** The same finished chapters with a source taken out. */ private val less: (Side, String) -> List<Chapter> = { _, _ -> emptyList() },
 ) : Results {
     /** One version for both, for a test that doesn't care. */
@@ -25,14 +25,14 @@ class Kept(
         private val all = chapters.getValue(side)
         override val days = all.flatMap { it.days }
         override val zones = Zones(java.util.TreeMap(all.flatMap { it.zones.entries }.associate { it.key to it.value }))
-        override fun figures(measure: String) = all.flatMap { it.figures }.filter { it.measure == measure }
+        override fun figures(measure: String) = made[side to measure]?.figures?.values?.toList() ?: all.flatMap { it.figures }.filter { it.measure == measure }
         override fun hours(name: String) = all.flatMap { it.hours }.filter { it.name == name }.associate { it.day to it.values }
         private val atlas by lazy { Atlas(all.map(::Sighted)) }
         override val places get() = atlas.places
         private val directory by lazy { Directory(all.reversed().map { it.names }, all.flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct()) }
         private val seen by lazy { side.of(book ?: Nothing) }
         private val rows = HashMap<String, RowBook>()
-        private fun book(name: String) = rows.getOrPut(name) { RowBook(all.flatMap { it.rows }.filter { it.name == name }, directory.numbers(all.flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct())) }
+        private fun book(name: String) = rows.getOrPut(name) { RowBook(made[side to "rows:$name"]?.rows?.values?.toList() ?: all.flatMap { it.rows }.filter { it.name == name }, directory.numbers(all.flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct())) }
         override fun rows(name: String) = book(name).byDate
         override fun stateAt(name: String, at: Long) = book(name).at(at)
         override val holidays by lazy { Rows.holidays(book("plans").every) }
@@ -49,7 +49,28 @@ class Kept(
         override fun lives() = emptyList<app.aniki.core.Life>()
     }
 
-    override fun stamp(side: Side) = "$state"
+    private class Made(val figures: java.util.TreeMap<Long, Figure> = java.util.TreeMap(), val rows: java.util.TreeMap<Long, Packed> = java.util.TreeMap(), var stamp: String = "")
+
+    private val made = HashMap<Pair<Side, String>, Made>()
+
+    /** What was worked out for numbers that are made of others, one line each: which, and for which dates. */
+    val derived = ArrayList<Triple<Side, String, LongRange>>()
+
+    override fun chapters(side: Side) = chapters.getValue(side).filter { it.days.isNotEmpty() }.map { Stands(it.days.first().number, "${System.identityHashCode(it)}", !it.settled) }
+    override fun derived(side: Side) = made.filterKeys { it.first == side }.map { (key, some) -> key.second to some.stamp }.toMap()
+    override fun derive(side: Side, name: String, dates: LongRange, figures: List<Figure>, rows: List<Packed>, stamp: String) = made.getOrPut(side to name) { Made() }.let { some ->
+        derived += Triple(side, name, dates)
+        for (all in listOf(some.figures, some.rows)) all.keys.removeIf { it in dates }
+        figures.associateByTo(some.figures) { it.day }
+        rows.associateByTo(some.rows) { it.day }
+        some.stamp = stamp
+    }
+
+    override fun keepDerived(side: Side, names: Set<String>) {
+        made.keys.removeIf { it.first == side && it.second !in names }
+    }
+
+    override fun stamp(side: Side) = "$state ${chapters.getValue(side).map(System::identityHashCode)}"
     override fun stamps() = stamps
     override fun begun() = begun
     override fun begin(method: String, side: Side) {

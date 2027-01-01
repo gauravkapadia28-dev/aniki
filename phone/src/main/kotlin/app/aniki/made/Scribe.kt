@@ -136,6 +136,7 @@ class Scribe(
                 first = Verdict.wrong(verdicts, made.with.results(), register),
             )
             val left = night.work(may)
+            night.trouble.firstOrNull()?.let { trouble = it }
             lead()
             foresee(expected(night))
             return left

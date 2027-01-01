@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Entry
 import app.aniki.core.Json
+import app.aniki.engine.Amount
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
@@ -20,6 +21,8 @@ import app.aniki.engine.Statement
 import app.aniki.engine.Tie
 import app.aniki.engine.View
 import app.aniki.engine.numberOf
+import app.aniki.engine.six.Deriving
+import app.aniki.engine.six.Listing
 import app.aniki.made.Both
 import app.aniki.made.Made
 import app.aniki.made.Scribe
@@ -259,6 +262,64 @@ class BothTest {
         val anew = Scribe(app, ledger, both, asking("rows:notices")) { one.end }
         assertTrue(anew.write(maxAge = HOUR))
         assertEquals(0 to true, both.known(Side.WITH).run { rows("looks").size to rows("notices").isNotEmpty() })
+    }
+
+    /** E4: a number that is made of others is kept beside those of the chapters, and is worked out again when they have changed. */
+    @Test
+    fun numbersMadeOfOthersAreKept() {
+        fun measure(id: String, by: String, of: String) = """{ "id": "$id", "title": "The $id", "unit": "1", "high": "much", "low": "little", "ways": [ { "id": "made", "title": "other numbers", "from": "derived", "by": "$by", "of": [$of] } ] }"""
+        val entry = """{ "measures": [ ${measure("long_looks", "long_looks", "\"rows:long\"")}, ${measure("slept", "slept", "\"sleep_hours\"")},
+            { "id": "sleep_hours", "title": "Sleep", "unit": "h", "high": "much", "low": "little", "ways": [ { "id": "phone", "title": "how the phone lay still", "from": "episodes", "kind": "sleep", "during": "night", "take": "sum", "field": "asleep_min", "seen": ["phone"], "least": 0.8 } ] } ] }"""
+        val derivings = mapOf(
+            "slept" to Deriving { b -> b.history("sleep_hours").takeLast(3).takeIf { it.size == 3 }?.let { Amount(it.average()) } }, "long_looks" to Deriving { b -> b.rows("long")?.let { Amount(it.size.toDouble()) } },
+        )
+        val listings = mapOf("long" to Listing(setOf("rows:looks")) { b -> b.rows("looks").orEmpty().filter { it.fields.getValue("seconds") > 600 } })
+        val register = Register.of(mapOf("sleep" to entry), derivings = derivings, listings = listings)
+        assertEquals(emptyList<String>(), register.refused.map { "$it" })
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        ledger.fill()
+        val both = Both(app, null)
+        val scribe = Scribe(app, ledger, both, register) { one.end }
+        assertTrue(scribe.write())
+        assertEquals("only at night", 0, both.with.figures("slept").size)
+        assertEquals(0, scribe.work())
+        assertNull(scribe.trouble)
+        for (side in Side.entries) {
+            val sleep = both.of(side).figures("sleep_hours").filter { it.valid }.associate { it.day to it.value!! }
+            val slept = both.of(side).figures("slept")
+            assertTrue(slept.count { it.valid } > 50)
+            for (f in slept.filter { it.valid }) assertEquals(sleep.filterKeys { it <= f.day }.toSortedMap().values.toList().takeLast(3).average(), f.value!!, 1e-9)
+            val day = slept.first { it.valid }.day
+            assertEquals("on the page of a day as well", setOf("sleep_hours", "slept", "long_looks"), both.of(side).figures(day).map { it.measure }.toSet())
+            val looks = both.known(side).rows("looks").mapValues { (_, some) -> some.count { it.fields.getValue("seconds") > 600 } }
+            val long = both.known(side).rows("long")
+            assertEquals(looks, long.mapValues { it.value.size }.filterKeys { it in looks })
+            assertEquals(looks.toSortedMap(), both.of(side).figures("long_looks").filter { it.valid && it.day in looks }.associate { it.day to it.value!!.toInt() }.toSortedMap())
+            assertTrue(looks.values.sum() > 0)
+        }
+        val before = dump(both.with)
+        val changes = both.with.changes()
+        assertEquals(0, scribe.work())
+        assertEquals("nothing to do", changes, both.with.changes())
+
+        // A night is called wrong, so it counts no more in this version, and all goes back when that is taken back.
+        val night = both.with.right(Kind.SLEEP).first { it.episode.length > 5 * HOUR && it.episode.from > one.start + 40 * DAY }
+        ledger.append(listOf(entry("said.wrong", one.end - 1, null, "kind" to "SLEEP", "from" to night.episode.from, "wrong" to true)))
+        val alone = dump(both.alone)
+        assertTrue(scribe.write(maxAge = HOUR) && scribe.work() == 0)
+        val gone = both.with.zones().day(night.episode.to)
+        val (then, now) = listOf(both.alone, both.with).map { made -> made.figures("slept").associate { it.day to it.value } }
+        assertEquals(then.filterKeys { it < gone }, now.filterKeys { it < gone })
+        assertNotEquals(then[gone], now[gone])
+        assertEquals(alone, dump(both.alone))
+        ledger.append(listOf(entry("said.wrong", one.end, null, "kind" to "SLEEP", "from" to night.episode.from, "wrong" to false)))
+        assertTrue(scribe.write(maxAge = HOUR) && scribe.work() == 0)
+        assertEquals(before, dump(both.with))
+
+        assertEquals(0, Scribe(app, ledger, both, Register.of(mapOf("sleep" to entry), derivings = derivings - "slept", listings = listings)) { one.end }.work())
+        assertEquals("one that is gone leaves nothing behind", 0, both.with.figures("slept").size)
+        both.clear()
+        assertEquals(0, both.with.figures("long_looks").size + both.with.rows("long").size + both.with.derived().size)
     }
 
     /** Right after installing, the recorder still has much to ask for, so Now comes first only when a whole day is over. */
