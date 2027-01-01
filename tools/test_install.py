@@ -1,4 +1,4 @@
-"""The installers may only give rights that let the app read (Q6). Run with: python3 -m unittest discover tools
+"""The installers may only give rights that let the apps read, and one with which the reader can switch itself on again (Q6). Run with: python3 -m unittest discover tools
 
 A new line in one of the scripts that does something to the phone fails here until it is added below.
 """
@@ -34,8 +34,16 @@ COMMANDS = {
     "install -r COMPANION",
     "shell pm grant MATE android.permission.READ_SMS",
     "shell appops set --uid MATE READ_RESTRICTED_MESSAGES allow",
+    "shell appops set --uid MATE RECEIVE_SENSITIVE_NOTIFICATIONS allow",
     "shell cmd notification allow_listener MATE/MATE.Ears",
     "shell dumpsys deviceidle whitelist +MATE",
+    # The reader shows a notification, and after a pause it switches itself on again. It is never switched on here (Q7).
+    "install -r READER",
+    "shell pm grant LENS android.permission.POST_NOTIFICATIONS",
+    "shell pm grant LENS android.permission.WRITE_SECURE_SETTINGS",
+    "shell appops set LENS ACCESS_RESTRICTED_SETTINGS allow",
+    "shell appops set LENS AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore",
+    "shell dumpsys deviceidle whitelist +LENS",
     # Orders to Aniki itself: which sources there are, and which to switch off or on.
     "shell am broadcast -a APP.ORDER -n APP/.record.Switchboard",
     "shell am broadcast -a APP.ORDER -n APP/.record.Switchboard --es source WHICH",
@@ -43,7 +51,7 @@ COMMANDS = {
 
 
 def tidy(command: str) -> str:
-    for name, stands_for in (("COMPANION", r'\S*aniki-companion\.apk|\$mateapk\b'), ("APK", r'\S*aniki-phone\.apk|\$apk'), ("MATE", r"\$mate\b"), ("APP", r"\$app\b"), ("RIGHT", r"\$right\b"), ("ORDER", r"\$1|\$action\b"), ("WHICH", r"\$2|\$source\b")):
+    for name, stands_for in (("COMPANION", r'\S*aniki-companion\.apk|\$mateapk\b'), ("READER", r'\S*aniki-reader\.apk|\$lensapk\b'), ("APK", r'\S*aniki-phone\.apk|\$apk'), ("MATE", r"\$mate\b"), ("LENS", r"\$lens\b"), ("APP", r"\$app\b"), ("RIGHT", r"\$right\b"), ("ORDER", r"\$1|\$action\b"), ("WHICH", r"\$2|\$source\b")):
         command = re.sub(stands_for, name, command, flags=re.I)
     return " ".join(command.split())
 
@@ -54,6 +62,7 @@ class Rights(unittest.TestCase):
         self.assertEqual(set(re.search(r"for right in ([A-Z_ ]+);", text)[1].split()), RIGHTS)
         found = {tidy(re.split(r" >| \|\||; then", line)[0].replace('"', "")) for line in re.findall(r"^\s*(?:if )?on (.+)$", text, re.M)}
         self.assertEqual(found, COMMANDS)
+        self.assertNotIn("enabled_accessibility_services", text)
         # Nothing reaches the phone but through "on".
         self.assertEqual(set(re.findall(r'"\$adb" ([\w-]+)', text)), {"-s", "devices", "start-server"})
 
@@ -61,6 +70,7 @@ class Rights(unittest.TestCase):
         text = (HERE / "install.ps1").read_text()
         self.assertEqual(set(re.findall(r"'([A-Z_]+)'", re.search(r"foreach \(\$right in (.+?)\)", text)[1])), RIGHTS)
         found = {tidy(" ".join(p.strip(" '\"") for p in line.split(","))) for line in re.findall(r"On @\((.+?)\)", text)}
+        self.assertNotIn("enabled_accessibility_services", text)
         self.assertEqual(set(re.findall(r"Order '?([\w$.]+)", text)), {"LIST", "$What.ToUpper"})
         self.assertEqual(found, COMMANDS)
         self.assertEqual(set(re.findall(r"Run \$script:Adb @\('([\w-]+)'\)", text)), {"devices", "start-server"})
