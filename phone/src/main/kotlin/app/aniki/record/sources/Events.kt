@@ -195,7 +195,7 @@ class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds,
     override val needs get() = listOf(PhoneNeed.BLUETOOTH)
     override val parts get() = listOf(Part.DEVICE)
 
-    override fun missing(context: Context): String? = context.withoutBluetooth()
+    override fun missing(context: Context): String? = Paired.lacking(context)
 
     @Suppress("DEPRECATION")
     override fun heard(r: Recording, intent: Intent) {
@@ -211,9 +211,6 @@ class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds,
     }
 }
 
-private fun Context.withoutBluetooth(): String? =
-    if (packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) && getSystemService(BluetoothManager::class.java)?.adapter != null) null else "This phone has no Bluetooth"
-
 /** Since when a watch, earbuds or a car belong to the phone (72.5). Only a device that joins or goes is news. */
 @SuppressLint("MissingPermission") // only visited once Bluetooth is allowed
 class Paired : Source("paired", "Paired devices", "Since when you have a watch, earbuds or a car: which devices the phone is paired with.", Group.PLACES, Way.KEPT) {
@@ -223,7 +220,7 @@ class Paired : Source("paired", "Paired devices", "Since when you have a watch, 
     override val every get() = if (off) 0 else ONCE_A_DAY
     override val parts get() = listOf(Part.DEVICE)
 
-    override fun missing(context: Context): String? = context.withoutBluetooth()
+    override fun missing(context: Context): String? = lacking(context)
 
     override fun visit(r: Recording) {
         val adapter = r.context.getSystemService(BluetoothManager::class.java).adapter
@@ -241,6 +238,12 @@ class Paired : Source("paired", "Paired devices", "Since when you have a watch, 
             val rows = devices.map { mapOf("name" to it.name, "address" to it.address, "class" to it.bluetoothClass?.deviceClass) }
             look.keep(listOf(Entry.packed("phone.paired", t, t, r.zone(t), 1, Json.obj("devices" to rows))))
         }
+    }
+
+    companion object {
+        /** It stands in here because only a class that a door names may touch Bluetooth. */
+        fun lacking(context: Context): String? =
+            if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) && context.getSystemService(BluetoothManager::class.java)?.adapter != null) null else "This phone has no Bluetooth"
     }
 }
 
