@@ -502,7 +502,13 @@ private fun TiePage(tie: Tie, name: String, model: MainModel, actions: Actions, 
         item { Heading(story.title, if (both.here == null) "Only the version from the devices alone knows of this." else story.about) }
         if (both.apart && both.here != null && both.there == null) item { Apart(Page.both(Page.tie(tie, name)), actions) }
         item { Facts(if (both.here == null) story.facts else story.facts.beside(both.there?.facts), null) {} }
-        items(story.columns) { ColumnsOf(it) }
+        items(story.columns) {
+            ColumnsOf(it, when (tie) {
+                Tie.PERSON, Tie.GROUP -> LifePart.PEOPLE
+                Tie.APP -> LifePart.PHONE
+                Tie.DEVICE -> null
+            })
+        }
         if (story.keys.isNotEmpty()) item {
             Line("Record from now on", if (story.left) "Left out: nothing new is kept. What is here stays." else "Switched off, nothing new is kept. What is here stays.") {
                 Switch(

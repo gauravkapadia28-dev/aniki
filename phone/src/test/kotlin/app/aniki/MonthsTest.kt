@@ -65,6 +65,17 @@ class MonthsTest {
     }
 
     @Test
+    fun theScreenDoesWithoutTheApps() {
+        fun told(vararg some: Lit) = months(emptyList(), emptyList(), emptyList(), some.toList()) { "day ${it / DAY}" }
+        val one = told(Lit(0, 30 * DAY, 60 * HOUR, 10))!!
+        assertTrue(one.columns.all.isEmpty() && one.apps.isEmpty())
+        assertEquals(listOf("day 0 to day 29" to "2 h a day", "day 0 to day 29" to "less than once a day"), one.screen.map { it.about to it.end })
+        assertEquals("0 times a day", told(Lit(0, 30 * DAY, null, 0))!!.screen.single().end)
+        assertNull(told())
+        assertNull(told(Lit(0, 30 * DAY, null, null)))
+    }
+
+    @Test
     fun theDataSayWhatStandsOut() {
         val told = told(
             stretch(0, 100),
