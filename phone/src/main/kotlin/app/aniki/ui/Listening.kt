@@ -1,6 +1,18 @@
 package app.aniki.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.aniki.core.Checks
+import app.aniki.core.Doors
+import app.aniki.record.Board
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -21,6 +33,9 @@ data class Again(val name: String, val about: String, val times: Int)
 
 /** What played in the last weeks, by hour of the day and by app, and what came back. */
 data class Listening(val says: String, val hours: List<Long>, val apps: List<Pair<String, Long>>, val back: List<Again>)
+
+/** What the page shows of it: [hours] are the columns by the hour, and [page] has every entry of the last seven dates. */
+class Listened(val told: Listening, val hours: Columns?, val since: String, val page: String)
 
 /**
  * What played, one [Sounded] for each piece or each run of the same piece. The entries of each app are read by
@@ -158,3 +173,38 @@ private fun weekdayName(weekday: Int) = DayOfWeek.of(weekday + 1).getDisplayName
 
 private const val MIN = 60_000L
 private const val HOUR = 60 * MIN
+
+@Composable
+internal fun ListeningPage(board: Board, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val latest by rememberUpdatedState(board)
+    val (heard, lack) = fresh(Page.LISTENING, 60_000) {
+        val now = System.currentTimeMillis()
+        val heard = model.story.listening(now)
+        heard to if (heard == null) model.noticed.story(latest, now).lacks.firstOrNull { it.page == Page.source(Doors.PLAYERS.source) } else null
+    } ?: return
+    ListenedPage(heard, lack, actions, inset)
+}
+
+/** [heard] is null when nothing was ever recorded, and [lack] then says why, if Aniki knows. */
+@Composable
+internal fun ListenedPage(heard: Listened?, lack: Lack?, actions: Actions, inset: PaddingValues) = ListPage(inset) {
+    item { Heading("Listening and watching", "The last 7 days, compared with the 4 weeks before") }
+    if (heard == null) {
+        item { Quiet("Nothing yet.", Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
+        lack?.let { item { Into(it.title.removeSuffix(".") + ".", it.why) { actions.open(it.page) } } }
+        return@ListPage
+    }
+    val told = heard.told
+    item { Text(told.says, Modifier.padding(horizontal = EDGE, vertical = 6.dp), style = MaterialTheme.typography.titleLarge) }
+    heard.hours?.let { item { ColumnsOf(it) } }
+    if (told.apps.isNotEmpty()) {
+        item { Title("In which app") }
+        val most = told.apps.maxOf { it.second }.coerceAtLeast(1)
+        items(told.apps, key = { "app ${it.first}" }) { (name, long) -> ShareLine(name, null, Checks.span(long), long / most.toFloat()) }
+    }
+    if (told.back.isNotEmpty()) {
+        item { Title("What comes back") }
+        items(told.back, key = { "back ${it.name}" }) { AmountLine(it.name, it.about, if (it.times == 1) "once" else "${it.times} times") }
+    }
+    item { Into("Everything that played", heard.since) { actions.open(heard.page) } }
+}

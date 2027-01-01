@@ -106,5 +106,5 @@ if yes "Allow it everything it can use now? You can also do that one by one in t
 fi
 on shell am start -n "$app/.MainActivity" >/dev/null
 say "Done. Two things are left:
-1. In Aniki, go through what stands under \"To record more\". Health Connect and a few others only take a yes on the phone.
+1. In Aniki, go through what stands under Recorder, Sources, \"To record more\". Health Connect and a few others only take a yes on the phone.
 2. Switch Settings, Developer options off again. Some bank apps won't work while they are on, and Aniki doesn't need them any more."
