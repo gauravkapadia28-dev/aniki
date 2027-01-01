@@ -13,7 +13,10 @@ import app.aniki.core.Json
 import app.aniki.core.Series
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
+import app.aniki.engine.Chapter
 import app.aniki.engine.Chronicle
+import app.aniki.engine.Day
+import app.aniki.engine.Figure
 import app.aniki.engine.Invented
 import app.aniki.engine.Register
 import app.aniki.engine.Result
@@ -33,8 +36,11 @@ import app.aniki.ui.Noticed
 import app.aniki.ui.Page
 import app.aniki.ui.Sort
 import app.aniki.ui.Story
+import app.aniki.ui.Strip
+import app.aniki.ui.Tone
 import app.aniki.ui.Understood
 import app.aniki.ui.Worked
+import app.aniki.ui.weekSays
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -64,6 +70,36 @@ class ShowingTest {
     private fun entry(stream: String, t: Long, vararg fields: Pair<String, Any?>, long: Long = 0, key: String? = null) = Entry.packed(stream, t, t + long, 0, 1, Json.obj(*fields), key)
     private fun series(stream: String, t: Long) = Streams.describe(stream).columns.size.let { n -> Entry(stream, t, t + MIN, 0, 2, Enc.SERIES, SeriesCodec.encode(Series(longArrayOf(t, t + MIN), Array(n) { doubleArrayOf(50.0, 52.0) }), IntArray(n) { 1 })) }
     private fun day() = runBlocking { story.day(story.today(now)!!, now) }!!
+
+    @Test
+    fun aWeekHasSevenLabelsAndTheMeanOfItsFigures() {
+        assertNull("an empty ledger has no spread", runBlocking { story.spread(20_000, 7) })
+        val monday = LocalDate.of(2026, 3, 2).toEpochDay()
+        val numbers = (0L until 40L).map { monday + it }
+        val sleep = numbers.take(7).mapIndexed { i, n -> Figure("sleep_hours", n, 6.0 + i * 0.5, "phone", 1.0, emptyMap()) }
+        val steps = numbers.take(7).mapIndexedNotNull { i, n -> if (i == 0) Figure("steps", n, null, "phone", 1.0, emptyMap()) else Figure("steps", n, 1000.0 * i, "phone", 1.0, emptyMap()) }
+        val chapter = Chapter(
+            1, numbers.first() * DAY, (numbers.last() + 1) * DAY, true,
+            days = numbers.map { Day(it, it * DAY, (it + 1) * DAY, false) }, figures = sleep + steps,
+        )
+        app.made.with.put(chapter, 1, "test")
+        val week = runBlocking { story.spread(numbers[6], 7) }!!
+        assertEquals(7, week.strips.size)
+        assertTrue(week.strips.all { s -> s.label != null && s.label!!.any(Char::isDigit) })
+        assertEquals(listOf("sleep_hours", "steps"), week.means.map { it.first })
+        assertEquals(7.5, week.means.first { it.first == "sleep_hours" }.second, 1e-9)
+        assertEquals(3500.0, week.means.first { it.first == "steps" }.second, 1e-9)
+        val month = runBlocking { story.spread(numbers[29], 30) }!!
+        assertEquals(30, month.strips.size)
+        assertTrue("a month of thirty has no means", month.means.isEmpty())
+    }
+
+    @Test
+    fun theHoursOfANightAreNotCountedAtHomeOnceMore() {
+        fun part(from: Int, to: Int, tone: Tone) = Triple(from / 24.0, to / 24.0, tone)
+        assertEquals("Mon 1: Asleep 7 h, At home 9 h, At work 8 h", weekSays(Strip(1, "Mon 1", listOf(part(0, 8, Tone.HOME), part(8, 16, Tone.WORK), part(16, 24, Tone.HOME), part(0, 7, Tone.ASLEEP)))))
+        assertEquals("Tue 2: nothing recorded", weekSays(Strip(2, "Tue 2", emptyList())))
+    }
 
     @Test
     fun everythingThatIsStoredCanBeSeen() {
