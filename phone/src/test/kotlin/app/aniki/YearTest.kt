@@ -46,9 +46,10 @@ class YearTest {
     }
 
     private fun night() {
-        assertTrue("${app.scribe.trouble}", app.scribe.write() || app.ledger.earliest(Chronicle.READS - "recorder.source", 0) == null)
-        app.scribe.find()
+        // It says whether anything changed, and a saved question changes no chapter. So what is asked here is that nothing went wrong.
+        app.scribe.write()
         assertEquals(null, app.scribe.trouble)
+        assertTrue("${app.scribe.trouble}", app.scribe.find())
         app.tonight.write(now)
     }
 
