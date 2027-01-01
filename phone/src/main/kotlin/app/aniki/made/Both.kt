@@ -2,6 +2,7 @@ package app.aniki.made
 
 import android.content.Context
 import app.aniki.engine.Bond
+import app.aniki.engine.Book
 import app.aniki.engine.Directory
 import app.aniki.engine.Episode
 import app.aniki.engine.Kind
@@ -10,14 +11,21 @@ import app.aniki.engine.Register
 import app.aniki.engine.Result
 import app.aniki.engine.Results
 import app.aniki.engine.Role
+import app.aniki.engine.Row
+import app.aniki.engine.RowBook
+import app.aniki.engine.Rows
 import app.aniki.engine.Side
+import app.aniki.engine.Text
 import app.aniki.engine.Tie
+import app.aniki.store.Ledger
 
 /**
  * Both versions of what the engine has made of the ledger (V3): one from the devices alone, and one with what the owner
  * enters. Each has a file of its own, so that no question can mix them up.
  */
-class Both(private val context: Context, name: String? = NAME) : Results {
+class Both(
+    private val context: Context, name: String? = NAME, /** The ledger, for what is only read while somebody asks and kept nowhere. */ private val ledger: () -> Ledger? = { null },
+) : Results {
     val with = Made(context, name, Side.WITH)
     val alone = Made(context, name?.let(::beside), Side.ALONE)
 
@@ -44,9 +52,21 @@ class Both(private val context: Context, name: String? = NAME) : Results {
         private val atlas by lazy { made.atlas() }
         override val places get() = atlas.places
         override fun ties(tie: Tie): List<Bond> {
-            val directory = Directory(made.aliases(), made.known().filter { it.tie == Tie.PERSON }.map { it.name }.distinct())
+            val directory = directory(people())
             return made.ties(tie).map { it.by(directory) }
         }
+        private fun people() = made.known().filter { it.tie == Tie.PERSON }.map { it.name }.distinct()
+        private fun directory(people: List<String>) = Directory(made.aliases(), people)
+        private val book: Book? by lazy { ledger()?.let { side.of(LedgerBook(it, System.currentTimeMillis())) } }
+        private val numbers by lazy { people().let { directory(it).numbers(it) } }
+        private val rows = HashMap<String, RowBook>()
+        private fun book(name: String) = synchronized(rows) { rows.getOrPut(name) { RowBook(made.rows(name), numbers) } }
+        override fun rows(name: String): Map<Long, List<Row>> = book(name).byDate
+        override fun stateAt(name: String, at: Long): Row? = book(name).at(at)
+        override val holidays by lazy { Rows.holidays(book("plans").every) }
+        override fun texts(name: String, from: Long, to: Long): Sequence<Text> = book?.let { Rows.texts(it, name, from, to) }.orEmpty()
+        override val apps by lazy { book?.let { Rows.apps(it.read("phone.installed", 0, Long.MAX_VALUE / 2)) }.orEmpty() }
+        override fun nameOf(stream: String, field: String, number: Double) = book?.let { Rows.nameOf(it, stream, field, number) }
         override fun stays(role: Role): List<Episode> = made.roles().filterValues { it.first == role }.keys.let { places -> made.right(Kind.STAY).filter { k -> k.episode.what?.let { k.chapter to it.toInt() } in places }.map { atlas.across(it.chapter, it.episode) } }
     }
 

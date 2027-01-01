@@ -14,6 +14,7 @@ class PlainTest {
     fun whatThePhoneNoted() {
         assertEquals("You unlocked the phone", title("phone.screen", "is" to "unlocked"))
         assertEquals("The charger was connected", title("phone.power", "charger" to true))
+        assertEquals("On a mobile network in the Faroe Islands", title("phone.operator", "network_country" to "fo"))
         assertEquals("On the Wi-Fi Attic", title("phone.network", "over" to "wifi", "wifi" to "Attic"))
         assertEquals("Speaker One disconnected", title("phone.bluetooth", "name" to "Speaker One", "connected" to false))
         assertEquals("A message from Robin", title("phone.notices", "app" to "com.example.chat", "kind" to "msg", "from" to "Robin"))

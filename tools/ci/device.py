@@ -535,8 +535,8 @@ def everything_allowed() -> None:
             notes.append(f"  {s}: {e['state']}, {e.get('detail') or e.get('need')}")
     expect("No source breaks with everything allowed", not failing(), failing())
     waiting = {s: e.get("need") for s, e in now.items() if e["state"] == "waiting"}
-    # For photos the app asks by itself. The script leaves them alone, because they reach back so far.
-    expect("Nothing waits but for the folder of the export and for the photos", waiting == {"export": "export", "photos": "photos"}, waiting)
+    # For photos and sound recordings the app asks by itself. The script leaves them alone, because they reach back so far.
+    expect("Nothing waits but for the folder of the export, the photos and the recordings", waiting == {"export": "export", "photos": "photos", "recordings": "recordings"}, waiting)
     expect("No crash with everything allowed", not crashes(), crashes()[:1500])
     picture("everything-allowed")
     scroll(2)

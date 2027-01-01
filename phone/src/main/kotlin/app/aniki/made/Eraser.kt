@@ -97,7 +97,11 @@ class Eraser(private val ledger: Ledger) {
     /** Every call, text and message with somebody who goes by the names and numbers in [who] or by those that the contacts add, or in a group of that name. */
     fun person(who: Collection<String>): Picked {
         val contacts = ArrayList<Pair<Long, Contact>>()
-        each("phone.contacts") { s -> said(s).let { contacts += s.id to Contact("${it["name"]}", (it["numbers"] as? List<*>).orEmpty().map { n -> "$n" }) } }
+        each("phone.contacts") { s ->
+            val o = said(s)
+            fun all(name: String) = (o[name] as? List<*>).orEmpty().map { "$it" }
+            contacts += s.id to Contact("${o["name"]}", all("numbers"), all("shared"))
+        }
         contacts.sortBy { it.first }
         // Who is the same person is told only by how each was seen last, because a number may have gone from one to another.
         val now = Contact.alike(who.toSet(), contacts.associate { it.second.name to it.second }.values, Numbers::same)
