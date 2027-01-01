@@ -89,7 +89,9 @@ class Widgets(
     /** One size of it, [height] dp high and its strip [wide] dp wide. Where there is room, the hours stand below the strip. */
     internal fun one(says: WidgetSays, wide: Int, height: Float) = RemoteViews(context.packageName, R.layout.widget).apply {
         val high = height >= HIGH
-        val letters = context.resources.configuration.fontScale
+        val metrics = context.resources.displayMetrics
+        // How much larger than usual its letters come out.
+        val letters = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LETTERS, metrics) / (LETTERS * metrics.density)
         // About how wide the sentence is, without drawing it.
         val lines = if (high && says.line.length * LETTER * letters > wide - TIME * letters) 2 else 1
         val room = (height - ABOVE - if (says.band == null) 0f else tall(high)).coerceAtLeast(1f)
@@ -185,7 +187,8 @@ class Widgets(
         private const val ABOVE = 6f
         private const val GAP = 8f
 
-        /** A line of the sentence, one of its letters, and the time beside it, with letters of the usual size. */
+        /** The letters of the sentence, one line of it, one letter, and the time beside it, with letters of the usual size. */
+        private const val LETTERS = 14f
         private const val LINE = 19f
         private const val LETTER = 7f
         private const val TIME = 60f
