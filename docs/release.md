@@ -1,5 +1,24 @@
 The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
 
+## New in build 5b
+
+**Calmer screens**
+
+- *Now* begins with one sentence and the day as a strip of colours. Below it stand the rest of today, tomorrow and the next seven days. What is unusual has its own short list, and all else is folded away.
+- What is missing for one reason stands on one card, with everything that reason holds back.
+- On *Timeline*, a swipe changes the day and a pinch goes from day to week to month. Draw a finger along the strip, and it reads out each moment. Buttons do the same.
+- *Portrait* opens with three sentences and a chart. One quiet mark says how sure a sentence is, and a tap shows the percentage. What found nothing is folded.
+- *Recorder* is a plain page of settings. The checks and the test report lie one tap behind it.
+
+**New pages, all opened from Portrait**
+
+- *People* shows who is in your life, and with whom contact is growing rarer. It knows only of contact with you.
+- *Listening and watching* shows what played, when, how long and in which app, and what comes back.
+- *What gives you away* shows what could be learnt about you from each source alone, and what would be lost without it.
+- *App use over the months* shows Android's own totals, as far back as the phone has them, with the data that each app sent and received.
+
+Nothing on these pages asks you for anything, and each of them has something to say with everything refused.
+
 ## New in build 5a
 
 **No advice, and nothing beyond next week**
