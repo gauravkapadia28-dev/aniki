@@ -68,8 +68,10 @@ import app.aniki.record.Part
 import app.aniki.record.Standing
 import app.aniki.record.State
 import app.aniki.store.Read
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToLong
@@ -130,6 +132,7 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "backup" -> BackupPage(model, actions, inset)
         "lock" -> LockPage(model, actions, inset)
         "files" -> FilesPage(model, actions, inset)
+        "rights" -> RightsPage(model, inset)
         "ask" -> AskPage(id, model, actions, inset)
         "ahead" -> AheadPage(page, model, actions, inset)
         "people" -> PeoplePage(model, actions, inset)
@@ -769,7 +772,7 @@ private fun LeavePage(part: Part, model: MainModel, actions: Actions, inset: Pad
 @Composable
 private fun ReportPage(model: MainModel, actions: Actions, inset: PaddingValues) {
     var text by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { text = model.report() }
+    LaunchedEffect(Unit) { text = withContext(Dispatchers.IO) { model.report() } }
     ListPage(inset) {
         item { Heading("The test report", "This is all of it. It describes the phone and names the apps that write to Health Connect. Places, contacts, readings and other apps stay out of it.") }
         val report = text ?: return@ListPage

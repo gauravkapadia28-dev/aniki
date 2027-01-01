@@ -334,6 +334,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         List(s.size) { i -> Charge(s.times[i], s.channels[0][i], s.channels[4][i] > 0, s.channels[5][i] > 0) }
     }
 
+    /** Every right that the phone knows, and how it stands with Aniki's apps. */
+    suspend fun rights(): RightsStory = withContext(Dispatchers.IO) { RightsBook(app).story() }
+
     /** The text of the test report. It describes the devices, never what the owner did. */
     fun report(): String {
         val board = board.value
@@ -347,7 +350,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         }
         val notes = ledger.read("recorder.note", System.currentTimeMillis() - 7 * DAY, System.currentTimeMillis()).takeLast(20)
             .map { "${clock(it.entry.t0)}: ${Entry.text(it.entry.enc, it.entry.body)}" }
-        return Report.text("Aniki test report", about, answer(), listOf("Sources" to sources, "Notes" to notes, "Sensors" to SensorList.lines(app)))
+        return Report.text("Aniki test report", about, answer(), listOf("Sources" to sources, "Notes" to notes, "Rights" to listOf(Rights.line(RightsBook(app).unknown())), "Sensors" to SensorList.lines(app)))
     }
 
     fun useFolder(folder: Uri) {

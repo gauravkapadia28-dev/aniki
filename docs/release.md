@@ -102,6 +102,7 @@ You can refuse anything. The rest goes on without it.
 ## See and switch
 
 - *Recorder, What was read* shows every look Aniki takes, where, and what came of it.
+- *Recorder, Every right, one by one* lists what Android could let an app do, what Aniki's three apps use of it, and why they leave the rest alone.
 - *Sources* has a page for each source: where it reads, what it read last, what that brought, and what to leave out.
 - The tile *Aniki* in the quick settings pauses everything, and so does the button on the notification.
 - Aniki has a widget for the home screen: the day as a strip of colours, and one sentence. Hold a free spot on the home screen, tap *Widgets* and look for Aniki. With Aniki's lock on, it only says "Open Aniki".

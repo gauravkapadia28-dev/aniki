@@ -143,6 +143,7 @@ internal fun settings(board: Board, numbers: Numbers, checks: List<Check>, cause
         Setting("Lock", if (guarded) "Asks for your fingerprint or PIN" else "Off", Page.LOCK),
         Setting("Files you added", when (kinds) { null -> "Looking…"; 0 -> "None"; 1 -> "1 kind"; else -> "$kinds kinds" }, Page.FILES),
         Setting("Checks and tests", if (checks.isEmpty()) "Test report" else "$passed of $all checks passed. Test report", Page.CHECKS),
+        Setting("Every right, one by one", "What Aniki's apps may do, and what they leave alone", Page.RIGHTS),
     )
 }
 

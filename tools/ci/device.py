@@ -1141,6 +1141,7 @@ CALM: list[tuple[str, str, tuple[str, ...], str]] = [
     ("lock", "Recorder", ("Lock",), "A lock against others."),
     ("files", "Recorder", ("Files you added",), "What came from files."),
     ("checks-and-tests", "Recorder", ("Checks and tests",), "How well Aniki records on this phone"),
+    ("rights", "Recorder", ("Every right, one by one",), "What Aniki's apps have"),
     ("app-use", "Portrait", ("The phone", "App use over the months"), "Hours a day. Android counts in stretches of 30 days"),
 ]
 

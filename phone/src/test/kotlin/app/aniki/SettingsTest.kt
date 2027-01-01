@@ -62,6 +62,7 @@ class SettingsTest {
             mapOf(
                 "Sources" to "0 of 0 are on", "What was read" to "Nothing read yet", "Gaps" to "None today, none yesterday", "Battery" to "Needs a whole day first", "Storage" to "0 bytes",
                 "Backup" to "None yet", "Lock" to "Off", "Files you added" to "None", "Checks and tests" to "Test report",
+                "Every right, one by one" to "What Aniki's apps may do, and what they leave alone",
             ),
             rows(),
         )
