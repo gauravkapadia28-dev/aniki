@@ -171,6 +171,7 @@ private fun AheadPage(page: String, model: MainModel, actions: Actions, inset: P
         if (story.moved.isNotEmpty()) {
             item { Title("What this rests on") }
             items(story.moved, key = { "moved ${it.id}" }) { FoundLine(model.words.sentence(it.x, it.y, it.lag, it.sign), it, null, actions) }
+            item { Quiet(LinkWords.NOT_WHY, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) }
         }
         part("How often so far", story.often)
         if (story.plans.isEmpty() && story.expected.isEmpty() && story.usual.isEmpty() && story.often.isEmpty()) {

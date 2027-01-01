@@ -71,6 +71,18 @@ class AheadTest {
     }
 
     @Test
+    fun whatGrowsIsToldByTonightOnceTheForecastLeads() {
+        fun told(steps: Double?, usual: String?, tonight: String?, screen: String?, screenTonight: String?) = Aheads.growing(steps, usual, tonight, screen, screenTonight).map { it.title to it.value }
+        assertEquals(
+            listOf("Steps, 3,120 so far" to "probably 7,000 to 9,000 by tonight", "At the screen, 2 h 5 min so far" to "probably 4 h to 5 h by tonight"),
+            told(3_120.0, "6,000 to 11,000", "7,000 to 9,000", "2 h 5 min", "4 h to 5 h"),
+        )
+        assertEquals("before it leads, the steps keep what is usual and the screen has no row", listOf("Steps, 3,120 so far" to "usually 6,000 to 11,000"), told(3_120.0, "6,000 to 11,000", null, "2 h 5 min", null))
+        assertEquals("without a sensor there is no count", listOf("Steps" to "usually 6,000 to 11,000"), told(null, "6,000 to 11,000", null, null, null))
+        assertTrue(told(3_120.0, null, null, null, "4 h to 5 h").isEmpty())
+    }
+
+    @Test
     fun tomorrowChangesAtMidnight() = runBlocking {
         val a = ahead()
         val late = a.tomorrow(march + 23 * HOUR + 50 * MIN)
