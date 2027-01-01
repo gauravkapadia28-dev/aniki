@@ -16,7 +16,10 @@ import app.aniki.record.Way
 import kotlin.math.roundToLong
 
 /** A recording, as the phone's list has it. */
-internal class Taped(val id: Long, val added: Long, val ms: Long?, val app: String?, val written: Long)
+internal class Taped(val id: Long, val added: Long, val ms: Long?, val app: String?, val written: Long) {
+    /** Android may have put it on its list long after it was made. */
+    val at get() = if (written in 1 until added) written else added
+}
 
 /**
  * When the owner recorded a voice note, how long it is and with which app (72.9). Android marks what a recorder wrote, and
@@ -34,27 +37,35 @@ class Recordings : Errand(
     override val word get() = if (!quiet) null else if (newest == null) "None so far" else "None in the last 28 days"
     override val patience get() = 2 * 60_000L
 
+    override fun start(r: Recording) = told(r)
+
+    /** The mark says when the newest one was made, so that a restart doesn't forget that there are none. */
+    private fun told(r: Recording) {
+        val last = r.ledger.mark(MARK)?.split('|')?.get(3)?.toLong() ?: return
+        newest = last.takeIf { it > 0 }
+        quiet = last < r.now() - 28 * DAY
+    }
+
     override fun run(r: Recording) = r.look(Doors.RECORDINGS) { look ->
         // Once Android has written its list anew, everything in it has a new number and a new time. What was written to the
         // phone before the last look is known then, or the owner has erased it, and isn't taken again.
         val version = MediaStore.getVersion(r.context)
-        val (before, floor, last) = r.ledger.mark(MARK)?.split('|') ?: listOf(version, "0", "0")
+        val (before, floor, last) = r.ledger.mark(MARK)?.split('|') ?: listOf(version, "0", "0", "0")
         val since = if (before == version) floor.toLong() else last.toLong()
         val found = r.context.ask(Doors.RECORDINGS, LIST, COLUMNS, "${MediaStore.Audio.AudioColumns.IS_RECORDING} = 1", order = MediaStore.MediaColumns.DATE_ADDED) {
             Taped(getLong(0), (long(1) ?: 0) * 1000, long(2)?.takeIf { it > 0 }, text(3), (long(4) ?: 0) * 1000)
-        }.filter { it.added in YEAR_2000..r.now() + DAY }
+        }.filter { it.at in YEAR_2000..r.now() + DAY }
         look.saw(found.size)
         val hidden = r.without(Part.APP)
         // When an app is removed, Android forgets what it had written. So a file without an app may be one of an app that is left out.
         val meant = found.filter { if (it.app == null) hidden.isEmpty() else it.app !in hidden }
         val known = r.ledger.read(STREAM, 0, Long.MAX_VALUE / 2, Int.MAX_VALUE).mapTo(HashSet()) { it.entry.t0 }
-        for (some in meant.filter { it.added !in known && (since == 0L || it.written > since) }.chunked(SOME)) {
+        for (some in meant.filter { it.at !in known && (since == 0L || it.written > since) }.chunked(SOME)) {
             if (Thread.interrupted()) throw InterruptedException()
-            look.keep(some.map { one -> entry(one, one.ms ?: length(r.context.contentResolver, one.id), r.zone(one.added)) })
+            look.keep(some.map { one -> entry(one, one.ms ?: length(r.context.contentResolver, one.id), r.zone(one.at)) })
         }
-        look.keep(emptyList(), MARK, "$version|$since|${r.now()}")
-        newest = meant.maxOfOrNull { it.added }
-        quiet = (newest ?: 0) < r.now() - 28 * DAY
+        look.keep(emptyList(), MARK, "$version|$since|${r.now()}|${meant.maxOfOrNull { it.at } ?: 0}")
+        told(r)
     }
 
     private fun length(resolver: ContentResolver, id: Long): Long? = try {
@@ -80,6 +91,6 @@ class Recordings : Errand(
         private val COLUMNS = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.DURATION, MediaStore.MediaColumns.OWNER_PACKAGE_NAME, MediaStore.MediaColumns.DATE_MODIFIED)
 
         fun entry(one: Taped, ms: Long?, zone: Int): Entry =
-            Entry.packed(STREAM, one.added, one.added, zone, 1, Json.obj("length_s" to ms?.let { (it / 1000.0).roundToLong() }, "app" to one.app), "${one.id}@${one.added}")
+            Entry.packed(STREAM, one.at, one.at, zone, 1, Json.obj("length_s" to ms?.let { (it / 1000.0).roundToLong() }, "app" to one.app), "${one.id}@${one.added}")
     }
 }

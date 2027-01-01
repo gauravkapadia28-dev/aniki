@@ -75,6 +75,9 @@ class WallpaperTest {
         assertEquals("not for the weeks after that either", 10, one.kept().size)
         assertEquals(State.WORKING, one.standing.state)
         assertTrue("${one.standing.source.word}", "changes by itself" in one.standing.source.word!!)
+        one.stop()
+        one.start()
+        assertTrue("also after a restart", "changes by itself" in one.standing.source.word.orEmpty())
         repeat(28) { day(changes = false) }
         assertNull(one.standing.source.word)
         day(changes = true)
