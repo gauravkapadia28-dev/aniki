@@ -385,7 +385,7 @@ class NightTest {
     /** The same for one that goes by single readings. Days on which somebody listened in vain aren't silent. */
     @Test
     fun aSourceOfRowsThatFellSilentWritesNoMoreRows() {
-        val computes = mapOf("rows" to Computation { w -> w.over(w.today - 6, w.today); mapOf(Next.KEY to listOf(Next.range("numbers", 1.0, 5.0))) })
+        val computes = mapOf("rows" to Computation { w -> w.over(w.today - 59, w.today); mapOf(Next.KEY to listOf(Next.range("numbers", 1.0, 5.0))) })
         val register = register(entry("rows", "rows", reads = emptyList()) + mapOf("of" to listOf("rows:phone.screen"), "foretells" to listOf("numbers")), computes = computes.keys)
         for ((ago, writes) in listOf(27 to true, 28 to false)) {
             val days = List(60) { Day(20_000L + it, (20_000L + it) * DAY, (20_001L + it) * DAY, true) }
