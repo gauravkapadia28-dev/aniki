@@ -614,12 +614,14 @@ BEHIND = {
     "READ_EXTERNAL_STORAGE": {"photos"}, "READ_MEDIA_AUDIO": {"photos"},
     "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
     "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "screen_totals", "data_use", "battery_diary"},
-    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"},
+    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"}, "RECEIVE_SENSITIVE_NOTIFICATIONS": {"notifications"},
 }
 # Accesses that read nothing about anyone.
 ITS_OWN = {
     "WAKE_LOCK", "POST_NOTIFICATION", "START_FOREGROUND", "RUN_IN_BACKGROUND", "RUN_ANY_IN_BACKGROUND", "SCHEDULE_EXACT_ALARM", "FOREGROUND_SERVICE_SPECIAL_USE",
     "USE_BIOMETRIC", "TOAST_WINDOW", "VIBRATE", "TURN_SCREEN_ON", "WRITE_CLIPBOARD",
+    # Noted although no code of Aniki's opens a file with it yet. A source that does belongs under BEHIND.
+    "MANAGE_EXTERNAL_STORAGE",
 }
 
 
@@ -939,13 +941,30 @@ def with_the_companion() -> None:
     told = script()
     given = until(lambda: MATE in sh("settings get secure enabled_notification_listeners") and re.search(r"READ_SMS: granted=true", sh(f"dumpsys package {MATE}")), 30)
     expect("The installer brings the companion along, and gives it its two rights (R14)", not told.startswith("FAILED") and given, told[-600:])
-    # The installer doesn't bring the reader yet.
-    adb("install", "-r", str(Path(APK).with_name("aniki-reader.apk")), check=True)
+    with_the_reader()
     adb("install", "-r", str(Path(APK).with_name("neighbour.apk")), check=True)
     sh(f"pm grant {NEIGHBOUR} android.permission.POST_NOTIFICATIONS")
     read_now()
     works = {s: standing().get(s, {}).get("state") for s in said}
     expect("Then its sources work, and Android has it listen", set(works.values()) == {"working"} and until(hears, 30), f"{works} {sh(f'dumpsys activity services {MATE}')[:400]}")
+
+
+def with_the_reader() -> None:
+    """The installer brings the reader along and gives it its rights, but doesn't switch it on (Q4, Q7)."""
+    expect("Without the reader's file the installer brought none", READER not in sh("pm list packages"), sh("pm list packages | grep aniki"))
+    shutil.copy(Path(APK).with_name("aniki-reader.apk"), TOOLS / "aniki-reader.apk")
+    told = script()
+    package = sh(f"dumpsys package {READER}")
+    # An older Android has fewer of these, and gives the first without asking.
+    wanted = ["WRITE_SECURE_SETTINGS"] + (["POST_NOTIFICATIONS"] if int(sh("getprop ro.build.version.sdk")) >= 33 else [])
+    lacks = [right for right in wanted if not re.search(rf"{right}: granted=true", package)]
+    expect("The installer brings the reader along, and gives it its rights (Q4)", not told.startswith("FAILED") and not lacks and "Text on the screen" in told, f"{lacks} {told[-600:]}")
+    expect("It runs without battery limits, and isn't stopped for not being opened (R17)", READER in sh("dumpsys deviceidle whitelist") and "ignore" in sh(f"appops get {READER} AUTO_REVOKE_PERMISSIONS_IF_UNUSED"), sh(f"appops get {READER}"))
+    if int(sh("getprop ro.build.version.sdk")) >= 33:
+        mode = sh(f"appops get {READER} ACCESS_RESTRICTED_SETTINGS")
+        expect("Its switch in Android's settings can be used (Q4)", "allow" in mode, mode)
+    on = sh("settings get secure enabled_accessibility_services")
+    expect("The installer doesn't switch the reader on (Q7)", READER not in on, on)
 
 
 def notices(stream="phone.notices") -> list:
@@ -1005,6 +1024,7 @@ def from_the_companion() -> None:
     read_now()
     expect("What came while the recorder was down is there afterwards", "Written while Aniki was down" in str(events("phone.notice_words")), events("phone.notice_words")[-2:])
     without_secrets()
+    held_back()
     left_alone()
 
 
@@ -1389,7 +1409,7 @@ def without_secrets() -> None:
     expect("The texts are in the phone's store", laid == len(lines), laid)
     for what, came in (("notification", [letters.get(f"Letter {i + 1}") for i in range(len(lines))]), ("text message", [texts.get(str(5550200 + i)) for i in range(len(lines))])):
         there = [(text, rest, said) for (text, *rest), said in zip(lines, came) if said is not None]
-        # From Android 15 on, the system itself hides a notification in which it sees a code.
+        # From Android 15 on, Android hides a notification in which it suspects a code, but the companion is allowed to see it.
         hidden = [text for text, rest, said in there if said != text and not re.search(r"\[(code|card|password)]", said)]
         leaks = [(said, secret) for _, rest, said in there for secret in (rest[0].split("|") if rest else []) if secret in said]
         changed = [(text, said) for text, rest, said in there if not rest and said != text and text not in hidden]
@@ -1400,6 +1420,26 @@ def without_secrets() -> None:
         expect(f"A {what} without a secret comes through word for word (R13)", not changed, changed[:3])
     raw = b"".join(body if enc == 0 else zlib.decompress(body) for enc, body in query("SELECT r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name IN ('phone.notice_words', 'phone.text_words')"))
     expect("Nor anywhere in the words that are stored (R13)", not [s for s in (b"482913", b"4111 1111", b"378282246310005", b"Sunshine!42") if s in raw])
+
+
+def held_back() -> None:
+    """On Android 16 and later, a notification with a code keeps its sentence and loses its code (R11, R13)."""
+    if int(sh("getprop ro.build.version.sdk")) < 36:
+        return
+    # The simulated phones don't hide anything by themselves, so whether the right was given is looked up as well.
+    mode = sh(f"appops get {MATE} RECEIVE_SENSITIVE_NOTIFICATIONS")
+    expect("The companion may see notifications in which Android suspects a code (R11)", "allow" in mode, mode)
+    before = len(events("phone.notice_words"))
+    sentence, code = "The parcel arrives on Tuesday", "739104"
+    neighbour("letters", [f"Your Example code is {code}. {sentence}."])
+
+    def fresh() -> list:
+        read_now()
+        return events("phone.notice_words")[before:]
+
+    came = until(fresh, 60, 0) or []
+    said = " ".join(e.get("text", "") for e in came)
+    expect("A notification with a code keeps its sentence and not its code (R11, R13)", sentence in said and code not in said, said or "nothing came")
 
 
 def left_alone() -> None:
