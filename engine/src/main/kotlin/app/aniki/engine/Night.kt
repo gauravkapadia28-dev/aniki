@@ -173,6 +173,21 @@ interface Results {
 
     /** Drops the results of methods that aren't among [methods]. */
     fun keep(methods: Set<String>)
+
+    /** All chapters, without what is in them. */
+    fun chapters(side: Side): List<Stands> = emptyList()
+
+    /** The stamps of the numbers and listings that are made of others, by their names. */
+    fun derived(side: Side): Map<String, String> = emptyMap()
+
+    /** Puts the [figures] or the [rows] of one of them in the place of all that it had [from] a date on, and keeps the [stamp]. */
+    fun derive(side: Side, name: String, from: Long, figures: List<Figure>, rows: List<Packed>, stamp: String) {}
+
+    /** Says something else when somebody in older rows is known to be somebody else by now. */
+    fun people(side: Side): String = ""
+
+    /** Drops what there is of all but [names]. */
+    fun keepDerived(side: Side, names: Set<String>) {}
 }
 
 /**
@@ -195,13 +210,28 @@ class Night(
     /** The method that says which phase it is. Some others build their choices of days on it, so it goes before the first of them. */
     private val phases = methods.firstOrNull { it.id == Choices.METHOD }
 
+    /** What went wrong with numbers that are made of others, the last time that they were worked out. */
+    var trouble: List<String> = emptyList()
+        private set
+
+    /** Whether all that is made of other numbers is there, as the chapters have it now. */
+    val derived: Boolean get() = Side.entries.all { Deriver(it, register.on(it), results).done }
+
+    /** Works out what is made of other numbers. Returns false when the time is up. */
+    private fun derive(may: () -> Boolean): Boolean {
+        val derivers = Side.entries.map { side -> Deriver(side, register.on(side), results) }
+        return derivers.all { it.work(may) }.also { trouble = derivers.flatMap { it.trouble }.distinct() }
+    }
+
     /** Returns how many methods are left. */
     fun work(may: () -> Boolean = { true }): Int {
         results.keep(methods.map { it.id }.toSet())
+        // A method may read any of these, so none of them runs before all are there.
+        val there = derive(may)
         val stamps = results.stamps()
         val begun = results.begun()
         val now = Side.entries.associateWith(results::stamp)
-        val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side), register.spells, register.gathers.asked) { foretold(side, it) } } }
+        val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side), register.spells, register.rows) { foretold(side, it) } } }
         val choices = HashMap<Side, Choices?>()
         fun choices(side: Side) = if (side in choices) choices[side] else choices(side, known.getValue(side).value).also { choices[side] = it }
         val done = HashSet<Pair<Method, Side>>()
@@ -223,6 +253,7 @@ class Night(
             if (method == phases) choices.remove(side)
             return true
         }
+        if (!there) return maxOf(1, due().size)
         // One that didn't end the last time it was begun waits its turn like the others, or it would stand in their way every night.
         val early = Side.entries.filter { side ->
             val turn = phases?.let { begun[it.id to side] }
@@ -231,7 +262,7 @@ class Night(
         while (true) {
             val (next, side) = due().firstOrNull() ?: return 0
             // A rival tells of what the usual ones foretell, so those of its side go before it.
-            val method = if (!next.rival) next else due().firstOrNull { (m, s) -> s == side && m.compute in USUALS }?.first ?: next
+            val method = if (!next.rival) next else due().firstOrNull { (m, s) -> s == side && m.compute in Forecasts.USUALS }?.first ?: next
             val before = method.compute in Forecasts.FORMS && early.remove(side) && stamps[phases!!.id to side] != stamp(phases, now.getValue(side)) { null } && phases to side !in done
             if (!if (before) run(phases!!, side) else run(method, side)) return due().size
         }
@@ -263,7 +294,7 @@ class Night(
 
     private val Method.rival get() = "*" in foretells
 
-    private fun foretold(side: Side, known: Known): List<Foretold> = mine.getValue(side).filter { it.compute in USUALS }.flatMap { method ->
+    private fun foretold(side: Side, known: Known): List<Foretold> = mine.getValue(side).filter { it.compute in Forecasts.USUALS }.flatMap { method ->
         val last = results.last(method.id, side) ?: return@flatMap emptyList()
         listOf(Forecasts.DAY, Forecasts.WEEK).flatMap { view -> Forecasts.rows(method, last, view, known::figures).filter { it.low != null }.map { Foretold(it.measure!!, view) } }
     }.distinct()
@@ -375,9 +406,6 @@ class Night(
     private companion object {
         /** So many days without a figure, and a measure is taken to have stopped. */
         const val SILENT = 28
-
-        /** Those whose ranges say what is usual. */
-        val USUALS = setOf("usual", "usual_week")
     }
 
     /** What a method sees of what is known. Rows, spells and texts that its entry doesn't name are an error, or nobody would gather them. */

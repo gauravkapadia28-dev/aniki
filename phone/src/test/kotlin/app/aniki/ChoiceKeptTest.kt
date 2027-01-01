@@ -9,8 +9,10 @@ import app.aniki.engine.Figure
 import app.aniki.engine.Forecast
 import app.aniki.engine.Forecasts
 import app.aniki.engine.NightForecasts
+import app.aniki.engine.Question
 import app.aniki.engine.Register
 import app.aniki.engine.Result
+import app.aniki.engine.Rival
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.made.Both
@@ -50,13 +52,15 @@ class ChoiceKeptTest {
         for (side in Side.entries) {
             both.of(side).put(Chapter(1, first * DAY, (first + days) * DAY, true, days = (0 until days).map { Day(first + it, (first + it) * DAY, (first + it + 1) * DAY, true) }, zones = mapOf(0L to 0), figures = figures), 0, register.print)
         }
+        // Each method asks a question of its own, or they would compete with each other as well.
+        fun limit(id: String) = 6 + (methods.indexOfFirst { it.id == id } + 1.0) / (methods.size + 1)
         // With the days of the phase the forecasts were better, on every night of five years.
         val entries = (0 until days).flatMap { d ->
             Side.entries.map { side ->
                 val rows = methods.flatMap { m ->
                     Forecasts.CHOICES.map { choice ->
                         val p = if (choice == "phase") 0.4 else 0.9
-                        Forecast(linkedMapOf("method" to m.id, "version" to m.version, "choice" to choice, "measure" to m.reads.first().first(), "yes" to p, "below" to 6.5, "base" to 0.5))
+                        Forecast(linkedMapOf("method" to m.id, "version" to m.version, "choice" to choice, "measure" to m.reads.first().first(), "yes" to p, "below" to limit(m.id), "base" to 0.5))
                     }
                 }
                 val t = (first + d) * DAY - DAY / 12
@@ -77,6 +81,21 @@ class ChoiceKeptTest {
         scribe.work { false }
         println("the lead of five years took ${(System.nanoTime() - began) / 1_000_000} ms")
         assertNull(scribe.trouble)
+
+        // The whole of the contest is kept: who leads, since when, and how the others did.
+        for (side in Side.entries) {
+            val contests = both.of(side).contests()
+            assertEquals(methods.size, contests.size)
+            val outcome = contests.getValue(Question(side, "day", register.method("short_nights")!!.reads.first().first(), below = limit("short_nights")))
+            val version = register.method("short_nights")!!.version
+            assertEquals(Rival("short_nights", version, "phase"), outcome.leader)
+            val change = outcome.changes.single()
+            assertEquals(listOf(Rival("short_nights", version, "all"), outcome.leader, 2), listOf(change.from, change.to, change.attempts))
+            assertTrue("$change", change.days >= 28 && change.errors > 2.5)
+            assertEquals(Forecasts.CHOICES, outcome.rivals.keys.map { it.choice }.toSet())
+            assertEquals(days, outcome.rivals.getValue(outcome.leader).days)
+            assertEquals((0.4 * 0.4 + 0.6 * 0.6) / 2, outcome.rivals.getValue(outcome.leader).mean, 0.001)
+        }
 
         // A night drops what came of methods that are gone, and keeps the rest.
         for (side in Side.entries) {
