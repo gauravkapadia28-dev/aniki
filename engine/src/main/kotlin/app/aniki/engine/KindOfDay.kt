@@ -9,18 +9,22 @@ enum class DayKind { WORK, FREE, AWAY }
 
 /** Works out the kinds of days, and the usual working hours around them. */
 object KindOfDay {
-    /** Which kind each day was, as far as its readings say. A day without one is left out. */
-    fun kinds(known: Known): Map<Long, DayKind> {
+    /**
+     * Which kind each day was, as far as its readings say. A day without one is left out. As things looked [then], a place of
+     * work that was only found later says nothing about a day.
+     */
+    fun kinds(known: Known, then: Boolean = false): Map<Long, DayKind> {
         val home = byDay(known, "home_hours")
         val screen = byDay(known, "screen_hours")
         val work = byDay(known, "work_hours")
         val meeting = byDay(known, "meeting_hours")
-        val workPlace = known.stays(Role.WORK).isNotEmpty()
+        val found = known.stays(Role.WORK).minOfOrNull { it.from }
         val holidays = known.holidays
         val nights = Nights(known)
         val out = LinkedHashMap<Long, DayKind>()
         for (day in known.days) {
             val date = day.number
+            val workPlace = found != null && (!then || found < day.to)
             val away = (home[date] != null && home[date] == 0.0) || nights.away(day) == true
             val kind = when {
                 away -> DayKind.AWAY
