@@ -86,7 +86,13 @@ object Forecasts {
     const val ALL = "all"
     const val PHASE = "phase"
     const val LIKE = "like"
-    val CHOICES = setOf(ALL, PHASE, LIKE)
+
+    /** The last days, as many as did best of late (E33). */
+    const val STRETCH = "stretch"
+
+    /** The last 28 days that a method could use. */
+    const val LAST28 = "last28"
+    val CHOICES = setOf(ALL, PHASE, LIKE, STRETCH, LAST28)
 
     /** Methods that speak of every measure, so the register has no entry for them. */
     private val OWN = setOf("outlook", "tonight")

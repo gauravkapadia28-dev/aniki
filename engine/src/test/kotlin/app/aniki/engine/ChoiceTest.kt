@@ -10,7 +10,7 @@ import kotlin.math.cos
 
 private const val DAY = 24 * 3_600_000L
 
-/** E31 and E32: three choices of days, and which of them leads. */
+/** E31 to E33: the choices of days, and which of them leads. */
 class ChoiceTest {
     private val first = 20_000L
     private val method = Register.own.method(Choices.METHOD)!!
@@ -113,7 +113,68 @@ class ChoiceTest {
     fun withoutPhasesAllKeepsTheLead() {
         val run = nights(life(180, 3, { false }), 140, 180)
         assertEquals(emptyMap<Pair<Side, String>, String>(), run.leads)
-        assertTrue(run.written.all { e -> e.all.all { it.choice == "all" } })
+        // The last days need no phases (E33). They are tried, and here they are no better.
+        val tried = run.written.flatMap { e -> e.all.map { it.choice } }.toSet()
+        assertTrue("$tried", "all" in tried && "phase" !in tried && "like" !in tried)
+    }
+
+    /** What leads after three years for somebody whose level moves by 0.8 spreads, up or down, every 60 to 180 days, or never. */
+    private fun afterThreeYears(seed: Long, moves: Boolean): Contest.Outcome {
+        val r = Random(seed)
+        var level = 0.0
+        var until = 0
+        val measure = Register.own.method("sleep_usual")!!.reads.first().first()
+        val all = figures(List(3 * 365) { i ->
+            if (moves && i >= until) {
+                if (i > 0) level += if (r.nextBoolean()) 0.8 else -0.8
+                until = i + 60 + r.nextInt(121)
+            }
+            7 + level + r.nextGaussian()
+        }).map { Figure(measure, it.day, it.value, it.way, 1.0, emptyMap()) }
+        val others = Register.own.methods.map { it.id }.toSet() - "sleep_usual"
+        val written = (13 until all.size - 1).map { n ->
+            val known = all.subList(0, n + 1)
+            val kept = Kept(mapOf(Side.WITH to listOf(Chapter(1, 0, 1, true, days = known.map { Day(it.day, it.day * DAY, (it.day + 1) * DAY, true) }, figures = known)), Side.ALONE to emptyList()))
+            val night = Night(Register.own, kept, without = others)
+            night.work()
+            NightForecasts.of(Side.WITH, "day", first + n + 1, first + n + 1, night.forecasts(Side.WITH, "day", { kept.named(Side.WITH, it) }, { known }))
+        }
+        return Forecasts.contests(written, Register.own, { _, _ -> all }, { _, _ -> true }).outcomes.getValue(Question(Side.WITH, "day", measure))
+    }
+
+    @Test
+    fun stretchesAreUsedWhereTheyForetellBetter() {
+        fun leaders(moves: Boolean) = (1L..20L).toList().parallelStream().map { afterThreeYears(it + if (moves) 0 else 100, moves) }.toList()
+        val with = leaders(true)
+        val without = leaders(false)
+        val (moved, calm) = with.count { it.leader.choice in setOf("stretch", "last28") } to without.count { it.leader.choice == "all" }
+        println("the last days lead for $moved of 20 whose level moves, and all days for $calm of 20 others")
+        assertTrue("$moved", moved >= 14)
+        assertTrue("$calm", calm >= 17)
+    }
+
+    @Test
+    fun aStretchIsAsLongAsDidBestOfLate() {
+        fun days(values: List<Double?>) = figures(values).map { Figure("m", it.day, it.value, it.way, 1.0, emptyMap()) }
+        val r = Random(4)
+        // The level moved 100 days ago, so longer stretches than that reach into the time before.
+        val all = days(List(400) { i -> (if (i < 300) 0.0 else 5.0) + r.nextGaussian() })
+        val today = all.last().day
+        val n = Stretches.length(all, today)!!
+        assertTrue("$n", n <= 90)
+        // It is chosen on Sundays, from what there was before them.
+        val sunday = today - Math.floorMod(today - 3, 7L)
+        assertEquals(6, Rhythms.weekday(sunday))
+        for (day in sunday..sunday + 6) assertEquals(Stretches.length(all.filter { it.day < sunday }, sunday), Stretches.length(all.filter { it.day <= day }, day))
+        // Where all did alike, the longest.
+        assertEquals(180, Stretches.length(days(List(400) { 3.0 }), today))
+        assertNull("too few days to judge", Stretches.length(all.take(27), all[26].day))
+
+        val gaps = days(List(60) { if (it % 2 == 0) 1.0 else null }).filter { it.valid }
+        assertEquals("the 28th last day that has a number", gaps[gaps.size - 28].day, Stretches.last(listOf(gaps)))
+        assertEquals("that both have", gaps[gaps.size - 28].day, Stretches.last(listOf(days(List(60) { 1.0 }), gaps)))
+        assertNull("all days are no other choice", Stretches.last(listOf(gaps.take(28))))
+        assertEquals(listOf("the last 2 months", "the last 3 months", "the last 4 months", "the last 5 months", "the last 6 months"), Stretches.LENGTHS.map(Stretches::words))
     }
 
     private fun scored(choice: String, dates: IntRange, score: Double, below: Double? = null, id: String = "sleep_usual") =
