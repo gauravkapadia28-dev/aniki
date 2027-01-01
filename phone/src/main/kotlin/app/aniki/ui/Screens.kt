@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aniki.core.Check
 import app.aniki.core.Checks
@@ -72,6 +73,8 @@ class Actions(
     val change: (Need) -> Unit,
     /** Opens one of the pages named by [Page]. */
     val open: (String) -> Unit,
+    /** Shows the timeline on today. */
+    val timeline: () -> Unit,
     /** Closes the page on top. */
     val back: () -> Unit,
     /** Closes all pages. */
@@ -434,7 +437,7 @@ internal fun Quiet(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-internal fun Dot(color: Color) = Box(Modifier.size(14.dp).clip(CircleShape).background(color))
+internal fun Dot(color: Color, size: Dp = 14.dp) = Box(Modifier.size(size).clip(CircleShape).background(color))
 
 @Composable
 internal fun moment(t: Long): String = DateUtils.formatDateTime(

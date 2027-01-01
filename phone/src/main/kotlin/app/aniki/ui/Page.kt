@@ -67,4 +67,11 @@ object Page {
     const val FILES = "files:"
     const val TOMORROW = "ahead:tomorrow"
     const val WEEK = "ahead:week"
+
+    /** Who is in the owner's life, and everybody who ever was. */
+    const val PEOPLE = "people:"
+    const val EVERYBODY = "everybody:"
+
+    /** What played, and what comes back. */
+    const val LISTENING = "listening:"
 }
