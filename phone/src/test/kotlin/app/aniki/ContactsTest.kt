@@ -181,6 +181,24 @@ class ContactsTest {
         assertTrue("the note about them is gone", prefs.alike.isEmpty())
     }
 
+    /** Who is left out by name keeps no hold on a number that went to somebody else. */
+    @Test
+    fun aNumberThatWentToSomebodyElseIsKeptAgain() {
+        contacts += "Robin" to "(212) 555-0101"
+        prefs.leave(Part.PERSON, "Robin", true)
+        recorder.start("test")
+        settle()
+        day()
+        assertEquals(setOf("Robin", "(212) 555-0101"), namesakes.without(Part.PERSON))
+        contacts.clear()
+        contacts += listOf("Robin" to "(212) 555-0102", "Kim" to "(212) 555-0101", "Kim" to "(212) 555-0103")
+        day()
+        assertEquals(setOf("Robin", "(212) 555-0102"), namesakes.without(Part.PERSON))
+        calls += "Kim" to "2125550103"
+        day()
+        assertEquals(1, kept("phone.calls").size)
+    }
+
     /** A list of texts from years ago may come in long after the contacts were read first. */
     @Test
     fun whoeverIsKnownFromLongAgoIsFoundLater() {

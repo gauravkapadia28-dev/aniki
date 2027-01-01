@@ -197,7 +197,8 @@ class EraseTest {
                 text(601, "+995557650009"), text(602, "+995557650008"), text(603, "+995557650007"),
             ),
         )
-        assertEquals(4, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
+        // The number that is somebody else's by now comes along, as it does from the person's page.
+        assertEquals(4, erasure.erase(Meant.Person(listOf("Quokka Marlowe", "0555 7650009", "0555 7650007")), one.end).count)
         val left = raw("erase.db")
         assertTrue(listOf("Quokka", "557650009", "557650008").none { it in left } && "Somebody Else" in left && "+995557650007" in left)
     }

@@ -100,8 +100,8 @@ class Contacts(private val namesakes: Namesakes) : Errand(
 
         /** The contacts in the ledger, each as it was seen last. */
         fun kept(ledger: Ledger): List<Contact> = ledger.read(STREAM, 0, Long.MAX_VALUE / 2, Int.MAX_VALUE).sortedBy { it.id }
-            .map { Json.fields(Entry.text(it.entry.enc, it.entry.body)) }.associate { o -> "${o["name"]}" to (o["numbers"] as? List<*>).orEmpty().map { "$it" } }
-            .map { (name, numbers) -> Contact(name, numbers) }
+            .map { Json.fields(Entry.text(it.entry.enc, it.entry.body)) }.associateBy { "${it["name"]}" }
+            .map { (name, o) -> Contact(name, (o["numbers"] as? List<*>).orEmpty().map { "$it" }, (o["shared"] as? List<*>).orEmpty().map { "$it" }) }
     }
 }
 
