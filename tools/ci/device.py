@@ -619,6 +619,8 @@ BEHIND = {
     # Up to Android 12 one right stands for pictures, films and sound, and whoever asks for the first is noted for all three.
     "READ_EXTERNAL_STORAGE": {"photos"}, "READ_MEDIA_AUDIO": {"photos"},
     "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
+    # Once all files may be read, Android notes that in place of the pictures.
+    "MANAGE_EXTERNAL_STORAGE": {"photos"},
     "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "screen_totals", "data_use", "battery_diary"},
     "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"},
 }
@@ -1200,18 +1202,27 @@ def whole(name: str) -> None:
         if turn:
             scroll()
         now = nodes()
-        frames = [edges(n) for n in now if n.get("scrollable") == "true"] or [(0, 0, wide, 10**6)]
-        # What lies on the edge of a list goes on beyond it.
-        ends = {y for f in frames for y in (f[1], f[3])}
+        around = {id(child): n for n in now for child in n}
 
-        def halved(box) -> bool:
-            return any(abs(y - end) <= 2 for y in (box[1], box[3]) for end in ends)
+        def halved(n) -> bool:
+            """Whether it reaches to the edge of a list that it lies in, or beyond it, where it goes on."""
+            box, outer = edges(n), around.get(id(n))
+            while outer is not None:
+                if outer.get("scrollable") == "true":
+                    frame = edges(outer)
+                    # A lazy row doesn't say which way it goes, but it is low.
+                    sideways = "Horizontal" in (outer.get("class") or "") or frame[3] - frame[1] < 120 * dp
+                    first, last = (0, 2) if sideways else (1, 3)
+                    if box[first] <= frame[first] + 2 or box[last] >= frame[last] - 2:
+                        return True
+                outer = around.get(id(outer))
+            return False
 
         for n in now:
             box = edges(n)
-            if n.get("text") and not halved(box) and (box[3] - box[1] < 8 * dp or box[0] <= 0 or box[2] >= wide):
+            if n.get("text") and not halved(n) and (box[3] - box[1] < 8 * dp or box[0] <= 0 or box[2] >= wide):
                 cut.add(f"{n.get('text')[:40]} {box}")
-            if n.get("clickable") == "true" and not halved(box):
+            if n.get("clickable") == "true" and not halved(n):
                 if not described(n):
                     bare.add(f"{n.get('class')} {box}")
                 beside = box[0] <= 0 or box[2] >= wide
@@ -1395,7 +1406,10 @@ def two_versions() -> None:
     expect("What isn't understood is said (S7)", asked, [n.get("text") for n in nodes()][:20])
     sh("input keyevent KEYCODE_BACK")
     to_timeline()
-    expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: (top(), seek(lambda n: is_it(n, "Home and places")))[1], 60) and tap("Home and places", 5) and seek(says("so Aniki calls it home")), [n.get("text") for n in nodes()][:30])
+    # It is one of the three sentences at the top, or it stands under its area.
+    home = "so Aniki calls it home"
+    told = show("Portrait") and until(lambda: (top(), shows(home) or seek(lambda n: is_it(n, "Home and places")))[1], 60)
+    expect("The page of what Aniki understands has something from the first days (S6)", told and (shows(home) or tap("Home and places", 5) and seek(says(home))), [n.get("text") for n in nodes()][:30])
     picture("portrait")
     both = seek(lambda n: is_it(n, "With and without your entries")) and tap("With and without your entries", 5) and until(lambda: shows("Days that differ"), 60)
     expect("Both versions stand side by side in one place (V6)", both, [n.get("text") for n in nodes()][:30])
@@ -1478,13 +1492,13 @@ def by_swipe() -> None:
     y = centre(title)[1] if title is not None else h // 8
     sh(f"input swipe {w * 4 // 5} {y} {w // 5} {y} 400")
     expect("A swipe on the head of the page brings back the day after (S17)", before and until(lambda: head() == here, 10), f"{here} {before} {head()}")
-    chip = seek(lambda n: is_it(n, "Everything")) and find("Everything")
-    if chip is not None and chip is not False:
+    chip = find("Everything") if seek(lambda n: is_it(n, "Everything")) else None
+    if chip is not None:
         y = centre(chip)[1]
         sh(f"input swipe {w * 4 // 5} {y} {w // 5} {y} 400")
         time.sleep(1.5)
     top()
-    expect("A swipe along the kinds of things changes neither the date nor the page (S17)", chip and head() == here, f"{here} {head()}")
+    expect("A swipe along the kinds of things changes neither the date nor the page (S17)", chip is not None and head() == here, f"{here} {head()}")
 
 
 def to_timeline() -> None:
