@@ -2,6 +2,8 @@ package app.aniki.engine
 
 import app.aniki.core.Json
 import app.aniki.core.Streams
+import app.aniki.engine.six.Deriving
+import app.aniki.engine.six.Listing
 import app.aniki.engine.six.Pieces
 import java.security.MessageDigest
 
@@ -75,6 +77,7 @@ class Register private constructor(
     val measures: List<Measure>, val methods: List<Method>, val old: List<Method>, val refused: List<Refused>, /** Changes with every change of a measure. */ val print: String,
     val questions: List<Link> = emptyList(), val cases: List<Case> = emptyList(), val tools: List<Tool> = emptyList(),
     /** Everything that can take rows out of the readings. */ private val gatherings: Gathers = Gathers.NONE, /** What works out spells, by their names. */ val spells: Map<String, (Known) -> List<Spell>> = emptyMap(),
+    /** Everything that can list rows out of the weeks before. */ private val listings: Map<String, Listing> = emptyMap(), /** The text of each derived measure. */ private val texts: Map<String, String> = emptyMap(),
     /** Whether this is what the version alone knows. */ private val forAlone: Boolean = false,
 ) {
     private val byName = measures.associateBy { it.id }
@@ -85,10 +88,10 @@ class Register private constructor(
     fun method(id: String, version: Int): Method? = methods.firstOrNull { it.id == id && it.version == version } ?: old.firstOrNull { it.id == id && it.version == version }
 
     private val alone by lazy {
-        if (measures.none { m -> m.guna || m.ways.any { it.from == From.WORKED && it.entered } } && methods.none { it.guna } && questions.none { it.guna } && cases.none { it.guna } && gathers.asked.none(gatherings::entered)) this
+        if (measures.none { m -> m.guna || m.ways.any(::hidden) } && methods.none { it.guna } && questions.none { it.guna } && cases.none { it.guna } && gathers.asked.none(gatherings::entered) && derived.none { it.listing != null && entered(it.name) }) this
         else Register(
             measures.filter { !it.guna }.map { it.withoutWorkedFromEntries() }, methods.filter { !it.guna }, old.filter { !it.guna }, refused, print, questions.filter { !it.guna }, cases.filter { !it.guna }, tools,
-            gatherings, spells, forAlone = true,
+            gatherings, spells, listings, texts, forAlone = true,
         )
     }
 
@@ -97,13 +100,38 @@ class Register private constructor(
      * what was entered: a day without entries would look like one on which nothing happened.
      */
     val gathers: Gathers by lazy {
-        val names = (methods.flatMap { it.of } + cases.flatMap { it.of } + tools.flatMap { it.of }).filter { it.startsWith(Gathers.ROWS) }.mapTo(HashSet()) { it.removePrefix(Gathers.ROWS) } + Rows.ALWAYS
+        val names = (wanted + derived.flatMap { it.of }).filter { it.startsWith(Gathers.ROWS) }.map { it.removePrefix(Gathers.ROWS) }.filterTo(HashSet()) { it !in listings } + Rows.ALWAYS
         gatherings.asking(if (forAlone) names.filterNot(gatherings::entered).toSet() else names)
     }
 
+    /** All rows that an entry asks for, whether they are gathered or listed. */
+    val rows: Set<String> by lazy { gathers.asked + derived.filter { it.listing != null }.map { it.name.removePrefix(Gathers.ROWS) } }
+
+    /** What is read by everything but the derived numbers. */
+    private val wanted get() = methods.flatMap { it.of } + cases.flatMap { it.of } + tools.flatMap { it.of }
+
+    /** The numbers that are made of others, and the listings that something asks for, each after those that it reads. */
+    internal val derived: List<Derived> by lazy {
+        val out = LinkedHashMap<String, Derived>()
+        fun add(name: String) {
+            if (name in out) return
+            val measure = byName[name]?.takeIf { it.derived }
+            val listing = listings[name.removePrefix(Gathers.ROWS)].takeIf { measure == null && name.startsWith(Gathers.ROWS) }
+            if (measure == null && listing == null || listing != null && forAlone && entered(name)) return
+            val of = measure?.ways?.flatMapTo(LinkedHashSet()) { it.of } ?: listing!!.of
+            of.forEach(::add)
+            out[name] = Derived(name, of, print(listOf(name, texts[name].orEmpty(), measure?.ways.orEmpty().map { it.id }, of.sorted(), of.mapNotNull { out[it]?.print }).joinToString("\n")), measure, listing)
+        }
+        for (m in measures) add(m.id)
+        wanted.forEach(::add)
+        out.values.toList()
+    }
+
+    private fun entered(name: String) = entered(name, byName, gatherings, listings)
+
     /** A working that reads what was entered would take its absence for nothing there, so the version alone doesn't run it. */
     private fun Measure.withoutWorkedFromEntries(): Measure {
-        val some = ways.filterNot { it.from == From.WORKED && it.entered }
+        val some = ways.filterNot(::hidden)
         return if (some.size == ways.size) this else Measure(id, title, unit, some, words, family, high, low, search, guna, idea)
     }
 
@@ -114,6 +142,15 @@ class Register private constructor(
     val streams: Set<String> = measures.flatMap { m -> m.ways.flatMap { it.reads } }.toSet()
 
     companion object {
+        /** Whether the version alone doesn't know a way. */
+        private fun hidden(way: Way) = way.entered && (way.from == From.WORKED || way.from == From.DERIVED)
+
+        /** Whether something that is read can't be told without what is entered. */
+        private fun entered(name: String, measures: Map<String, Measure>, gathers: Gathers, listings: Map<String, Listing>): Boolean = when {
+            name.startsWith(Gathers.ROWS) -> name.removePrefix(Gathers.ROWS).let { row -> listings[row]?.of?.any { entered(it, measures, gathers, listings) } ?: gathers.entered(row) }
+            else -> measures[name]?.let { it.guna || it.ways.all(Way::entered) } == true
+        }
+
         /** Each has a file of its name, and a chapter without one is empty. `common` holds measures that several of them read. */
         val CHAPTERS = linkedMapOf(
             "common" to "For all chapters", "sleep" to "Sleep and rhythm", "heart" to "Heart, breathing and strain", "illness" to "When something is coming", "body" to "Body and movement", "food" to "Food and weight",
@@ -151,11 +188,11 @@ class Register private constructor(
          * Reads the files of some chapters and old versions whose file names are `<id>@<version>.json` (E34).
          * [computes] are the computations that a method can ask for. The files of [six], by their names, say themselves which chapter they belong to.
          */
-        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap(), six: Map<String, String> = emptyMap(), workings: Map<String, Reading> = Pieces.workings, gathers: Gathers = Gathers(), spells: Map<String, (Known) -> List<Spell>> = Pieces.spells): Register {
+        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap(), six: Map<String, String> = emptyMap(), workings: Map<String, Reading> = Pieces.workings, gathers: Gathers = Gathers(), spells: Map<String, (Known) -> List<Spell>> = Pieces.spells, derivings: Map<String, Deriving> = Pieces.derivings, listings: Map<String, Listing> = Pieces.listings): Register {
             val refused = ArrayList<Refused>()
             val measures = LinkedHashMap<String, Measure>()
             val methods = LinkedHashMap<String, Method>()
-            val prints = ArrayList<String>()
+            val prints = LinkedHashMap<String, String>()
             val questions = ArrayList<Link>()
             val cases = LinkedHashMap<String, Case>()
             val tools = LinkedHashMap<String, Tool>()
@@ -185,20 +222,23 @@ class Register private constructor(
             }
             // First all measures, because a method can read those of another chapter.
             for (c in chapters) each(c.chapter, c.measures) { f ->
-                val measure = measure(f, workings, gathers)
+                val measure = measure(f, workings, gathers, derivings)
                 f.done()
                 require(!c.six || measure.idea != null) { "it names no \"idea\"" }
                 require(measure.id !in measures) { "another measure has this name" }
                 measures[measure.id] = measure
-                prints += Json.write(f.all)
+                prints[measure.id] = Json.write(f.all)
             }
             fun known(id: String) = require(id in measures) { "nobody measures \"$id\"" }
 
             /** What an entry reads beside its measures is a kind with a name behind it, such as `rows:looks`. */
-            fun reads(of: List<String>) = of.forEach { one ->
+            fun reads(of: List<String>): Unit = of.forEach { one ->
                 val name = one.substringAfter(':', "")
                 when (one.substringBefore(':')) {
-                    "rows" -> gathers.reach(name)
+                    "rows" -> listings[name]?.let { listing ->
+                        round(one, measures, listings)
+                        listing.of.forEach { if (':' in it) reads(listOf(it)) else known(it) }
+                    } ?: gathers.reach(name)
                     "hours" -> require(name in Hours.NAMES) { "no course of a day is called \"$name\"" }
                     "spells" -> require(name in spells) { "nothing works out the spells \"$name\"" }
                     "texts" -> require(name in Rows.TEXTS) { "nobody writes \"$name\"" }
@@ -206,6 +246,30 @@ class Register private constructor(
                     "known" -> require(name in KNOWN) { "nobody knows \"$name\"" }
                     else -> throw IllegalArgumentException("nobody can read \"$one\"")
                 }
+            }
+            // A derived number that can't be worked out takes those with it that are made of it.
+            val from = chapters.flatMap { c -> c.measures.map { "${it["id"]}" to c.chapter } }.toMap()
+            while (true) {
+                val (gone, why) = measures.values.filter { it.derived }.firstNotNullOfOrNull { m ->
+                    try {
+                        round(m.id, measures, listings)
+                        for (one in m.ways.flatMap { it.of }) if (':' in one) reads(listOf(one)) else known(one)
+                        null
+                    } catch (e: IllegalArgumentException) {
+                        m.id to (e.message ?: "it can't be read")
+                    }
+                } ?: break
+                measures -= gone
+                prints -= gone
+                refused += Refused(from.getValue(gone), gone, why)
+            }
+            // One that rests on what only the version with entries knows isn't known to the other either. That can go on from number to number.
+            while (true) {
+                val more = measures.values.firstNotNullOfOrNull { m ->
+                    val ways = m.ways.map { w -> if (w.from == From.DERIVED && !w.guna && w.of.any { entered(it, measures, gathers, listings) }) w.forGuna() else w }
+                    if (ways == m.ways) null else Measure(m.id, m.title, m.unit, ways, m.words, m.family, m.high, m.low, m.search, m.guna || ways.all(::hidden), m.idea)
+                } ?: break
+                measures[more.id] = more
             }
             for (c in chapters) each(c.chapter, c.methods) { f ->
                 val method = method(c.chapter, f)
@@ -255,11 +319,18 @@ class Register private constructor(
                     refused += Refused((entry?.get("chapter") as? String) ?: "old", (entry?.get("id") as? String) ?: base.substringBefore('@'), e.message ?: "it can't be read")
                 }
             }
-            return Register(measures.values.toList(), methods.values.toList(), oldMethods.values.toList(), refused, print(prints.joinToString("\n")), questions, cases.values.toList(), tools.values.toList(), gathers, spells).let { all ->
+            return Register(measures.values.toList(), methods.values.toList(), oldMethods.values.toList(), refused, print(prints.values.joinToString("\n")), questions, cases.values.toList(), tools.values.toList(), gathers, spells, listings, prints).let { all ->
                 // Rows are written with the chapters, so these are written anew when something else is asked for.
                 val asked = all.gathers.asked - Rows.ALWAYS
-                if (asked.isEmpty()) all else Register(all.measures, all.methods, all.old, refused, print(prints.joinToString("\n") + asked.sorted().joinToString("") { "\nrows:$it" }), questions, all.cases, all.tools, gathers, spells)
+                if (asked.isEmpty()) all else Register(all.measures, all.methods, all.old, refused, print(prints.values.joinToString("\n") + asked.sorted().joinToString("") { "\nrows:$it" }), questions, all.cases, all.tools, gathers, spells, listings, prints)
             }
+        }
+
+        /** Refuses what can't be told before it is known itself. */
+        private fun round(name: String, measures: Map<String, Measure>, listings: Map<String, Listing>, path: List<String> = emptyList()) {
+            require(name !in path) { "\"$name\" goes round in a circle" }
+            val of = if (name.startsWith(Gathers.ROWS)) listings[name.removePrefix(Gathers.ROWS)]?.of else measures[name]?.ways?.flatMap { it.of }
+            of?.forEach { round(it, measures, listings, path + name) }
         }
 
         /** What of [Known] an entry can name. */
@@ -329,20 +400,28 @@ class Register private constructor(
             )
         }
 
-        private fun measure(f: Fields, workings: Map<String, Reading>, gathers: Gathers): Measure {
+        private fun measure(f: Fields, workings: Map<String, Reading>, gathers: Gathers, derivings: Map<String, Deriving>): Measure {
             val least = f.number("least")?.toDouble() ?: 0.5
-            val ways = f.objects("ways").map { entry -> Fields(entry).let { w -> way(w, least, workings, gathers).also { w.done() } } }
+            val ways = f.objects("ways").map { entry -> Fields(entry).let { w -> way(w, least, workings, gathers, derivings).also { w.done() } } }
             require(ways.isNotEmpty()) { "it has no way" }
             require(ways.map { it.id }.distinct().size == ways.size) { "two of its ways have the same name" }
+            require(ways.map { it.from == From.DERIVED }.distinct().size == 1) { "only some of its ways are derived" }
             val id = f.name()
-            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"), f.yes("search", true), f.yes("guna", false) || ways.all { it.from == From.WORKED && it.entered }, idea(f))
+            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"), f.yes("search", true), f.yes("guna", false) || ways.all(::hidden), idea(f))
         }
 
-        private fun way(f: Fields, least: Double, workings: Map<String, Reading>, gathers: Gathers): Way {
+        private fun way(f: Fields, least: Double, workings: Map<String, Reading>, gathers: Gathers, derivings: Map<String, Deriving>): Way {
             val from = f.one<From>("from")
             val stream = f.text("stream")
             val by = f.text("by")
-            require((from == From.WORKED) == (by != null)) { "only a worked way names its working in \"by\"" }
+            require((from == From.WORKED) == (by != null) || from == From.DERIVED) { "only a worked way names its working in \"by\"" }
+            if (from == From.DERIVED) {
+                require(by in derivings) { "nothing derives \"${by.orEmpty()}\"" }
+                val of = f.words("of")
+                require(of.isNotEmpty()) { "a derived way says in \"of\" what it reads" }
+                listOf("stream", "kind", "tie", "field", "role", "where", "unless", "none", "seen", "least", "take", "during").firstOrNull { it in f.all }?.let { throw IllegalArgumentException("a derived way has no \"$it\"") }
+                return Way(f.name(), f.need("title"), from, Take.LAST, emptyList(), 0.0, times = f.number("times")?.toDouble() ?: 1.0, by = by, deriving = derivings[by], of = of, guna = f.yes("guna", false))
+            }
             if (from == From.WORKED) {
                 require(by in workings) { "nothing works out \"$by\"" }
                 listOf("stream", "kind", "tie", "field", "role", "where", "unless", "none").firstOrNull { it in f.all }?.let { throw IllegalArgumentException("a worked way has no \"$it\"") }
