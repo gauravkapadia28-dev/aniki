@@ -14,6 +14,7 @@ import app.aniki.engine.Measure
 import app.aniki.engine.Method
 import app.aniki.engine.Register
 import app.aniki.engine.Result
+import app.aniki.engine.Rows
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.engine.Statement
@@ -92,8 +93,9 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         val last = made.dates()?.last
         val days = if (last == null) emptyList() else made.figures(id, last - DAYS, last).reversed()
         MeasureStory(
-            measure.title, measure.ways.mapIndexed { i, w -> (if (i == 0) "First" else "Or else") to "${w.title}, if it saw ${percent(w.least)} of ${part(w.during)}" },
-            days.map { f -> Hit(Page.figure(id, f.day), date(f.day), "${value(f, measure)}${notes(f).let { if (it.isEmpty()) "" else ", ${it.joinToString(", ")}" }}") },
+            measure.title, measure.ways.mapIndexed { i, w -> (if (i == 0) "First" else "Or else") to if (measure.derived) w.title else "${w.title}, if it saw ${percent(w.least)} of ${part(w.during)}" } +
+                listOfNotNull(if (measure.derived) "Made of" to measure.ways.flatMap { it.of }.distinct().joinToString(", ") { register.measure(it)?.title ?: Rows.title(it.substringAfter(':')) } else null),
+            days.map { f -> Hit(Page.figure(id, f.day), date(f.day), "${value(f, measure)}${notes(f, measure).let { if (it.isEmpty()) "" else ", ${it.joinToString(", ")}" }}") },
         )
     }
 
@@ -107,17 +109,26 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         FigureStory(
             measure.title,
             listOfNotNull("When" to date(day), "How much" to value(figure, measure), way?.let { "From" to it.title }) +
-                measure.ways.mapNotNull { w -> figure.seen[w.id]?.let { "Seen by ${w.title}" to "${percent(it)} of ${part(w.during)}" + if (it < w.least) ", too little" else "" } } +
-                notes(figure).map { "Mind that" to it },
-            if (span == null || from == null) emptyList() else way?.reads.orEmpty().filter { app.ledger.touched(listOf(it), from, span.to) }.sorted().map { Hit(Page.entries(it, from, span.to), Streams.describe(it).title, "The entries of that time, word for word") },
+                // How much of a day was seen stands at the numbers that one like this is made of.
+                measure.ways.filter { !measure.derived }.mapNotNull { w -> figure.seen[w.id]?.let { "Seen by ${w.title}" to "${percent(it)} of ${part(w.during)}" + if (it < w.least) ", too little" else "" } } +
+                notes(figure, measure).map { "Mind that" to it },
+            if (measure.derived) madeOf(measure, day) else if (span == null || from == null) emptyList() else way?.reads.orEmpty().filter { app.ledger.touched(listOf(it), from, span.to) }.sorted().map { Hit(Page.entries(it, from, span.to), Streams.describe(it).title, "The entries of that time, word for word") },
         )
+    }
+
+    /** The numbers that day has of what [measure] is made of. It can look at earlier days too, which stand on their own pages. */
+    private fun madeOf(measure: Measure, day: Long): List<Hit> {
+        val there = made.figures(day).associateBy { it.measure }
+        return measure.ways.flatMap { it.of }.distinct().mapNotNull(register::measure).map { Hit(Page.measure(it.id), it.title, there[it.id]?.let { f -> value(f, it) } ?: "Blank") }
     }
 
     /** What rests on some streams (T8), for the page of a source. */
     suspend fun restsOn(brings: List<String>): List<Hit> = withContext(Dispatchers.IO) {
         fun touches(streams: Set<String>) = streams.any { s -> brings.any { it == s || it.endsWith(".*") && s.startsWith(it.dropLast(1)) } }
-        val measures = register.measures.filter { m -> m.ways.any { touches(it.reads) } }
-        val names = measures.map { it.id }.toSet()
+        val names = register.measures.filter { m -> m.ways.any { touches(it.reads) } }.mapTo(HashSet()) { it.id }
+        // A number that is made of others rests on what they rest on.
+        do { val more = names.addAll(register.measures.filter { m -> m.ways.any { w -> w.of.any { it in names } } }.map { it.id }) } while (more)
+        val measures = register.measures.filter { it.id in names }
         measures.map { Hit(Page.measure(it.id), it.title, "A number for each day") } + register.methods.filter { m -> m.reads.flatten().any { it in names } }.map { Hit(Page.method(it.id), it.title, it.question) }
     }
 
@@ -162,8 +173,8 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     private fun span(ms: Double) = if (ms.roundToLong() == 0L) "0 min" else Checks.span(ms.roundToLong())
 
     /** What has to be known of a figure before anybody makes something of it. */
-    private fun notes(f: Figure): List<String> = listOfNotNull(
-        if (f.value != null) null else if (f.seen.isEmpty()) "nobody saw it" else "too little of it was seen", if (Mark.OPEN in f.marks) "the day isn't over" else null,
+    private fun notes(f: Figure, measure: Measure): List<String> = listOfNotNull(
+        if (f.value != null) null else if (measure.derived) (if (Mark.OPEN in f.marks) null else "something that it is made of was missing") else if (f.seen.isEmpty()) "nobody saw it" else "too little of it was seen", if (Mark.OPEN in f.marks) "the day isn't over" else null,
         if (Mark.THIN in f.marks) "thinly recorded" else null, if (Mark.SPARING in f.marks) "while saving the battery" else null,
     )
 
