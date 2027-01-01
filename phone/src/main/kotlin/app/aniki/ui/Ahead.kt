@@ -231,20 +231,16 @@ class Aheads(private val app: Aniki, private val story: Story, private val worke
         val rows = ArrayList<AheadRow>()
         when (mode) {
             Mode.TODAY -> {
-                val tonight = app.tonight.of(worked.side, now)
-                fun tonight(id: String): String? = tonight[id]?.takeIf { once("tonight $id") { app.leads.tonightLeads(worked.side, id) } }?.let { "probably ${worked.range(it.low, it.high, Register.own.measure(id)!!.unit)} by tonight" }
-                val steps = tonight("steps")
-                range("steps").let { r ->
-                    if (r == null && steps == null) return@let
-                    r?.let { ranges["steps"] = it }
-                    val count = Noticed(app, story).stepsCount(LedgerBook(app.ledger, now), Noticed.midnight(now), now)
-                    val title = if (count == null) "Steps" else "Steps, ${Plain.count(Math.round(count))} so far"
-                    rows += AheadRow(title, steps ?: "usually $r", Page.measure("steps"))
-                }
-                tonight("screen_hours")?.let { screen ->
-                    val soFar = made.figures("screen_hours").lastOrNull { it.day == last }?.value
-                    if (soFar != null) rows += AheadRow("At the screen, ${worked.value(soFar, Register.own.measure("screen_hours")!!.unit)} so far", screen, Page.measure("screen_hours"))
-                }
+                // Until the new day is worked out, the rest of the old one is no longer the rest of today.
+                val tonight = if (last == made.zones().day(now)) app.tonight.of(worked.side, now) else emptyMap()
+                fun tonight(id: String): String? = tonight[id]?.takeIf { once("tonight $id") { app.leads.tonightLeads(worked.side, id) } }?.let { worked.range(it.low, it.high, Register.own.measure(id)!!.unit) }
+                val steps = range("steps")
+                steps?.let { ranges["steps"] = it }
+                val screen = tonight("screen_hours")
+                rows += growing(
+                    Noticed(app, story).stepsCount(LedgerBook(app.ledger, now), Noticed.midnight(now), now), steps, tonight("steps"),
+                    if (screen == null) null else made.figures("screen_hours").lastOrNull { it.day == last }?.value?.let { worked.value(it, Register.own.measure("screen_hours")!!.unit) }, screen,
+                )
                 range("fell_asleep")?.let { r ->
                     ranges["fell_asleep"] = r
                     rows += AheadRow("Falling asleep", "usually $r", Page.measure("fell_asleep"))
@@ -310,7 +306,13 @@ class Aheads(private val app: Aniki, private val story: Story, private val worke
     private fun weekday(day: Long): String =
         DateUtils.formatDateRange(app, java.util.Formatter(), day * DAY, day * DAY, DateUtils.FORMAT_SHOW_WEEKDAY, "UTC").toString()
 
-    private companion object {
+    companion object {
+        /** What only grows until the night: the steps with their [usual] range or the forecast for [tonight], and the time at the screen only with its forecast. */
+        fun growing(steps: Double?, usual: String?, tonight: String?, screen: String?, screenTonight: String?): List<AheadRow> = listOfNotNull(
+            (tonight?.let { "probably $it by tonight" } ?: usual?.let { "usually $it" })?.let { AheadRow(if (steps == null) "Steps" else "Steps, ${Plain.count(Math.round(steps))} so far", it, Page.measure("steps")) },
+            if (screen == null || screenTonight == null) null else AheadRow("At the screen, $screen so far", "probably $screenTonight by tonight", Page.measure("screen_hours")),
+        )
+
         private const val MIN = 60_000L
         private const val DAY = 24 * 60 * MIN
         private const val YEAR = 366

@@ -1246,6 +1246,16 @@ def findings() -> None:
         sh("input keyevent KEYCODE_BACK")
         time.sleep(2)
     expect("And that it doesn't say why (S9)", seek(says("It says what goes together, not why.")), [n.get("text") for n in nodes()][:30])
+    # The weeks have their dates for a name, so the first of them is found by what it looks like.
+    weeks = show("Findings") and seek(lambda n: is_it(n, "Week by week")) and tap("Week by week", 3)
+    a_week = lambda n: re.fullmatch(r"\w+ \d+(, \d+)? to \w+ \d+(, \d+)?", n.get("text") or "")  # noqa: E731
+    opened = weeks and seek(a_week) and tap_on(a_week)
+    expect("A week has a page (S23)", opened and until(lambda: shows("From Monday to Sunday"), 15), [n.get("text") for n in nodes()][:30])
+    picture("a-week")
+    whole("a-week")
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    expect("Back from it, the fold is still open (S23)", until(lambda: any(map(a_week, nodes())) or seek(a_week), 10), [n.get("text") for n in nodes()][:30])
     sh("cmd uimode night yes")
     time.sleep(3)
     show("Findings")
@@ -2097,7 +2107,7 @@ def readable() -> None:
     for name in ("Sources", "Backup", "Checks and tests"):
         expect(f"In the dark and with large letters {name} can be reached (S11)", show(name))
         picture(f"dark-{name.lower().replace(' ', '-')}")
-    for scale, some in (("1.5", ("Now", "Timeline", "Portrait", "Recorder", "People")), ("2.0", ("Now", "Recorder"))):
+    for scale, some in (("1.5", ("Now", "Timeline", "Portrait", "Findings", "Recorder", "People")), ("2.0", ("Now", "Recorder"))):
         sh(f"settings put system font_scale {scale}")
         launch(6)
         for name in some:
