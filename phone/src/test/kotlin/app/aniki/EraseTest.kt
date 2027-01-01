@@ -10,6 +10,8 @@ import app.aniki.core.SeriesCodec
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
+import app.aniki.engine.Register
+import app.aniki.engine.Side
 import app.aniki.engine.Tie
 import app.aniki.made.Erasure
 import app.aniki.made.Both
@@ -209,6 +211,10 @@ class EraseTest {
         prefs.alike = mapOf("Quokka Marlowe" to setOf("0555 7650009"))
         assertEquals(1, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
         assertFalse("557650009" in raw("erase.db"))
+        // And by the number alone, as a text message writes it.
+        ledger.append(listOf(entry("phone.notices", t + 1, null, "id" to "q@1", "app" to "com.example.chat", "kind" to "msg", "from" to "Quokka Marlowe")))
+        assertEquals(1, erasure.erase(Meant.Person(listOf("+995557650009")), one.end).count)
+        assertFalse("Quokka" in raw("erase.db"))
     }
 
     @Test
@@ -244,6 +250,26 @@ class EraseTest {
         assertTrue("the recorder's own words stay", all().any { it.entry.stream == "recorder.source" })
         assertTrue(scribe.write())
         assertTrue("nobody was at the phone then", made.episodes(from, to, listOf(Kind.SESSION, Kind.WALK, Kind.CALL)).isEmpty())
+    }
+
+    /** The rows that were gathered go with the time that they are about. */
+    @Test
+    fun theRowsOfAnErasedDayAreGone() {
+        val register = Register.of(
+            mapOf("people" to """{ "measures": [], "methods": [ { "id": "asks", "title": "Asks", "question": "What is there?", "reads": [], "of": ["rows:looks", "rows:notices"], "compute": "asks", "view": "none", "days": 1, "expects": "Nothing", "origin": "a test" } ] }"""),
+            setOf("asks"),
+        )
+        val asking = Scribe(context, ledger, both, register) { one.end }
+        assertTrue(asking.write())
+        fun rows(name: String) = both.known(Side.WITH).rows(name)
+        val day = made.days(one.start + 10 * DAY, one.start + 11 * DAY).last()
+        val before = rows("looks")
+        assertTrue(before.getValue(day.number).isNotEmpty())
+        Erasure(context, ledger, both, asking, backup) { 120 }.erase(Meant.Stretch(day.from, day.to - 1), one.end)
+        assertTrue(asking.write() || rows("looks").isNotEmpty())
+        val after = rows("looks")
+        assertTrue(after[day.number].orEmpty().none { it.at in day.from until day.to })
+        assertEquals(before[day.number + 5].toString(), after[day.number + 5].toString())
     }
 
     @Test

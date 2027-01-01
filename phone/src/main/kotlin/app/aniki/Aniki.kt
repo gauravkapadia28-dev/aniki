@@ -77,7 +77,7 @@ class Aniki : Application(), Host {
         Ledger(this, "phone", "${Build.MANUFACTURER} ${Build.MODEL}", BuildConfig.VERSION_NAME)
     }
     val backup by lazy { Backup(this, ledger, prefs) }
-    val made by lazy { Both(this) }
+    val made by lazy { Both(this) { ledger } }
     val scribe by lazy { Scribe(this, ledger, made) }
     val labels by lazy { Labels(ledger) }
     val erasure by lazy { Erasure(this, ledger, made, scribe, backup) { recorder.zone(it) } }

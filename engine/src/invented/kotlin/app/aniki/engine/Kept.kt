@@ -2,7 +2,8 @@ package app.aniki.engine
 
 /** What the app keeps in its database, kept in memory: the chapters of both versions, and the results of the nights. */
 class Kept(
-    val chapters: Map<Side, List<Chapter>>, private val sources: List<String> = emptyList(), /** The same finished chapters with a source taken out. */ private val less: (Side, String) -> List<Chapter> = { _, _ -> emptyList() },
+    val chapters: Map<Side, List<Chapter>>, private val sources: List<String> = emptyList(), /** The ledger, for what is only read while somebody asks. */ private val book: Book? = null,
+    /** The same finished chapters with a source taken out. */ private val less: (Side, String) -> List<Chapter> = { _, _ -> emptyList() },
 ) : Results {
     /** One version for both, for a test that doesn't care. */
     constructor(chapters: List<Chapter>) : this(Side.entries.associateWith { chapters })
@@ -29,9 +30,23 @@ class Kept(
         private val atlas by lazy { Atlas(all.map(::Sighted)) }
         override val places get() = atlas.places
         private val directory by lazy { Directory(all.reversed().map { it.names }, all.flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct()) }
+        private val seen by lazy { side.of(book ?: Nothing) }
+        private val rows = HashMap<String, RowBook>()
+        private fun book(name: String) = rows.getOrPut(name) { RowBook(all.flatMap { it.rows }.filter { it.name == name }, directory.numbers(all.flatMap { c -> c.bonds.filter { it.tie == Tie.PERSON }.map { it.name } }.distinct())) }
+        override fun rows(name: String) = book(name).byDate
+        override fun stateAt(name: String, at: Long) = book(name).at(at)
+        override val holidays by lazy { Rows.holidays(book("plans").every) }
+        override fun texts(name: String, from: Long, to: Long) = Rows.texts(seen, name, from, to)
+        override val apps by lazy { Rows.apps(seen.read("phone.installed", 0, Long.MAX_VALUE / 2)) }
+        override fun nameOf(stream: String, field: String, number: Double) = Rows.nameOf(seen, stream, field, number)
         override fun ties(tie: Tie) = all.flatMap { c -> c.bonds.filter { it.tie == tie } }.map { it.by(directory) }
         override fun episodes(kind: Kind) = all.flatMap { c -> c.episodes.filter { it.kind == kind && !c.wrong.holds(it) }.map { atlas.across(c.number, it) } }
         override fun stays(role: Role) = all.flatMap { c -> c.episodes.filter { it.kind == Kind.STAY && !c.wrong.holds(it) && c.roles[it.what?.toIntOrNull()]?.first == role }.map { atlas.across(c.number, it) } }
+    }
+
+    private object Nothing : Book {
+        override fun read(stream: String, from: Long, to: Long) = emptyList<Page>()
+        override fun lives() = emptyList<app.aniki.core.Life>()
     }
 
     override fun stamp(side: Side) = "$state"
@@ -64,12 +79,12 @@ class Kept(
     companion object {
         /** All chapters of somebody, and a night's work on them. [book] is what is left of their ledger. */
         fun of(one: Invented, book: Book = one, register: Register = Register.own, now: Long = one.end): Kept {
-            fun all(side: Side) = Chronicle(side.of(book), one.start, register.on(side).measures).let { c -> (Chronicle.number(one.start)..Chronicle.number(now - 1)).map { c.write(it, now) } }
+            fun all(side: Side) = Chronicle(side.of(book), one.start, register.on(side).measures, register.on(side).gathers).let { c -> (Chronicle.number(one.start)..Chronicle.number(now - 1)).map { c.write(it, now) } }
             val chapters = Side.entries.associateWith(::all)
-            fun less(side: Side, source: String) = Chronicle(side.of(Less(book, source)), one.start, register.on(side).measures).let { c ->
-                chapters.getValue(side).filter { it.settled }.takeLast(Less.CHAPTERS).map { c.write(it.number, now) }
+            fun less(side: Side, source: String) = Chronicle(side.of(Less(book, source)), one.start, register.on(side).measures, register.on(side).gathers).let { c ->
+                chapters.getValue(side).filter { it.settled }.takeLast(Less.CHAPTERS).map { c.write(it.number, now, rows = false) }
             }
-            return Kept(chapters, Less.sources(register.measures), ::less).also { Night(register, it).work() }
+            return Kept(chapters, Less.sources(register.measures), book, ::less).also { Night(register, it).work() }
         }
     }
 }

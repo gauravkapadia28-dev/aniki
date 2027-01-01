@@ -7,6 +7,8 @@ import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.State
 import app.aniki.record.sources.Paired
+import app.aniki.ui.Log
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +68,17 @@ class PairedTest {
         pair(WATCH, BUDS)
         one.round()
         assertEquals("it is asked again on the next round, and not only the next day", 2, names().size)
+    }
+
+    /** T5: also one that hasn't connected for as long as Aniki has been there. */
+    @Test
+    fun everyPairedDeviceCanBeLeftOut() {
+        ready()
+        pair(WATCH, BUDS)
+        one.start()
+        val app = one.app as Aniki
+        app.ledger.append(one.entries())
+        assertEquals(listOf("${BUDS.first}|Example Buds", "${WATCH.first}|Example Watch"), runBlocking { Log(app).choices(Part.DEVICE) }.map { it.key })
     }
 
     @Test
