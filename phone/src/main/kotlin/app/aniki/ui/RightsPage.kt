@@ -1,5 +1,6 @@
 package app.aniki.ui
 
+import android.app.AlarmManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.PermissionInfo
@@ -100,13 +101,22 @@ class RightsBook(private val context: Context) {
         }
     }
 
+    /** What each of Aniki's apps asks Android for. One that isn't installed is missing. */
+    private val asked: Map<App, Set<String>> by lazy {
+        App.entries.mapNotNull { app -> runCatching { app to apps.getPackageInfo(app.id, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toSet() }.getOrNull() }.toMap()
+    }
+
     private fun state(name: String, app: App): String {
+        val some = asked[app] ?: return "not installed"
+        // The list is ahead of the apps in places, and some rights are asked for on older Androids only.
+        if (name !in some) return "not asked for"
         // Before Android 14 Health Connect is an app and keeps its rights itself.
-        if (".health." in name && Build.VERSION.SDK_INT < 34) return "Health Connect knows"
-        // For these two the switch in Android's settings counts.
+        if (".health." in name && Build.VERSION.SDK_INT < 34) return "see Health Connect"
+        // For these the switch in Android's settings counts.
         val given = when {
             app == App.ANIKI && name == android.Manifest.permission.PACKAGE_USAGE_STATS -> PhoneNeed.USAGE.met(context)
             app == App.ANIKI && name == android.Manifest.permission.MANAGE_EXTERNAL_STORAGE -> PhoneNeed.FILES.met(context)
+            app == App.ANIKI && name == android.Manifest.permission.SCHEDULE_EXACT_ALARM -> context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
             app == App.ANIKI -> context.has(name)
             else -> apps.checkPermission(name, app.id) == PackageManager.PERMISSION_GRANTED
         }

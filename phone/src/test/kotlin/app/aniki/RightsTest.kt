@@ -89,6 +89,10 @@ class RightsTest {
         )
         val story = book.story()
         assertTrue("with nothing allowed, the page is there and says so", story.used.first().lines.any { it.state == "not given" })
+        fun state(app: String, name: String) = story.used.first { it.app == app }.lines.first { name in it.names }.state
+        assertEquals("not given", state("app.aniki", "READ_CONTACTS"))
+        assertEquals("what no version asks for yet wasn't refused", "not asked for", state("app.aniki", "health.READ_MENSTRUATION"))
+        assertEquals("not installed", state("app.aniki.companion", "READ_SMS"))
         assertEquals("start a tune", story.others.first { it.app.contains("tune") }.lines.single().why)
         assertFalse(story.used.flatMap { it.lines }.any { it.names.any { name -> name.startsWith("android.permission.") } })
     }

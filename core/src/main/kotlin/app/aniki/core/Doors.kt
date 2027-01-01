@@ -235,7 +235,7 @@ object Doors {
         Use("Its own rights, and asking for them", listOf("android.app.AppOpsManager", "android.os.PowerManager.isIgnoringBatteryOptimizations", "android.content.pm.PackageManager.isAutoRevokeWhitelisted", "androidx.health.connect.client.PermissionController"), listOf("PhoneNeedKt", "NeedKt", "MainActivity")),
         Use(
             "The rights that the phone knows, which app made them and which of them Aniki's apps have, for the page that lists them one by one. The test report gets one number from it, and nothing is kept",
-            listOf("android.content.pm.PackageManager.getInstalledPackages", "android.content.pm.PackageManager.checkPermission", "android.content.pm.PackageManager.getApplicationInfo", "android.content.pm.PackageManager.getApplicationLabel", "android.content.pm.PermissionInfo", "android.content.Context.getAssets", "android.content.res.AssetManager"),
+            listOf("android.content.pm.PackageManager.getInstalledPackages", "android.content.pm.PackageManager.getPackageInfo", "android.content.pm.PackageManager.checkPermission", "android.content.pm.PackageManager.getApplicationInfo", "android.content.pm.PackageManager.getApplicationLabel", "android.content.pm.PermissionInfo", "android.content.Context.getAssets", "android.content.res.AssetManager"),
             listOf("RightsBook"),
         ),
         Use("Whether the list of files may be read", listOf("android.os.Environment.isExternalStorageManager"), listOf("PhoneNeed")),

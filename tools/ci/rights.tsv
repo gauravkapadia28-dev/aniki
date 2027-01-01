@@ -5,9 +5,9 @@ android.permission.WRITE_CALENDAR	not	-	It changes your calendar
 android.permission.READ_CALL_LOG	used	app.aniki	Who called, when and how long
 android.permission.WRITE_CALL_LOG	not	-	It changes the call list
 android.permission.READ_SMS	used	app.aniki.companion	Text messages
-android.permission.RECEIVE_SMS	not	-	The texts are read from the phone’s list anyway, and the arrival shows as a notification
-android.permission.RECEIVE_MMS	not	-	The texts are read from the phone’s list anyway, and the arrival shows as a notification
-android.permission.RECEIVE_WAP_PUSH	not	-	The texts are read from the phone’s list anyway, and the arrival shows as a notification
+android.permission.RECEIVE_SMS	not	-	The texts are read from the phone's list anyway, and the arrival shows as a notification
+android.permission.RECEIVE_MMS	not	-	The texts are read from the phone's list anyway, and the arrival shows as a notification
+android.permission.RECEIVE_WAP_PUSH	not	-	The texts are read from the phone's list anyway, and the arrival shows as a notification
 android.permission.SEND_SMS	not	-	It sends messages in your name
 android.permission.READ_CELL_BROADCASTS	used	app.aniki	Public warnings that your phone received, with their time
 android.permission.GET_ACCOUNTS	not	-	The list of apps tells the same, and the names of accounts are addresses
@@ -33,8 +33,8 @@ android.permission.READ_MEDIA_AUDIO	used	app.aniki	How long your sound recording
 android.permission.READ_MEDIA_VISUAL_USER_SELECTED	not	-	Aniki has the whole list
 android.permission.WRITE_EXTERNAL_STORAGE	not	-	They change files
 android.permission.MANAGE_MEDIA	not	-	They change files
-android.permission.RECORD_AUDIO	not	-	Not used for now
-android.permission.CAMERA	not	-	Not used for now
+android.permission.RECORD_AUDIO	not	-	Aniki uses neither for now
+android.permission.CAMERA	not	-	Aniki uses neither for now
 android.permission.MODIFY_AUDIO_SETTINGS	not	-	It changes the sound
 android.permission.RECEIVE_SANDBOX_TRIGGER_AUDIO	not	-	It hands over sound from the microphone
 android.permission.MEDIA_ROUTING_CONTROL	not	-	It moves sound to other devices
@@ -43,7 +43,7 @@ android.permission.SET_MEDIA_KEY_LISTENER	not	-	It takes the keys away from othe
 android.permission.ACCESS_FINE_LOCATION	used	app.aniki	Where you are, while location is on, and the networks that Android found anyway
 android.permission.ACCESS_COARSE_LOCATION	used	app.aniki	Where you are, while location is on, and the networks that Android found anyway
 android.permission.ACCESS_BACKGROUND_LOCATION	used	app.aniki	Where you are, while location is on, and the networks that Android found anyway
-android.permission.USE_LOCATION_BUTTON	not	-	Aniki has the wider right
+android.permission.USE_LOCATION_BUTTON	not	-	It gives the place once, on a tap. Aniki has the right that covers this
 android.permission.ACCESS_LOCATION_EXTRA_COMMANDS	not	-	It gives orders to the GPS
 android.permission.ACCESS_NETWORK_STATE	used	app.aniki	Which connection the phone is on
 android.permission.ACCESS_WIFI_STATE	used	app.aniki	Which connection the phone is on
@@ -53,7 +53,7 @@ android.permission.CHANGE_WIFI_MULTICAST_STATE	not	-	They change connections, an
 android.permission.INTERNET	not	-	No internet and no connection
 android.permission.ACCESS_LOCAL_NETWORK	not	-	No internet and no connection
 android.permission.MANAGE_IPSEC_TUNNELS	not	-	No internet and no connection
-android.permission.USE_LOOPBACK_INTERFACE	not	-	It lets apps on one phone talk through the network. Aniki’s apps have a way of their own
+android.permission.USE_LOOPBACK_INTERFACE	not	-	It lets apps on one phone talk through the network. Aniki's apps have a way of their own
 android.permission.BLUETOOTH_CONNECT	used	app.aniki	Which devices connect and are paired
 android.permission.BLUETOOTH	not	-	They count only up to Android 11
 android.permission.BLUETOOTH_ADMIN	not	-	They count only up to Android 11
@@ -63,8 +63,8 @@ android.permission.RANGING	not	-	They search by radio, and Aniki never does
 android.permission.UWB_RANGING	not	-	They search by radio, and Aniki never does
 android.permission.BLUETOOTH_ADVERTISE	not	-	It makes the phone call out
 android.permission.NFC	not	-	It reads a tag only while Aniki is open
-android.permission.NFC_TRANSACTION_EVENT	not	-	It answers only apps that the card names
-android.permission.NFC_PREFERRED_PAYMENT_INFO	not	-	It tells which payment service is set, and payments aren’t recorded
+android.permission.NFC_TRANSACTION_EVENT	not	-	Only apps that a card in the phone names get an answer
+android.permission.NFC_PREFERRED_PAYMENT_INFO	not	-	It tells which payment service is set, and payments aren't recorded
 android.permission.TRANSMIT_IR	not	-	They send to devices or read input devices raw
 android.permission.ACCESS_HID	not	-	They send to devices or read input devices raw
 android.permission.READ_NEARBY_STREAMING_POLICY	not	-	It says nothing about you
@@ -77,8 +77,8 @@ android.permission.REQUEST_COMPANION_PROFILE_MEDICAL	not	-	You would have to pic
 android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE	not	-	You would have to pick each device, and it searches by Bluetooth. The devices that connect tell the same
 android.permission.DELIVER_COMPANION_MESSAGES	not	-	You would have to pick each device, and it searches by Bluetooth. The devices that connect tell the same
 android.permission.ACTIVITY_RECOGNITION	used	app.aniki	Steps
-android.permission.BODY_SENSORS	not	-	The phone has none, and the watch’s readings come through Health Connect
-android.permission.BODY_SENSORS_BACKGROUND	not	-	The phone has none, and the watch’s readings come through Health Connect
+android.permission.BODY_SENSORS	not	-	The phone has no such sensor, and the watch's readings come through Health Connect
+android.permission.BODY_SENSORS_BACKGROUND	not	-	The phone has no such sensor, and the watch's readings come through Health Connect
 android.permission.HIGH_SAMPLING_RATE_SENSORS	not	-	Walking and trembling lie far below 100 times a second
 android.permission.EYE_TRACKING_COARSE	not	-	They belong to headsets. The phone has nothing that answers
 android.permission.EYE_TRACKING_FINE	not	-	They belong to headsets. The phone has nothing that answers
@@ -91,14 +91,14 @@ android.permission.PACKAGE_USAGE_STATS	used	app.aniki	Which apps you use, and wh
 android.permission.DUMP	used	app.aniki	Reports of the system: the battery diary, who used location, microphone and camera, and tries to unlock
 android.permission.ACCESS_AMBIENT_LIGHT_STATS	used	app.aniki	Light around the screen, by day
 android.permission.QUERY_ALL_PACKAGES	used	app.aniki	Which apps are on the phone
-android.permission.QUERY_ADVANCED_PROTECTION_MODE	used	app.aniki.reader	Whether Android’s Advanced Protection keeps the reader off
+android.permission.QUERY_ADVANCED_PROTECTION_MODE	used	app.aniki.reader	Whether Android's Advanced Protection keeps the reader off
 android.permission.ACCESS_NOTIFICATIONS	not	-	The cable can set the switch for it, but Android asks for the right itself, which only system apps have. The companion hears them all
 android.permission.GET_APP_OPS_STATS	not	-	A report that Aniki reads has more, with one right less
 android.permission.BATTERY_STATS	not	-	The battery diary has it
 android.permission.BRIGHTNESS_SLIDER_USAGE	not	-	The settings source notes each change
 android.permission.GET_PROCESS_STATE_AND_OOM_SCORE	not	-	The app log has it for all moments
 android.permission.ACCESS_BROADCAST_RESPONSE_STATS	not	-	It has only sums, and the companion sees each case
-android.permission.ACCESS_FINE_POWER_MONITORS	not	-	It says nothing about you. It may help G10’s builders to measure
+android.permission.ACCESS_FINE_POWER_MONITORS	not	-	It tells what each part of the phone draws from the battery, and nothing about you
 android.permission.READ_LOGS	not	-	Android asks you again at each look, and it holds technical lines
 android.permission.READ_DROPBOX_DATA	not	-	They say nothing about you
 android.permission.READ_UPDATE_ENGINE_LOGS	not	-	They say nothing about you
@@ -108,18 +108,18 @@ android.permission.LOADER_USAGE_STATS	not	-	It is for app stores
 android.permission.READ_INSTALL_SESSIONS	not	-	The list of installed apps has them a moment later
 android.permission.READ_SYNC_SETTINGS	not	-	It says when a service fetched something and nothing about you
 android.permission.READ_SYNC_STATS	not	-	It says when a service fetched something and nothing about you
-android.permission.GET_TASKS	not	-	Android gives other apps’ tasks to nobody any more
+android.permission.GET_TASKS	not	-	Android gives other apps' tasks to nobody any more
 android.permission.ACCESS_HIDDEN_PROFILES	not	-	It works only for a home screen
 android.permission.READ_COLOR_ZONES	not	-	They are for televisions
 android.permission.APPLY_PICTURE_PROFILE	not	-	They are for televisions
-android.permission.DETECT_SCREEN_CAPTURE	not	-	It tells of Aniki’s screens alone. Screenshots of other apps come with your files
-android.permission.DETECT_SCREEN_RECORDING	not	-	It tells of Aniki’s screens alone. Screenshots of other apps come with your files
+android.permission.DETECT_SCREEN_CAPTURE	not	-	It tells of Aniki's screens alone. Screenshots of other apps come with your files
+android.permission.DETECT_SCREEN_RECORDING	not	-	It tells of Aniki's screens alone. Screenshots of other apps come with your files
 android.permission.READ_USER_DICTIONARY	not	-	Since Android 6 only keyboards and spell checkers get an answer
 android.permission.READ_ASSIST_STRUCTURE_SCREEN_CONTENT	not	-	Aniki would have to be your assistant. The reader sees more
 android.permission.CAPTURE_KEYBOARD	not	-	It works only while Aniki is in front
-android.permission.USE_BIOMETRIC	used	app.aniki	Aniki’s own lock
-android.permission.USE_FINGERPRINT	not	-	The older form of the same
-android.permission.SMS_FINANCIAL_TRANSACTIONS	not	-	The texts are read already, and payments aren’t needed
+android.permission.USE_BIOMETRIC	used	app.aniki	Aniki's own lock
+android.permission.USE_FINGERPRINT	not	-	The older form of the right for Aniki's own lock
+android.permission.SMS_FINANCIAL_TRANSACTIONS	not	-	The texts are read already, and payments aren't needed
 android.permission.MANAGE_HEADLESS_SYSTEM_USER_ALLOWLISTS	not	-	Aniki is for one person and one profile
 android.permission.ACCESS_BLOBS_ACROSS_USERS	not	-	Aniki is for one person and one profile
 android.permission.INTERACT_ACROSS_USERS	not	-	Aniki is for one person and one profile
@@ -136,18 +136,18 @@ android.permission.USE_EXACT_ALARM	used	app.aniki	To keep recording
 android.permission.SCHEDULE_EXACT_ALARM	used	app.aniki	To keep recording
 android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS	used	app.aniki	To keep recording
 android.permission.WRITE_SECURE_SETTINGS	used	app.aniki.reader	The reader alone, only to switch itself on again on your tap
-android.permission.FOREGROUND_SERVICE_CAMERA	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_MICROPHONE	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_DATA_SYNC	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_FILE_MANAGEMENT	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_HEALTH	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_PHONE_CALL	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
-android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED	not	-	Each lets an app go on in the background for a purpose that Aniki doesn’t have
+android.permission.FOREGROUND_SERVICE_CAMERA	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_MICROPHONE	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_DATA_SYNC	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_FILE_MANAGEMENT	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_HEALTH	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_PHONE_CALL	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
+android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED	not	-	Each lets an app go on in the background for a purpose that Aniki doesn't have
 android.permission.RUN_USER_INITIATED_JOBS	not	-	It is for long downloads
 android.permission.SYSTEM_ALERT_WINDOW	not	-	The reader counts taps and scrolls. A layer over other apps makes some of them refuse to work
 android.permission.SYSTEM_APPLICATION_OVERLAY	not	-	They place windows
