@@ -231,7 +231,7 @@ class Night(
         while (true) {
             val (next, side) = due().firstOrNull() ?: return 0
             // A rival tells of what the usual ones foretell, so those of its side go before it.
-            val method = if (!next.rival) next else due().firstOrNull { (m, s) -> s == side && m.compute in USUALS }?.first ?: next
+            val method = if (!next.rival) next else due().firstOrNull { (m, s) -> s == side && m.compute in Forecasts.USUALS }?.first ?: next
             val before = method.compute in Forecasts.FORMS && early.remove(side) && stamps[phases!!.id to side] != stamp(phases, now.getValue(side)) { null } && phases to side !in done
             if (!if (before) run(phases!!, side) else run(method, side)) return due().size
         }
@@ -263,7 +263,7 @@ class Night(
 
     private val Method.rival get() = "*" in foretells
 
-    private fun foretold(side: Side, known: Known): List<Foretold> = mine.getValue(side).filter { it.compute in USUALS }.flatMap { method ->
+    private fun foretold(side: Side, known: Known): List<Foretold> = mine.getValue(side).filter { it.compute in Forecasts.USUALS }.flatMap { method ->
         val last = results.last(method.id, side) ?: return@flatMap emptyList()
         listOf(Forecasts.DAY, Forecasts.WEEK).flatMap { view -> Forecasts.rows(method, last, view, known::figures).filter { it.low != null }.map { Foretold(it.measure!!, view) } }
     }.distinct()
@@ -375,9 +375,6 @@ class Night(
     private companion object {
         /** So many days without a figure, and a measure is taken to have stopped. */
         const val SILENT = 28
-
-        /** Those whose ranges say what is usual. */
-        val USUALS = setOf("usual", "usual_week")
     }
 
     /** What a method sees of what is known. Rows, spells and texts that its entry doesn't name are an error, or nobody would gather them. */
