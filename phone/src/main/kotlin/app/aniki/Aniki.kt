@@ -52,6 +52,7 @@ import app.aniki.record.sources.Photos
 import app.aniki.record.sources.Places
 import app.aniki.record.sources.SamsungExports
 import app.aniki.record.sources.Screen
+import app.aniki.record.sources.ScreenTotals
 import app.aniki.record.sources.SensorList
 import app.aniki.record.sources.Steps
 import app.aniki.record.sources.TextsKept
@@ -68,7 +69,7 @@ class Aniki : Application(), Host {
         Ledger(this, "phone", "${Build.MANUFACTURER} ${Build.MODEL}", BuildConfig.VERSION_NAME)
     }
     val backup by lazy { Backup(this, ledger, prefs) }
-    val made by lazy { Both(this) }
+    val made by lazy { Both(this) { ledger } }
     val scribe by lazy { Scribe(this, ledger, made) }
     val labels by lazy { Labels(ledger) }
     val erasure by lazy { Erasure(this, ledger, made, scribe, backup) { recorder.zone(it) } }
@@ -129,6 +130,7 @@ class Aniki : Application(), Host {
             Screen(),
             Apps(),
             AppTotals(),
+            ScreenTotals(),
             AppData(),
             AndroidsDiary(),
             Audio(),

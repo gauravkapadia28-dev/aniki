@@ -10,6 +10,8 @@ import app.aniki.core.SeriesCodec
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
+import app.aniki.engine.Register
+import app.aniki.engine.Side
 import app.aniki.engine.Tie
 import app.aniki.made.Erasure
 import app.aniki.made.Both
@@ -20,7 +22,9 @@ import app.aniki.record.Prefs
 import app.aniki.record.Restore
 import app.aniki.record.Shelf
 import app.aniki.record.sources.AppTotalRow
+import app.aniki.record.sources.ScreenTotalRow
 import app.aniki.record.sources.appTotals
+import app.aniki.record.sources.screenTotals
 import app.aniki.store.Erased
 import app.aniki.store.Joined
 import app.aniki.store.Ledger
@@ -197,6 +201,26 @@ class EraseTest {
         assertTrue("nobody was at the phone then", made.episodes(from, to, listOf(Kind.SESSION, Kind.WALK, Kind.CALL)).isEmpty())
     }
 
+    /** The rows that were gathered go with the time that they are about. */
+    @Test
+    fun theRowsOfAnErasedDayAreGone() {
+        val register = Register.of(
+            mapOf("people" to """{ "measures": [], "methods": [ { "id": "asks", "title": "Asks", "question": "What is there?", "reads": [], "of": ["rows:looks", "rows:notices"], "compute": "asks", "view": "none", "days": 1, "expects": "Nothing", "origin": "a test" } ] }"""),
+            setOf("asks"),
+        )
+        val asking = Scribe(context, ledger, both, register) { one.end }
+        assertTrue(asking.write())
+        fun rows(name: String) = both.known(Side.WITH).rows(name)
+        val day = made.days(one.start + 10 * DAY, one.start + 11 * DAY).last()
+        val before = rows("looks")
+        assertTrue(before.getValue(day.number).isNotEmpty())
+        Erasure(context, ledger, both, asking, backup) { 120 }.erase(Meant.Stretch(day.from, day.to - 1), one.end)
+        assertTrue(asking.write() || rows("looks").isNotEmpty())
+        val after = rows("looks")
+        assertTrue(after[day.number].orEmpty().none { it.at in day.from until day.to })
+        assertEquals(before[day.number + 5].toString(), after[day.number + 5].toString())
+    }
+
     @Test
     fun aPlaceCannotBeFoundAnyMore() {
         val atlas = made.atlas()
@@ -289,6 +313,18 @@ class EraseTest {
         val erased = ledger.newest("recorder.erased")!!.entry.t0
         assertEquals(0, ledger.append(totals(one.end + DAY, erased, *listed)))
         assertEquals("the ledger knows it too", 0, ledger.append(totals(one.end + DAY, null, *listed)))
+    }
+
+    @Test
+    fun erasingAStretchTakesEveryTotalOfTheScreenThatTouchesIt() {
+        val from = one.start + 20 * DAY + 14 * HOUR
+        val listed = listOf("year" to one.start - 40 * DAY, "month" to one.start - 25 * DAY, "month" to one.start + 5 * DAY, "week" to one.start + 18 * DAY, "week" to one.start + 25 * DAY)
+        fun totals(now: Long, erased: Long?) = screenTotals(listed.map { (span, begin) -> ScreenTotalRow(span, begin, false, 9, HOUR) }, now, erased) { 120 }
+        val now = one.start + 400 * DAY
+        assertEquals(5, ledger.append(totals(now, null)))
+        erasure.erase(Meant.Stretch(from, from + HOUR), one.end)
+        assertEquals(setOf("month:${one.start - 25 * DAY}", "week:${one.start + 25 * DAY}"), kept("phone.screen_totals"))
+        assertEquals("the ledger knows them", 0, ledger.append(totals(now + DAY, null)))
     }
 
     @Test
