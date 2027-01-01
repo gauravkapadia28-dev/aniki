@@ -3,7 +3,11 @@ package app.aniki.engine
 private const val HOUR = 3_600_000L
 
 /** One time the screen was on. [used] when it was unlocked or an app was in front, and not only lit up. */
-class Look(val from: Long, val to: Long, val used: Boolean, val apps: List<Pair<String, Long>>, val entries: Set<Long>) {
+class Look(
+    val from: Long, val to: Long, val used: Boolean, val apps: List<Pair<String, Long>>, val entries: Set<Long>,
+    /** When it was unlocked, if that was heard. */ val unlocked: Long? = null,
+    /** The apps one after another, each for as long as it stayed in front. */ val uses: List<Pair<String, Span>> = emptyList(),
+) {
     val span get() = Span(from, to)
 }
 
@@ -21,6 +25,9 @@ class Looks(val all: List<Look>, val known: List<Span>) {
 
         /** No look lasts longer. One that seems to has lost its end. */
         private const val LONGEST = 6 * HOUR
+
+        /** So long another thing can lie between two screens of one app. */
+        private const val GLANCE = 1_000L
 
         fun of(book: Book, from: Long, to: Long): Looks {
             val log = book.read("phone.apps", from, to)
@@ -59,7 +66,9 @@ class Looks(val all: List<Look>, val known: List<Span>) {
             private var last = 0L
             private var used = false
             private var app: Pair<String, Long>? = null
-            private var apps = ArrayList<Pair<String, Long>>()
+            private var unlocked: Long? = null
+            private var uses = ArrayList<Pair<String, Span>>()
+            private var times = LinkedHashMap<String, Long>()
             private var entries = LinkedHashSet<Long>()
 
             fun lit(t: Long, id: Long) {
@@ -71,6 +80,7 @@ class Looks(val all: List<Look>, val known: List<Span>) {
             fun unlocked(t: Long, id: Long) {
                 if (since == null) since = t
                 used = true
+                unlocked = unlocked ?: t
                 note(t, id)
             }
 
@@ -84,7 +94,12 @@ class Looks(val all: List<Look>, val known: List<Span>) {
             }
 
             fun back(t: Long) {
-                app?.let { (name, from) -> if (t > from) apps += name to t - from }
+                app?.let { (name, from) ->
+                    val before = uses.lastOrNull()
+                    // An app goes from one of its screens to the next without anybody having left it.
+                    if (t > from) if (before?.first == name && from - before.second.to < GLANCE) uses[uses.size - 1] = name to Span(before.second.from, t) else uses += name to Span(from, t)
+                    if (t > from) times.merge(name, t - from, Long::plus)
+                }
                 app = null
                 last = maxOf(last, t)
             }
@@ -103,11 +118,13 @@ class Looks(val all: List<Look>, val known: List<Span>) {
 
             fun end() {
                 val from = since
-                if (from != null && last > from) out += Look(from, last, used, apps.groupBy({ it.first }, { it.second }).map { it.key to it.value.sum() }.sortedByDescending { it.second }, entries)
+                if (from != null && last > from) out += Look(from, last, used, times.map { it.key to it.value }.sortedByDescending { it.second }, entries, unlocked, uses)
                 since = null
                 used = false
                 app = null
-                apps = ArrayList()
+                unlocked = null
+                uses = ArrayList()
+                times = LinkedHashMap()
                 entries = LinkedHashSet()
             }
         }
