@@ -1,5 +1,6 @@
 package app.aniki
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.view.View
 import android.widget.FrameLayout
@@ -18,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** S24, B2: when the widget is drawn, and what can be seen on it. */
@@ -88,6 +90,25 @@ class WidgetTest {
         val band = view.findViewById<ImageView>(R.id.band)
         assertEquals(View.GONE, band.visibility)
         assertEquals("no picture goes along either", null, band.drawable)
+    }
+
+    /** P1: what is worked out for it asks the lock itself. */
+    @Test
+    fun nothingIsLookedUpBehindTheLock() {
+        val app = ApplicationProvider.getApplicationContext<Aniki>()
+        val keys = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        keys.setIsDeviceSecure(true)
+        assertTrue("the lock is on from the start", app.prefs.guarded)
+        app.widgetNow().run {
+            assertEquals(LOCKED, line)
+            assertEquals(null, band)
+        }
+        keys.setIsDeviceSecure(false)
+        assertEquals("Nothing is known of today yet.", app.widgetNow().line)
+        app.still = true
+        assertEquals("while something is erased, nobody has paused it", "Nothing is known of today yet.", app.widgetNow().line)
+        app.prefs.recording = false
+        assertEquals("Recording is paused.", app.widgetNow().line)
     }
 
     @Test

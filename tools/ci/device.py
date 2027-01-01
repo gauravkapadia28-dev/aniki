@@ -2120,20 +2120,37 @@ def widget() -> None:
     def strips() -> list:
         return [n for n in nodes() if (n.get("content-desc") or "").startswith(("Today so far", "Nothing is known of today"))]
 
+    def written() -> list:
+        return [n for n in nodes() if n.get("text")]
+
+    def high_letters() -> int:
+        """How high the time stands on the larger one. The sentence takes the room there is, whatever its letters."""
+        return max([edges(n)[3] - edges(n)[1] for n in written() if re.match(r"\d{1,2}:\d\d", n.get("text"))], default=0)
+
+    def beside() -> int:
+        """How light the widget's own ground is, just left of its strip, from 0 to 255."""
+        left, top, _, bottom = edges(strips()[0])
+        raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout
+        wide, high = int.from_bytes(raw[:4], "little"), int.from_bytes(raw[4:8], "little")
+        at = len(raw) - wide * high * 4 + ((top + bottom) // 2 * wide + left - 8) * 4
+        return sum(raw[at:at + 3]) // 3
+
     launch(4)
     wall()
     drawn = until(lambda: len(strips()) == 2, 60)
     expect("The widget shows the day in one row and in two (S24)", drawn, [described(n) for n in nodes()][:3])
     picture("widget")
+    ground, tall = beside(), high_letters()
     sh("cmd uimode night yes")
     time.sleep(3)
     wall()
-    expect("And in the dark (S24)", until(lambda: len(strips()) == 2, 20), [described(n) for n in nodes()][:3])
+    expect("It is dark when the phone is (S24)", until(lambda: len(strips()) == 2, 20) and beside() < 100 < ground, (ground, beside()))
     picture("widget-dark")
     sh("cmd uimode night no")
     sh("settings put system font_scale 2.0")
     wall()
-    expect("And with large letters (S24, S11)", until(lambda: len(strips()) == 2, 20), [described(n) for n in nodes()][:3])
+    large = until(lambda: len(strips()) == 2, 20) and high_letters()
+    expect("Its letters are larger when the phone's are (S24, S11)", large and large > tall, (tall, large))
     picture("widget-large")
     sh("settings put system font_scale 1.0")
     wall()
@@ -2144,8 +2161,8 @@ def widget() -> None:
     # Aniki's lock is on from the start, but counts only now that the phone has one. The next round draws it again.
     wall()
     look()
-    shut = until(lambda: not strips() and shows("Open Aniki"), 60, 5)
-    expect("With Aniki's lock on it says Open Aniki and nothing else (S24, P1)", shut, [described(n) for n in nodes()][:3])
+    shut = until(lambda: not strips() and [n.get("text") for n in written()] == ["Open Aniki"] * 2, 60, 5)
+    expect("With Aniki's lock on it says Open Aniki and nothing else (S24, P1)", shut, [described(n) for n in written()])
     picture("widget-locked")
     notes.append(sh(f"locksettings clear --old {PIN}"))
     expect("No crash in the widget (S24)", not crashes(), crashes()[:1500])
