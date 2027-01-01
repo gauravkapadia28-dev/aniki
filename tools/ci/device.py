@@ -1057,14 +1057,13 @@ def timeline() -> None:
     notes.append(f"The first day of a hundred was told after {time.time() - began:.0f} s")
     # Until the older weeks are worked out as well, the page is made anew all the time.
     time.sleep(30)
-    # The life ends at midnight. The day before today is whole, but whoever went to bed late has no night in it yet, and
-    # that hangs on the day of the week on which this runs. The one before that has its night in any case.
-    for _ in range(2):
-        tap("The day before", 5)
-        time.sleep(3)
+    two_days_back()
     words = [n.get("text") for n in nodes()]
     expect("A day is told in lanes (S3)", told and {"Sleep", "Places", "Moving", "People", "Phone", "Heart"} <= set(words), words[:40])
     picture("timeline-day")
+    along_the_day()
+    by_swipe()
+    two_days_back()
     expect("A sleep is in it", seek(lambda n: is_it(n, "Asleep")))
     picture("timeline-hours")
     opened = tap("Asleep", 3)
@@ -1088,7 +1087,10 @@ def timeline() -> None:
     tap("Month", 5)
     time.sleep(2)
     w, h = size()
-    sh(f"input tap {w // 2} {h // 2}")
+    # The strips lie under the head of the page. Tap the middle of them, where they are.
+    strip = next((n for n in nodes() if (n.get("content-desc") or "").startswith("On average")), None)
+    x, y = centre(strip) if strip is not None else (w // 2, h // 2)
+    sh(f"input tap {x} {y}")
     expect("A strip opens its day (S3)", until(lambda: shows("Hour by hour") or shows("Places"), 15), [n.get("text") for n in nodes()][:20])
     to_timeline()
     marked = tap("Mark this moment", 5) and until(lambda: shows("Marked"), 10) and fill(0, "coffee") and tap("Keep", 5)
@@ -1108,8 +1110,10 @@ def timeline() -> None:
     sh("cmd uimode night no")
     sh(f"am force-stop {APP}")
     launch(8)
-    expect("It opens with what is being recorded now (S5)", until(lambda: shows("Recording now"), 20), [n.get("text") for n in nodes()][:12])
-    expect("And says whether anything is unusual (S5)", seek(says("Your latest figures")), [n.get("text") for n in nodes()][:20])
+    expect("It opens with what is being recorded now (S5)", until(lambda: shows("Recording"), 20), [n.get("text") for n in nodes()][:12])
+    first = until(lambda: shows("The rest of today") and shows("Tomorrow") and shows("Next week"), 20)
+    expect("The first screenful holds the rest of today, tomorrow and next week (S13)", first, [n.get("text") for n in nodes()][:30])
+    expect("And says whether anything is unusual (S5)", seek(says("Against your usual days")), [n.get("text") for n in nodes()][:20])
     picture("now-figures")
     portrait()
     calm()
@@ -1117,7 +1121,14 @@ def timeline() -> None:
 
 
 # Pages that are looked at one by one: the picture's name, the tab, the texts to tap, and a text that must then be there.
-CALM: list[tuple[str, str, tuple[str, ...], str]] = []
+CALM: list[tuple[str, str, tuple[str, ...], str]] = [
+    ("tomorrow", "Now", ("Tomorrow",), "Your usual range"),
+    ("next-week", "Now", ("Next week",), "Your usual range"),
+    ("people", "Portrait", ("People",), "The last 26 weeks. Only from calls and messages with you"),
+    ("everybody", "Portrait", ("People", "Everybody"), "Last on "),
+    ("listening", "Portrait", ("Listening and watching",), "The last 7 days, compared with the 4 weeks before"),
+    ("gives-away", "Portrait", ("What gives you away",), "What each source tells about you, alone or missing"),
+]
 
 
 def calm() -> None:
@@ -1149,6 +1160,8 @@ def portrait() -> None:
     sh(f"am force-stop {APP}")
     began = time.time()
     launch(5)
+    # The dots of a sentence have words, and the percentage is behind them.
+    sure = lambda node: any(word in (node.get("text") or "") for word in ("Quite sure", "Fairly sure", "Not sure"))  # noqa: E731
     # The register is what the tests of the engine check. Here it is enough that no more results come.
     seen, still = {}, 0
     while time.time() - began < 900 and still < 3:
@@ -1161,7 +1174,7 @@ def portrait() -> None:
     expect("On the charger the methods are worked out (E7)", len(seen) > 160 and count["RUNS"] > 60, dict(count))
     expect("None of them breaks (E18)", seen and not count["BROKE"], [f"{m}: {trouble}" for m, (standing, trouble) in seen.items() if standing == "BROKE"])
     show("Now")
-    told = show("Portrait") and until(lambda: shows("What Aniki understands so far"), 30) and seek(says("% sure"))
+    told = show("Portrait") and until(lambda: shows("What Aniki understands so far"), 30) and seek(sure) and tap_on(sure) and (until(lambda: shows("% sure"), 5) or seek(says("% sure")))
     expect("Portrait says something, and how sure it is (S6)", told, [n.get("text") for n in nodes()][:30])
     top()
     picture("portrait-filled")
@@ -1177,7 +1190,7 @@ def portrait() -> None:
     show("Now")
     show("Portrait")
     top()
-    opened = seek(says("% sure")) and tap_on(says("% sure")) and (until(lambda: shows("That's wrong"), 5) or seek(says("That's wrong")))
+    opened = seek(sure) and tap_on(sure) and (until(lambda: shows("That's wrong"), 5) or seek(says("That's wrong")))
     expect("What is behind a sentence is one tap away (S6)", opened, [n.get("text") for n in nodes()][:30])
     picture("a-sentence")
     expect("And it can be called wrong (B4)", opened and tap("That's wrong", 5) and until(lambda: (last("said.verdict") or {}).get("verdict") == "wrong", 10), last("said.verdict"))
@@ -1263,10 +1276,13 @@ def two_versions() -> None:
     expect("The devices alone know nobody who is only in a file (V4)", alone, [n.get("text") for n in nodes()][:30])
     picture("versions-of-a-person")
     to_timeline()
-    expect("What is being recorded now is told (S5)", show("Now") and until(lambda: shows("Recording now") and shows("Where you are"), 30), [n.get("text") for n in nodes()][:30])
+    expect("What is being recorded now is told (S5)", show("Now") and until(lambda: shows("Recording"), 30), [n.get("text") for n in nodes()][:30])
     picture("now")
     scroll(1)
     picture("now-further-down")
+    opened = seek(lambda n: is_it(n, "What came in last")) and not shows("Where you are") and tap("What came in last", 5) and seek(says("Where you are"))
+    expect("Where you are is only seen after a tap on What came in last (S5)", opened, [n.get("text") for n in nodes()][:30])
+    picture("now-what-came-in")
     seek(lambda n: is_it(n, "Ask a question")) and tap("Ask a question")
     asked = fill(0, "How long did I sleep last week?") and tap("Ask", 5) and until(lambda: shows("Asleep at night: the middle of"), 20)
     expect("A question is answered from the ledger (S7)", asked, [n.get("text") for n in nodes()][:20])
@@ -1275,7 +1291,7 @@ def two_versions() -> None:
     expect("What isn't understood is said (S7)", asked, [n.get("text") for n in nodes()][:20])
     sh("input keyevent KEYCODE_BACK")
     to_timeline()
-    expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: shows("so Aniki calls it home"), 60), [n.get("text") for n in nodes()][:30])
+    expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: find("Home and places"), 60) and seek(lambda n: is_it(n, "Home and places")) and tap("Home and places", 5) and seek(says("so Aniki calls it home")), [n.get("text") for n in nodes()][:30])
     picture("portrait")
     both = seek(lambda n: is_it(n, "With and without your entries")) and tap("With and without your entries", 5) and until(lambda: shows("Days that differ"), 60)
     expect("Both versions stand side by side in one place (V6)", both, [n.get("text") for n in nodes()][:30])
@@ -1303,6 +1319,66 @@ def moments() -> None:
     opened = seek(lambda n: is_it(n, "Asleep")) and tap("Asleep", 3) and seek(lambda n: is_it(n, "What else was going on then")) and tap("What else was going on then", 5)
     expect("And one moment tells everything at once (S3)", opened and until(lambda: shows("Everything that Aniki has for this moment"), 15), [n.get("text") for n in nodes()][:30])
     picture("one-moment")
+
+
+def two_days_back() -> None:
+    """The life ends at midnight. The day before today is whole, but whoever went to bed late has no night in it yet, and
+    that hangs on the day of the week on which this runs. The one before that has its night in any case."""
+    show("Now")
+    to_timeline()
+    for _ in range(2):
+        tap("The day before", 5)
+        time.sleep(3)
+
+
+def along_the_day() -> None:
+    """A finger along the lanes reads the day out and opens the moment where it is lifted. One that goes upwards scrolls (S17)."""
+    def lane():
+        return next((n for n in nodes() if (n.get("content-desc") or "").startswith("Places: ")), None)
+
+    node = lane()
+    if node is None:
+        expect("The lanes can be found (S17)", False, [n.get("content-desc") for n in nodes()][:30])
+        return
+    x0, _, x1, _ = map(int, re.findall(r"-?\d+", node.get("bounds")))
+    _, y = centre(node)
+    wide = x1 - x0
+    finger = subprocess.Popen(["adb", "shell", f"input swipe {x0 + wide // 5} {y} {x0 + wide * 3 // 5} {y} 6000"])
+    time.sleep(3)
+    picture("timeline-finger")
+    finger.wait(timeout=60)
+    expect("A finger along the lanes ends on the page of a moment (S17)", until(lambda: shows("15 minutes before"), 15), [n.get("text") for n in nodes()][:20])
+    sh("input keyevent KEYCODE_BACK")
+    until(lambda: lane() is not None, 10)
+    sh(f"input swipe {x0 + wide // 2} {y} {x0 + wide // 2} {y - 400} 600")
+    time.sleep(1.5)
+    after = lane()
+    moved = after is None or centre(after)[1] < y - 50
+    expect("A finger that goes upwards from the lanes scrolls the page (S17)", moved and not shows("15 minutes before"), f"{y} {after is not None and centre(after)}")
+    top()
+
+
+def by_swipe() -> None:
+    """A finger sideways on the page goes to the next day, and one on something that scrolls sideways by itself doesn't (S17)."""
+    def head():
+        words = [n.get("text") for n in nodes() if n.get("text")]
+        return words[:words.index("Day")] if "Day" in words else words[:3]
+
+    w, h = size()
+    here = head()
+    tap("The day before", 5)
+    before = until(lambda: head() != here and head(), 10)
+    title = next((n for n in nodes() if n.get("text") == (before or here)[0]), None)
+    y = centre(title)[1] if title is not None else h // 8
+    sh(f"input swipe {w * 4 // 5} {y} {w // 5} {y} 400")
+    expect("A swipe on the head of the page brings back the day after (S17)", before and until(lambda: head() == here, 10), f"{here} {before} {head()}")
+    chip = seek(lambda n: is_it(n, "Everything")) and find("Everything")
+    if chip is not None and chip is not False:
+        y = centre(chip)[1]
+        sh(f"input swipe {w * 4 // 5} {y} {w // 5} {y} 400")
+        time.sleep(1.5)
+    top()
+    expect("A swipe along the kinds of things changes neither the date nor the page (S17)", chip and head() == here, f"{here} {head()}")
 
 
 def to_timeline() -> None:
