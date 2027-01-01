@@ -22,6 +22,9 @@ class Touch(val day: Long, val from: Long, val to: Long, val often: Int, val lon
 class Bond(
     val tie: Tie, val name: String, val days: List<Touch>, val hours: List<Long>, val places: Map<String, Long>, val ways: Map<String, Long>, val replies: List<Span> = emptyList(),
 ) {
+    /** What stands for the name where it may not stand itself, as in the rows of a day. */
+    val number: Double get() = numberOf(name)
+
     /** The same under the name that [directory] has for them through all chapters. */
     fun by(directory: Directory) = if (tie == Tie.PERSON) Bond(tie, directory.name(name), days, hours, places, ways, replies) else this
 }
@@ -62,6 +65,9 @@ class Numbers(pairs: Collection<Pair<String, String>>) {
 class Directory(names: Collection<Map<String, String>>, seen: Collection<String>) {
     private val called = Numbers(names.flatMap { some -> some.map { it.key to it.value } })
     private val written = Numbers(seen.filter(Numbers::isOne).sortedByDescending { it.length }.map { it to it })
+
+    /** Which number each of [seen] has now, for those whose number in the rows of a chapter is another one. */
+    fun numbers(seen: Collection<String>): Map<Double, Double> = seen.filter { name(it) != it }.associate { numberOf(it) to numberOf(name(it)) }
 
     fun name(who: String): String = if (Numbers.isOne(who)) called.name(who) ?: written.name(who) ?: who else who
 }

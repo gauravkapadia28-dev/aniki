@@ -37,7 +37,29 @@ interface Known {
     /** Which kind of day each day was, worked out once each night. A day without a kind is left out. */
     val kinds: Map<Long, DayKind> get() = KindOfDay.kinds(this)
 
-    /** The dates that are whole-day entries of the calendar for a holiday. None until the calendar is gathered (6a.20). */
+    /**
+     * The rows of a gathering, or of the entries of a stream by its own name, by their dates. A date on which nobody was listening
+     * for half of the day is missing, and so is today. One without rows is a day on which nothing happened. Only those are there
+     * that an entry of the register names as `rows:`.
+     */
+    fun rows(name: String): Map<Long, List<Row>> = emptyMap()
+
+    /** The last row at a moment or before it, however long ago that was. What some streams say holds until they say something else. */
+    fun stateAt(name: String, at: Long): Row? = null
+
+    /** Times with a beginning and an end that an entry has worked out, by their name. */
+    fun spells(name: String): List<Spell> = Register.own.spells[name]?.invoke(this).orEmpty()
+
+    /** What was written or played between two moments, in the order of time. It is read while it is asked for, and may never be kept. Only what runs once a week may ask. */
+    fun texts(name: String, from: Long, to: Long): Sequence<Text> = emptySequence()
+
+    /** Every app that was ever seen on the phone, by the name of its package. */
+    val apps: Map<String, App> get() = emptyMap()
+
+    /** The name behind a [number] in the rows of a [stream], for a page that shows it, or null when the ledger has it no longer. */
+    fun nameOf(stream: String, field: String, number: Double): String? = null
+
+    /** The dates that are whole-day entries of the calendar for a holiday. */
     val holidays: Set<Long> get() = emptySet()
 
     /** The usual working hours on [day], as hours of the clock: the median beginning and end of the working days among the 56 before it. */
@@ -179,7 +201,7 @@ class Night(
         val stamps = results.stamps()
         val begun = results.begun()
         val now = Side.entries.associateWith(results::stamp)
-        val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side)) { foretold(side, it) } } }
+        val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side), register.spells, register.gathers.asked) { foretold(side, it) } } }
         val choices = HashMap<Side, Choices?>()
         fun choices(side: Side) = if (side in choices) choices[side] else choices(side, known.getValue(side).value).also { choices[side] = it }
         val done = HashSet<Pair<Method, Side>>()
@@ -274,6 +296,7 @@ class Night(
         val inputs = inputs(method, known)
         val lacks = inputs.filter { it.second.isEmpty() }.map { it.first }
         if (lacks.isNotEmpty()) return other(Standing.LACKS, lacks = lacks)
+        if (inputs.isEmpty()) nothing(method, known).let { if (it.isNotEmpty()) return other(Standing.LACKS, lacks = it) }
         val fewest = inputs.minOfOrNull { it.second.size }
         if (fewest != null && fewest < method.days) return other(Standing.WAITS, more = method.days - fewest)
         return computed(method, side, known, inputs.map { it.second }, may)
@@ -293,7 +316,7 @@ class Night(
     }
 
     private fun computed(method: Method, side: Side, known: Known, inputs: List<List<Figure>>, may: () -> Boolean, more: Map<String, Any?> = emptyMap()): Result {
-        val work = Work(method, inputs, known, may)
+        val work = Work(method, inputs, Named(known, method.of), may)
         val says = try {
             computations.getValue(method.compute).of(work)
         } catch (e: NotYet) {
@@ -357,8 +380,33 @@ class Night(
         val USUALS = setOf("usual", "usual_week")
     }
 
+    /** What a method sees of what is known. Rows, spells and texts that its entry doesn't name are an error, or nobody would gather them. */
+    private class Named(private val all: Known, of: List<String>) : Known by all {
+        private val of = of.toSet()
+        private fun named(what: String) = require(what in of) { "its entry doesn't name \"$what\"" }
+        override fun rows(name: String) = named("rows:$name").let { all.rows(name) }
+        override fun stateAt(name: String, at: Long) = named("rows:$name").let { all.stateAt(name, at) }
+        override fun spells(name: String) = named("spells:$name").let { all.spells(name) }
+        override fun texts(name: String, from: Long, to: Long) = named("texts:$name").let { all.texts(name, from, to) }
+        override val foretold get() = all.foretold
+    }
+
+    /** What an entry names of single readings, if not one of it was ever recorded. */
+    private fun nothing(method: Method, known: Known): List<String> {
+        val some = method.of.mapNotNull { one ->
+            val name = one.substringAfter(':')
+            when (one.substringBefore(':')) {
+                "rows" -> name to { known.rows(name).any { it.value.isNotEmpty() } }
+                "spells" -> name to { known.spells(name).isNotEmpty() }
+                "texts" -> name to { known.texts(name, Long.MIN_VALUE, Long.MAX_VALUE).any() }
+                else -> null
+            }
+        }
+        return if (some.isEmpty() || some.any { it.second() }) emptyList() else some.map { Rows.title(it.first) }
+    }
+
     /** Many methods read the same figures. They are fetched once a night. */
-    private class Remembered(private val known: Known, private val tell: (Known) -> List<Foretold>) : Known {
+    private class Remembered(private val known: Known, private val stretch: Map<String, (Known) -> List<Spell>>, private val asked: Set<String>, private val tell: (Known) -> List<Foretold>) : Known {
         private val figures = HashMap<String, List<Figure>>()
         private val hours = HashMap<String, Map<Long, DoubleArray>>()
         private val episodes = HashMap<Kind, List<Episode>>()
@@ -382,7 +430,25 @@ class Night(
         override val kinds by lazy { KindOfDay.kinds(this) }
         override fun workingHours(day: Long): Pair<Double, Double>? = if (day in atWork) atWork[day] else KindOfDay.workingHours(this, day).also { atWork[day] = it }
 
+        private val rows = HashMap<String, Map<Long, List<Row>>>()
+        private val spells = HashMap<String, List<Spell>>()
+        override fun rows(name: String) = rows.getOrPut(name) { known.rows(name) }
+        override fun stateAt(name: String, at: Long) = known.stateAt(name, at)
+        override fun spells(name: String) = spells.getOrPut(name) { stretch.getValue(name)(gathered).sortedBy { it.begin } }
+        override fun texts(name: String, from: Long, to: Long) = known.texts(name, from, to)
+        override val apps by lazy { known.apps }
+        override fun nameOf(stream: String, field: String, number: Double) = known.nameOf(stream, field, number)
+
+        /** What works out spells reads rows as well. If nobody asks for them they are never made, and it would seem that there are none. */
+        private val gathered: Known = object : Known by this {
+            private fun made(name: String) = require(name in asked) { "an entry that reads these spells has to name \"rows:$name\" too" }
+            override fun rows(name: String) = made(name).let { this@Remembered.rows(name) }
+            override fun stateAt(name: String, at: Long) = made(name).let { this@Remembered.stateAt(name, at) }
+            override fun spells(name: String) = this@Remembered.spells(name)
+            override val foretold: List<Foretold> get() = this@Remembered.foretold
+        }
+
         // Asked anew each time: the usual ones may have run since the last one asked.
-        override val foretold get() = tell(this)
+        override val foretold: List<Foretold> get() = tell(this)
     }
 }
