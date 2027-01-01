@@ -282,21 +282,27 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     )
 
     /**
-     * What came of the methods, by their names, each with the choice of days that leads (E31). Those that were never begun
+     * What came of the methods, by their names, each with the choice of days that leads (E31), and in the version that does (E34). Those that were never begun
      * are missing.
      */
     fun results(): Map<String, Result> {
-        val lead = readableDatabase.rawQuery("SELECT method, choice FROM lead", null).map { getString(0) to getString(1) }.toMap()
+        val lead = readableDatabase.rawQuery("SELECT method, name, choice FROM lead", null).map { Triple(getString(0), getString(1), getString(2)) }
         if (lead.isEmpty()) return all()
-        return all() + lead.mapNotNull { (method, choice) -> others(choice)[method]?.let { method to it } }
+        val some = lead.map { it.third }.distinct().associateWith(::named)
+        return all() + lead.mapNotNull { (method, name, choice) -> some.getValue(choice)[name]?.let { method to it } }
     }
 
     /** The same over all days, whatever leads. */
     fun all(method: String? = null): Map<String, Result> =
-        readableDatabase.rawQuery("SELECT $RESULT FROM result" + if (method == null) "" else " WHERE method = ?", method?.let { arrayOf(it) }).map { result() }.associateBy { it.method }
+        readableDatabase.rawQuery("SELECT $RESULT FROM result WHERE " + if (method == null) "name = method" else "name = ?", method?.let { arrayOf(it) }).map { result() }.associateBy { it.method }
 
     /** What came of the methods with one other choice of days. */
-    fun others(choice: String): Map<String, Result> = readableDatabase.rawQuery("SELECT $RESULT FROM other WHERE choice = ?", arrayOf(choice)).map { result() }.associateBy { it.method }
+    fun others(choice: String): Map<String, Result> = readableDatabase.rawQuery("SELECT $RESULT FROM other WHERE choice = ? AND name = method", arrayOf(choice)).map { result() }.associateBy { it.method }
+
+    /** What came of every version with one [choice] of days, each under its name: that of the method, and for an old one with the version behind it. */
+    fun named(choice: String): Map<String, Result> =
+        (if (choice == Forecasts.ALL) readableDatabase.rawQuery("SELECT $RESULT, name FROM result", null) else readableDatabase.rawQuery("SELECT $RESULT, name FROM other WHERE choice = ?", arrayOf(choice)))
+            .map { getString(10) to result() }.toMap()
 
     private fun Cursor.result(): Result {
         @Suppress("UNCHECKED_CAST")
@@ -311,11 +317,13 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         result.method, result.version, result.standing.name, Json.write(result.says), result.from, result.to, Json.write(result.used), result.more, result.lacks.joinToString(LINE), result.trouble,
     )
 
-    fun put(result: Result, stamp: String) = writableDatabase.execSQL("INSERT OR REPLACE INTO result($RESULT, stamp) VALUES(?,?,?,?,?,?,?,?,?,?,?)", arrayOf(*values(result), stamp))
+    /** Keeps the [result] under a [name], with the newest date that there was. */
+    fun put(result: Result, stamp: String, name: String = result.method) =
+        writableDatabase.execSQL("INSERT OR REPLACE INTO result($RESULT, name, stamp, date) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,(SELECT max(number) FROM day))", arrayOf(*values(result), name, stamp))
 
-    fun others(method: String, results: Map<String, Result>) = writableDatabase.atomically {
-        execSQL("DELETE FROM other WHERE method = ?", arrayOf(method))
-        for ((choice, result) in results) execSQL("INSERT INTO other($RESULT, choice) VALUES(?,?,?,?,?,?,?,?,?,?,?)", arrayOf(*values(result), choice))
+    fun others(name: String, results: Map<String, Result>) = writableDatabase.atomically {
+        execSQL("DELETE FROM other WHERE name = ?", arrayOf(name))
+        for ((choice, result) in results) execSQL("INSERT INTO other($RESULT, name, choice) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", arrayOf(*values(result), name, choice))
     }
 
     /**
@@ -324,7 +332,10 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
      */
     fun lead(contests: Forecasts.Contests) = writableDatabase.atomically {
         for (table in listOf("lead", "contest")) execSQL("DELETE FROM $table")
-        for ((key, choice) in contests.choices) if (key.first == side) execSQL("INSERT INTO lead(method, choice) VALUES(?,?)", arrayOf(key.second, choice))
+        for (key in contests.choices.keys + contests.versions.keys) if (key.first == side) {
+            val name = key.second + contests.versions[key]?.let { "@$it" }.orEmpty()
+            execSQL("INSERT INTO lead(method, name, choice) VALUES(?,?,?)", arrayOf(key.second, name, contests.choices[key] ?: Forecasts.ALL))
+        }
         for ((question, outcome) in contests.outcomes) {
             if (question.side != side) continue
             if (outcome.rivals.size < 2) continue
@@ -356,13 +367,21 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         )
     }.toMap()
 
-    fun stamps(): Map<String, String> = readableDatabase.rawQuery("SELECT method, stamp FROM result", null).map { getString(0) to getString(1) }.toMap()
-    fun begun(): Map<String, Long> = readableDatabase.rawQuery("SELECT method, turn FROM begun", null).map { getString(0) to getLong(1) }.toMap()
-    fun begin(method: String) = writableDatabase.execSQL("INSERT OR REPLACE INTO begun(method, turn) VALUES(?, ifnull((SELECT max(turn) FROM begun), 0) + 1)", arrayOf(method))
+    /** Every leader of a question, each with its version. */
+    fun leaders(): Set<Pair<String, Int>> = readableDatabase.rawQuery("SELECT DISTINCT method, version FROM contest UNION SELECT method, version FROM result WHERE name IN (SELECT name FROM lead)", null).map { getString(0) to getInt(1) }.toSet()
+
+    fun stamps(): Map<String, String> = readableDatabase.rawQuery("SELECT name, stamp FROM result", null).map { getString(0) to getString(1) }.toMap()
+
+    /** The newest date there was when each was worked out. */
+    fun worked(): Map<String, Long> = readableDatabase.rawQuery("SELECT name, date FROM result WHERE date IS NOT NULL", null).map { getString(0) to getLong(1) }.toMap()
+
+    /** When each method was last begun, or each that is called like one and the version behind it if it is [old]. */
+    fun begun(old: Boolean = false): Map<String, Long> = readableDatabase.rawQuery("SELECT name, turn FROM begun WHERE name ${if (old) "" else "NOT "}LIKE '%@%'", null).map { getString(0) to getLong(1) }.toMap()
+    fun begin(name: String) = writableDatabase.execSQL("INSERT OR REPLACE INTO begun(name, turn) VALUES(?, ifnull((SELECT max(turn) FROM begun), 0) + 1)", arrayOf(name))
 
     /** Drops what came of all methods but these. */
     fun keep(methods: Set<String>) {
-        for (gone in (stamps().keys + begun().keys) - methods) for (table in listOf("result", "begun", "other", "lead")) writableDatabase.execSQL("DELETE FROM $table WHERE method = ?", arrayOf(gone))
+        for (gone in (stamps().keys + begun().keys + begun(old = true).keys) - methods) for (table in listOf("result", "begun", "other", "lead")) writableDatabase.execSQL("DELETE FROM $table WHERE name = ?", arrayOf(gone))
     }
 
     // What the search found
@@ -528,7 +547,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     private companion object {
         val BY_CHAPTER = listOf("chapter", "episode", "day", "place", "zone", "bond", "touch", "alias", "figure", "part", "hours", "rows", "removed", "lesser", "alone")
         val ALL = BY_CHAPTER + listOf("result", "other", "lead", "contest", "begun", "note", "seen", "finding", "derived", "listed", "derives")
-        const val SHAPE = 14
+        const val SHAPE = 15
 
         /** Somebody who comes back after this long looks anew. */
         const val AWAY = 30 * 60_000L
@@ -581,14 +600,14 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             "CREATE TABLE listed(name TEXT NOT NULL, day INTEGER NOT NULL, says BLOB NOT NULL, PRIMARY KEY(name, day))",
             "CREATE TABLE derives(name TEXT PRIMARY KEY, stamp TEXT NOT NULL) WITHOUT ROWID",
             "CREATE INDEX figure_by_chapter ON figure(chapter)",
-            """CREATE TABLE result(method TEXT PRIMARY KEY, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL, more INTEGER NOT NULL,
-                lacks TEXT NOT NULL, trouble TEXT, stamp TEXT NOT NULL) WITHOUT ROWID""",
-            """CREATE TABLE other(method TEXT NOT NULL, choice TEXT NOT NULL, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL,
-                more INTEGER NOT NULL, lacks TEXT NOT NULL, trouble TEXT, PRIMARY KEY(method, choice)) WITHOUT ROWID""",
-            "CREATE TABLE lead(method TEXT PRIMARY KEY, choice TEXT NOT NULL) WITHOUT ROWID",
+            """CREATE TABLE result(name TEXT PRIMARY KEY, method TEXT NOT NULL, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL, more INTEGER NOT NULL,
+                lacks TEXT NOT NULL, trouble TEXT, stamp TEXT NOT NULL, date INTEGER) WITHOUT ROWID""",
+            """CREATE TABLE other(name TEXT NOT NULL, method TEXT NOT NULL, choice TEXT NOT NULL, version INTEGER NOT NULL, standing TEXT NOT NULL, says TEXT NOT NULL, t0 INTEGER, t1 INTEGER, used TEXT NOT NULL,
+                more INTEGER NOT NULL, lacks TEXT NOT NULL, trouble TEXT, PRIMARY KEY(name, choice)) WITHOUT ROWID""",
+            "CREATE TABLE lead(method TEXT PRIMARY KEY, name TEXT NOT NULL, choice TEXT NOT NULL) WITHOUT ROWID",
             """CREATE TABLE contest(view TEXT NOT NULL, measure TEXT NOT NULL, form TEXT NOT NULL, method TEXT NOT NULL, version INTEGER NOT NULL, choice TEXT NOT NULL, says TEXT NOT NULL,
                 PRIMARY KEY(view, measure, form)) WITHOUT ROWID""",
-            "CREATE TABLE begun(method TEXT PRIMARY KEY, turn INTEGER NOT NULL) WITHOUT ROWID",
+            "CREATE TABLE begun(name TEXT PRIMARY KEY, turn INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE note(name TEXT PRIMARY KEY, value INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE alias(chapter INTEGER NOT NULL, number TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(chapter, number)) WITHOUT ROWID",
             "CREATE TABLE finding(name TEXT PRIMARY KEY, says TEXT NOT NULL, stamp TEXT NOT NULL) WITHOUT ROWID",

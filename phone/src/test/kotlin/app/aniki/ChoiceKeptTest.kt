@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.aniki.core.Entry
 import app.aniki.engine.Chapter
+import app.aniki.engine.Contest
 import app.aniki.engine.Day
 import app.aniki.engine.Figure
 import app.aniki.engine.Forecast
@@ -111,5 +112,43 @@ class ChoiceKeptTest {
         both.with.others("short_nights", emptyMap())
         assertEquals("over all", both.with.results().getValue("short_nights").says["says"])
         assertTrue(both.with.others("phase").isEmpty())
+    }
+
+    /** E34: what an old version says is kept beside the present one, and is shown where it leads. */
+    @Test
+    fun anOldVersionIsShownWhereItLeads() {
+        val both = Both(app, null)
+        val made = both.with
+        val key = Side.WITH to "short_nights"
+        fun of(version: Int, says: String) = result("short_nights", Side.WITH, says).let { Result(it.method, version, it.side, it.standing, it.says, it.from, it.to, it.used) }
+        both.begin("short_nights", Side.WITH)
+        both.begin("short_nights@1", Side.WITH)
+        both.put(of(2, "now"), "s2")
+        both.older(of(1, "earlier"), "short_nights@1", "s1")
+        both.others("short_nights", Side.WITH, mapOf("phase" to of(2, "now, of the phase")))
+        both.others("short_nights@1", Side.WITH, mapOf("phase" to of(1, "earlier, of the phase")))
+        fun shown() = made.results().mapValues { (_, it) -> it.version to it.says["says"] }
+        assertEquals(mapOf("short_nights" to (2 to "now")), shown())
+        assertEquals(setOf("short_nights", "short_nights@1"), made.named("all").keys)
+        assertEquals(listOf("s2", "s1"), listOf("short_nights", "short_nights@1").map { both.stamps()[it to Side.WITH] })
+        assertEquals("a page hears of the present one alone", setOf("short_nights"), made.begun().keys)
+        assertEquals(2, both.begun().size)
+
+        val question = Question(Side.WITH, "day", "sleep_hours", below = 6.0)
+        fun lead(version: Int, choice: String, versions: Map<Pair<Side, String>, Int>, choices: Map<Pair<Side, String>, String>) =
+            made.lead(Forecasts.Contests(mapOf(question to Contest.Outcome(Rival("short_nights", version, choice), emptyList(), listOf(1, 2).associate { Rival("short_nights", it, "all") to Contest.Stand(30, 0.1, 20_000) })), choices, versions))
+        lead(1, "all", mapOf(key to 1), emptyMap())
+        assertEquals(mapOf("short_nights" to (1 to "earlier")), shown())
+        assertEquals(setOf("short_nights" to 1), made.leaders())
+        lead(1, "phase", mapOf(key to 1), mapOf(key to "phase"))
+        assertEquals(mapOf("short_nights" to (1 to "earlier, of the phase")), shown())
+        lead(2, "phase", emptyMap(), mapOf(key to "phase"))
+        assertEquals(mapOf("short_nights" to (2 to "now, of the phase")), shown())
+        assertEquals(setOf("short_nights" to 2), made.leaders())
+
+        // A version that is no longer in the register goes, and the present one stays.
+        both.keep(setOf("short_nights"))
+        assertEquals(setOf("short_nights"), made.named("all").keys + made.named("phase").keys)
+        assertEquals(setOf("short_nights" to Side.WITH), both.begun().keys)
     }
 }

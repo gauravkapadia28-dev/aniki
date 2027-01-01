@@ -29,7 +29,7 @@ class Forecast(val fields: Map<String, Any?>) {
     private fun number(name: String) = (fields[name] as? Number)?.toDouble()
 
     /** What tells the rows of one night and date apart: one method may speak of several numbers. */
-    val key get() = listOf(method, choice, measure, below != null, above != null, mark)
+    val key get() = listOf(method, version, choice, measure, below != null, above != null, mark)
 
     internal val known get() = fields.keys.all { it in NAMES } && choice in Forecasts.CHOICES
 
@@ -274,7 +274,7 @@ object Forecasts {
             if (side == null || view == null || entry.to - entry.from !in 0 until DATES) return@flatMap emptyList()
             val over = (entry.from..entry.to).all { finished(side, it) }
             rows.mapNotNull { row ->
-                val method = row.method?.let(register::method)
+                val method = row.method?.let { id -> row.version?.let { register.method(id, it) } ?: register.method(id) }
                 val name = method?.id ?: row.method?.takeIf { it in OWN } ?: return@mapNotNull null
                 val measure = row.measure?.takeIf { register.measure(it) != null } ?: return@mapNotNull null
                 if (!row.known) return@mapNotNull null
@@ -294,8 +294,8 @@ object Forecasts {
     }
 
     /**
-     * Who leads each question that was answered (E35, E36), see [Contest]. Of the rows, in the order in which they were written, only
-     * those of the present version of a method take part, because no other can be run. The forecasts of [OWN] carry the usual one
+     * Who leads each question that was answered (E35, E36), see [Contest]. Of the rows, in the order in which they were written, those of
+     * every version take part that can still be run. So a new version leads only once it has done better than the one before it (E34). The forecasts of [OWN] carry the usual one
      * with them, and that one is a rival as well. Of the forecasts that were played ahead, the dates that were [looked] at don't count, by version of
      * the analysis and view, where there are enough others.
      */
@@ -309,8 +309,8 @@ object Forecasts {
     private fun led(rows: List<Told>, register: Register, looked: (Side, String) -> Set<Long>): Contests {
         val newest = rows.filter { it.rival.method in OWN }.groupBy { it.rival.method }.mapValues { (_, some) -> some.maxOf { it.rival.version } }
         val seen = HashMap<Pair<Side, String>, Set<Long>>()
-        fun usual(rival: Rival) = rival == USUAL || register.method(rival.method)?.compute in USUALS
-        val kept = rows.withIndex().filter { (_, one) -> one.rival.version == (register.method(one.rival.method)?.version ?: newest[one.rival.method]) }.groupBy { it.value.question }
+        fun usual(rival: Rival) = rival == USUAL || register.method(rival.method, rival.version)?.compute in USUALS
+        val kept = rows.withIndex().filter { (_, one) -> if (one.rival.method in OWN) one.rival.version == newest[one.rival.method] else register.method(one.rival.method, one.rival.version)?.let { it.view != View.NONE } == true }.groupBy { it.value.question }
         fun row(i: Int, one: Told) = Contest.Row(one.rival, one.from, 2L * i, one.scored?.score)
         val outcomes = kept.mapNotNull { (question, all) ->
             val own = all.filter { it.value.rival.method in OWN }
@@ -323,24 +323,29 @@ object Forecasts {
             Contest.of(told, usual = ::usual)?.let { question to it }
         }.toMap()
 
-        // What a method was asked last in the view that it is shown in decides about its days.
+        // What a method was asked last in the view that it is shown in decides about its days. An old version is only shown where it leads.
+        val versions = HashMap<Pair<Side, String>, Int>()
         val choices = kept.values.flatten().groupBy { it.value.question.side to it.value.rival.method }.mapNotNull { (key, all) ->
-            val view = register.method(key.second)?.view?.name?.lowercase() ?: return@mapNotNull null
-            val asked = all.filter { it.value.question.view == view }.maxWithOrNull(compareBy({ it.value.from }, { it.index }))?.value?.question ?: return@mapNotNull null
-            val some = all.filter { it.value.question == asked }
+            val present = register.method(key.second) ?: return@mapNotNull null
+            val asking = all.filter { it.value.question.view == present.view.name.lowercase() }
+            val asked = asking.filter { it.value.rival.version == present.version }.ifEmpty { asking }.maxWithOrNull(compareBy({ it.value.from }, { it.index }))?.value?.question ?: return@mapNotNull null
+            val leading = outcomes.getValue(asked).leader.takeIf { it.method == key.second }
+            if (leading != null && leading.version != present.version) versions[key] = leading.version
+            val some = all.filter { it.value.question == asked && it.value.rival.version == (leading?.version ?: present.version) }
             // All days lead until another choice has earned it, so where they said nothing there is nothing to be better than.
             if (some.all { it.value.rival.choice == ALL } || some.none { it.value.rival.choice == ALL }) return@mapNotNull null
-            val leader = outcomes.getValue(asked).takeIf { it.changes.isNotEmpty() }?.leader?.takeIf { it.method == key.second } ?: Contest.of(some.map { (i, one) -> row(i, one) }) { true }?.leader
+            val leader = leading?.takeIf { outcomes.getValue(asked).changes.isNotEmpty() } ?: Contest.of(some.map { (i, one) -> row(i, one) }) { true }?.leader
             leader?.choice?.takeIf { it != ALL }?.let { key to it }
         }.toMap()
-        return Contests(outcomes, choices)
+        return Contests(outcomes, choices, versions)
     }
 
     /**
      * Who leads each question, and with which choice of days each method is shown, where that isn't all of them. Where a method leads
      * that is the choice with which it does. Else its own choices are held against each other alone: that another method is better still says nothing about them.
+     * [versions] has the old version of each method for which one leads.
      */
-    class Contests(val outcomes: Map<Question, Contest.Outcome>, val choices: Map<Pair<Side, String>, String>)
+    class Contests(val outcomes: Map<Question, Contest.Outcome>, val choices: Map<Pair<Side, String>, String>, val versions: Map<Pair<Side, String>, Int> = emptyMap())
 
     /** The score of the row and that of its base, or null where the row has neither form. */
     private fun fared(row: Forecast, trend: Boolean, came: List<Double>): Pair<Double, Double>? {

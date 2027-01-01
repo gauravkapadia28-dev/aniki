@@ -79,19 +79,30 @@ class Register private constructor(
     /** Everything that can take rows out of the readings. */ private val gatherings: Gathers = Gathers.NONE, /** What works out spells, by their names. */ val spells: Map<String, (Known) -> List<Spell>> = emptyMap(),
     /** Everything that can list rows out of the weeks before. */ private val listings: Map<String, Listing> = emptyMap(), /** The text of each derived measure. */ private val texts: Map<String, String> = emptyMap(),
     /** Whether this is what the version alone knows. */ private val forAlone: Boolean = false,
+    /** Measures of earlier, which only old versions still read. They are worked out like all others, and nobody is shown them. */ val past: List<Measure> = emptyList(),
+    /** Old versions that nothing in the app can work out any more. */ val lost: List<Method> = emptyList(),
 ) {
-    private val byName = measures.associateBy { it.id }
+    /** All that are worked out. */
+    val worked: List<Measure> = if (past.isEmpty()) measures else measures + past
+    private val byName = worked.associateBy { it.id }
     fun measure(id: String): Measure? = byName[id]
     fun method(id: String): Method? = methods.firstOrNull { it.id == id }
 
     /** An old version of a method, or the present one, by its id and version (E34). */
     fun method(id: String, version: Int): Method? = methods.firstOrNull { it.id == id && it.version == version } ?: old.firstOrNull { it.id == id && it.version == version }
 
+    /** The old versions that still foretell something, and so can lead again (E34). One that looks no way ahead can't be held against another. */
+    val rivals: List<Method> = old.filter { it.view != View.NONE }
+
+    /** Under which name the results of a method are kept: its own, or with the version behind it for one that isn't the present one. */
+    fun nameOf(method: Method): String = if (byId[method.id]?.version == method.version) method.id else "${method.id}@${method.version}"
+    private val byId = methods.associateBy { it.id }
+
     private val alone by lazy {
-        if (measures.none { m -> m.guna || m.ways.any(::hidden) } && methods.none { it.guna } && questions.none { it.guna } && cases.none { it.guna } && gathers.asked.none(gatherings::entered) && derived.none { it.listing != null && entered(it.name) }) this
+        if (worked.none { m -> m.guna || m.ways.any(::hidden) } && (methods + old).none { it.guna } && questions.none { it.guna } && cases.none { it.guna } && gathers.asked.none(gatherings::entered) && derived.none { it.listing != null && entered(it.name) }) this
         else Register(
             measures.filter { !it.guna }.map { it.withoutWorkedFromEntries() }, methods.filter { !it.guna }, old.filter { !it.guna }, refused, print, questions.filter { !it.guna }, cases.filter { !it.guna }, tools,
-            gatherings, spells, listings, texts, forAlone = true,
+            gatherings, spells, listings, texts, forAlone = true, past.filter { !it.guna }.map { it.withoutWorkedFromEntries() }, lost,
         )
     }
 
@@ -108,7 +119,7 @@ class Register private constructor(
     val rows: Set<String> by lazy { gathers.asked + derived.filter { it.listing != null }.map { it.name.removePrefix(Gathers.ROWS) } }
 
     /** What is read by everything but the derived numbers. */
-    private val wanted get() = methods.flatMap { it.of } + cases.flatMap { it.of } + tools.flatMap { it.of }
+    private val wanted get() = (methods + rivals).flatMap { it.of } + cases.flatMap { it.of } + tools.flatMap { it.of }
 
     /** The numbers that are made of others, and the listings that something asks for, each after those that it reads. */
     internal val derived: List<Derived> by lazy {
@@ -122,7 +133,7 @@ class Register private constructor(
             of.forEach(::add)
             out[name] = Derived(name, of, print(listOf(name, texts[name].orEmpty(), measure?.ways.orEmpty().map { it.id }, of.sorted(), of.mapNotNull { out[it]?.print }).joinToString("\n")), measure, listing)
         }
-        for (m in measures) add(m.id)
+        for (m in worked) add(m.id)
         wanted.forEach(::add)
         out.values.toList()
     }
@@ -139,7 +150,7 @@ class Register private constructor(
     fun on(side: Side): Register = if (side == Side.ALONE) alone else this
 
     /** The streams that its measures rest on. */
-    val streams: Set<String> = measures.flatMap { m -> m.ways.flatMap { it.reads } }.toSet()
+    val streams: Set<String> = worked.flatMap { m -> m.ways.flatMap { it.reads } }.toSet()
 
     companion object {
         /** Whether the version alone doesn't know a way. */
@@ -173,8 +184,8 @@ class Register private constructor(
 
         /** The gatherings that go with some [measures] of the register that comes with the app. Others have none. */
         fun gathersOf(measures: List<Measure>): Gathers = when {
-            measures === own.measures -> own.gathers
-            measures === own.on(Side.ALONE).measures -> own.on(Side.ALONE).gathers
+            measures === own.measures || measures === own.worked -> own.gathers
+            measures === own.on(Side.ALONE).run { this.measures } || measures === own.on(Side.ALONE).worked -> own.on(Side.ALONE).gathers
             else -> Gathers.NONE
         }
 
@@ -185,7 +196,8 @@ class Register private constructor(
         }
 
         /**
-         * Reads the files of some chapters and old versions whose file names are `<id>@<version>.json` (E34).
+         * Reads the files of some chapters and old versions whose file names are `<id>@<version>.json` (E34). A measure that only old versions
+         * read is among these as `<id>.json`, the entry as it was.
          * [computes] are the computations that a method can ask for. The files of [six], by their names, say themselves which chapter they belong to.
          */
         fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap(), six: Map<String, String> = emptyMap(), workings: Map<String, Reading> = Pieces.workings, gathers: Gathers = Gathers(), spells: Map<String, (Known) -> List<Spell>> = Pieces.spells, derivings: Map<String, Deriving> = Pieces.derivings, listings: Map<String, Listing> = Pieces.listings): Register {
@@ -229,7 +241,26 @@ class Register private constructor(
                 measures[measure.id] = measure
                 prints[measure.id] = Json.write(f.all)
             }
-            fun known(id: String) = require(id in measures) { "nobody measures \"$id\"" }
+            val past = LinkedHashSet<String>()
+            val (oldMeasures, oldVersions) = old.toSortedMap().entries.partition { '@' !in it.key.substringAfterLast('/') }
+            for ((fileName, text) in oldMeasures) {
+                val name = fileName.substringAfterLast('/').removeSuffix(".json")
+                try {
+                    val f = Fields(Json.fields(text))
+                    val measure = measure(f, workings, gathers, derivings)
+                    f.done()
+                    require(measure.id == name) { "the file is named $name.json, not ${measure.id}.json" }
+                    require(measure.id !in measures) { "a measure of now has this name" }
+                    measures[measure.id] = measure
+                    prints[measure.id] = Json.write(f.all)
+                    past += measure.id
+                } catch (e: IllegalArgumentException) {
+                    refused += Refused("old", name, e.message ?: "it can't be read")
+                }
+            }
+            /** Only an old version may read a measure of earlier. */
+            var allowed = false
+            fun known(id: String) = require(id in measures && (allowed || id !in past)) { "nobody measures \"$id\"" }
 
             /** What an entry reads beside its measures is a kind with a name behind it, such as `rows:looks`. */
             fun reads(of: List<String>): Unit = of.forEach { one ->
@@ -251,6 +282,7 @@ class Register private constructor(
             val from = chapters.flatMap { c -> c.measures.map { "${it["id"]}" to c.chapter } }.toMap()
             while (true) {
                 val (gone, why) = measures.values.filter { it.derived }.firstNotNullOfOrNull { m ->
+                    allowed = m.id in past
                     try {
                         round(m.id, measures, listings)
                         for (one in m.ways.flatMap { it.of }) if (':' in one) reads(listOf(one)) else known(one)
@@ -261,8 +293,9 @@ class Register private constructor(
                 } ?: break
                 measures -= gone
                 prints -= gone
-                refused += Refused(from.getValue(gone), gone, why)
+                refused += Refused(from[gone] ?: "old", gone, why)
             }
+            allowed = false
             // One that rests on what only the version with entries knows isn't known to the other either. That can go on from number to number.
             while (true) {
                 val more = measures.values.firstNotNullOfOrNull { m ->
@@ -276,7 +309,7 @@ class Register private constructor(
                 f.done()
                 require(!c.six || method.idea != null) { "it names no \"idea\"" }
                 require(method.id !in methods) { "another method has this name" }
-                method.reads.flatten().firstOrNull { it !in measures }?.let { throw IllegalArgumentException("nobody measures \"$it\"") }
+                method.reads.flatten().forEach(::known)
                 require(method.compute in computes) { "nothing computes \"${method.compute}\"" }
                 method.foretells.filter { it != "*" }.forEach(::known)
                 reads(method.of)
@@ -308,21 +341,27 @@ class Register private constructor(
                 }
             }
             val oldMethods = LinkedHashMap<String, Method>()
-            for ((fileName, text) in old.toSortedMap()) {
+            val lost = ArrayList<Method>()
+            allowed = true
+            for ((fileName, text) in oldVersions) {
                 val base = fileName.substringAfterLast('/')
                 try {
-                    val method = oldMethod(fileName, text, measures, computes)
+                    val method = oldMethod(fileName, text)
+                    method.reads.flatten().forEach(::known)
+                    method.foretells.filter { it != "*" }.forEach(::known)
+                    reads(method.of)
                     require(methods.values.none { it.id == method.id && it.version == method.version } && oldMethods.values.none { it.id == method.id && it.version == method.version }) { "another method has this id and version" }
-                    oldMethods["${method.id}@${method.version}"] = method
+                    if (method.compute in computes) oldMethods["${method.id}@${method.version}"] = method else lost += method
                 } catch (e: IllegalArgumentException) {
                     val entry = runCatching { Json.fields(text) }.getOrNull()
                     refused += Refused((entry?.get("chapter") as? String) ?: "old", (entry?.get("id") as? String) ?: base.substringBefore('@'), e.message ?: "it can't be read")
                 }
             }
-            return Register(measures.values.toList(), methods.values.toList(), oldMethods.values.toList(), refused, print(prints.values.joinToString("\n")), questions, cases.values.toList(), tools.values.toList(), gathers, spells, listings, prints).let { all ->
+            val (earlier, present) = measures.values.partition { it.id in past }
+            return Register(present, methods.values.toList(), oldMethods.values.toList(), refused, print(prints.values.joinToString("\n")), questions, cases.values.toList(), tools.values.toList(), gathers, spells, listings, prints, past = earlier, lost = lost).let { all ->
                 // Rows are written with the chapters, so these are written anew when something else is asked for.
                 val asked = all.gathers.asked - Rows.ALWAYS
-                if (asked.isEmpty()) all else Register(all.measures, all.methods, all.old, refused, print(prints.values.joinToString("\n") + asked.sorted().joinToString("") { "\nrows:$it" }), questions, all.cases, all.tools, gathers, spells, listings, prints)
+                if (asked.isEmpty()) all else Register(all.measures, all.methods, all.old, refused, print(prints.values.joinToString("\n") + asked.sorted().joinToString("") { "\nrows:$it" }), questions, all.cases, all.tools, gathers, spells, listings, prints, past = all.past, lost = lost)
             }
         }
 
@@ -339,7 +378,7 @@ class Register private constructor(
             "rows", "spells", "texts", "stateAt", "apps", "nameOf",
         )
 
-        private fun oldMethod(fileName: String, text: String, measures: Map<String, Measure>, computes: Set<String>): Method {
+        private fun oldMethod(fileName: String, text: String): Method {
             val base = fileName.substringAfterLast('/')
             require(base.endsWith(".json")) { "its file is not named with .json" }
             val all = Json.fields(text)
@@ -349,8 +388,6 @@ class Register private constructor(
             f.done()
             val expected = "${method.id}@${method.version}.json"
             require(base == expected) { "the file is named $base, not $expected" }
-            method.reads.flatten().firstOrNull { it !in measures }?.let { throw IllegalArgumentException("nobody measures \"$it\"") }
-            require(method.compute in computes) { "nothing computes \"${method.compute}\"" }
             return method
         }
 
