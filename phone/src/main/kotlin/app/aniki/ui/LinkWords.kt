@@ -115,6 +115,12 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
         }
     }
 
+    fun day(number: Long): String = date(number)
+    fun written(x: Double, unit: String): String = value(x, unit)
+
+    /** How sure a link is, as its facts and its page say it. */
+    fun sure(link: FoundLink): String = "${percent(link.sure)}% sure"
+
     private fun night(id: String): Boolean =
         id == NIGHT_OUTSIDE || register.measure(id)?.ways?.firstOrNull()?.during == During.NIGHT
 

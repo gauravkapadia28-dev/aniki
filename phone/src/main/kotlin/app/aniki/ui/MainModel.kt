@@ -19,8 +19,13 @@ import app.aniki.core.SamsungExport
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
 import app.aniki.engine.Kind
+import app.aniki.engine.Register
 import app.aniki.engine.Side
+import app.aniki.engine.find.Saved
+import app.aniki.engine.find.What
+import app.aniki.made.Reviews
 import app.aniki.made.Verdict
+import app.aniki.made.saved
 import app.aniki.record.BackupFolder
 import app.aniki.record.Capacity
 import app.aniki.record.CostBook
@@ -101,6 +106,16 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     /** The version with everything in it. It is the one that changes when the owner says something. */
     val story: Story = story(Side.WITH)
     val finder: Finder = finder(Side.WITH)
+
+    /** What was found, in words, for every page that tells of it. */
+    val words = LinkWords(Register.own, ::dated) { x, unit -> worked(Side.WITH).value(x, unit) }
+
+    /** A date by its number, as the pages about findings write it, and what a measure is called. */
+    fun dated(day: Long): String = story.date(day, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
+    fun titled(measure: String): String = Register.own.measure(measure)?.title ?: measure
+
+    /** What the rest of today, tomorrow and the next week hold. */
+    val aheads = Aheads(app, story, worked(Side.WITH))
 
     /** Whether anything was entered at all, so that the two versions can differ. */
     val parted = MutableStateFlow(false)
@@ -444,7 +459,44 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun verdict(of: String, says: String, word: String?, then: () -> Unit) {
+        viewModelScope.launch {
+            story.verdict(of, says, word)
+            then()
+        }
+    }
+
+    /** Saves a question of the owner's, to be tested on the days to come, or takes one back. */
+    fun test(look: Look) {
+        viewModelScope.launch { story.question(look.x, look.y, look.lag, look.sign) }
+    }
+
+    fun untest(one: Saved, then: () -> Unit) {
+        viewModelScope.launch {
+            story.question(one.x, one.y, one.lag, one.sign, gone = true)
+            then()
+        }
+    }
+
     suspend fun understood(): Understood = Learner(app, story, worked(Side.WITH), ::sourceName).tell()
+
+    /** One link that was found, or null when it is gone. */
+    suspend fun finding(id: String): FindingPage? = withContext(Dispatchers.IO) { FindingPage.of(id, app.made.with.found(), app.made.alone.found(), Verdict.all(ledger), Register.own.measures, words) }
+
+    /** What was different after something happened, or null when it is gone. */
+    suspend fun event(kind: What, lastBefore: Long): EventPage? = withContext(Dispatchers.IO) { EventPage.of(kind, lastBefore, app.made.with.found(), Register.own.measures, words) }
+
+    /** The review that was made on a date, or null when there is none. Only that of the version with everything in it is shown. */
+    suspend fun review(date: Long): ReviewStory? = withContext(Dispatchers.IO) { ReviewStory.on(ledger, date, Register.own.measures, words) }
+
+    /** The weeks that are over, and what one of them brought. */
+    suspend fun weeks(): List<Long> = withContext(Dispatchers.IO) { WeekStory.weeks(app.made.known(Side.WITH), Register.own.measures, story.names().zones.day(System.currentTimeMillis())) }
+    suspend fun week(week: Long): WeekStory = withContext(Dispatchers.IO) { WeekStory.of(week, app.made.known(Side.WITH), app.made.with.found(), Verdict.left(ledger), Register.own.measures, words) }
+
+    /** What the tab Findings shows. */
+    suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
+        FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family }, saved(ledger))
+    }
 
     fun copied() {
         app.prefs.copied = app.backup.last?.at ?: return say("There is no backup to copy yet")
