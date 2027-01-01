@@ -660,6 +660,6 @@ class RowsTest {
     }
 
     private companion object {
-        val SOURCES = listOf("screen", "apps", "steps", "light", "near", "places", "network", "battery", "calls", "notices", "health", "playing", "audio", "hold", "settings", "bluetooth", "texts", "calendar", "app_data", "installed")
+        val SOURCES = listOf("screen", "apps", "steps", "light", "near", "places", "network", "battery", "calls", "notices", "health", "playing", "audio", "hold", "settings", "bluetooth", "texts", "calendar", "app_data", "installed", "paired")
     }
 }
