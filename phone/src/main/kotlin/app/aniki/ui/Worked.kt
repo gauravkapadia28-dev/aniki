@@ -187,6 +187,9 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     /** What came of the methods that make no statement, for *Portrait*: by the method, in a sentence and with what lasts beside it. */
     fun sentence(method: Method, result: Result?, bare: Boolean = false): String? = told.sentence(method, result, bare)?.let { listOfNotNull(it, told.lasts(result)).joinToString(" ") }
 
+    /** What came of a method as columns, if that can be drawn. */
+    internal fun picture(method: Method, result: Result?): Columns? = told.picture(method, result)
+
     /** What each method concludes, for the place where the versions are compared. How sure a statement is moves a little with every entry, and that alone is no other conclusion. */
     suspend fun sentences(): Map<String, String> = withContext(Dispatchers.IO) {
         val results = made.results()

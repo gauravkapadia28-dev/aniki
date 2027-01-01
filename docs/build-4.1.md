@@ -20,6 +20,8 @@ Build 5 stays what the requirements call it, *Findings*.
 5. **Two versions, one place.** All screens show the version with the owner's entries. One page compares it with the version from the devices alone. Elsewhere there is at most a small mark that leads there.
 6. **Plain words.** `Plain` turns any entry into words. *Reads*, *doors* and *rights* become words that need no explanation. Backup and the app's lock get a page of their own.
 
+The recorder's tab says whether it records, and below that has one line for each page behind it: sources, what was read, gaps, battery, storage, backup, lock, files you added, and checks and tests. Each line says how it stands, and none of them asks for anything.
+
 The words of messages stay behind the message, one tap deeper than the timeline.
 
 ## What waits

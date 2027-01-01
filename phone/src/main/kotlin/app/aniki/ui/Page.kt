@@ -56,6 +56,9 @@ object Page {
     fun figure(measure: String, day: Long) = "figure:$measure:$day"
     const val FIND = "find:"
     const val REPORT = "report:"
+    const val SOURCES = "sources:"
+    const val READS = "reads:"
+    const val CHECKS = "checks:"
     const val GAPS = "gaps:"
     const val BATTERY = "battery:"
     const val STORAGE = "storage:"
@@ -67,4 +70,22 @@ object Page {
     const val FILES = "files:"
     const val TOMORROW = "ahead:tomorrow"
     const val WEEK = "ahead:week"
+
+    /** Who is in the owner's life, and everybody who ever was. */
+    const val PEOPLE = "people:"
+    const val EVERYBODY = "everybody:"
+
+    /** A link by its id, what happened after the date [lastBefore], and the review that was made on a [date]. */
+    fun finding(id: String) = "finding:$id"
+    fun event(kind: String, lastBefore: Long) = "event:$kind:$lastBefore"
+    fun review(date: Long) = "review:$date"
+
+    /** What played, and what comes back. */
+    const val LISTENING = "listening:"
+
+    /** What each source tells about its owner by itself. */
+    const val GIVES = "gives:"
+
+    /** Android's own totals of app use. */
+    const val MONTHS = "months:"
 }
