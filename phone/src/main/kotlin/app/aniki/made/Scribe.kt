@@ -136,6 +136,7 @@ class Scribe(
                 first = Verdict.wrong(verdicts, made.with.results(), register),
             )
             val left = night.work(may)
+            night.trouble.firstOrNull()?.let { trouble = it }
             lead()
             foresee(expected(night))
             return left
@@ -168,8 +169,8 @@ class Scribe(
                 go()
                 kept.put(findings(side, before?.check, go), stamp)
             }
-            // A review is never written again, so it waits until no day is missing.
-            if (whole) Reviews.write(ledger, made, register, now(), go)
+            // A review is never written again, so it waits until no day and no number is missing.
+            if (whole && Night(register, made).derived) Reviews.write(ledger, made, register, now(), go)
             return true
         } catch (e: TimeUp) {
             return false
