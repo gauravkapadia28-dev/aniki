@@ -1,5 +1,35 @@
 The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
 
+## New in build 5c
+
+**What goes with what**
+
+- *Findings* is a fifth tab. It shows which of your days' numbers go together, such as one evening's screen time and the night after, and what was different after a trip, a new home or a new place of work. It says what goes together, and never why.
+- Each finding starts as a question and is tried only on the days that come after. It stands once it is 95% sure, and fades when that falls below 50%. Its page tells how strong it is, what it rests on, how that went, what else could be behind it, and how sure it would stay without each source.
+- Once a week the same search runs on shuffled days, where there is nothing to find. If it finds too much there, nothing new is shown.
+- Every four weeks a review says what was found, what faded, what was taken back and how much was missed. Every finished week has a page too.
+
+**Forecasts**
+
+- *Now* can say what it expects of the rest of today, of tomorrow and of the next seven days. It does so only where such forecasts have been better than your usual range, and says how often they came true. Each is written down before its time.
+
+**Questions**
+
+- The line for questions also answers *What goes with my sleep?* and *Does my sleep go with my steps?*
+- If you like, such a question is tested on the days to come. It stands under *Questions you saved* in *Findings*, and can be taken back there.
+
+**How often the search is right**
+
+Tried on 100 invented people with two years of 40 numbers each, and ten links hidden in them:
+
+| What was hidden | Of 1,000 links stood | People with a false one |
+| --- | --- | --- |
+| Links of middling strength (0.3) | 978 | 3 of 100 |
+| Strong links (0.5) | 998 | 4 of 100 |
+| Nothing | none | 0 of 100 |
+| Twenty questions asked by name, ten of them true | 999 | 5 of 100 |
+| Twenty questions asked by name, none of them true | none | 0 of 100 |
+
 ## New in build 5b
 
 **Calmer screens**
