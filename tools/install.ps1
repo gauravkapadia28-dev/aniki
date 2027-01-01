@@ -125,6 +125,6 @@ if (Yes 'Allow it everything it can use now? You can also do that one by one in 
 }
 On @('shell', 'am', 'start', '-n', "$App/.MainActivity") | Out-Null
 Say 'Done. Two things are left:'
-Write-Host '1. In Aniki, go through what stands under "To record more". Health Connect and a few others only take a yes on the phone.'
+Write-Host '1. In Aniki, go through what stands under Recorder, Sources, "To record more". Health Connect and a few others only take a yes on the phone.'
 Write-Host "2. Switch Settings, Developer options off again. Some bank apps won't work while they are on, and Aniki doesn't need them any more."
 exit 0
