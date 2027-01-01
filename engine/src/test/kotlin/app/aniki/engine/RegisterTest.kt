@@ -29,6 +29,8 @@ class RegisterTest {
         assertEquals("all.txt names every old version", old.second, old.first)
         assertEquals(old.first, (Register.own.old.map { "${it.id}@${it.version}.json" } + Register.own.past.map { "${it.id}.json" }).sorted())
         assertEquals("whoever changes a computation keeps the old one under a new name", emptyList<String>(), Register.own.lost.map { "${it.title}, version ${it.version}, can’t be run any more" })
+        // All of build 5's were put there when the code below them changed under its old name. The next one brings its old code along.
+        assertTrue("${Register.own.twins.map { "${it.id}@${it.version}" }}", Register.own.twins.all { it.version < 5 } && Register.own.twins.size <= 41)
     }
 
     private val six = mapOf("chapter" to "sleep", "measures" to listOf(steps + mapOf("id" to "leaps", "search" to false, "guna" to true, "idea" to "1.1")), "methods" to emptyList<Any>())
@@ -223,6 +225,8 @@ class RegisterTest {
     fun anOldVersionFindsTheMeasuresOfItsTime() {
         val leaps = steps + mapOf("id" to "leaps", "title" to "Leaps", "high" to "many leaps", "low" to "few leaps")
         val first = method + ("reads" to listOf("leaps"))
+        val twin = Register.of(mapOf("body" to file(steps, method + ("version" to 3))), old = mapOf("my_paces@1.json" to Json.write(method + mapOf("chapter" to "body", "days" to 20)), "my_paces@2.json" to Json.write(method + mapOf("chapter" to "body", "version" to 2))))
+        assertEquals("version 2 says what version 3 says, so its code is gone", listOf(2) to listOf(1), twin.twins.map { it.version } to twin.rivals.map { it.version })
         fun read(vararg old: Pair<String, Any?>, now: Map<String, Any?> = method + ("version" to 2)) = Register.of(mapOf("body" to file(steps, now)), old = old.associate { (name, entry) -> name to Json.write(entry) })
         val register = read("leaps.json" to leaps, "my_paces@1.json" to first + ("chapter" to "body"))
         assertEquals(emptyList<String>(), register.refused.map { "$it" })

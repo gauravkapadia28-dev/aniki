@@ -289,7 +289,9 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
         val lead = readableDatabase.rawQuery("SELECT method, name, choice FROM lead", null).map { Triple(getString(0), getString(1), getString(2)) }
         if (lead.isEmpty()) return all()
         val some = lead.map { it.third }.distinct().associateWith(::named)
-        return all() + lead.mapNotNull { (method, name, choice) -> some.getValue(choice)[name]?.let { method to it } }
+        // A choice can have nothing tonight, and then that version speaks of all days.
+        val every = named(Forecasts.ALL)
+        return all() + lead.mapNotNull { (method, name, choice) -> (some.getValue(choice)[name] ?: every[name])?.let { method to it } }
     }
 
     /** The same over all days, whatever leads. */

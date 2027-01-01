@@ -176,7 +176,7 @@ object Forecasts {
     }
 
     /** Whether the method speaks of this date at all. */
-    private fun counts(method: Method, day: Long): Boolean = when (method.with["on"]) {
+    internal fun counts(method: Method, day: Long): Boolean = when (method.with["on"]) {
         "weekdays" -> Math.floorMod(day + 3, 7L) < 5
         "weekends" -> Math.floorMod(day + 3, 7L) >= 5
         else -> true
@@ -309,8 +309,9 @@ object Forecasts {
     private fun led(rows: List<Told>, register: Register, looked: (Side, String) -> Set<Long>): Contests {
         val newest = rows.filter { it.rival.method in OWN }.groupBy { it.rival.method }.mapValues { (_, some) -> some.maxOf { it.rival.version } }
         val seen = HashMap<Pair<Side, String>, Set<Long>>()
+        val runs = (register.methods + register.rivals).toSet()
         fun usual(rival: Rival) = rival == USUAL || register.method(rival.method, rival.version)?.compute in USUALS
-        val kept = rows.withIndex().filter { (_, one) -> if (one.rival.method in OWN) one.rival.version == newest[one.rival.method] else register.method(one.rival.method, one.rival.version)?.let { it.view != View.NONE } == true }.groupBy { it.value.question }
+        val kept = rows.withIndex().filter { (_, one) -> if (one.rival.method in OWN) one.rival.version == newest[one.rival.method] else register.method(one.rival.method, one.rival.version) in runs }.groupBy { it.value.question }
         fun row(i: Int, one: Told) = Contest.Row(one.rival, one.from, 2L * i, one.scored?.score)
         val outcomes = kept.mapNotNull { (question, all) ->
             val own = all.filter { it.value.rival.method in OWN }

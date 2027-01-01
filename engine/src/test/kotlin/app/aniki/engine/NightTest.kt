@@ -242,13 +242,13 @@ class NightTest {
     // Old versions (E34)
 
     /** What it computes lies in the middle of what comes, or beside it. */
-    private val guesses = mapOf("fair" to guess(0.0), "beside" to guess(1.5))
+    private val guesses = mapOf("fair" to guess(0.0), "as_fair" to guess(0.0), "beside" to guess(1.5))
     private fun guess(off: Double) = Computation { w ->
         val (middle, spread) = w.first.map { it.value!! }.let { all -> all.average().let { m -> m to kotlin.math.sqrt(all.sumOf { (it - m) * (it - m) } / all.size) } }
         mapOf(Next.KEY to listOf(Next.range("numbers", middle + (off - 1.28) * spread, middle + (off + 1.28) * spread)))
     }
 
-    private fun guessing(compute: String, version: Int) = entry("guess", compute, days = 14) + mapOf("version" to version, "foretells" to listOf("numbers"))
+    private fun guessing(compute: String, version: Int, view: String = "day") = entry("guess", compute, days = 14) + mapOf("version" to version, "foretells" to listOf("numbers"), "view" to view)
 
     private fun replaced(now: Map<String, Any?>, vararg old: Map<String, Any?>) = Register.of(
         mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers"), measure("others")), "methods" to listOf(now)))), guesses.keys,
@@ -256,7 +256,7 @@ class NightTest {
     ).also { assertEquals(emptyList<Refused>(), it.refused) }
 
     /** One day after the other of somebody invented: each night works, and writes down what it expects of the next date. */
-    private inner class Life(seed: Long) {
+    private inner class Life(seed: Long, private val view: String = Forecasts.DAY, private val computes: Map<String, Computation> = guesses, private val time: () -> (() -> Boolean) = { { true } }) {
         private val random = java.util.Random(seed)
         private val values = ArrayList<Double?>()
         val rows = ArrayList<NightForecasts>()
@@ -271,10 +271,12 @@ class NightTest {
             val some = figures(values).map { Figure("numbers", it.day, it.value, it.way, it.share, it.seen) }
             kept.chapters = Side.entries.associateWith { listOf(Chapter(1, days.first().from, days.last().to, true, days = days, figures = some)) }
             val leading = contests.outcomes.entries.groupBy({ it.key.side }, { it.value.leader.method to it.value.leader.version }).mapValues { it.value.toSet() }
-            val night = Night(register, kept, guesses, leading = leading)
-            assertEquals(0, night.work())
             val next = today + 1
-            night.forecasts(Side.WITH, Forecasts.DAY, { kept.named(Side.WITH, it) }, { some }).takeIf { it.isNotEmpty() }?.let { rows += NightForecasts.of(Side.WITH, Forecasts.DAY, next, next, it) }
+            // What is said of a week is written once a week.
+            val due = view == Forecasts.DAY || rows.isEmpty() || next - rows.last().from >= 7
+            val night = Night(register, kept, computes, leading = leading, weekly = if (due) Side.entries.toSet() else emptySet())
+            night.work(time())
+            if (due) night.forecasts(Side.WITH, view, { kept.named(Side.WITH, it) }, { some }).takeIf { it.isNotEmpty() }?.let { rows += NightForecasts.of(Side.WITH, view, next, if (view == Forecasts.DAY) next else next + 6, it) }
             if (values.size % 7 == 0) contests = Forecasts.contests(rows, register, { _, _ -> some }, { _, day -> day <= today })
         }
 
@@ -309,7 +311,7 @@ class NightTest {
     @Test
     fun aNewVersionHasToEarnTheLead() {
         val before = replaced(guessing("fair", 1))
-        for ((compute, leads) in listOf("beside" to 1, "fair" to 1)) {
+        for ((compute, leads) in listOf("beside" to 1, "as_fair" to 1)) {
             val life = Life(6)
             repeat(60) { life.day(before) }
             assertEquals(1 to emptyList<Any>(), life.versions)
@@ -325,6 +327,48 @@ class NightTest {
         assertEquals("and the one before it has its turn once a week again", 7L, worse.written(1).takeLast(2).let { (a, b) -> b - a })
     }
 
+    /** A week is foretold by all on the same night, or they could never be held against each other. */
+    @Test
+    fun anOldVersionForetellsTheSameWeeks() {
+        val life = Life(9, Forecasts.WEEK)
+        val register = replaced(guessing("beside", 2, "week"), guessing("fair", 1, "week"))
+        repeat(500) { life.day(register) }
+        assertTrue(life.written(2).size > 60)
+        assertEquals(life.written(2), life.written(1))
+        assertEquals(1, life.versions.first)
+    }
+
+    /** One that uses up every night keeps neither a leader nor an old version from its turn. */
+    @Test
+    fun oneThatNeverEndsKeepsNoOldVersionFromItsTurn() {
+        var left = 0
+        val computes = guesses + ("endless" to Computation { w ->
+            left = 0
+            w.go()
+            emptyMap()
+        })
+        val register = Register.of(
+            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers"), measure("others")), "methods" to listOf(guessing("beside", 2), entry("endless", "endless"))))), computes.keys,
+            mapOf("guess@1.json" to Json.write(guessing("fair", 1) + ("chapter" to "mind"))),
+        )
+        assertEquals(emptyList<Refused>(), register.refused)
+        val life = Life(10, computes = computes) { left = 1_000; { left-- > 0 } }
+        // Each has its turn every other night or so, and only the nights count on which both had it.
+        repeat(700) { life.day(register) }
+        assertEquals(1 to listOf(2 to 1), life.versions)
+        assertTrue("${life.written(1).takeLast(40)}", life.written(1).takeLast(40).let { it.last() - it.first() } < 120)
+    }
+
+    @Test
+    fun aTurnFallsOnADayThatCounts() {
+        fun method(on: String?) = replaced(guessing("fair", 1) + ("with" to if (on == null) emptyMap() else mapOf("on" to on))).methods.single()
+        fun turn(on: String?) = Turns.last(method(on), 20_000).also { assertTrue(it in 19_994L..20_000L) }
+        assertEquals(Turns.of("guess", 1), Math.floorMod(turn(null), 7L).toInt())
+        assertTrue("before a day of the weekend", Rhythms.weekday(turn("weekends") + 1) >= 5)
+        assertTrue(Rhythms.weekday(turn("weekdays") + 1) < 5)
+        assertEquals("of 700 methods each day has its part", true, (0 until 700).groupingBy { Turns.of("m$it", 1) }.eachCount().let { all -> all.size == 7 && all.values.all { it in 70..130 } })
+    }
+
     /** Whoever has nothing new to go by says nothing, and begins again by itself. */
     @Test
     fun aSourceThatFellSilentWritesNoMoreRows() {
@@ -336,6 +380,21 @@ class NightTest {
         assertEquals("for 28 days it may be away", last + 27, life.written(1).last())
         life.day(register)
         assertEquals(life.today, life.written(1).last())
+    }
+
+    /** The same for one that goes by single readings. Days on which somebody listened in vain aren't silent. */
+    @Test
+    fun aSourceOfRowsThatFellSilentWritesNoMoreRows() {
+        val computes = mapOf("rows" to Computation { w -> w.over(w.today - 6, w.today); mapOf(Next.KEY to listOf(Next.range("numbers", 1.0, 5.0))) })
+        val register = register(entry("rows", "rows", reads = emptyList()) + mapOf("of" to listOf("rows:phone.screen"), "foretells" to listOf("numbers")), computes = computes.keys)
+        for ((ago, writes) in listOf(27 to true, 28 to false)) {
+            val days = List(60) { Day(20_000L + it, (20_000L + it) * DAY, (20_001L + it) * DAY, true) }
+            val some = figures(List(60) { 3.0 + it % 3 }).map { Figure("numbers", it.day, it.value, it.way, it.share, it.seen) }
+            val rows = days.dropLast(ago).map { Packed("phone.screen", it.number, true, RowCodec.write(if (it.number < 20_010) listOf(Row(it.from)) else emptyList())) }
+            val kept = Kept(listOf(Chapter(1, 0, days.last().to, true, days = days, figures = some, rows = rows)))
+            val night = Night(register, kept, computes).also { it.work() }
+            assertEquals("$ago", writes, night.forecasts(Side.WITH, Forecasts.DAY, { kept.named(Side.WITH, it) }, { some }).isNotEmpty())
+        }
     }
 
     private fun fiveYears(register: Register) {

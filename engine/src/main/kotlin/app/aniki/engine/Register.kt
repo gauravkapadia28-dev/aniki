@@ -37,6 +37,7 @@ class Method(
     val sentences: Map<String, String> = emptyMap(),
     /** The ideas it works out, as numbers with a space between them (E37). */
     val idea: String? = null,
+    /** Changes with everything in the entry but its version. */ internal val same: String = print,
 ) {
     /** A number of its own, or [other] when the entry doesn't say. */
     fun number(name: String, other: Double): Double = (with[name] as? Number)?.toDouble() ?: other
@@ -91,8 +92,14 @@ class Register private constructor(
     /** An old version of a method, or the present one, by its id and version (E34). */
     fun method(id: String, version: Int): Method? = methods.firstOrNull { it.id == id && it.version == version } ?: old.firstOrNull { it.id == id && it.version == version }
 
-    /** The old versions that still foretell something, and so can lead again (E34). One that looks no way ahead can't be held against another. */
-    val rivals: List<Method> = old.filter { it.view != View.NONE }
+    /**
+     * Old versions whose entry says the same as one that came after it. What changed then was the code below, and that is gone, so they would only
+     * say what the later one says.
+     */
+    val twins: List<Method> = old.filter { o -> (methods + old).any { it.id == o.id && it.version > o.version && it.same == o.same } }
+
+    /** The old versions that can still be run as they were and foretell something, and so can lead again (E34). One that looks no way ahead can't be held against another. */
+    val rivals: List<Method> = (old - twins.toSet()).filter { it.view != View.NONE }
 
     /** Under which name the results of a method are kept: its own, or with the version behind it for one that isn't the present one. */
     fun nameOf(method: Method): String = if (byId[method.id]?.version == method.version) method.id else "${method.id}@${method.version}"
@@ -433,7 +440,7 @@ class Register private constructor(
             require(days != null && days >= 1) { "it doesn't say how many days it needs" }
             return Method(
                 f.name(), chapter, f.need("title"), f.need("question"), reads, f.need("compute"), f.one<View>("view"), f.map("with"), days, yardstick, f.need("expects"), f.need("origin"), f.number("version")?.toInt() ?: 1, print(Json.write(f.all)),
-                f.yes("guna", false), f.text("says"), f.words("foretells"), of, f.texts("units"), f.texts("sentences"), idea(f),
+                f.yes("guna", false), f.text("says"), f.words("foretells"), of, f.texts("units"), f.texts("sentences"), idea(f), print(Json.write(f.all - "version")),
             )
         }
 
