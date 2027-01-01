@@ -108,11 +108,71 @@ class ContestTest {
     /** The best of one half that does poorly in the other isn't crowned. A week later it is asked again. */
     @Test
     fun whoeverWasLuckyInOnePartWaits() {
-        // Of five, each shines for a fortnight and is poor for the rest, so whoever is ahead was ahead by one good stretch.
-        val r = Random(3)
-        val rivals = (1..5).map { k -> rows(rival(k), 0..69) { i -> (if (i / 14 == k - 1) -9.0 else 1.6 + 0.2 * k) + 0.3 * r.nextGaussian() } }
-        val outcome = of(rows(usual, 0..69) { 3.0 + 0.3 * r.nextGaussian() }, *rivals.toTypedArray())!!
-        println(outcome.changes)
-        assertTrue(outcome.changes.all { it.days < Contest.TESTED })
+        fun outcome(seed: Long, misled: Double) = person(seed, 8, 0.12).let { rows -> Contest.of(rows, misled) { it == usual }!! }
+        fun tested(o: Contest.Outcome) = o.changes.firstOrNull { it.days >= Contest.TESTED }
+        var stopped = 0
+        var later = 0
+        for (seed in 500L until 540) {
+            val without = tested(outcome(seed, 2.0)) ?: continue
+            val with = outcome(seed, Contest.MISLED).changes.firstOrNull { it.date >= without.date }
+            if (with?.date == without.date) continue
+            stopped++
+            if (with != null) later++
+        }
+        println("$stopped were made to wait, and $later of them led later")
+        assertTrue("$stopped $later", stopped >= 3 && later >= 1)
+    }
+
+    /** Whoever has nothing to say any more gives the lead back, or nobody could ever be held against it. */
+    @Test
+    fun aLeaderThatFallsSilentGivesWay() {
+        val phase = Rival("usual", 1, "phase")
+        val r = Random(2)
+        fun noisy(rival: Rival, dates: IntRange, score: Double) = rows(rival, dates) { score + 0.1 * r.nextGaussian() }
+        val outcome = Contest.of(noisy(usual, 0..299, 3.0) + noisy(phase, 0..99, 2.0) + noisy(rival(1), 120..299, 2.5)) { it.method == "usual" }!!
+        assertEquals(listOf(phase, usual, rival(1)), outcome.changes.map { it.to })
+        assertEquals(listOf(true, false, true), outcome.changes.map { it.days >= 28 })
+        assertTrue("${outcome.changes}", outcome.changes[1].date - (first + 99) in 28..35)
+        // Where everybody is silent nobody gives way.
+        assertEquals(emptyList<Any>(), of(rows(usual, 0..9) { 1.0 } + rows(usual, 90..99) { 1.0 })!!.changes)
+    }
+
+    private fun scored(method: String, dates: IntRange, score: Double, base: Double = 0.0, view: String = "day", choice: String = "all", measure: String = "sleep_hours") =
+        dates.map { Scored(Side.WITH, view, first + it, method, Register.own.method(method)?.version ?: 1, choice, score + 0.1 * (it % 3), base + 0.1 * (it % 2), measure) }
+
+    /** A method that is new, or has a new version, begins without a past. What the played forecasts have earned against their own usual day stays. */
+    @Test
+    fun aUsualOneThatJoinsLateTakesNothingAway() {
+        val played = scored("outlook", 0..299, 2.0, 3.0)
+        fun leader(some: List<Scored>) = Forecasts.contests(some, Register.own).outcomes.values.single().leader
+        assertEquals("outlook", leader(played).method)
+        assertEquals("outlook", leader(played + scored("sleep_usual", 299..299, 3.0)).method)
+        // One that was there from the beginning leads in its own name, until something is better.
+        assertEquals("sleep_usual", leader(scored("sleep_usual", 0..299, 2.0) + scored("outlook", 0..299, 3.0, 3.0)).method)
+    }
+
+    /** What a method is shown with is decided in its own view, by what it was asked last, and not by other methods. */
+    @Test
+    fun aMethodIsShownWithTheBestOfItsOwnDays() {
+        fun choice(some: List<Scored>) = Forecasts.contests(some, Register.own).choices[Side.WITH to "sleep_usual"]
+        val all = scored("sleep_usual", 0..299, 3.0)
+        val phase = scored("sleep_usual", 0..299, 2.0, choice = "phase")
+        assertEquals("phase", choice(all + phase))
+        assertEquals("another method is better still", "phase", choice(all + phase + scored("outlook", 0..299, 1.0, 9.0)))
+        // It is a method of the day, so how its weeks fared doesn't matter.
+        assertNull(choice(all + scored("sleep_usual", 0..299, 4.0, choice = "phase") + scored("sleep_usual", 0..299, 3.0, view = "week") + scored("sleep_usual", 0..299, 2.0, view = "week", choice = "phase")))
+    }
+
+    /** Five years of every night for hundreds of questions are gone through on a phone at night. */
+    @Test
+    fun fiveYearsOfHundredsOfQuestionsTakeLittleTime() {
+        val people = List(5) { person(600L + it, 3, 0.02, 5 * 365) }
+        val clock = java.lang.management.ManagementFactory.getThreadMXBean()
+        of(people[0])
+        val began = clock.currentThreadCpuTime
+        repeat(60) { of(people[it % 5]) }
+        val each = (clock.currentThreadCpuTime - began) / 60 / 1e6
+        println("a question of five years took $each ms")
+        assertTrue("$each ms", each < 60)
     }
 }

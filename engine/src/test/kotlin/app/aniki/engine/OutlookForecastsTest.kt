@@ -130,7 +130,7 @@ class OutlookForecastsTest {
 
     private fun scored(better: List<Double>) = better.mapIndexed { i, d -> Scored(Side.WITH, "day", first + i, "outlook", 1, "all", 0.0, d) }
 
-    private fun leads(scored: List<Scored>) = Forecasts.contests(scored, Register.own).values.singleOrNull()?.leader?.method == "outlook"
+    private fun leads(scored: List<Scored>) = Forecasts.contests(scored, Register.own).outcomes.values.singleOrNull()?.leader?.method == "outlook"
 
     @Test
     fun leadingNeedsEnoughDatesAndMoreThanTwoErrors() {

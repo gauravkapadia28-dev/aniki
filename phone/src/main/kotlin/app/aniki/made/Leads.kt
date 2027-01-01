@@ -22,13 +22,13 @@ class Leads(private val ledger: Ledger, private val made: Both, private val look
     fun lead(side: Side, measure: String, view: String, first: Long): Forecast? {
         val entries = entries(side, measure, view)
         val row = entries.filter { it.from == first }.flatMap { it.all }.firstOrNull { it.method == OUTLOOK } ?: return null
-        val leader = leader(side, measure, view, OUTLOOK, entries, looked.dates(side, view)) ?: return null
+        val leader = leader(side, measure, view, entries) ?: return null
         return row.takeIf { leader.method == OUTLOOK && leader.version == row.version && leader.choice == row.choice }
     }
 
     /** Whether the forecasts for the rest of today lead for [measure]. Each date counts once, by the first that was written for it. */
     fun tonightLeads(side: Side, measure: String): Boolean =
-        leader(side, measure, Forecasts.TODAY, TONIGHT, entries(side, measure, Forecasts.TODAY))?.let { it.method == TONIGHT && it.version == Tonight.VERSION } == true
+        leader(side, measure, Forecasts.TODAY, entries(side, measure, Forecasts.TODAY))?.let { it.method == TONIGHT && it.version == Tonight.VERSION } == true
 
     /** Of all ranges of [OUTLOOK] scored in [view], how many held the day that came: those of dates nobody looked at, and the others. */
     fun came(side: Side, view: String): Pair<Came, Came> {
@@ -72,15 +72,11 @@ class Leads(private val ledger: Ledger, private val made: Both, private val look
             if (entry == null || rows.isEmpty()) null else NightForecasts.of(side, view, entry.from, entry.to, rows)
         }
 
-    /** Who leads the question of the range of [measure]. The dates that were [looked] at don't count where [method] was scored on enough others. */
-    private fun leader(side: Side, measure: String, view: String, method: String, entries: List<NightForecasts>, looked: Set<Long> = emptySet()): Rival? {
+    /** Who leads the question of the range of [measure], as the night works it out as well. */
+    private fun leader(side: Side, measure: String, view: String, entries: List<NightForecasts>): Rival? {
         val kept = made.of(side)
         val until = kept.chapters().filter { it.settled }.maxOfOrNull { it.to }?.let { kept.zones().day(it) } ?: return null
         val figures by lazy { kept.figures(measure) }
-        val question = Question(side, view, measure)
-        val scored = Forecasts.score(entries, Register.own, { _, _ -> figures }, { _, day -> day < until }).filter { it.question == question }
-        val fresh = scored.filter { it.from !in looked }
-        val enough = fresh.filter { it.method == method }.distinctBy { it.from }.size >= Forecasts.DAYS_TO_LEAD
-        return Forecasts.contests(if (enough) fresh else scored, Register.own)[question]?.leader
+        return Forecasts.contests(entries, Register.own, { _, _ -> figures }, { _, day -> day < until }, looked::dates).outcomes[Question(side, view, measure)]?.leader
     }
 }

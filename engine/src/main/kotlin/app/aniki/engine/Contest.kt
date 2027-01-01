@@ -1,7 +1,10 @@
 package app.aniki.engine
 
+import app.aniki.engine.find.Bell
+import app.aniki.engine.kit.LUCK
 import app.aniki.engine.kit.takesTheLead
 import app.aniki.engine.kit.winnerDisappoints
+import kotlin.math.sqrt
 
 /** One way to answer a question of a contest: a [method] in one of its versions, with a choice of days. */
 data class Rival(val method: String, val version: Int, val choice: String) : Comparable<Rival> {
@@ -34,67 +37,123 @@ object Contest {
     /** A forecast that [rival] wrote for [date]. Of two for the same date the one that was [written] first counts. [score] is null until the date has come. Less is better. */
     class Row(val rival: Rival, val date: Long, val written: Long, val score: Double? = null)
 
-    /** On the Sunday [date], [to] took the lead from [from]: it was better by [errors] standard errors on [days] dates, against as many [attempts]. */
+    /** A leader that has written nothing for so many dates, while others have, can't answer any more. */
+    const val SILENT = 28
+
+    /**
+     * On the Sunday [date], [to] took the lead from [from]: it was better by [errors] standard errors on [days] dates, against as many [attempts].
+     * With no days at all [from] had fallen [SILENT], and [to] stands in for it.
+     */
     class Change(val date: Long, val from: Rival, val to: Rival, val days: Int, val errors: Double, val attempts: Int) {
         override fun toString() = "$date $from > $to $days ${"%.3f".format(java.util.Locale.ROOT, errors)} $attempts"
     }
 
-    /** How a rival did: on how many dates it was scored, and with which mean. */
-    class Stand(val days: Int, val mean: Double)
+    /** How a rival did: on how many dates it was scored and with which mean, and the last date that it foretold. */
+    class Stand(val days: Int, val mean: Double, val until: Long)
 
     class Outcome(val leader: Rival, val changes: List<Change>, val rivals: Map<Rival, Stand>)
 
     /**
      * The outcome for the [rows] of one question, in whatever order they come. The first to lead is the one that is [usual] with
-     * all days, or else whoever wrote first. Null when there are no rows.
+     * all days, or else whoever wrote first. Null when there are no rows. [misled] is only ever another one in a test.
      */
-    fun of(rows: List<Row>, usual: (Rival) -> Boolean): Outcome? {
+    fun of(rows: List<Row>, misled: Double = MISLED, usual: (Rival) -> Boolean): Outcome? {
         if (rows.isEmpty()) return null
-        val order = compareBy<Row>({ it.date }, { it.written }, { it.rival })
-        val firsts = rows.sortedWith(order).groupBy { it.rival }.mapValues { (_, some) -> some.distinctBy { it.date } }.toSortedMap()
+        val firsts = rows.sortedWith(compareBy({ it.date }, { it.written }, { it.rival })).groupBy { it.rival }.mapValues { (_, some) -> some.distinctBy { it.date } }.toSortedMap()
         val scores = firsts.mapValues { (_, some) -> some.filter { it.score != null }.let { s -> Line(s.map { it.date }.toLongArray(), s.map { it.score!! }.toDoubleArray()) } }
-        val stands = scores.mapValues { (_, line) -> Stand(line.dates.size, if (line.dates.isEmpty()) 0.0 else line.scores.average()) }
-        var leader = firsts.keys.firstOrNull { it.choice == Forecasts.ALL && usual(it) } ?: firsts.values.minWithOrNull { a, b -> compareBy<Row>({ it.written }, { it.date }, { it.rival }).compare(a.first(), b.first()) }!!.first().rival
+        val written = firsts.mapValues { (_, some) -> some.map { it.date }.toLongArray() }
+        val stands = scores.mapValues { (rival, line) -> Stand(line.dates.size, if (line.dates.isEmpty()) 0.0 else line.scores.average(), written.getValue(rival).last()) }
+
+        /** Who leads where nobody has earned it. */
+        fun standard(some: Collection<Rival>): Rival {
+            val order = compareBy<Rival>({ firsts.getValue(it).first().written }, { firsts.getValue(it).first().date }, { it })
+            return (some.filter { it.choice == Forecasts.ALL && usual(it) }.ifEmpty { some }).minWith(order)
+        }
+
+        var leader = standard(firsts.keys)
         val changes = ArrayList<Change>()
         val last = scores.values.mapNotNull { it.dates.lastOrNull() }.maxOrNull() ?: return Outcome(leader, changes, stands)
-
         var since = Long.MIN_VALUE
+        var races = HashMap<Rival, Race>()
+        fun lead(change: Change) {
+            changes += change
+            leader = change.to
+            since = change.date
+            races = HashMap()
+        }
         // The week in which the scores end is judged by the dates that it has.
-        for (sunday in sundayOf(firsts.values.minOf { it.first().date })..sundayOf(last) step 7) {
-            val there = firsts.filterValues { it.first().date <= sunday }.keys
+        for (sunday in sundayOf(written.values.minOf { it.first() })..sundayOf(last) step 7) {
+            // What is foretold for a date was written the day before.
+            val there = written.filterValues { it.first() <= sunday + 1 }.keys
             val attempts = maxOf(1, there.count { it != leader })
+            fun speaks(rival: Rival) = written.getValue(rival).let { dates -> dates.upTo(sunday) > dates.upTo(sunday - SILENT) }
+            if (leader in there && !speaks(leader)) {
+                val others = there.filter(::speaks)
+                if (others.isNotEmpty()) {
+                    lead(Change(sunday, leader, standard(others), 0, 0.0, attempts))
+                    continue
+                }
+            }
             val held = scores.getValue(leader)
-            val better = there.filter { it != leader }.mapNotNull { rival ->
-                val (own, other) = held.with(scores.getValue(rival), since, sunday)
-                ahead(own, other, attempts)?.let { Better(rival, own.size, it) }
+            val limit = Bell.quantile(1 - LUCK / attempts)
+            val better = there.filter { it != leader && speaks(it) }.mapNotNull { rival ->
+                val race = races.getOrPut(rival) { Race(held, scores.getValue(rival), since) }
+                race.until(sunday)
+                race.ahead(attempts, limit)?.let { Better(rival, race.days, it) }
             }
             // Of two that are level the earlier name takes over.
             val best = better.maxWithOrNull(compareBy<Better> { it.errors }.thenByDescending { it.rival }) ?: continue
-            if (misleads(scores.filterKeys { it in there }, leader, best.rival, since, sunday)) continue
-            changes += Change(sunday, leader, best.rival, best.days, best.errors, attempts)
-            leader = best.rival
-            since = sunday
+            if (misleads(scores.filterKeys { it in there }, leader, best.rival, since, sunday, misled)) continue
+            lead(Change(sunday, leader, best.rival, best.days, best.errors, attempts))
         }
         return Outcome(leader, changes, stands)
     }
 
     private class Better(val rival: Rival, val days: Int, val errors: Double)
 
-    /** By how many errors [other] is ahead of [own] when that is enough to take the lead, and else null. */
-    private fun ahead(own: List<Double>, other: List<Double>, attempts: Int): Double? {
-        if (own.size < Forecasts.DAYS_TO_LEAD) return null
-        val by = own.indices.sumOf { own[it] - other[it] }
-        if (by <= 0) return null
-        // Better by the same on every date: there is no spread that luck could come from.
-        if (own.indices.all { own[it] - other[it] == own[0] - other[0] }) return Double.MAX_VALUE
-        return takesTheLead(own, other, attempts).takeIf { it.takes }?.ahead
+    /** By how much a rival did better than [held], who leads, on each date after [since] on which both were scored. It goes on from one Sunday to the next. */
+    private class Race(private val held: Line, private val other: Line, since: Long) {
+        private var i = held.dates.upTo(since)
+        private var j = other.dates.upTo(since)
+        private var by = DoubleArray(64)
+        private var sum = 0.0
+        private var squares = 0.0
+        private var level = true
+        var days = 0
+            private set
+
+        fun until(date: Long) {
+            while (i < held.dates.size && j < other.dates.size && held.dates[i] <= date && other.dates[j] <= date) when {
+                held.dates[i] < other.dates[j] -> i++
+                held.dates[i] > other.dates[j] -> j++
+                else -> {
+                    val d = held.scores[i++] - other.scores[j++]
+                    if (days == by.size) by = by.copyOf(2 * days)
+                    by[days++] = d
+                    sum += d
+                    squares += d * d
+                    if (d != by[0]) level = false
+                }
+            }
+        }
+
+        /** By how many errors it is ahead when that is enough to take the lead, and else null. [limit] is how many it takes. */
+        fun ahead(attempts: Int, limit: Double): Double? {
+            if (days < Forecasts.DAYS_TO_LEAD || sum <= 0) return null
+            // Better by the same on every date: there is no spread that luck could come from.
+            if (level) return Double.MAX_VALUE
+            // Dates that resemble each other only make the errors larger, so most are turned away without looking at each date again.
+            val spread = squares / days - sum / days * (sum / days)
+            if (spread > 0 && sum / days / sqrt(spread / days) < limit * 0.999) return null
+            return takesTheLead(by.asList().subList(0, days), List(days) { 0.0 }, attempts).takeIf { it.takes }?.ahead
+        }
     }
 
     /**
      * Whether the best of one half of the dates does poorly in the other so often that a new leader is not to be trusted yet. Asked of all
      * rivals that were scored on enough dates in common, with the one that leads and the one that wants to among them.
      */
-    private fun misleads(scores: Map<Rival, Line>, leader: Rival, next: Rival, since: Long, until: Long): Boolean {
+    private fun misleads(scores: Map<Rival, Line>, leader: Rival, next: Rival, since: Long, until: Long, misled: Double): Boolean {
         val dates = scores.mapValues { (_, line) -> line.between(since, until) }
         var common = dates.getValue(leader).toSortedSet().apply { retainAll(dates.getValue(next).toSet()) }
         if (common.size < TESTED) return false
@@ -106,32 +165,17 @@ object Contest {
             all += rival
         }
         val lines = all.sorted().map { scores.getValue(it) }
-        return winnerDisappoints(common.map { date -> DoubleArray(lines.size) { -lines[it].at(date) } }) > MISLED
+        return winnerDisappoints(common.map { date -> DoubleArray(lines.size) { -lines[it].at(date) } }) > misled
     }
 
     /** The scores of one rival by their dates, the earliest first. */
     private class Line(val dates: LongArray, val scores: DoubleArray) {
-        private fun first(after: Long) = dates.binarySearch(after).let { if (it >= 0) it + 1 else -it - 1 }
-        fun between(since: Long, until: Long): List<Long> = dates.asList().subList(first(since), first(until))
+        fun between(since: Long, until: Long): List<Long> = dates.asList().subList(dates.upTo(since), dates.upTo(until))
         fun at(date: Long) = scores[dates.binarySearch(date)]
-
-        /** The scores of both on the dates after [since] and up to [until] on which both have one. */
-        fun with(other: Line, since: Long, until: Long): Pair<List<Double>, List<Double>> {
-            val a = ArrayList<Double>()
-            val b = ArrayList<Double>()
-            var i = first(since)
-            var j = other.first(since)
-            while (i < dates.size && j < other.dates.size && dates[i] <= until && other.dates[j] <= until) when {
-                dates[i] < other.dates[j] -> i++
-                dates[i] > other.dates[j] -> j++
-                else -> {
-                    a += scores[i++]
-                    b += other.scores[j++]
-                }
-            }
-            return a to b
-        }
     }
+
+    /** How many of these dates, which are in order, lie on [date] or before it. */
+    private fun LongArray.upTo(date: Long) = binarySearch(date).let { if (it >= 0) it + 1 else -it - 1 }
 
     /** The Sunday with which the week of a date ends. */
     private fun sundayOf(date: Long) = date + 6 - Math.floorMod(date + 3, 7L)

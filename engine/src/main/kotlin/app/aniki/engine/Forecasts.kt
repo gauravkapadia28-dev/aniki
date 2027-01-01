@@ -1,6 +1,7 @@
 package app.aniki.engine
 
 import app.aniki.core.Json
+import app.aniki.engine.find.OUTLOOK
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -254,7 +255,12 @@ object Forecasts {
      * is scored once all its dates lie in [finished] chapters, on the days that came. Of two rows for the same date the
      * first counts.
      */
-    fun score(entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean): List<Scored> {
+    fun score(entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean): List<Scored> = told(entries, register, figures, finished).mapNotNull { it.scored }
+
+    /** A row, and how it fared if its dates have come. */
+    private class Told(val question: Question, val rival: Rival, val from: Long, val scored: Scored?)
+
+    private fun told(entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean): List<Told> {
         val seen = HashMap<String, HashSet<String>>()
         val byDay = HashMap<Pair<Side, String>, Map<Long, Figure>>()
         // Years of rows say the same few things, which are kept once.
@@ -265,41 +271,76 @@ object Forecasts {
             val there = seen.getOrPut(once("${entry.side} ${entry.view} ${entry.from}")) { HashSet() }
             val rows = entry.all.filter { there.add(once(it.key.joinToString(" "))) }
             val view = listOf(DAY, WEEK, TODAY).firstOrNull { it == entry.view }
-            if (side == null || view == null || entry.to - entry.from !in 0 until DATES || !(entry.from..entry.to).all { finished(side, it) }) return@flatMap emptyList()
+            if (side == null || view == null || entry.to - entry.from !in 0 until DATES) return@flatMap emptyList()
+            val over = (entry.from..entry.to).all { finished(side, it) }
             rows.mapNotNull { row ->
                 val method = row.method?.let(register::method)
                 val name = method?.id ?: row.method?.takeIf { it in OWN } ?: return@mapNotNull null
                 val measure = row.measure?.takeIf { register.measure(it) != null } ?: return@mapNotNull null
                 if (!row.known) return@mapNotNull null
-                val all = byDay.getOrPut(side to measure) { figures(side, measure).filter { it.valid }.associateBy { it.day } }
-                val came = (entry.from..entry.to).filter { method == null || counts(method, it) }.mapNotNull { all[it]?.value }
-                if (came.isEmpty()) return@mapNotNull null
-                val (score, base) = fared(row, method?.compute == "trend", came) ?: return@mapNotNull null
+                val rival = Rival(name, row.version ?: return@mapNotNull null, once(row.choice!!))
                 // A trend asks about what was usual on its own days, so two choices of days can ask different things.
-                Scored(side, view, entry.from, name, row.version ?: return@mapNotNull null, once(row.choice!!), score, base, once(measure), row.below, row.above)
+                Told(Question(side, view, once(measure), row.below, row.above), rival, entry.from, if (!over) null else scored(row, method, side, view, entry) { byDay.getOrPut(side to measure) { figures(side, measure).filter { it.valid }.associateBy { it.day } } })
             }
         }
     }
 
-    /**
-     * Who leads each question that was answered (E35, E36), see [Contest]. Of [scored], in the order in which they were written, only the
-     * present version of a method takes part, because no other can be run. The forecasts of [OWN] carry the usual one
-     * with them, and that one leads until they have earned it, unless a method has written a usual one itself.
-     */
-    fun contests(scored: List<Scored>, register: Register): Map<Question, Contest.Outcome> {
-        val newest = scored.filter { it.method in OWN }.groupBy { it.method }.mapValues { (_, some) -> some.maxOf { it.version } }
-        fun usual(rival: Rival) = rival == USUAL || register.method(rival.method)?.compute in USUALS
-        return scored.withIndex().filter { (_, one) -> one.version == (register.method(one.method)?.version ?: newest[one.method]) }.groupBy { it.value.question }.mapNotNull { (question, all) ->
-            val rows = all.map { (i, one) -> Contest.Row(one.rival, one.from, i.toLong(), one.score) }
-            val base = if (all.any { usual(it.value.rival) }) emptyList() else all.filter { it.value.method in OWN }.map { (i, one) -> Contest.Row(USUAL, one.from, i.toLong(), one.base) }
-            Contest.of(rows + base, ::usual)?.let { question to it }
-        }.toMap()
+    private fun scored(row: Forecast, method: Method?, side: Side, view: String, entry: NightForecasts, figures: () -> Map<Long, Figure>): Scored? {
+        val all = figures()
+        val came = (entry.from..entry.to).filter { method == null || counts(method, it) }.mapNotNull { all[it]?.value }
+        if (came.isEmpty()) return null
+        val (score, base) = fared(row, method?.compute == "trend", came) ?: return null
+        return Scored(side, view, entry.from, row.method!!, row.version!!, row.choice!!, score, base, row.measure!!, row.below, row.above)
     }
 
-    /** Which choice of days each method leads with, where one other than all of them has taken a lead. */
-    fun choices(contests: Map<Question, Contest.Outcome>): Map<Pair<Side, String>, String> =
-        contests.entries.filter { it.value.changes.isNotEmpty() && it.value.leader.choice != ALL }.sortedBy { it.value.changes.last().date }
-            .associate { (question, outcome) -> (question.side to outcome.leader.method) to outcome.leader.choice }
+    /**
+     * Who leads each question that was answered (E35, E36), see [Contest]. Of the rows, in the order in which they were written, only
+     * those of the present version of a method take part, because no other can be run. The forecasts of [OWN] carry the usual one
+     * with them, and that one is a rival as well. Of the forecasts that were played ahead, the dates that were [looked] at don't count, by version of
+     * the analysis and view, where there are enough others.
+     */
+    fun contests(
+        entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean, looked: (Side, String) -> Set<Long> = { _, _ -> emptySet() },
+    ): Contests = led(told(entries, register, figures, finished), register, looked)
+
+    /** The same from scores alone. */
+    fun contests(scored: List<Scored>, register: Register): Contests = led(scored.map { Told(it.question, it.rival, it.from, it) }, register) { _, _ -> emptySet() }
+
+    private fun led(rows: List<Told>, register: Register, looked: (Side, String) -> Set<Long>): Contests {
+        val newest = rows.filter { it.rival.method in OWN }.groupBy { it.rival.method }.mapValues { (_, some) -> some.maxOf { it.rival.version } }
+        val seen = HashMap<Pair<Side, String>, Set<Long>>()
+        fun usual(rival: Rival) = rival == USUAL || register.method(rival.method)?.compute in USUALS
+        val kept = rows.withIndex().filter { (_, one) -> one.rival.version == (register.method(one.rival.method)?.version ?: newest[one.rival.method]) }.groupBy { it.value.question }
+        fun row(i: Int, one: Told) = Contest.Row(one.rival, one.from, 2L * i, one.scored?.score)
+        val outcomes = kept.mapNotNull { (question, all) ->
+            val own = all.filter { it.value.rival.method in OWN }
+            val dates = if (own.none { it.value.rival.method == OUTLOOK }) emptySet() else seen.getOrPut(question.side to question.view) { looked(question.side, question.view) }
+            val fresh = own.filter { (_, one) -> one.rival.method == OUTLOOK && one.scored != null && one.from !in dates }.distinctBy { it.value.from }.size >= DAYS_TO_LEAD
+            val some = if (fresh) all.filter { it.value.from !in dates } else all
+            // The usual one comes second, so that a method that has written one for the same night goes before it.
+            val told = some.map { (i, one) -> row(i, one) } +
+                some.filter { it.value.rival.method in OWN }.map { (i, one) -> Contest.Row(USUAL, one.from, 2L * i + 1, one.scored?.base) }
+            Contest.of(told, usual = ::usual)?.let { question to it }
+        }.toMap()
+
+        // What a method was asked last in the view that it is shown in decides about its days.
+        val choices = kept.values.flatten().groupBy { it.value.question.side to it.value.rival.method }.mapNotNull { (key, all) ->
+            val view = register.method(key.second)?.view?.name?.lowercase() ?: return@mapNotNull null
+            val asked = all.filter { it.value.question.view == view }.maxWithOrNull(compareBy({ it.value.from }, { it.index }))?.value?.question ?: return@mapNotNull null
+            val some = all.filter { it.value.question == asked }
+            // All days lead until another choice has earned it, so where they said nothing there is nothing to be better than.
+            if (some.all { it.value.rival.choice == ALL } || some.none { it.value.rival.choice == ALL }) return@mapNotNull null
+            val leader = outcomes.getValue(asked).takeIf { it.changes.isNotEmpty() }?.leader?.takeIf { it.method == key.second } ?: Contest.of(some.map { (i, one) -> row(i, one) }) { true }?.leader
+            leader?.choice?.takeIf { it != ALL }?.let { key to it }
+        }.toMap()
+        return Contests(outcomes, choices)
+    }
+
+    /**
+     * Who leads each question, and with which choice of days each method is shown, where that isn't all of them. Where a method leads
+     * that is the choice with which it does. Else its own choices are held against each other alone: that another method is better still says nothing about them.
+     */
+    class Contests(val outcomes: Map<Question, Contest.Outcome>, val choices: Map<Pair<Side, String>, String>)
 
     /** The score of the row and that of its base, or null where the row has neither form. */
     private fun fared(row: Forecast, trend: Boolean, came: List<Double>): Pair<Double, Double>? {

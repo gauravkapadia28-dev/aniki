@@ -240,9 +240,9 @@ class Scribe(
             val until = Side.entries.associateWith { side ->
                 made.of(side).run { chapters().filter { it.settled }.maxOfOrNull { it.to }?.let { zones().day(it) } ?: Long.MIN_VALUE }
             }
-            val scored = Forecasts.score(entries, register, { side, measure -> made.of(side).figures(measure) }, { side, day -> day < until.getValue(side) })
-            val contests = Forecasts.contests(scored, register)
-            for (side in Side.entries) made.of(side).lead(contests.filterKeys { it.side == side })
+            val looked = Looked(ledger) { 0 }
+            val contests = Forecasts.contests(entries, register, { side, measure -> made.of(side).figures(measure) }, { side, day -> day < until.getValue(side) }, looked::dates)
+            for (side in Side.entries) made.of(side).lead(contests)
         } catch (e: Exception) {
             failed(e)
         } catch (e: OutOfMemoryError) {
