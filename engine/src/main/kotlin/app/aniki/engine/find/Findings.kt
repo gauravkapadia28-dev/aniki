@@ -44,6 +44,7 @@ object Findings {
         /** What was found the last time. */ before: Found? = null,
         besides: List<Beside> = Pieces.besides,
         days: () -> Map<Long, DayKind> = { emptyMap() },
+        /** What the tools beside a finding go by. It throws also when they have had their share of the time. */ goOn: () -> Unit = go,
     ): Found {
         val series = table.finished()
         val open = table.searched()
@@ -96,7 +97,7 @@ object Findings {
         followAll(trails + counted.map { it.second }, size, idle + cases.size - counted.size)
 
         val since = weekly?.since
-        val beside = Besides(besides, before, first + size - 1, first, series, table.raw.mapValues { it.value.copyOf(size) }, days, go)
+        val beside = Besides(besides, before, first + size - 1, first, series, table.raw.mapValues { it.value.copyOf(size) }, days, goOn)
         // What was found is kept also if the time is up while the tools are asked, so that comes last.
         val linked = asking.map { one ->
             go()
@@ -127,26 +128,26 @@ object Findings {
                 together, thirds, rival, conditional, aside,
             ) }
         }
-        go()
-        val links = linked.mapIndexed { i, (subject, link) -> shown(asking[i].course, first, beside, subject, link) }
-        val order = listOf(Stand.STANDS, Stand.TRIAL, Stand.FADED)
         val about = counted.map { (one, trail) ->
             val course = trail.course
-            val subject = Subject(one.id, null, one.case.measure, one.case.lag, one.sign, course.belief.sure(), trail.scores.keys.sorted().map { first + it }, one.case)
-            shown(course, first, beside, subject) { aside, state, moves -> FoundCase(
+            Subject(one.id, null, one.case.measure, one.case.lag, one.sign, course.belief.sure(), trail.scores.keys.sorted().map { first + it }, one.case) to { aside: Aside, state: Stand, moves: List<Pair<Long, Stand>> -> FoundCase(
                 one.id, one.case.title, one.case.measure, one.sign, state, course.belief.small, course.belief.large, course.days,
                 moves, trail.scores.values.toList().ifEmpty { null }?.let(::middle), aside,
             ) }
-        }.sortedWith(compareBy<FoundCase> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
+        }
+        go()
+        val courses = asking.map { it.course } + counted.map { it.second.course }
+        val asides = beside.of((linked.map { it.first } + about.map { it.first }).zip(courses.map { it.state == Stand.STANDS }))
+        // With the state and the moves that it may be shown with.
+        fun <T> shown(i: Int, make: (Aside, Stand, List<Pair<Long, Stand>>) -> T): T {
+            val moves = asides[i].moves(courses[i].moves.map { first + it.at to it.to })
+            return make(asides[i], moves.lastOrNull()?.second ?: Stand.TRIAL, moves)
+        }
+        val order = listOf(Stand.STANDS, Stand.TRIAL, Stand.FADED)
+        val links = linked.mapIndexed { i, (_, link) -> shown(i, link) }
+        val told = about.mapIndexed { i, (_, case) -> shown(linked.size + i, case) }.sortedWith(compareBy<FoundCase> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
         val sorted = links.sortedWith(compareBy<FoundLink> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
-        return Found(first, first + size - 1, sorted, events, weekly, trails.size + idle + cases.size, about)
-    }
-
-    /** Makes what is found of a question, with the state and the moves that it may be shown with. */
-    private fun <T> shown(course: Course, first: Long, beside: Besides, subject: Subject, make: (Aside, Stand, List<Pair<Long, Stand>>) -> T): T {
-        val aside = beside.of(subject, course.state == Stand.STANDS)
-        val moves = aside.moves(course.moves.map { first + it.at to it.to })
-        return make(aside, moves.lastOrNull()?.second ?: Stand.TRIAL, moves)
+        return Found(first, first + size - 1, sorted, events, weekly, trails.size + idle + cases.size, told)
     }
 
     /** The kind of phase by position, or -1. Null unless it is sure enough that there are phases. */

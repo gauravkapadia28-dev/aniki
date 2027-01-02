@@ -98,11 +98,11 @@ class Found(
             )
         }
 
-        private fun told(told: List<Told>) = told.map { mapOf("tool" to it.tool, "on" to it.on, "version" to it.version, "line" to it.note?.line, "most" to it.note?.most, "half" to (it.note?.half == true)) }
+        private fun told(told: List<Told>) = told.map { mapOf("tool" to it.tool, "on" to it.on, "version" to it.version, "line" to it.note?.line, "most" to it.note?.most, "half" to (it.note?.half == true), "cut" to it.cut) }
         private fun limits(limits: List<Limit>) = limits.map { listOf(it.from, it.to) }
 
         private fun aside(all: Map<*, *>): Aside = if (all["told"] == null) Aside.NONE else Aside(
-            all.each("told") { Told(it.text("tool"), it.long("on"), (it["line"] as String?)?.let { line -> Note(line, (it["most"] as Number?)?.toDouble(), it["half"] as Boolean) }, it.int("version")) },
+            all.each("told") { Told(it.text("tool"), it.long("on"), (it["line"] as String?)?.let { line -> Note(line, (it["most"] as Number?)?.toDouble(), it["half"] as Boolean) }, it.int("version"), it["cut"] as Boolean) },
             (all["limits"] as List<*>).map { (it as List<*>).let { (from, to) -> Limit((from as Number).toLong(), (to as Number?)?.toLong()) } },
         )
 

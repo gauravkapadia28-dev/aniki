@@ -98,6 +98,26 @@ class BesideTest {
         assertEquals("the one of the question about cases alone", listOf("a"), asked)
     }
 
+    /** One that always takes too long comes last from then on, and the others go on as usual. */
+    @Test
+    fun aToolThatAlwaysTakesTooLongStopsNoOther() {
+        var found: Found? = null
+        for (finished in 470..490) {
+            var up = false
+            val slow = tool("a") { _, around -> up = true; around.go(); null }
+            found = find(slow, tool("b") { _, _ -> Note("on $finished") }, before = found, table = table(finished), go = { if (up) throw TimeUp() })
+            if (finished > 472) assertTrue("$finished", finished - found.lines().single().substringAfter(' ').toInt() <= 8 && found.cases.single().aside.told.any { it.tool == "b" })
+        }
+    }
+
+    /** A limit doesn't go because a tool broke once. */
+    @Test
+    fun oneThatBreaksSaysWhatItSaidBefore() {
+        val before = find(tool("a") { _, _ -> Note("no", most = 0.6) })
+        val after = find(tool("a", version = 2) { _, _ -> error("no") }, before = before)
+        assertEquals(listOf(listOf("no"), Stand.TRIAL), listOf(after.lines(), after.link().state))
+    }
+
     @Test
     fun eachIsAskedOnceAWeek() {
         val nights = ArrayList<Pair<String, Int>>()
@@ -141,6 +161,37 @@ class BesideTest {
             assertTrue("it stands for a while with less than 95%", plain.any { it.state == Stand.STANDS && it.believed < 0.9 })
             val limited = nights(after, scores = scores) { Note("no", most = 0.6) }.map { it.cases.single() }
             assertTrue("$after", limited.all { it.state == Stand.TRIAL && it.moves.isEmpty() && it.sure <= if (it.aside.told.isEmpty()) 0.95 else 0.6 })
+        }
+    }
+
+    /** What was shown stays told: one that stood can fade under a limit, and one that faded and would stand again is on trial. */
+    @Test
+    fun whatWasShownIsNotTakenBack() {
+        val scores = List(12) { 1.5 } + List(40) { -0.6 } + List(20) { 1.5 }
+        val plain = nights(0.6, scores = scores) { null }.map { it.cases.single() }
+        val (stood, faded, again) = plain.last().moves.also { assertEquals(listOf(Stand.STANDS, Stand.FADED, Stand.STANDS), it.map { (_, to) -> to }) }
+        fun n(move: Pair<Long, Stand>) = (move.first - first - 399).toInt()
+        val early = n(stood) + 3
+        val limited = nights(0.1, scores = scores) { if (it >= early) Note("no", most = 0.6) else null }.map { it.cases.single() }
+        assertEquals(listOf(stood, day(early) to Stand.TRIAL, faded, again.first to Stand.TRIAL), limited.last().moves)
+        assertEquals(Stand.FADED, limited[n(again) - 1].state)
+        // The limit comes only once it has faded.
+        val late = nights(0.1, scores = scores) { if (it >= n(faded) + 5) Note("no", most = 0.6) else null }.last().cases.single()
+        assertEquals(listOf(stood, faded, again.first to Stand.TRIAL), late.moves)
+    }
+
+    /** With the clock set back no date lies ahead. */
+    @Test
+    fun noDateLiesAhead() {
+        val scores = List(30) { 1.5 }
+        for (to in listOf(24, 99)) {
+            val before = nights(0.6, scores = scores) { if (it in 15..to) Note("no", half = true) else null }.last()
+            for (note in listOf(null, Note("no", half = true))) {
+                val back = nights(0.6, before, scores.take(1)) { note }.single().cases.single()
+                assertTrue(back.aside.limits.all { it.from <= day(0) && (it.to ?: 0) <= day(0) } && back.moves.all { it.first <= day(0) })
+            }
+            val half = nights(0.6, before, scores.take(20)) { Note("no", half = true) }.last().cases.single()
+            assertTrue("$to", half.moves.all { it.first <= day(19) } && half.state == Stand.TRIAL && half.aside.limits.count { it.to == null } == 1)
         }
     }
 

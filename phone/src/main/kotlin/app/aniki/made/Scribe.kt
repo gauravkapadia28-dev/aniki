@@ -233,7 +233,9 @@ class Scribe(
         val table = Table.of(known, register.on(side).measures) ?: return Found(0, -1, emptyList(), emptyList(), null, 0)
         val events = Dated.of(known, table, changes(kept.zones()))
         val cases = CaseBook.of(table, known, register.on(side).cases, go = go)
-        return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, emptyList(), events, before?.check, go, cases, before, days = { known.kinds })
+        // They come after the search, and the other version and the reviews come after them.
+        val until by lazy { now() + TOOLS }
+        return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, emptyList(), events, before?.check, go, cases, before, days = { known.kinds }, goOn = { go(); if (now() > until) throw TimeUp() })
     }
 
     /** New devices and updates, each on the date from which the ledger has it (E16). A security patch alone is none. */
@@ -525,6 +527,9 @@ class Scribe(
 
     private companion object {
         const val PATIENCE = 5 * 60_000L
+
+        /** What the tools that stand beside a finding get of it, for each version. */
+        const val TOOLS = 60_000L
 
         /** All of it together (E19). */
         const val NIGHT = 3 * PATIENCE
