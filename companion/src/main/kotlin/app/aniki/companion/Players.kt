@@ -28,6 +28,9 @@ class Players(context: Context, private val tally: Tally) {
 
     fun start(ears: ComponentName) {
         manager.addOnActiveSessionsChangedListener(changed, ears, handler)
+        // Logged even if nothing plays, and at once, as in Ears.
+        tally.looked()
+        tally.close()
         follow(manager.getActiveSessions(ears))
     }
 
