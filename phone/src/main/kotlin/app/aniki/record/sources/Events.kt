@@ -1,6 +1,7 @@
 package app.aniki.record.sources
 
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.app.WallpaperManager
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -354,6 +355,30 @@ class Wallpaper : Source("wallpaper", "Wallpaper", "When you gave the phone anot
         const val OFTEN = 10
         const val DAY = 24 * 60 * 60_000L
         const val MARK = "wallpaper.seen"
+    }
+}
+
+/** For when the next alarm is set, and since when that is the next one (75.6). That one rang is in `phone.audio`. */
+class NextAlarm : Announced(Doors.ALARM, "The next alarm", "For when your alarm clock is set, and since when that is the next one.", Group.PHONE) {
+    override val parts get() = listOf(Part.APP)
+    private var before = ""
+
+    override fun start(r: Recording) {
+        super.start(r)
+        before = r.last("phone.alarm")
+        r.saw(door)
+        note(r)
+    }
+
+    override fun heard(r: Recording, intent: Intent) = note(r)
+
+    private fun note(r: Recording) {
+        val next = r.context.getSystemService(AlarmManager::class.java).nextAlarmClock
+        val fields = arrayOf("at" to next?.triggerTime, "by" to next?.showIntent?.creatorPackage?.takeIf { it !in r.without(Part.APP) })
+        val now = Json.obj(*fields)
+        if (now == before) return
+        before = now
+        r.event(door, "phone.alarm", *fields)
     }
 }
 

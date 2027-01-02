@@ -36,7 +36,7 @@ enum class Way(val title: String) {
 
 /** What the owner can leave out of a source, one by one. */
 enum class Part(val title: String, val about: String) {
-    APP("Apps", "An app that is off here is dropped as soon as Android names it: from app use, from the list of apps and from Android's diary."),
+    APP("Apps", "An app that is off here is dropped as soon as Android names it: from app use, from the list of apps and from Android's diary. If it sets your alarm clock, the time is noted without its name."),
     CALENDAR("Calendars", "A calendar that is off here is not asked for."),
     DEVICE("Devices", "A device that is off here is dropped as soon as Android names it. If sound goes to it, that is noted without its name."),
     WIFI("Wi-Fi names", "A Wi-Fi that is off here is recorded as Wi-Fi, without its name."),
