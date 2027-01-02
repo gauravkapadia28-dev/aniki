@@ -27,7 +27,10 @@ class RegisterTest {
         assertEquals(emptyList<String>(), files - Register.CHAPTERS.keys - setOf("questions", "ideas"))
         val old = java.io.File(Register::class.java.getResource("/register/old/${Register.OLD}")!!.toURI()).let { all -> all.readLines().filter { it.isNotBlank() }.sorted() to all.parentFile.list()!!.filter { it != Register.OLD }.sorted() }
         assertEquals("all.txt names every old version", old.second, old.first)
-        assertEquals(old.first, Register.own.old.map { "${it.id}@${it.version}.json" }.sorted())
+        assertEquals(old.first, (Register.own.old.map { "${it.id}@${it.version}.json" } + Register.own.past.map { "${it.id}.json" }).sorted())
+        assertEquals("whoever changes a computation keeps the old one under a new name", emptyList<String>(), Register.own.lost.map { "${it.title}, version ${it.version}, can’t be run any more" })
+        // All of build 5's were put there when the code below them changed under its old name. The next one brings its old code along.
+        assertTrue("${Register.own.twins.map { "${it.id}@${it.version}" }}", Register.own.twins.all { it.version < 5 } && Register.own.twins.size <= 41)
     }
 
     private val six = mapOf("chapter" to "sleep", "measures" to listOf(steps + mapOf("id" to "leaps", "search" to false, "guna" to true, "idea" to "1.1")), "methods" to emptyList<Any>())
@@ -215,5 +218,36 @@ class RegisterTest {
         assertEquals(1, duplicate.refused.size)
         assertTrue(duplicate.old.isEmpty())
         assertTrue(duplicate.methods.single().version == 2)
+    }
+
+    /** E34: what an old version reads can be gone from the register of now. */
+    @Test
+    fun anOldVersionFindsTheMeasuresOfItsTime() {
+        val leaps = steps + mapOf("id" to "leaps", "title" to "Leaps", "high" to "many leaps", "low" to "few leaps")
+        val first = method + ("reads" to listOf("leaps"))
+        val twin = Register.of(mapOf("body" to file(steps, method + ("version" to 3))), old = mapOf("my_paces@1.json" to Json.write(method + mapOf("chapter" to "body", "days" to 20)), "my_paces@2.json" to Json.write(method + mapOf("chapter" to "body", "version" to 2))))
+        assertEquals("version 2 says what version 3 says, so its code is gone", listOf(2) to listOf(1), twin.twins.map { it.version } to twin.rivals.map { it.version })
+        fun read(vararg old: Pair<String, Any?>, now: Map<String, Any?> = method + ("version" to 2)) = Register.of(mapOf("body" to file(steps, now)), old = old.associate { (name, entry) -> name to Json.write(entry) })
+        val register = read("leaps.json" to leaps, "my_paces@1.json" to first + ("chapter" to "body"))
+        assertEquals(emptyList<String>(), register.refused.map { "$it" })
+        assertEquals(listOf("paces") to listOf("leaps"), register.measures.map { it.id } to register.past.map { it.id })
+        assertEquals("its numbers are worked out like all others", listOf("paces", "leaps"), register.worked.map { it.id })
+        assertEquals("Leaps", register.measure("leaps")!!.title)
+        assertEquals(listOf(listOf("leaps")), register.rivals.single().reads)
+        assertEquals("my_paces@1" to "my_paces", register.nameOf(register.old.single()) to register.nameOf(register.methods.single()))
+        assertNotEquals("the chapters are written anew for it", read().print, register.print)
+        assertEquals(listOf("leaps"), register.on(Side.ALONE).past.map { it.id })
+
+        fun why(register: Register) = register.refused.single().let { "${it.id}: ${it.why}" }
+        assertEquals("my_paces: nobody measures \"leaps\"", why(read("leaps.json" to leaps, now = method + ("reads" to listOf("leaps")))))
+        assertEquals("my_paces: nobody measures \"leaps\"", why(read("my_paces@1.json" to first + ("chapter" to "body"))))
+        assertEquals("paces: a measure of now has this name", why(read("paces.json" to steps)))
+        assertEquals("jumps: the file is named jumps.json, not leaps.json", why(read("jumps.json" to leaps)))
+
+        // One whose computation is gone is told apart from one that is out of order.
+        val lost = read("my_paces@1.json" to method + mapOf("chapter" to "body", "compute" to "magic"))
+        assertEquals(emptyList<Refused>(), lost.refused)
+        assertEquals(listOf(1) to emptyList<Method>(), lost.lost.map { it.version } to lost.old)
+        assertEquals("one that looks no way ahead has no rival", emptyList<Method>(), read("my_paces@1.json" to method + mapOf("chapter" to "body", "view" to "none")).rivals)
     }
 }

@@ -95,7 +95,9 @@ class Both(
 
     override fun keepDerived(side: Side, names: Set<String>) = of(side).keepDerived(names)
     override fun stamps() = each { it.stamps() }
-    override fun begun() = each { it.begun() }
+    override fun begun() = each { it.begun() + it.begun(old = true) }
+    override fun dates() = each { it.worked() }
+    override fun older(result: Result, name: String, stamp: String) = of(result.side).put(result, stamp, name)
     override fun begin(method: String, side: Side) = of(side).begin(method)
     override fun put(result: Result, stamp: String) = of(result.side).put(result, stamp)
     override fun last(method: String, side: Side) = of(side).all(method)[method]
@@ -105,7 +107,7 @@ class Both(
     private fun <T> each(some: (Made) -> Map<String, T>): Map<Pair<String, Side>, T> = Side.entries.flatMap { side -> some(of(side)).map { (method, it) -> (method to side) to it } }.toMap()
 
     companion object {
-        private val SOURCES by lazy { Less.sources(Register.own.measures) }
+        private val SOURCES by lazy { Less.sources(Register.own.worked) }
         private const val NAME = "made.db"
         private fun beside(name: String) = "alone-$name"
         val FILES = listOf(NAME, beside(NAME))

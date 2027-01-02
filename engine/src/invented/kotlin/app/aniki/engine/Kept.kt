@@ -86,6 +86,22 @@ class Kept(
         stamps[result.method to result.side] = stamp
     }
 
+    /** What came of old versions, and when each was worked out last. */
+    val older = HashMap<Pair<String, Side>, Result>()
+    private val dates = HashMap<Pair<String, Side>, Long>()
+
+    override fun older(result: Result, name: String, stamp: String) {
+        older[name to result.side] = result
+        stamps[name to result.side] = stamp
+        chapters.getValue(result.side).lastOrNull { it.days.isNotEmpty() }?.let { dates[name to result.side] = it.days.last().number }
+    }
+
+    override fun dates() = dates
+
+    /** What came of each with one choice of days, by the names that [Register.nameOf] gives. */
+    fun named(side: Side, choice: String): Map<String, Result> =
+        if (choice == Forecasts.ALL) (results + older).filterKeys { it.second == side }.mapKeys { it.key.first } else others.filterKeys { it.second == side }.mapNotNull { (key, some) -> some[choice]?.let { key.first to it } }.toMap()
+
     /** What came of methods with other choices of days, by method and side. */
     val others = HashMap<Pair<String, Side>, Map<String, Result>>()
 
@@ -96,7 +112,7 @@ class Kept(
     }
 
     override fun keep(methods: Set<String>) {
-        for (all in listOf(results, stamps, begun, others)) all.keys.removeIf { it.first !in methods }
+        for (all in listOf(results, older, dates, stamps, begun, others)) all.keys.removeIf { it.first !in methods }
     }
 
     fun result(method: String, side: Side = Side.WITH): Result = results.getValue(method to side)
@@ -104,12 +120,12 @@ class Kept(
     companion object {
         /** All chapters of somebody, and a night's work on them. [book] is what is left of their ledger. */
         fun of(one: Invented, book: Book = one, register: Register = Register.own, now: Long = one.end): Kept {
-            fun all(side: Side) = Chronicle(side.of(book), one.start, register.on(side).measures, register.on(side).gathers).let { c -> (Chronicle.number(one.start)..Chronicle.number(now - 1)).map { c.write(it, now) } }
+            fun all(side: Side) = Chronicle(side.of(book), one.start, register.on(side).worked, register.on(side).gathers).let { c -> (Chronicle.number(one.start)..Chronicle.number(now - 1)).map { c.write(it, now) } }
             val chapters = Side.entries.associateWith(::all)
-            fun less(side: Side, source: String) = Chronicle(side.of(Less(book, source)), one.start, register.on(side).measures, register.on(side).gathers).let { c ->
+            fun less(side: Side, source: String) = Chronicle(side.of(Less(book, source)), one.start, register.on(side).worked, register.on(side).gathers).let { c ->
                 chapters.getValue(side).filter { it.settled }.takeLast(Less.CHAPTERS).map { c.write(it.number, now, rows = false) }
             }
-            return Kept(chapters, Less.sources(register.measures), book, ::less).also { Night(register, it).work() }
+            return Kept(chapters, Less.sources(register.worked), book, ::less).also { Night(register, it).work() }
         }
     }
 }
