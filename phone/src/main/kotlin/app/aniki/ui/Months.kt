@@ -38,14 +38,18 @@ class Used(val app: String, val bytes: Long, val about: String)
 /** A line with its amount at the end. */
 class Amount(val title: String, val about: String, val end: String)
 
-/** What the page about the months says. [apps] and [data] are those of the newest stretch, which went [span], [screen] has the lines about the screen with their dates, and [back] has the years before the first column. */
-class Months(val says: String, val columns: Columns, val span: String, val apps: List<Pair<String, Long>>, val data: List<Used>, val back: List<Pair<String, String>>, val screen: List<Amount> = emptyList())
+/** What the apps held at one look, in bytes and without what they only keep for speed. It names only apps that had changed since the look before. */
+class Sizes(val at: Long, val data: Map<String, Long>)
+
+/** What the page about the months says. [grown] has the apps whose own data grew most in the last 28 days. [apps] and [data] are those of the newest stretch, which went [span], [screen] has the lines about the screen with their dates, and [back] has the years before the first column. */
+class Months(val says: String, val columns: Columns, val span: String, val apps: List<Pair<String, Long>>, val data: List<Used>, val back: List<Pair<String, String>>, val screen: List<Amount> = emptyList(), val grown: List<Amount> = emptyList())
 
 /** Puts Android's own totals into words, or gives null without a stretch of 30 days. The apps and the screen are sources of their own, so there can be one without the other. [data] is what moved in the newest one. [date] writes the date of a moment, and [short] the same without a year, for below a column. */
-fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, screen: List<Lit> = emptyList(), short: ((Long) -> String)? = null, date: (Long) -> String): Months? {
+fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, screen: List<Lit> = emptyList(), sizes: List<Sizes> = emptyList(), called: (String) -> String = { it }, short: ((Long) -> String)? = null, date: (Long) -> String): Months? {
     val some = all.sortedBy { it.from }.takeLast(6)
     val lines = screen.maxByOrNull { it.from }?.let { lit(it, some.lastOrNull(), date) }.orEmpty()
-    val newest = some.lastOrNull() ?: return if (lines.isEmpty()) null else Months("There is no total of your apps yet.", Columns("", emptyList(), emptyList(), ""), "", emptyList(), emptyList(), emptyList(), lines)
+    val more = grown(sizes, called)
+    val newest = some.lastOrNull() ?: return if (lines.isEmpty() && more.isEmpty()) null else Months("There is no total of your apps yet.", Columns("", emptyList(), emptyList(), ""), "", emptyList(), emptyList(), emptyList(), lines, more)
     val before = some.getOrNull(some.size - 2)
     val apart = before?.let { newest.daily - it.daily }
     val beside = when {
@@ -65,8 +69,17 @@ fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, screen: 
         newest.apps.groupBy({ it.first }, { it.second }).map { (app, long) -> app to long.sum() }.filter { it.second > 0 }.sortedWith(compareByDescending<Pair<String, Long>> { it.second }.thenBy { it.first }).take(5),
         data.groupBy { it.app }.map { (app, rows) -> used(app, rows) }.filter { it.bytes > 0 }.sortedWith(compareByDescending<Used> { it.bytes }.thenBy { it.app }).take(5),
         years.filter { it.from < some.first().from }.sortedByDescending { it.from }.map { stretch(it, date).replaceFirstChar(Char::uppercase) to "${Checks.span(it.daily)} a day" },
-        lines,
+        lines, more,
     )
+}
+
+/** An app that wasn't there 28 days before the newest look isn't grown but new, and without a look that old nothing can be said. */
+private fun grown(sizes: List<Sizes>, called: (String) -> String): List<Amount> {
+    val all = sizes.sortedBy { it.at }
+    val until = (all.lastOrNull() ?: return emptyList()).at - 28 * DAY
+    val (now, then) = listOf(all, all.filter { it.at <= until }).map { some -> some.fold(emptyMap<String, Long>()) { known, one -> known + one.data } }
+    return now.mapNotNull { (app, size) -> then[app]?.let { Triple(app, size - it, size) } }.filter { it.second > 0 }
+        .sortedWith(compareByDescending<Triple<String, Long, Long>> { it.second }.thenBy { it.first }).take(5).map { (app, more, size) -> Amount(called(app), "now ${bytes(size)}", "${bytes(more)} more") }
 }
 
 /** The two lines about the screen. Where Android's stretch for it is another one than for the apps, they say which. */
@@ -120,6 +133,11 @@ internal fun ToldMonths(told: Months?, met: Boolean, actions: Actions, inset: Pa
     if (told.data.isNotEmpty()) {
         item { Title("Data from ${told.span}") }
         items(told.data, key = { "data ${it.app}" }) { AmountLine(it.app, it.about, bytes(it.bytes)) }
+    }
+    if (told.grown.isNotEmpty()) {
+        item { Title("What the apps hold") }
+        items(told.grown, key = { "grown ${it.title} ${it.about} ${it.end}" }) { AmountLine(it.title, it.about, it.end) }
+        item { Quiet("The data that grew most in the last 28 days, without what an app only keeps for speed.", Modifier.padding(horizontal = EDGE)) }
     }
     if (told.back.isNotEmpty()) {
         item { Title("Further back") }
