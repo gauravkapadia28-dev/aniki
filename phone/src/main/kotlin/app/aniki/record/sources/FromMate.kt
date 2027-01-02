@@ -61,7 +61,7 @@ class Notifications : Heard(
 }
 
 class Listening : Heard(
-    Doors.PLAYERS, "What plays", "Which music, podcast or video plays in which app, and when you stop it. Never the sound itself.", Group.PHONE,
+    Doors.PLAYERS, "What plays", "Which music, podcast or video plays in which app, and when you stop it, on the phone or through it on another device. What a television plays by itself stays unseen. Never the sound itself.", Group.PHONE,
 ) {
     override val parts get() = listOf(Part.APP)
 }

@@ -128,7 +128,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                 "A notification of ${text("app")?.let(app) ?: "an app"} ${GONE[text("how")] ?: "went away"}", listOfNotNull(long("after_s")?.let { "${Checks.span(it * 1000)} after it came" }),
             )
             "phone.playing" -> Worded(piece(o) ?: "Something in ${text("app")?.let(app) ?: "a player"}", listOfNotNull(
-                PLAYS[text("state")]?.let { "$it in ${text("app")?.let(app) ?: "a player"}" }, text("album"), long("length_s")?.let { "${Checks.span(it * 1000)} long" }, long("at_s")?.takeIf { it > 0 }?.let { "${Checks.span(it * 1000)} into it" },
+                PLAYS[text("state")]?.let { "$it in ${text("app")?.let(app) ?: "a player"}" }, if (o["elsewhere"] == true) "On another device" else null, text("album"), long("length_s")?.let { "${Checks.span(it * 1000)} long" }, long("at_s")?.takeIf { it > 0 }?.let { "${Checks.span(it * 1000)} into it" },
             ))
             "phone.texts" -> Worded((if (text("way") == "out") "A text message to " else "A text message from ") + (text("number") ?: "a hidden number"), listOfNotNull(long("length")?.let { "$it letters long" }))
             "phone.text_words", "file.chat_words" -> Worded("What a message said", listOfNotNull(text("text")))

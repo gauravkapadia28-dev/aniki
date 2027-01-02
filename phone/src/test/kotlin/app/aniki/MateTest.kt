@@ -44,7 +44,7 @@ class MateTest {
             check(method == "want")
             wanted[arg!!] = extras!!.getBoolean("on")
             return Bundle().apply {
-                putInt("form", 1)
+                putInt("form", form)
                 putString("box", box)
                 putLong("busy_ms", 5)
             }
@@ -79,6 +79,7 @@ class MateTest {
     companion object {
         private var box = "one"
         private var few: Int? = null
+        private var form = 2
         private val wanted = HashMap<String, Boolean>()
         private val rows = ArrayList<Pair<String, Array<Any?>>>()
         private val texts = ArrayList<Texted>()
@@ -143,6 +144,7 @@ class MateTest {
         ledger.close()
         box = "one"
         few = null
+        form = 2
         wanted.clear()
         rows.clear()
         texts.clear()
@@ -186,6 +188,25 @@ class MateTest {
         assertEquals("nothing twice", 2, ledger.reads("notices").size)
         assertEquals("the companion keeps nothing that is stored here", 0, rows.size)
         assertEquals(State.WORKING, states()["notices"])
+    }
+
+    /** An older companion says less, and one from after this Aniki may say what nobody here understands. */
+    @Test
+    fun aCompanionOfAnotherVersionIsUnderstoodOrTold() {
+        install()
+        entry("players", "phone.playing", noon - minute, "tune")
+        end("players", noon - minute, noon, 1)
+        form = 1
+        recorder.start("test")
+        settle()
+        round()
+        assertEquals(1 to State.WORKING, stored("phone.playing").size to states()["playing"])
+        form = 3
+        recorder.stop("test")
+        settle()
+        recorder.start("test")
+        settle()
+        assertEquals(State.FAILING, states()["playing"])
     }
 
     @Test

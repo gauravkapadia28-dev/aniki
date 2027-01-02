@@ -66,6 +66,8 @@ class Players(context: Context, private val tally: Tally) {
 
         override fun onMetadataChanged(metadata: MediaMetadata?) = soon()
 
+        override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = soon()
+
         /** A player changes several things one after the other. They are looked at together, a moment later. */
         private fun soon() {
             if (since != null) return
@@ -91,6 +93,7 @@ class Players(context: Context, private val tally: Tally) {
                 album = words(MediaMetadata.METADATA_KEY_ALBUM),
                 lengthMs = about?.getLong(MediaMetadata.METADATA_KEY_DURATION),
                 atMs = player.playbackState?.position,
+                elsewhere = player.playbackInfo?.let { it.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE },
             )
             tally.heard(listOfNotNull(plays.said(now, at)))
         }

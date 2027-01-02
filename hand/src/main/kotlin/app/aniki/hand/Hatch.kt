@@ -23,6 +23,9 @@ abstract class Hatch : ContentProvider() {
     protected abstract val box: Outbox
     protected abstract val wants: Wants
 
+    /** The number of the form in which this app says things. It goes up when an entry gets something that an older Aniki doesn't know. */
+    protected open val form: Int get() = 1
+
     /** Puts what is still being counted for [door] into the box, before it is handed over. */
     protected abstract fun close(door: Door)
 
@@ -49,7 +52,7 @@ abstract class Hatch : ContentProvider() {
         val settings = Bundle(extras ?: Bundle.EMPTY).apply { ORDER.forEach(::remove) }
         wants.tell(door(arg), extras?.getBoolean("on") == true, extras?.getStringArrayList("apps").orEmpty(), extras?.getStringArrayList("people").orEmpty(), settings)
         return Bundle().apply {
-            putInt("form", FORM)
+            putInt("form", form)
             putString("box", box.name)
             putLong("busy_ms", Process.getElapsedCpuTime())
         }
@@ -81,7 +84,6 @@ abstract class Hatch : ContentProvider() {
 
     companion object {
         const val WANT = "want"
-        const val FORM = 1
         val COLUMNS = arrayOf("id", "stream", "t0", "t1", "zone", "n", "enc", "body", "key")
 
         /** What every order holds. All else in it is the door's own. */

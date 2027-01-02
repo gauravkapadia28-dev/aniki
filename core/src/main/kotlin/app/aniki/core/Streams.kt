@@ -97,7 +97,7 @@ object Streams {
         event("phone.notices", "Notifications", "Which app showed something, when, and who wrote. `kind` is what the app says it is. `own` marks the owner's own messages in a conversation"),
         event("phone.notice_words", "Words of notifications", "What notifications said, apart from who and when, so that it can be erased by itself. `of` names the entry in `phone.notices`. One-time codes, passwords and card numbers are taken out"),
         event("phone.notices_gone", "Notifications gone", "How a notification went away, and how many seconds after it came"),
-        event("phone.playing", "Playing", "What a player says it plays: when a piece begins, stops and goes on. `at_s` is how far into the piece"),
+        event("phone.playing", "Playing", "What a player says it plays: when a piece begins, stops and goes on. `at_s` is how far into the piece. `elsewhere` says whether it plays on another device, such as a television, and is missing where nobody knows"),
         import("phone.texts", "Text messages", "With whom a text message was exchanged, and when. `way` is `in` or `out`"),
         import("phone.text_words", "Words of text messages", "What text messages said, apart from who and when. `of` names the entry in `phone.texts`. One-time codes, passwords and card numbers are taken out"),
         import("phone.calendar", "Calendar", "Calendar events from yesterday to two weeks ahead, stored again when they change"),

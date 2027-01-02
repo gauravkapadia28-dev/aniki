@@ -124,7 +124,7 @@ class ShowingTest {
                 entry("phone.notice_words", nine + 3 * HOUR, "of" to "b@${nine + 3 * HOUR}", "text" to "See you there") +
                 entry("phone.notices_gone", nine + 2 * MIN, "id" to "a", "app" to "com.example.chat", "how" to "opened", "after_s" to 60) +
                 (0..5).map { entry("phone.notices", nine + it * MIN, "id" to "n$it@$nine", "app" to "com.example.app${it % 2}", "kind" to "status", key = "n$it") } +
-                listOf("playing", "paused").mapIndexed { i, state -> entry("phone.playing", nine + i * 30 * MIN, "app" to "com.example.player", "state" to state, "title" to "A Song", "by" to "A Band") } +
+                listOf("playing", "paused").mapIndexed { i, state -> entry("phone.playing", nine + i * 30 * MIN, "app" to "com.example.player", "state" to state, "title" to "A Song", "by" to "A Band", "elsewhere" to true) } +
                 listOf(true, false).mapIndexed { i, on -> entry("phone.bluetooth", nine + i * HOUR, "address" to "1", "name" to "Speaker One", "connected" to on) } +
                 entry("phone.calendar", now + HOUR, "title" to "Plan A", "end" to now + 2 * HOUR, long = HOUR, key = "1#1") + entry("phone.calendar", now + 5 * DAY, "title" to "Plan B", key = "2#1"),
         )
@@ -137,7 +137,7 @@ class ShowingTest {
         assertTrue(four.names.containsAll(listOf("Robin", "Kim", "Sam")))
         assertEquals("6 notifications", of(Sort.NOTICES).single().title.substringBefore(':'))
         assertEquals("A Song, by A Band", of(Sort.SOUND).single().title)
-        assertTrue(of(Sort.SOUND).single().about, "30 min" in of(Sort.SOUND).single().about)
+        assertTrue(of(Sort.SOUND).single().about, "on another device, 30 min" in of(Sort.SOUND).single().about)
         assertEquals("Speaker One connected, 1 h", of(Sort.DEVICES).single().title)
         // Hours that are missing look like it, and say why.
         assertEquals("Not recorded, 2 h" to "The phone was off or starting up.", of(Sort.GAP).single().let { it.title to it.about })
