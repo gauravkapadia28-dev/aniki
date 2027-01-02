@@ -1,0 +1,229 @@
+package app.aniki.engine.find
+
+import app.aniki.engine.Case
+import app.aniki.engine.Day
+import app.aniki.engine.Figure
+import app.aniki.engine.Known
+import app.aniki.engine.Planted
+import app.aniki.engine.Register
+import app.aniki.engine.Shape
+import app.aniki.engine.Side
+import app.aniki.engine.kit.matchedDays
+import app.aniki.engine.six.Marking
+import app.aniki.engine.six.Pieces
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+class CaseBookTest {
+    private val first = 19_000L
+    private val outcome = "steps"
+
+    private fun case(id: String, shape: Shape, sign: Int, lag: Int = 0, begin: Int? = null, end: Int? = null, measure: String = outcome, mark: String = "habit", of: List<String> = emptyList()) =
+        Case(id, id, shape, mark, measure, lag, begin, end, sign, "a habit", of, "1.1", "made up", false)
+
+    private fun marked(yes: Array<Boolean?>) = mapOf("habit" to Marking { _ -> yes.indices.filter { yes[it] != null }.associate { first + it to yes[it]!! } })
+
+    /** Enough measures for a table that begins on the first day, one of them with [y]. Somebody was at home on all days, so each has a kind. */
+    private fun known(planted: Planted, y: DoubleArray) =
+        planted.known(mapOf(outcome to y, "home_hours" to DoubleArray(planted.days) { 15.0 + it % 3 }, "screen_hours" to planted.noise(), "sleep_hours" to planted.noise(), "calls" to planted.noise()), first)
+
+    private fun table(known: Known) = Table.of(known, Register.own.measures)!!
+
+    /** The same, as it was when only so many days were there. */
+    private fun Known.until(days: Int): Known = let { all ->
+        object : Known by all {
+            override val days: List<Day> = all.days.take(days)
+            override fun figures(measure: String): List<Figure> = all.figures(measure).filter { it.day < first + days - 1 }
+        }
+    }
+
+    private fun found(known: Known, cases: List<Case>, markings: Map<String, Marking>): List<FoundCase> {
+        val table = table(known)
+        return Findings.of(table, Side.ALONE, null, emptyList(), emptyList(), emptyList(), null, cases = CaseBook.of(table, known, cases, markings)).cases
+    }
+
+    @Test
+    fun aHabitThatMovesTheOutcomeIsFoundInItsDirection() {
+        val planted = Planted(1)
+        val habit = planted.habit(6)
+        val known = known(planted, planted.onDays(habit, planted.noise(), 1, 0.8))
+        val cases = listOf(case("both", Shape.MATCHED, 0, 1), case("one", Shape.MATCHED, 1, 1))
+        val found = found(known, cases, marked(habit)).associateBy { it.id }
+        assertEquals(setOf("both>up", "both>down", "one"), found.keys)
+        val up = found.getValue("both>up")
+        assertEquals(Stand.STANDS, up.state)
+        assertEquals(1, up.sign)
+        assertTrue("${up.middle}", up.middle!! in 0.4..1.2)
+        assertEquals(up.moves, found.getValue("one").moves)
+        found.getValue("both>down").let { assertTrue("${it.moves}", it.moves.isEmpty() && it.sure < 0.05 && it.cases == up.cases) }
+    }
+
+    @Test
+    fun whatComesAfterAnEventAndBeforeAStartIsFound() {
+        val planted = Planted(2, 900)
+        val event = Array<Boolean?>(900) { it % 23 == 11 }
+        val noise = planted.noise()
+        // Three days after each event, and the five days before it that end two days ahead.
+        val after = DoubleArray(900) { if (it % 23 in 11..13) noise[it] + 0.8 else noise[it] }
+        val before = DoubleArray(900) { if (it % 23 in 5..9) noise[it] + 1.0 else noise[it] }
+        fun one(y: DoubleArray, case: Case) = found(known(planted, y), listOf(case), marked(event))
+        for ((y, case) in listOf(after to case("after", Shape.AFTER, 0, begin = 0, end = 2), before to case("before", Shape.BEFORE, 0, begin = 6, end = 2))) {
+            val (up, down) = one(y, case).sortedByDescending { it.sign }
+            assertEquals(case.id, Stand.STANDS, up.state)
+            assertTrue(case.id, down.moves.isEmpty())
+            assertTrue("${case.id}: ${one(noise, case).map { it.moves.size }}", one(noise, case).all { it.moves.isEmpty() })
+        }
+    }
+
+    @Test
+    fun nothingIsFoundWhereNothingIsHidden() {
+        for (seed in 1L..5L) {
+            val planted = Planted(100 + seed)
+            val habit = planted.habit(6)
+            val cases = listOf(case("matched", Shape.MATCHED, 0), case("after", Shape.AFTER, 0, begin = 1, end = 2), case("before", Shape.BEFORE, 0, begin = 4, end = 1))
+            val found = found(known(planted, planted.noise()), cases, marked(habit))
+            assertEquals(6, found.size)
+            assertEquals("$seed", emptyList<String>(), found.filter { it.moves.isNotEmpty() }.map { it.id })
+        }
+    }
+
+    @Test
+    fun laterDaysChangeNothing() {
+        val planted = Planted(3)
+        val rare = Array<Boolean?>(400) { (it * 7919) % 31 == 5 }
+        val habit = planted.habit(6)
+        val known = known(planted, planted.gaps(planted.onDays(habit, planted.sticky(), 1, 0.8), 0.1))
+        val cases = listOf(case("matched", Shape.MATCHED, 0, 1), case("after", Shape.AFTER, 1, begin = 0, end = 2, mark = "rare"), case("before", Shape.BEFORE, -1, begin = 5, end = 1, mark = "rare"))
+        // What is marked later isn't known yet either.
+        fun markings(days: Int) = mapOf("habit" to habit, "rare" to rare).mapValues { (_, yes) -> marked(yes.copyOf(days).map { it }.toTypedArray()).getValue("habit") }
+        val whole = CaseBook.of(table(known), known, cases, markings(400)).associate { it.id to it.scores!! }
+        for (days in listOf(301, 300, 299, 250)) {
+            val short = known.until(days)
+            val some = CaseBook.of(table(short), short, cases, markings(days))
+            for (one in some) {
+                assertTrue(one.id, one.scores!!.size > 3)
+                assertEquals("${one.id} with $days days", whole.getValue(one.id).filterKeys { it < days - 1 }.toSortedMap(), one.scores!!.toSortedMap())
+            }
+        }
+        val finished = first + 299 - 1
+        val (early, late) = listOf(known.until(300), known).map { k -> found(k, cases, markings(k.days.size)).associateBy { it.id } }
+        for ((id, one) in early) assertEquals(id, late.getValue(id).moves.filter { it.first <= finished }, one.moves)
+    }
+
+    /** They are worked out in another way than in the kit, because that would take too long with many days. */
+    @Test
+    fun matchedDaysAreThoseOfTheKit() {
+        val planted = Planted(4, 260)
+        val habit = planted.habit(3).also { for (t in 40 until 60) it[t] = null }
+        val known = known(planted, planted.gaps(planted.noise(), 0.1))
+        val table = table(known)
+        val y = table.clean.getValue(outcome)
+        val kinds = known.kinds
+        for (lag in 0..2) {
+            val scores = CaseBook.of(table, known, listOf(case("one", Shape.MATCHED, 1, lag)), marked(habit)).single().scores!!
+            val moved = DoubleArray(259) { if (it + lag < 259) y[it + lag] else Double.NaN }
+            val yes = List(259) { habit[it] }
+            val kind = IntArray(259) { kinds.getValue(first + it).ordinal }
+            val kit = (0 until 259 - lag).filter { yes[it] == true }.mapNotNull { t -> matchedDays(moved, yes, kind, t).lastOrNull()?.takeIf { it.position == t } }
+            assertEquals(kit.map { it.position + lag }, scores.keys.sorted())
+            assertTrue(kit.size > 20)
+            for (one in kit) assertEquals(one.score, scores.getValue(one.position + lag), 1e-9)
+        }
+    }
+
+    @Test
+    fun ofCasesThatOverlapTheFirstCounts() {
+        val planted = Planted(5, 200)
+        val known = known(planted, planted.noise())
+        val table = table(known)
+        val yes = Array<Boolean?>(200) { it in listOf(60, 62, 63, 100, 103, 150) }
+        fun of(case: Case) = CaseBook.of(table, known, listOf(case), marked(yes)).single().scores!!.keys.sorted()
+        // Each score stands on the day on which its days are over: two days after an event, and the day of a start itself.
+        assertEquals(listOf(62, 65, 102, 105, 152), of(case("after", Shape.AFTER, 1, begin = 0, end = 2)))
+        assertEquals(listOf(60, 100, 150), of(case("before", Shape.BEFORE, 1, begin = 5, end = 1)))
+    }
+
+    /** The last day isn't over, and an event whose days aren't over waits. */
+    @Test
+    fun aCaseWaitsUntilItsDaysAreOver() {
+        val planted = Planted(6, 200)
+        val known = known(planted, planted.noise())
+        val table = table(known)
+        fun last(day: Int, case: Case) = CaseBook.of(table, known, listOf(case), marked(Array(200) { it % 50 == 20 && it < 150 || it == day })).single().scores!!.keys.max()
+        assertEquals(198, last(197, case("one", Shape.MATCHED, 1, 1)))
+        assertTrue(last(198, case("one", Shape.MATCHED, 1, 1)) < 150)
+        assertEquals(198, last(196, case("one", Shape.AFTER, 1, begin = 1, end = 2)))
+        assertTrue(last(197, case("one", Shape.AFTER, 1, begin = 1, end = 2)) < 150)
+        assertEquals(198, last(198, case("one", Shape.BEFORE, 1, begin = 3, end = 0)))
+        assertTrue(last(199, case("one", Shape.BEFORE, 1, begin = 3, end = 0)) < 150)
+    }
+
+    @Test
+    fun whatIsMissingOrBreaksLeavesTheOthersAlone() {
+        val planted = Planted(7)
+        val habit = planted.habit(6)
+        val known = known(planted, planted.noise())
+        val markings = marked(habit) + mapOf("broken" to Marking { _ -> error("no") }, "reads" to Marking { it.rows("looks"); emptyMap() })
+        val cases = listOf(
+            case("good", Shape.MATCHED, 1), case("no_measure", Shape.MATCHED, 0, measure = "height"), case("no_mark", Shape.MATCHED, 1, mark = "nobody"),
+            case("broken", Shape.MATCHED, 1, mark = "broken"), case("unnamed", Shape.MATCHED, 1, mark = "reads"), case("named", Shape.MATCHED, 1, mark = "reads", of = listOf("rows:looks")),
+        )
+        val some = CaseBook.of(table(known), known, cases, markings).associate { it.id to it.scores }
+        assertEquals(setOf("good", "no_measure>up", "no_measure>down", "no_mark", "broken", "unnamed", "named"), some.keys)
+        assertTrue(some.getValue("good")!!.size > 30)
+        for (id in listOf("no_measure>up", "no_measure>down", "no_mark", "broken", "unnamed")) assertNull(id, some.getValue(id))
+        assertEquals(0, some.getValue("named")!!.size)
+        val found = found(known, cases, markings)
+        assertEquals(listOf("good", "named"), found.map { it.id }.sorted())
+        found.single { it.id == "named" }.let { assertEquals(listOf(Stand.TRIAL, 0, null), listOf(it.state, it.cases, it.middle)) }
+    }
+
+    /** With nothing allowed there is no kind of day at a weekend. A day of which nobody knows what it was is like none. */
+    @Test
+    fun aDayWithoutAKindIsLeftOut() {
+        val planted = Planted(8)
+        val habit = planted.habit(3)
+        val known = planted.known((1..5).zip(listOf(outcome, "calls", "notifications", "sleep_hours", "pickups")).associate { (_, id) -> id to planted.noise() }, first)
+        assertNull(known.kinds[first + 4 + Math.floorMod(2 - first - 4, 7L)])
+        val scores = CaseBook.of(table(known), known, listOf(case("one", Shape.MATCHED, 1)), marked(habit)).single().scores!!
+        assertTrue(scores.isNotEmpty() && scores.keys.all { Bell.weekday(first + it) < 5 })
+    }
+
+    @Test
+    fun manyQuestionsOverYearsAreSoonAnswered() {
+        val planted = Planted(9, 1826)
+        val habit = planted.habit(2)
+        val known = known(planted, planted.noise())
+        val table = table(known)
+        val cases = (1..60).map { case("c$it", Shape.entries[it % 3], 0, it % 3, 3, 3) }
+        CaseBook.of(table, known, cases.take(3), marked(habit))
+        val began = System.nanoTime()
+        CaseBook.of(table, known, cases, marked(habit))
+        val seconds = (System.nanoTime() - began) / 1e9
+        println("60 questions over five years took $seconds s")
+        assertTrue("$seconds s", seconds < 30)
+    }
+
+    @Test
+    fun aRegistersCasesNameWhatMarksTheirDays() {
+        for (case in Register.own.cases) assertNotNull(case.id, Pieces.markings[case.mark])
+    }
+
+    @Test
+    fun whatIsWrittenIsReadBackTheSame() {
+        val one = FoundCase("a>down", "A \"case\"", "steps", -1, Stand.FADED, 0.2, 0.1, 12, listOf(20_010L to Stand.STANDS, 20_200L to Stand.FADED), -0.75)
+        val two = FoundCase("b", "B", "calls", 1, Stand.TRIAL, 0.1, 0.1, 0, emptyList(), null)
+        val text = Found(20_003L, 20_500L, emptyList(), emptyList(), null, 0, listOf(one, two)).json()
+        val read = Found.of(text)
+        assertEquals(text, read.json())
+        read.cases[0].let { assertEquals(listOf(one.id, one.title, one.outcome, -1, Stand.FADED, 0.2, 0.1, 12, one.moves, -0.75), listOf(it.id, it.title, it.outcome, it.sign, it.state, it.small, it.large, it.cases, it.moves, it.middle)) }
+        assertNull(read.cases[1].middle)
+        // One of an earlier version of Aniki names none.
+        assertEquals(0, Found.of(text.replace(Regex(",\"cases\":.*"), "}")).cases.size)
+        assertTrue(abs(read.cases[0].sure - 0.3) < 1e-9)
+    }
+}

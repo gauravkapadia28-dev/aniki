@@ -52,12 +52,12 @@ class CaseTrail(val scores: Map<Int, Double>, sign: Int, start: Int = 0) :
     }
 }
 
-/** The days without it that are nearest to t, of the same kind and at most 45 days away. The earlier one first if two are as near. */
-fun matches(t: Int, yes: List<Boolean?>, kind: IntArray, y: DoubleArray): List<Int> {
+/** The days without it that are nearest to t, of the same kind and at most 45 days away, among the first `size`. The earlier one first if two are as near. */
+fun matches(t: Int, yes: List<Boolean?>, kind: IntArray, y: DoubleArray, size: Int = y.size): List<Int> {
     val out = mutableListOf<Int>()
     for (off in 1..REACH_DAYS) {
         for (u in listOf(t - off, t + off)) {
-            if (u in 0 until y.size && yes[u] == false && kind[u] == kind[t] && !y[u].isNaN()) out.add(u)
+            if (u in 0 until size && yes[u] == false && kind[u] == kind[t] && !y[u].isNaN()) out.add(u)
             if (out.size == MATCHES) return out
         }
     }
