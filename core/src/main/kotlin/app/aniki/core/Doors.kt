@@ -125,6 +125,11 @@ object Doors {
         "operator", "operator", "Which country's mobile network the phone is on, and whose SIM it has", brings = listOf("phone.operator"),
         by = listOf("android.telephony.TelephonyManager"), where = listOf("Operator"),
     )
+    val CAR = Door(
+        "car_screen", "car", "Whether Android Auto shows the phone on a car's screen", brings = listOf("phone.car"),
+        by = listOf("android.content.pm.PackageManager.resolveContentProvider"), where = listOf("CarScreen"),
+        announced = listOf("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"), provider = "androidx.car.app.connection",
+    )
     val LIGHT = Door("light", "light", "The light sensor", brings = listOf("phone.light"), sensor = 5)
     val NEAR = Door("near", "near", "The sensor for something close to the screen", brings = listOf("phone.near"), sensor = 8)
     val PRESSURE = Door("pressure", "pressure", "The barometer", brings = listOf("phone.pressure"), sensor = 6)
@@ -226,7 +231,7 @@ object Doors {
 
     /** In the order in which the app shows its sources. */
     val all = listOf(
-        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, ALARM, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, LIGHT, NEAR, PRESSURE,
+        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, ALARM, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, CAR, LIGHT, NEAR, PRESSURE,
         TEMPERATURE, HUMIDITY, BLUETOOTH, PAIRED, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
         CALLS, CONTACTS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,

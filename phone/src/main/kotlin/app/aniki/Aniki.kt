@@ -35,6 +35,7 @@ import app.aniki.record.sources.Battery
 import app.aniki.record.sources.Bluetooth
 import app.aniki.record.sources.CalendarEvents
 import app.aniki.record.sources.Calls
+import app.aniki.record.sources.CarScreen
 import app.aniki.record.sources.Cells
 import app.aniki.record.sources.CityWeather
 import app.aniki.record.sources.Clock
@@ -152,6 +153,7 @@ class Aniki : Application(), Host {
             NetworkState(whereabout),
             Cells(whereabout),
             Operator(),
+            CarScreen(),
             Glance(Doors.LIGHT, "Light", "How bright it is around the phone.", "phone.light") {
                 Thinner(step = 50.0, share = 0.25, minGapMs = 10_000, maxGapMs = 10 * 60_000L)
             },
