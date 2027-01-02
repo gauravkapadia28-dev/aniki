@@ -391,7 +391,7 @@ class Register private constructor(
         /** What of [Known] an entry can name. */
         internal val KNOWN = setOf(
             "days", "zones", "figures", "hours", "episodes", "stays", "places", "ties", "sources", "without", "foretold", "kinds", "holidays", "workingHours", "endOfWork",
-            "rows", "spells", "texts", "stateAt", "apps", "nameOf",
+            "rows", "spells", "texts", "stateAt", "apps", "nameOf", "kept",
         )
 
         private fun oldMethod(fileName: String, text: String): Method {
