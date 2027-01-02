@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteStatement
 import app.aniki.core.Json
 import app.aniki.engine.Atlas
 import app.aniki.engine.Bond
+import app.aniki.engine.Chances
 import app.aniki.engine.Chapter
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Contest
@@ -37,6 +38,7 @@ import app.aniki.engine.Tie
 import app.aniki.engine.Touch
 import app.aniki.engine.Zones
 import app.aniki.engine.find.Found
+import app.aniki.engine.kit.Honest
 import java.nio.ByteBuffer
 import java.util.TreeMap
 
@@ -334,6 +336,10 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     /** What took long to work out and holds for a while (see `Work.fit`). */
     fun fit(name: String): Fit? = readableDatabase.rawQuery("SELECT date, print, says FROM fit WHERE name = ?", arrayOf(name)).map { Fit(getLong(0), getString(1), getString(2)) }.firstOrNull()
+
+
+    /** What came of the chances that each method gave (95.5), by [Chances.name]. Only those with enough of them are there. */
+    fun chances(): Map<String, Honest> = fit(Chances.KEPT)?.let { runCatching { Chances.read(it.says) }.getOrNull() }.orEmpty()
     fun keep(name: String, fit: Fit) = writableDatabase.execSQL("INSERT OR REPLACE INTO fit(name, date, print, says) VALUES(?,?,?,?)", arrayOf<Any>(name, fit.date, fit.print, fit.says))
 
     /**
@@ -379,7 +385,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
     /** Whatever leads a question or is shown in the place of a method, each with its version and its choice of days. */
     fun leaders(): Set<Triple<String, Int, String>> = readableDatabase.rawQuery("SELECT method, version, choice FROM contest UNION SELECT r.method, r.version, l.choice FROM result r JOIN lead l ON l.name = r.name", null)
-        .map { Triple(getString(0), getInt(1), getString(2)) }.toSet()
+        .map { Triple(getString(0), getInt(1), Chances.plain(getString(2))) }.toSet()
 
     fun stamps(): Map<String, String> = readableDatabase.rawQuery("SELECT name, stamp FROM result UNION ALL SELECT name, stamp FROM chosen", null).map { getString(0) to getString(1) }.toMap()
 

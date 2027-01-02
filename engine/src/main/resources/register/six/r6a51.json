@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    { "id": "tries_by_chapter", "title": "How many questions each chapter asked", "question": "Of how many tries is a finding the best?", "idea": "90.26" },
+    { "id": "only_unseen_days", "title": "Only the unseen days count", "question": "How good is a forecast on days that it never saw?", "idea": "94.15" },
+    { "id": "what_70_means", "title": "Whether 70% means 70%", "question": "Do things come as often as a method says?", "idea": "95.5" }
+  ]
 }

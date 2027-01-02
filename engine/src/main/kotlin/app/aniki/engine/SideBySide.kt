@@ -22,7 +22,7 @@ object SideBySide {
         question: Question, first: Long, entries: List<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean, looked: (Side, String) -> Set<Long> = { _, _ -> emptySet() },
     ): List<Possible> {
         var rows = emptyList<Contest.Row>()
-        val outcome = Forecasts.contests(entries, register, figures, finished, looked) { asked, some -> if (asked == question) rows = some }.outcomes[question] ?: return emptyList()
+        val outcome = Forecasts.contests(entries, register, figures, finished, looked, rows = { asked, some -> if (asked == question) rows = some }).outcomes[question] ?: return emptyList()
         val scores = rows.sortedBy { it.written }.groupBy { it.rival }.mapValues { (_, some) -> some.distinctBy { it.date }.filter { it.score != null }.associate { it.date to it.score!! } }
         val written = written(question, entries, register)
 

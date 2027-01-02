@@ -1,6 +1,7 @@
 package app.aniki.engine.find
 
 import app.aniki.core.Json
+import app.aniki.engine.Register
 
 /** How a link came to be asked: named in advance, by the open search, or saved by the owner. */
 enum class Origin { ADVANCE, SEARCH, YOURS }
@@ -44,6 +45,12 @@ class Found(
     val first: Long, val finished: Long, val links: List<FoundLink>, val events: List<Event>, val check: Check?, val asked: Int,
     val cases: List<FoundCase> = emptyList(),
 ) {
+    /**
+     * How many questions were followed in each chapter of the [register], by the chapter of the number that each is about (90.26). All of them share one limit,
+     * which is stricter than one for each chapter. The rest of [asked] can't be followed yet, because one of their numbers isn't recorded.
+     */
+    fun tries(register: Register): Map<String, Int> = (links.map { it.y } + cases.map { it.outcome }).groupingBy { register.measure(it)?.chapter.orEmpty() }.eachCount()
+
     fun json(): String = Json.obj(
         "first" to first,
         "finished" to finished,

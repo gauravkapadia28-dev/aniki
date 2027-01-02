@@ -32,7 +32,7 @@ class Forecast(val fields: Map<String, Any?>) {
     /** What tells the rows of one night and date apart: one method may speak of several numbers. */
     val key get() = listOf(method, version, choice, measure, below != null, above != null, mark)
 
-    internal val known get() = fields.keys.all { it in NAMES } && choice in Forecasts.CHOICES
+    internal val known get() = fields.keys.all { it in NAMES } && choice?.let(Chances::plain) in Forecasts.CHOICES
 
     private companion object {
         val NAMES = setOf("method", "version", "choice", "measure", "yes", "below", "above", "low", "high", "base", "moved", "mark")
@@ -67,8 +67,11 @@ class Scored(
     val side: Side, val view: String, val from: Long, val method: String, val version: Int, val choice: String, val score: Double, val base: Double,
     val measure: String = "",
     /** The limits of a yes or no. A range has none. */ val below: Double? = null, val above: Double? = null,
-    /** How a yes or no fared by the other score, which punishes being surely wrong (95.4). It is only ever shown, and never decides who leads. */ val log: Double? = null,
+    /** How likely a yes was said to be, and what came: 1, 0, or a half for a week with as many days on one side as on the other. */ val yes: Double? = null, val came: Double? = null,
 ) {
+    /** How a yes or no fared by the other score, which punishes being surely wrong (95.4). It is only ever shown, and never decides who leads. */
+    val log: Double? get() = if (yes == null || came == null) null else came * logScore(yes, true) + (1 - came) * logScore(yes, false)
+
     /** What the forecast was about. Two scores can only be held against each other where this is the same. */
     val question get() = Question(side, view, measure, below, above)
     val rival get() = Rival(method, version, choice)
@@ -339,9 +342,7 @@ object Forecasts {
         if (came.isEmpty()) return null
         val trend = method?.compute == "trend"
         val (score, base) = fared(row, trend, came) ?: return null
-        // A week of as many days on one side as on the other is half of each.
-        val log = row.yes?.let { p -> outcome(row, trend, came).let { it * logScore(p, true) + (1 - it) * logScore(p, false) } }
-        return Scored(side, view, entry.from, row.method!!, row.version!!, row.choice!!, score, base, row.measure!!, row.below, row.above, log)
+        return Scored(side, view, entry.from, row.method!!, row.version!!, row.choice!!, score, base, row.measure!!, row.below, row.above, row.yes, row.yes?.let { outcome(row, trend, came) })
     }
 
     /**
@@ -352,8 +353,8 @@ object Forecasts {
      */
     fun contests(
         entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean, looked: (Side, String) -> Set<Long> = { _, _ -> emptySet() },
-        /** Gets what each question was decided from. */ rows: (Question, List<Contest.Row>) -> Unit = { _, _ -> },
-    ): Contests = led(register, looked, rows) { take -> told(entries, register, figures, finished, take) }
+        /** Gets what each question was decided from. */ rows: (Question, List<Contest.Row>) -> Unit = { _, _ -> }, /** Gets each that was scored. */ each: (Scored) -> Unit = {},
+    ): Contests = led(register, looked, rows) { take -> told(entries, register, figures, finished) { question, rival, from, scored -> scored?.let(each); take(question, rival, from, scored) } }
 
     /** The same from scores alone. */
     fun contests(scored: List<Scored>, register: Register): Contests = led(register, { _, _ -> emptySet() }, { _, _ -> }) { take -> for (it in scored) take(it.question, it.rival, it.from, it) }
@@ -406,7 +407,7 @@ object Forecasts {
             if (some.all { rows.rival(it).choice == ALL } || some.none { rows.rival(it).choice == ALL }) continue
             val own = if (leading != null && outcome.changes.isNotEmpty()) outcome else Contest.of(some.map { rows.row(it) }) { true }
             // A trend's limit moves, so all days can seem silent where they only ask about another one by now. Who stands in for them has earned nothing.
-            own?.changes?.lastOrNull()?.takeIf { it.days >= DAYS_TO_LEAD }?.to?.choice?.takeIf { it != ALL }?.let { choices[key] = it }
+            own?.changes?.lastOrNull()?.takeIf { it.days >= DAYS_TO_LEAD }?.to?.choice?.let(Chances::plain)?.takeIf { it != ALL }?.let { choices[key] = it }
         }
         return Contests(outcomes, choices, versions)
     }
