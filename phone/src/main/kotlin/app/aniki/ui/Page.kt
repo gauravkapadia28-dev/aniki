@@ -88,6 +88,9 @@ object Page {
     /** What each source tells about its owner by itself. */
     const val GIVES = "gives:"
 
+    /** What uses one kind of reading. */
+    fun uses(stream: String) = "uses:$stream"
+
     /** Android's own totals of app use. */
     const val MONTHS = "months:"
 }

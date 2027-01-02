@@ -146,6 +146,7 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "listening" -> ListeningPage(board, model, actions, inset)
         "gives" -> GivesPage(model, actions, inset)
         "months" -> MonthsPage(model, actions, inset)
+        "uses" -> UsesPage(id, model, actions, inset)
         else -> ReportPage(model, actions, inset)
     }
 }
@@ -248,7 +249,9 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
     val source = standing.source
     val looks = fresh(source.id) { model.log.looks(source.id, 60) }
     val newest = fresh(source.id) { model.log.newest(source.id) }
-    val rests = fresh(source.id, 60_000) { source.doors.flatMap { it.brings }.let { model.finder.restsOn(it) + model.worked(Side.WITH).restsOn(it) } }.orEmpty()
+    val rests = fresh(source.id, 60_000) { model.finder.restsOn(source.doors.flatMap { it.brings }) }.orEmpty()
+    val uses = fresh(source.id, 60_000) { model.uses(source.doors.flatMap { it.brings }) }.orEmpty()
+    var unfolded by rememberSaveable(source.id) { mutableStateOf(false) }
     val credits = fresh(source.id, 3_600_000) { if (source.id == Doors.WEATHER.source) model.credits() else emptyList() }.orEmpty()
     val files = source.id == Doors.FILES.source
     val kinds = fresh(files) { if (files) model.adding.kinds() else emptyList() }.orEmpty()
@@ -284,8 +287,11 @@ private fun SourcePage(standing: Standing, model: MainModel, actions: Actions, i
                 }
             }
         }
-        if (rests.isNotEmpty()) item { Title("What rests on it") }
+        if (rests.isNotEmpty() || uses.isNotEmpty()) item { Title("What rests on it") }
         items(rests, key = { "rests ${it.title}" }) { HitLine(it, actions) }
+        val many = uses.size > MANY_KINDS
+        if (many) item { Fold("What becomes of each kind of reading", "${uses.size} kinds", unfolded) { unfolded = !unfolded } }
+        if (!many || unfolded) items(uses) { StreamUseLine(it, actions) }
         item { Title("What it read last") }
         if (looks != null && looks.isEmpty()) item { Quiet("Nothing yet.", Modifier.padding(horizontal = EDGE)) }
         items(looks.orEmpty().take(12), key = { "look ${it.newest.id}" }) { LookLine(it, date(it.from), actions) }
@@ -993,6 +999,9 @@ internal fun Turn(id: String, title: String, actions: Actions) {
 }
 
 private const val LINES = 400
+
+/** With more than this many kinds of reading, what becomes of them lies behind a fold. */
+private const val MANY_KINDS = 6
 
 private fun day(t: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(t))
 private fun short(t: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(t))

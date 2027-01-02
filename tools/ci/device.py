@@ -669,6 +669,8 @@ def pages() -> None:
     got = page("Sources", "Settings you change")
     expect("A source has a page of its own (T6)", got and until(lambda: shows("Where it reads"), 10))
     picture("source-page")
+    expect("It says what becomes of what it reads (T8)", seek(says("What rests on it")))
+    picture("source-page-uses")
     expect("It shows what was read last (T6)", seek(says("What it read last")))
     expect("And what that brought (T6)", seek(says("What that brought")))
     opened = seek(lambda n: is_it(n, "The phone's settings"))

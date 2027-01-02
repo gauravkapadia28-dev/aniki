@@ -497,6 +497,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     suspend fun weeks(): List<Long> = withContext(Dispatchers.IO) { WeekStory.weeks(app.made.known(Side.WITH), Register.own.measures, story.names().zones.day(System.currentTimeMillis())) }
     suspend fun week(week: Long): WeekStory = withContext(Dispatchers.IO) { WeekStory.of(week, app.made.known(Side.WITH), app.made.with.found(), Verdict.left(ledger), Register.own.measures, words) }
 
+    /** What becomes of each kind of reading that a source brings. */
+    suspend fun uses(brings: List<String>): List<StreamUse> = withContext(Dispatchers.IO) { worked(Side.WITH).uses().streams(brings, ledger.names()) }
+
     /** What the tab Findings shows. */
     suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
         FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family }, saved(ledger), words::case)

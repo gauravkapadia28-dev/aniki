@@ -123,16 +123,8 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         return measure.ways.flatMap { it.of }.distinct().mapNotNull(register::measure).map { Hit(Page.measure(it.id), it.title, there[it.id]?.let { f -> value(f, it) } ?: "Blank") }
     }
 
-    /** What rests on some streams (T8), for the page of a source. */
-    suspend fun restsOn(brings: List<String>): List<Hit> = withContext(Dispatchers.IO) {
-        fun touches(streams: Set<String>) = streams.any { s -> brings.any { it == s || it.endsWith(".*") && s.startsWith(it.dropLast(1)) } }
-        val names = register.measures.filter { m -> m.ways.any { touches(it.reads) } }.mapTo(HashSet()) { it.id }
-        // A number that is made of others, or of rows, rests on what they rest on.
-        fun rests(of: String) = of in names || of.startsWith("rows:") && register.gathers.find(of.substringAfter(':')) != null && touches(register.gathers.reach(setOf(of)).streams)
-        do { val more = names.addAll(register.measures.filter { m -> m.derived && m.ways.any { w -> w.of.any(::rests) } }.map { it.id }) } while (more)
-        val measures = register.measures.filter { it.id in names }
-        measures.map { Hit(Page.measure(it.id), it.title, "A number for each day") } + register.methods.filter { m -> m.reads.flatten().any { it in names } }.map { Hit(Page.method(it.id), it.title, it.question) }
-    }
+    /** What becomes of each kind of reading (T8), as it stands now. */
+    suspend fun uses(): UseWords = withContext(Dispatchers.IO) { UseWords(register, made.results(), made.found(), ::state) }
 
     // In words
 

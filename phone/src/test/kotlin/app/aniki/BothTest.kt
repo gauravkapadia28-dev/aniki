@@ -287,7 +287,7 @@ class BothTest {
         val blank = worked.figure("slept", figures.first { it.value == null && Mark.OPEN !in it.marks }.day)!!
         assertEquals("Mind that" to "something that it is made of was missing", blank.facts.last())
         val streams = register.measure("sleep_hours")!!.ways.single().reads.toList()
-        assertEquals(setOf(Page.measure("sleep_hours"), Page.measure("slept")), worked.restsOn(streams).map { it.page }.toSet())
+        assertEquals(setOf(Page.measure("sleep_hours"), Page.measure("slept")), streams.flatMap { worked.uses().story(it).groups }.flatMap { it.second }.map { it.page }.toSet())
     }
 
     /** E4: a number that is made of others is kept beside those of the chapters, and is worked out again when they have changed. */
@@ -441,7 +441,7 @@ class BothTest {
         val beside = with.figure("sleep_hours", day)!!.facts.beside(alone.figure("sleep_hours", day)!!.facts).toMap()
         assertTrue("$beside", beside.getValue("How much").startsWith("Blank\nDevices alone: "))
         // T8: from a source to what rests on it, and from a number down to its entries.
-        assertTrue(with.restsOn(listOf("health.*")).map { it.page }.containsAll(listOf(Page.measure("sleep_hours"), Page.method("sleep_usual"))))
+        assertTrue(with.uses().story("health.sleep").groups.flatMap { it.second }.map { it.page }.containsAll(listOf(Page.measure("sleep_hours"), Page.method("sleep_usual"))))
         assertTrue(alone.figure("sleep_hours", day)!!.entries.any { "health.sleep" in it.page })
         assertTrue(alone.measure("steps")!!.days.size > 50)
     }
