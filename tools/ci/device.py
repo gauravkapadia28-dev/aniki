@@ -1012,7 +1012,8 @@ def from_the_companion() -> None:
     expect("How each went away is kept as well (R11)", opened and gone.get("1") == "opened" and gone.get("2") == "app", f"{opened} {gone}")
     plays = [(e.get("state"), e.get("title"), e.get("by")) for e in events("phone.playing") if e.get("app") == NEIGHBOUR]
     expect("What plays is kept when it begins and when it stops (R11)", plays[:2] == [("playing", "First tune", "The Examples"), ("paused", "First tune", "The Examples")] and plays[-1][0] == "stopped", plays)
-    log = reads("notices")
+    # Before that there are the looks at the screen when it was connected, which heard nothing of this.
+    log = [r for r in reads("notices") if r[2] >= at]
     expect("The log says how much was heard, and from when to when (T1)", log and all(a <= b for _, a, b, *_ in log) and sum(r[3] for r in log) >= 12 and at - 60_000 < log[0][1] < clock(), log[-3:])
     page("Sources", "Notifications")
     picture("notifications-source")
