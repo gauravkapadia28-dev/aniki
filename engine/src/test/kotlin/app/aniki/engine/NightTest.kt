@@ -599,13 +599,16 @@ class NightTest {
         assertEquals(emptyList<Refused>(), register.refused)
         assertTrue("${register.methods.size}", register.methods.size >= 600)
         val kept = kept(register, years(register))
-        // The first time everything is new. That is more than a night, and goes on in the next ones.
-        val first = timed { assertEquals(0, Night(register, kept).work()) }
-        val seconds = (1..2).map { more ->
-            kept.chapters = years(register, more).let { all -> Side.entries.associateWith { all } }
-            val night = Night(register, kept)
-            timed { assertEquals(0, night.work()) }.also { println("a night with ${night.ran} ways took %.1f s, the first one %.1f s".format(it, first)) }
+        // All had their turn before. The first time takes more than a night, and goes on in the next ones.
+        for (side in Side.entries) for (m in register.on(side).methods) {
+            kept.put(Result(m.id, m.version, side, Standing.RUNS), "${m.print} before")
+            if (m.compute in Forecasts.FORMS) for (choice in Forecasts.CHOICES - Forecasts.ALL) kept.other(m.id, side, choice, null, "${m.print} before")
         }
-        assertTrue("$seconds", seconds.all { it < 120 })
+        kept.chapters = years(register, 1).let { all -> Side.entries.associateWith { all } }
+        val night = Night(register, kept)
+        val seconds = timed { assertEquals(0, night.work()) }
+        println("a night with ${night.ran} ways took %.1f s".format(seconds))
+        assertTrue("${night.ran}", night.ran > 1300)
+        assertTrue("$seconds", seconds < 120)
     }
 }
