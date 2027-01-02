@@ -391,7 +391,7 @@ class Register private constructor(
         /** What of [Known] an entry can name. */
         internal val KNOWN = setOf(
             "days", "zones", "figures", "hours", "episodes", "stays", "places", "ties", "sources", "without", "foretold", "kinds", "holidays", "workingHours", "endOfWork",
-            "rows", "spells", "texts", "stateAt", "apps", "nameOf",
+            "rows", "spells", "texts", "stateAt", "apps", "nameOf", "kept",
         )
 
         private fun oldMethod(fileName: String, text: String): Method {
@@ -428,9 +428,12 @@ class Register private constructor(
         private fun case(f: Fields): Case {
             val shape = f.one<Shape>("shape")
             val around = shape != Shape.MATCHED
+            val begin = if (around) f.whole("begin") else null
+            val end = if (around) f.whole("end") else null
+            require(begin == null || end == null || minOf(begin, end) >= 0 && (if (shape == Shape.BEFORE) begin >= end else end >= begin)) { "its \"begin\" and \"end\" are the wrong way round" }
             return Case(
                 f.name(), f.need("title"), shape, f.need("mark"), f.need(if (shape == Shape.BEFORE) "x" else "y"), if (around) 0 else lag(f),
-                if (around) f.whole("begin") else null, if (around) f.whole("end") else null, sign(f), f.need("words"), f.words("of"), idea(f), f.need("origin"), f.yes("guna", false),
+                begin, end, sign(f), f.need("words"), f.words("of"), idea(f), f.need("origin"), f.yes("guna", false),
             )
         }
 

@@ -54,7 +54,10 @@ fun interface Deriving {
     fun of(before: Before): Amount?
 }
 
-/** Says of each date yes or no. A date that is missing is unknown. */
+/**
+ * Says of each date yes or no. A date that is missing is unknown. What it says of a date has to rest on that day and those before it,
+ * or a question that was answered could change its answer later. Where something starts, the days on which it goes on are missing.
+ */
 fun interface Marking {
     fun of(known: Known): Map<Long, Boolean>
 }
@@ -114,6 +117,7 @@ object Pieces {
     val workings: Map<String, Reading> get() = all.fold(emptyMap()) { some, it -> some + it.workings }
     val gathers: Map<String, Gathering> get() = all.fold(emptyMap()) { some, it -> some + it.gathers }
     val derivings: Map<String, Deriving> get() = all.fold(emptyMap()) { some, it -> some + it.derivings }
+    val markings: Map<String, Marking> get() = all.fold(emptyMap()) { some, it -> some + it.markings }
     val listings: Map<String, Listing> get() = all.fold(emptyMap()) { some, it -> some + it.listings }
     val tools: Map<String, Running> get() = all.fold(emptyMap()) { some, it -> some + it.tools }
     val spells: Map<String, (Known) -> List<Spell>> get() = all.fold(emptyMap()) { some, it -> some + it.spells }

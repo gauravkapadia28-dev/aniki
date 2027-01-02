@@ -87,6 +87,8 @@ class RegisterTest {
         assertEquals(emptyList<Refused>(), six("cases" to listOf(case)).refused)
         for (name in listOf("mark", "y", "begin", "end", "sign", "words", "shape")) assertTrue(name, name in why("cases" to listOf(case - name)))
         assertTrue(why("cases" to listOf(case, case)).contains("another case"))
+        assertTrue(why("cases" to listOf(case + mapOf("begin" to 3, "end" to 0))).contains("wrong way round"))
+        assertTrue(why("cases" to listOf(case - "y" + mapOf("shape" to "before", "x" to "paces", "begin" to 1, "end" to 7))).contains("wrong way round"))
         assertTrue(why("tools" to listOf(mapOf("id" to "a", "title" to "A", "idea" to "1.1"), mapOf("id" to "a", "title" to "A", "idea" to "1.1"))).contains("another tool"))
         assertTrue(why("methods" to listOf(method + mapOf("id" to "b", "foretells" to listOf("unheard_of"), "idea" to "1.1"))).contains("unheard_of"))
         // A method, measure or tool of a file of six needs its idea; an old chapter doesn't, and questions and cases don't.
