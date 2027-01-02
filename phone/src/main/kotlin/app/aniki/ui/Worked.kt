@@ -14,6 +14,7 @@ import app.aniki.engine.Measure
 import app.aniki.engine.Method
 import app.aniki.engine.Register
 import app.aniki.engine.Result
+import app.aniki.engine.Rows
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.engine.Statement
@@ -28,10 +29,13 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /** A method with how it stands, what came of it in words, as a picture and in numbers, and what it rests on. */
-class MethodStory(val title: String, val question: String, val state: String, val words: String?, val lasts: String?, val picture: Columns?, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>)
+class MethodStory(val title: String, val question: String, val state: String, val words: String?, val lasts: String?, val picture: Columns?, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>, val part: LifePart? = null)
 
-/** What is known of a measure: its sources in the order in which they are trusted, and the last days. */
-class MeasureStory(val title: String, val ways: List<Pair<String, String>>, val days: List<Hit>)
+/** What is known of a measure: its sources in the order in which they are trusted, the last days, and what the tools say of it. */
+class MeasureStory(val title: String, val about: String, val ways: List<Pair<String, String>>, val days: List<Hit>, val more: List<UseLine> = emptyList())
+
+/** A tool, the question that it answers, and what it goes by. */
+class ToolStory(val title: String, val question: String, val rests: List<UseLine>)
 
 /** One number of one day, and the entries of its source on that day. */
 class FigureStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Hit>)
@@ -61,7 +65,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         val result = made.results()[id]
         MethodStory(
             method.title, method.question, state(result), told.sentence(method, result), told.lasts(result), told.picture(method, result), told.numbers(method, result, ::plain),
-            method.reads.flatten().mapNotNull { register.measure(it) }.map { m -> Hit(Page.measure(m.id), m.title, used(m, result)) }, about(method, result),
+            method.reads.flatten().mapNotNull { register.measure(it) }.map { m -> Hit(Page.measure(m.id), m.title, used(m, result)) }, about(method, result), LifePart.of(method.chapter),
         )
     }
 
@@ -73,6 +77,21 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         method.yardstick?.let { "Compared with" to "${it.people} (${it.year})" }, method.yardstick?.let { "Read in" to "${it.source}. There: ${it.stands}" },
         "What it expects" to Results.expects(method), "Version" to "${result?.version ?: method.version}",
     )
+
+    fun tool(id: String): ToolStory? = register.tools.firstOrNull { it.id == id }?.let { tool ->
+        ToolStory(
+            tool.title, tool.question ?: "It looks closer at what was found.",
+            tool.of.map { of ->
+                val name = of.substringAfter(':')
+                val measure = register.measure(name)
+                when {
+                    name == "*" -> UseLine("All your numbers", null, null)
+                    measure != null && !of.startsWith("rows:") -> UseLine(measure.title, null, Page.measure(name))
+                    else -> UseLine(Rows.title(name), null, if (Rows.isStream(name)) Page.uses(name) else null)
+                }
+            }.distinctBy { it.title },
+        )
+    }
 
     private fun used(measure: Measure, result: Result?): String {
         val ways = result?.used?.get(measure.id) ?: return "Not used so far"
@@ -92,8 +111,11 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         val last = made.dates()?.last
         val days = if (last == null) emptyList() else made.figures(id, last - DAYS, last).reversed()
         MeasureStory(
-            measure.title, measure.ways.mapIndexed { i, w -> (if (i == 0) "First" else "Or else") to "${w.title}, if it saw ${percent(w.least)} of ${part(w.during)}" },
-            days.map { f -> Hit(Page.figure(id, f.day), date(f.day), "${value(f, measure)}${notes(f).let { if (it.isEmpty()) "" else ", ${it.joinToString(", ")}" }}") },
+            measure.title, if (measure.derived) "A number for each day, made of other numbers." else "A number for each day, from the first of its sources that saw enough of it.",
+            measure.ways.mapIndexed { i, w -> (if (i == 0) "First" else "Or else") to if (measure.derived) w.title else "${w.title}, if it saw ${percent(w.least)} of ${part(w.during)}" } +
+                listOfNotNull(if (measure.derived) "Made of" to measure.ways.flatMap { it.of }.distinct().joinToString(", ") { register.measure(it)?.title ?: Rows.title(it.substringAfter(':')) } else null),
+            days.map { f -> Hit(Page.figure(id, f.day), date(f.day), "${value(f, measure)}${notes(f, measure).let { if (it.isEmpty()) "" else ", ${it.joinToString(", ")}" }}") },
+            made.about(id).map { (by, line) -> register.tools.firstOrNull { it.id == by }.let { UseLine(line, it?.title, it?.let { tool -> Page.tool(tool.id) }) } },
         )
     }
 
@@ -107,19 +129,21 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         FigureStory(
             measure.title,
             listOfNotNull("When" to date(day), "How much" to value(figure, measure), way?.let { "From" to it.title }) +
-                measure.ways.mapNotNull { w -> figure.seen[w.id]?.let { "Seen by ${w.title}" to "${percent(it)} of ${part(w.during)}" + if (it < w.least) ", too little" else "" } } +
-                notes(figure).map { "Mind that" to it },
-            if (span == null || from == null) emptyList() else way?.reads.orEmpty().filter { app.ledger.touched(listOf(it), from, span.to) }.sorted().map { Hit(Page.entries(it, from, span.to), Streams.describe(it).title, "The entries of that time, word for word") },
+                // How much of a day was seen stands at the numbers that one like this is made of.
+                measure.ways.filter { !measure.derived }.mapNotNull { w -> figure.seen[w.id]?.let { "Seen by ${w.title}" to "${percent(it)} of ${part(w.during)}" + if (it < w.least) ", too little" else "" } } +
+                notes(figure, measure).map { "Mind that" to it },
+            if (measure.derived) madeOf(measure, day) else if (span == null || from == null) emptyList() else way?.reads.orEmpty().filter { app.ledger.touched(listOf(it), from, span.to) }.sorted().map { Hit(Page.entries(it, from, span.to), Streams.describe(it).title, "The entries of that time, word for word") },
         )
     }
 
-    /** What rests on some streams (T8), for the page of a source. */
-    suspend fun restsOn(brings: List<String>): List<Hit> = withContext(Dispatchers.IO) {
-        fun touches(streams: Set<String>) = streams.any { s -> brings.any { it == s || it.endsWith(".*") && s.startsWith(it.dropLast(1)) } }
-        val measures = register.measures.filter { m -> m.ways.any { touches(it.reads) } }
-        val names = measures.map { it.id }.toSet()
-        measures.map { Hit(Page.measure(it.id), it.title, "A number for each day") } + register.methods.filter { m -> m.reads.flatten().any { it in names } }.map { Hit(Page.method(it.id), it.title, it.question) }
+    /** The numbers that day has of what [measure] is made of. It can look at earlier days too, which stand on their own pages. */
+    private fun madeOf(measure: Measure, day: Long): List<Hit> {
+        val there = made.figures(day).associateBy { it.measure }
+        return measure.ways.flatMap { it.of }.distinct().mapNotNull(register::measure).map { Hit(Page.measure(it.id), it.title, there[it.id]?.let { f -> value(f, it) } ?: "Blank") }
     }
+
+    /** What becomes of each kind of reading (T8), as it stands now. */
+    suspend fun uses(): UseWords = withContext(Dispatchers.IO) { UseWords(register, made.results(), made.found(), ::state) }
 
     // In words
 
@@ -162,8 +186,8 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
     private fun span(ms: Double) = if (ms.roundToLong() == 0L) "0 min" else Checks.span(ms.roundToLong())
 
     /** What has to be known of a figure before anybody makes something of it. */
-    private fun notes(f: Figure): List<String> = listOfNotNull(
-        if (f.value != null) null else if (f.seen.isEmpty()) "nobody saw it" else "too little of it was seen", if (Mark.OPEN in f.marks) "the day isn't over" else null,
+    private fun notes(f: Figure, measure: Measure): List<String> = listOfNotNull(
+        if (f.value != null) null else if (measure.derived) (if (Mark.OPEN in f.marks) null else "something that it is made of was missing") else if (f.seen.isEmpty()) "nobody saw it" else "too little of it was seen", if (Mark.OPEN in f.marks) "the day isn't over" else null,
         if (Mark.THIN in f.marks) "thinly recorded" else null, if (Mark.SPARING in f.marks) "while saving the battery" else null,
     )
 
@@ -186,6 +210,9 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
 
     /** What came of the methods that make no statement, for *Portrait*: by the method, in a sentence and with what lasts beside it. */
     fun sentence(method: Method, result: Result?, bare: Boolean = false): String? = told.sentence(method, result, bare)?.let { listOfNotNull(it, told.lasts(result)).joinToString(" ") }
+
+    /** What came of a method as columns, if that can be drawn. */
+    internal fun picture(method: Method, result: Result?): Columns? = told.picture(method, result)
 
     /** What each method concludes, for the place where the versions are compared. How sure a statement is moves a little with every entry, and that alone is no other conclusion. */
     suspend fun sentences(): Map<String, String> = withContext(Dispatchers.IO) {

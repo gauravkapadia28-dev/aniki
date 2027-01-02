@@ -14,7 +14,10 @@ import app.aniki.engine.Fit
 import app.aniki.engine.Hours
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
+import app.aniki.engine.Known
 import app.aniki.engine.Less
+import app.aniki.engine.Night
+import app.aniki.engine.NumberFact
 import app.aniki.engine.Register
 import app.aniki.engine.Side
 import app.aniki.engine.Small
@@ -35,6 +38,7 @@ import app.aniki.ui.Log
 import app.aniki.ui.Page
 import app.aniki.ui.Story
 import app.aniki.ui.Tone
+import app.aniki.ui.Worked
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -290,6 +294,15 @@ class MadeTest {
         assertTrue("${place.others.map { it.title }}", place.others.map { it.title }.containsAll(listOf("People you were in touch with there", "Apps you used there")))
         assertEquals(listOf("Calls", "People"), finder.restsOn(listOf("phone.calls")).map { it.title })
 
+        // S18: who is in this life, by calls and messages alone.
+        val circle = timed("the people", 1_000) { story.circle(now) }!!
+        assertTrue("${circle.says}", circle.says!!.startsWith("You are in touch with ") && circle.most.size == 5)
+        assertTrue("${circle.most.map { it.name }}", circle.most.any { it.name == "Friend 1" } && circle.most.all { it.weeks.size == 26 })
+        val everybody = timed("everybody", 1_000) { story.everybody() }
+        assertEquals(circle.people + circle.groups, everybody.size)
+        assertEquals(everybody.size, everybody.map { it.page }.distinct().size)
+        assertTrue("${everybody.map { it.title }}", everybody.single { it.title == "The hikers" }.about.startsWith("A group, last on "))
+
         // T5: whoever is left out is so by all their names.
         for (key in friend.keys) app.prefs.leave(friend.part, key, true)
         assertTrue(finder.tie(Tie.PERSON, "Friend 1")!!.left && !finder.tie(Tie.PERSON, "Friend 2")!!.left)
@@ -379,6 +392,38 @@ class MadeTest {
         assertNull(both.with.foundStamp())
     }
 
+    /** S9: what stands on the page of a number is kept with the results, and no method is taken for it. */
+    @Test
+    fun whatIsSaidAboutANumberIsKept() {
+        val both = Both(app, null)
+        both.with.days(some(40))
+        fun fact(name: String, what: (List<Figure>) -> String?) = object : NumberFact {
+            override val id = name
+            override fun of(figures: List<Figure>, known: Known) = what(figures)
+        }
+        val facts = listOf(fact("b_second") { "Of ${it.size} days." }, fact("a_first") { "First." }, fact("quiet") { null })
+        Night(Register.own, both, emptyMap(), without = Register.own.methods.mapTo(HashSet()) { it.id }, facts = facts).work()
+        val valid = both.with.figures("steps").count { it.valid }
+        assertEquals(listOf("a_first" to "First.", "b_second" to "Of $valid days."), both.with.about("steps"))
+        assertEquals(emptyList<Pair<String, String>>(), both.with.about("no_such"))
+        assertTrue(both.with.all().keys.none { it == "a_first" } && both.with.results().keys.none { it == "a_first" })
+    }
+
+    /** S9: the page of a number has them behind a fold, each with what it comes from, and no fold without any. */
+    @Test
+    fun thePageOfANumberSaysWhatIsKnownOfIt() {
+        app.made.with.days(some(40))
+        fun story() = runBlocking { Worked(app, Story(app, Log(app), Side.WITH)).measure("steps")!! }
+        assertTrue(story().more.isEmpty())
+        fun fact(name: String, line: String) = object : NumberFact {
+            override val id = name
+            override fun of(figures: List<Figure>, known: Known) = line
+        }
+        Night(Register.own, app.made, emptyMap(), without = Register.own.methods.mapTo(HashSet()) { it.id }, facts = listOf(fact("gone", "One."), fact("car", "Two."))).work()
+        val title = Register.own.tools.first { it.id == "car" }.title
+        assertEquals(listOf(Triple("Two.", title, Page.tool("car")), Triple("One.", null, null)), story().more.map { Triple(it.title, it.about, it.page) })
+    }
+
     /** Puts days into a version as if the chapters had been written, [values] giving the figures of each measure by position. */
     private fun Made.days(values: Map<String, DoubleArray>) {
         val size = values.values.first().size
@@ -465,6 +510,64 @@ class MadeTest {
         assertEquals(kept, found(both))
     }
 
+    /** S8: a question of your own is tested on the days after it alone, and the version alone never hears of it. */
+    @Test
+    fun aSavedQuestionCountsFromTheDayAfter() {
+        val ledger = Ledger(app, "phone", "invented", "test", null)
+        val both = Both(app, null)
+        val scribe = Scribe(app, ledger, both) { (FIRST + 400) * DAY }
+        for (side in Side.entries) both.of(side).days(some(400))
+        val id = "night_pulse>sleep_hours>1"
+        fun night(): Found {
+            assertTrue("${scribe.trouble}", scribe.find())
+            return both.with.found()!!
+        }
+        fun say(day: Int, gone: Boolean = false) = ((FIRST + day) * DAY + 12 * HOUR).let { t ->
+            ledger.append(listOf(Entry.packed("said.question", t, t, 0, 1, Json.obj("x" to "night_pulse", "y" to "sleep_hours", "lag" to 1, "sign" to 1, "gone" to (if (gone) true else null)), "$id@$t")))
+        }
+        val before = night()
+        val alone = both.alone.found()!!.json()
+        assertTrue(before.links.none { it.id == id })
+
+        say(100)
+        val asked = night()
+        val link = asked.links.single { it.id == id }
+        assertEquals(Origin.YOURS, link.origin)
+        assertEquals(FIRST + 100, link.named)
+        assertTrue("only the days after the 100th: ${link.days}", link.days in 150..298)
+        assertEquals(before.asked + 1, asked.asked)
+
+        say(120)
+        assertEquals("saved twice, it keeps its days", asked.json(), night().json())
+        say(150, gone = true)
+        assertEquals("taken back, it is gone", before.json(), night().json())
+        say(399)
+        val anew = night()
+        anew.links.single { it.id == id }.let {
+            assertEquals(0, it.days)
+            assertEquals("it begins anew", 0.2, it.sure, 1e-9)
+        }
+        fun stood(found: Found) = found.links.filter { it.moves.isNotEmpty() }.associate { it.id to it.moves }
+        assertTrue("${before.links.map { it.id to it.sure }}", stood(before).isNotEmpty())
+        assertEquals("what stood before its date keeps its place", stood(before), stood(anew))
+        assertEquals("the version alone never hears of it", alone, both.alone.found()!!.json())
+    }
+
+    /** S9: since when something keeps a finding from standing is known only from what was found before, so the night hands that on. */
+    @Test
+    fun whatLimitsAFindingIsCarriedOn() {
+        val both = Both(app, null)
+        both.with.days(some(200))
+        val scribe = Scribe(app, Ledger(app, "phone", "invented", "test", null), both) { (FIRST + 400) * DAY }
+        assertTrue("${scribe.trouble}", scribe.find())
+        val plain = both.with.found()!!.json()
+        both.with.put(Found.of(plain.replaceFirst("\"limits\":[]", "\"limits\":[[1,2]]")), "old")
+        val link = both.with.found()!!.links.single { it.aside.limits.isNotEmpty() }
+        assertTrue("${scribe.trouble}", scribe.find())
+        assertTrue("it was found anew", both.with.foundStamp() != "old")
+        assertEquals(listOf(link.id to listOf(1L to 2L)), both.with.found()!!.links.filter { it.aside.limits.isNotEmpty() }.map { it.id to it.aside.limits.map { limit -> limit.from to limit.to } })
+    }
+
     /** E16: what the ledger says of updates stands beside what was different after a trip. */
     @Test
     fun anUpdateNearATripIsNamed() {
@@ -536,10 +639,69 @@ class MadeTest {
         val ms = today * DAY - zone - one.end
         assertEquals(0L, Math.floorMod(ms, 7 * DAY))
         val name = "invented.db"
-        Ledger(app, "phone", "an invented phone", "test", name).use { it.fill(one, ms) }
+        Ledger(app, "phone", "an invented phone", "test", name).use {
+            it.fill(one, ms)
+            it.append(pieces(today, zone))
+            it.append(totals(today, zone))
+        }
         val made = File("build/invented-ledger.db")
         app.getDatabasePath(name).copyTo(made, overwrite = true)
         assertTrue("${made.length()} bytes", made.length() > 1_000_000 && !File(app.getDatabasePath(name).path + "-wal").exists())
+    }
+
+    /** What played on the 35 dates before [today], for the page about listening. */
+    private fun pieces(today: Long, zone: Long): List<Entry> {
+        val names = listOf("music", "podcasts").map { Entry.packed("phone.installed", today * DAY - zone - 98 * DAY, today * DAY - zone - 98 * DAY, 120, 1, Json.obj("app" to "com.example.$it", "name" to it.replaceFirstChar(Char::uppercase)), "com.example.$it@1@0") }
+        fun piece(date: Long, hour: Double, app: String, title: String, by: String?, minutes: Long): List<Entry> {
+            val at = date * DAY - zone + (hour * HOUR).toLong()
+            fun one(t: Long, state: String, into: Long) = Entry.packed("phone.playing", t, t, 120, 1, Json.obj("app" to "com.example.$app", "state" to state, "title" to title, "by" to by, "length_s" to minutes * 60, "at_s" to into), "com.example.$app@$t")
+            return listOf(one(at, "playing", 0), one(at + minutes * 60_000, "paused", minutes * 60))
+        }
+        return names + (today - 35 until today).flatMap { date ->
+            val weekday = Math.floorMod(date + 3, 7L)
+            listOfNotNull(
+                if (weekday < 5) piece(date, 8.1 + date % 3 / 20.0, "podcasts", "Morning Talk", null, 25) else null,
+                if (date % 3 == 0L) piece(date, 22.2, "music", "Slow Rivers", "The Lanterns", 34) else null,
+                if (weekday == 5L) piece(date, 17.5, "music", "Paper Boats", "Ada and the Tide", 12) else null,
+            ).flatten()
+        }
+    }
+
+    /** What Android counted by itself in six stretches of 30 days and in a year before them, and the data of the newest stretch. */
+    private fun totals(today: Long, zone: Long): List<Entry> {
+        fun total(span: String, back: Long, days: Long, minutes: Long): Entry {
+            val from = (today - back) * DAY - zone
+            val rows = listOf("chat" to 38, "reader" to 26, "video" to 18, "maps" to 10, "mail" to 6, "shop" to 2).map { (app, share) -> listOf("com.example.$app", minutes * days * 600L * share) }
+            return Entry.packed("phone.app_totals", from, from, 120, rows.size, Json.obj("span" to span, "until" to from + days * DAY, "rows" to rows), "$span:$from")
+        }
+        val months = listOf(236L, 221L, 214L, 228L, 225L, 205L).mapIndexed { i, minutes -> total("month", 183L - i * 30, 30, minutes) }
+        val data = (33L downTo 4L).map { back ->
+            val from = (today - back) * DAY - zone + 20 * HOUR
+            val rows = listOf(listOf("com.example.video", "wifi", 610_000_000L, 9_000_000L), listOf("com.example.reader", "wifi", 95_000_000L, 6_000_000L), listOf("com.example.chat", "mobile", 14_000_000L, 21_000_000L), listOf("com.example.maps", "mobile", 8_000_000L, 1_000_000L))
+            Entry.packed("phone.app_data", from, from + 2 * HOUR - 1, 120, rows.size, Json.obj("rows" to rows), "$from")
+        }
+        val screen = ((today - 33) * DAY - zone).let { from ->
+            Entry.packed("phone.screen_totals", from, from, 120, 1, Json.obj("span" to "month", "until" to from + 30 * DAY, "on" to 2_700, "on_ms" to 30 * 252 * 60_000L, "unlocked" to 1_890, "unlocked_ms" to 30 * 231 * 60_000L), "month:$from")
+        }
+        return listOf(total("year", 400, 365, 242)) + months + data + screen
+    }
+
+    /** 6a.30: what more questions set back on trial is kept until the next time. */
+    @Test
+    fun whatWentBackOnTrialIsKept() {
+        fun link(state: Stand, y: String = "sleep_hours", held: Boolean = false) = FoundLink("steps", y, 1, 1, Origin.ADVANCE, false, held, null, state, 0.9, 0.05, 90, emptyList(), null, null, null, emptyList())
+        fun found(asked: Int, vararg links: FoundLink) = Found(20_000, 20_100, links.toList(), emptyList(), null, asked, listOf(foundCase("swim>up", "steps", state = links[0].state)))
+        val one = Both(app, null).with
+        one.put(found(5, link(Stand.STANDS), link(Stand.STANDS, "woke", held = true)), "a")
+        assertNull("nothing was there before", one.setBack())
+        one.put(found(5, link(Stand.TRIAL)), "b")
+        assertNull("as many questions as before, so that isn't why", one.setBack())
+        one.put(found(5, link(Stand.STANDS), link(Stand.STANDS, "woke", held = true)), "c")
+        one.put(found(9, link(Stand.TRIAL), link(Stand.TRIAL, "woke")), "d")
+        assertEquals(20_101L to listOf("steps>sleep_hours>1", "swim>up"), one.setBack()!!.let { it.date to it.ids })
+        one.put(found(12, link(Stand.FADED)), "e")
+        assertEquals("it stays until something else goes back", 20_101L, one.setBack()!!.date)
+        assertEquals(12, one.found()!!.asked)
     }
 
     /** What holds for a while is kept with its date, and a method that never came to its end is known by how often it was begun. */

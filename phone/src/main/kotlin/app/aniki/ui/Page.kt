@@ -56,6 +56,9 @@ object Page {
     fun figure(measure: String, day: Long) = "figure:$measure:$day"
     const val FIND = "find:"
     const val REPORT = "report:"
+    const val SOURCES = "sources:"
+    const val READS = "reads:"
+    const val CHECKS = "checks:"
     const val GAPS = "gaps:"
     const val BATTERY = "battery:"
     const val STORAGE = "storage:"
@@ -65,6 +68,33 @@ object Page {
     const val BACKUP = "backup:"
     const val LOCK = "lock:"
     const val FILES = "files:"
+    const val RIGHTS = "rights:"
+    const val CHANGES = "changes:"
     const val TOMORROW = "ahead:tomorrow"
     const val WEEK = "ahead:week"
+
+    /** Who is in the owner's life, and everybody who ever was. */
+    const val PEOPLE = "people:"
+    const val EVERYBODY = "everybody:"
+
+    /** A link by its id, what happened after the date [lastBefore], and the review that was made on a [date]. */
+    fun finding(id: String) = "finding:$id"
+    fun event(kind: String, lastBefore: Long) = "event:$kind:$lastBefore"
+    fun review(date: Long) = "review:$date"
+    fun week(number: Long) = "week:$number"
+
+    /** What played, and what comes back. */
+    const val LISTENING = "listening:"
+
+    /** What each source tells about its owner by itself. */
+    const val GIVES = "gives:"
+
+    /** What looks closer at the findings or the numbers. */
+    fun tool(id: String) = "tool:$id"
+
+    /** What uses one kind of reading. */
+    fun uses(stream: String) = "uses:$stream"
+
+    /** Android's own totals of app use. */
+    const val MONTHS = "months:"
 }

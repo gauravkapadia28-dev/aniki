@@ -115,12 +115,20 @@ class Tally(private val outbox: Outbox, private val door: Door) {
     private var from = 0L
     private var to = 0L
     private var seen = 0
+    private var open = false
+
+    /** The door was open, whether or not anything is heard through it. */
+    @Synchronized
+    fun looked(now: Long = System.currentTimeMillis()) {
+        if (open && now - from !in 0 until HOUR) close()
+        if (!open) from = now
+        open = true
+        to = now
+    }
 
     @Synchronized
     fun heard(entries: List<Entry>, now: Long = System.currentTimeMillis()) {
-        if (seen > 0 && now - from !in 0 until HOUR) close()
-        if (seen == 0) from = now
-        to = now
+        looked(now)
         seen++
         outbox.put(door, entries)
     }
@@ -149,7 +157,8 @@ class Tally(private val outbox: Outbox, private val door: Door) {
 
     @Synchronized
     fun close() {
-        if (seen > 0) outbox.close(door, from, to, seen)
+        if (open) outbox.close(door, from, to, seen)
+        open = false
         seen = 0
     }
 
