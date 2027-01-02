@@ -314,14 +314,15 @@ class AheadTest {
         val figures = made.figures("steps").filter { it.valid }.associateBy { it.day }
         var first = until - 7
         var weeks = 0
-        while (weeks < 10) {
+        // One is written every night, and who leads is decided once a week.
+        while (weeks < Forecasts.DAYS_TO_LEAD + 7) {
             val some = (first..first + 6).mapNotNull { figures[it]?.value }
             assertTrue("too few days are known", first > made.dates()!!.first)
             if (some.size >= 4) {
                 forecast("steps", Forecasts.WEEK, first, some.average() - 1, some.average() + 1, now - 60 * DAY)
                 weeks++
             }
-            first -= 7
+            first--
         }
         forecast("steps", Forecasts.WEEK, tomorrow - 3, 4_000.0, 5_000.0, now - 3 * DAY)
         val weekday = LocalDate.ofEpochDay(tomorrow - 3).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
