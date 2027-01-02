@@ -144,10 +144,12 @@ class Scribe(
             // Only this counts as a time on the charger. A screen that brings the days up to date doesn't put the methods off.
             if (may()) last = now()
             val verdicts = Verdict.all(ledger)
+            val until by lazy { now() + FACTS }
             val night = Night(
                 register, made, without = verdicts.filterValues { it.word == Verdict.LEAVE }.keys,
                 first = Verdict.wrong(verdicts, made.with.results(), register), leading = Side.entries.associateWith { made.of(it).leaders() },
                 weekly = ahead().let { written -> Side.entries.filterTo(HashSet()) { side -> ahead(side)?.let { isWeekDue(written, side, it) } == true } },
+                briefly = { now() < until },
             )
             val left = if (shown) night.workShown(may) else night.work(may)
             // The rest of a night is counted with what came before the search.
@@ -530,6 +532,9 @@ class Scribe(
 
         /** What the tools that stand beside a finding get of it, for each version. */
         const val TOOLS = 60_000L
+
+        /** What the sentences about numbers get before the old versions and the other choices of days. */
+        const val FACTS = 60_000L
 
         /** All of it together (E19). */
         const val NIGHT = 3 * PATIENCE

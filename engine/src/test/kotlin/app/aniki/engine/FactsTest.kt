@@ -33,7 +33,7 @@ class FactsTest {
     }
 
     private fun night(kept: Kept, vararg facts: NumberFact, register: Register = register(), may: () -> Boolean = { true }) = Night(register, kept, emptyMap(), facts = facts.toList()).work(may)
-    private fun Kept.line(fact: String, measure: String, side: Side = Side.WITH) = last("$fact@fact", side)?.says?.let { Facts.on(measure, it) }
+    private fun Kept.line(fact: String, measure: String, side: Side = Side.WITH) = last(Facts.nameOf(fact, measure), side)?.says?.get(Facts.LINE) as String?
 
     @Test
     fun eachSaysOneSentenceOnANumberWithFourWeeksOfDays() {
@@ -78,7 +78,7 @@ class FactsTest {
         assertTrue(ids.all { kept.line("a", it) == "back" })
         // One that is gone from the app says nothing any more.
         night(kept)
-        assertNull(kept.last("a@fact", Side.WITH))
+        assertNull(kept.last("a@fact@n0", Side.WITH))
     }
 
     /** What was asked before the time was up is kept, and the rest goes first the next night. */
@@ -97,15 +97,66 @@ class FactsTest {
         assertEquals(ids.drop(4), asked.drop(4))
     }
 
-    /** One that took the night with it goes behind the others the next time. */
+    /** Where the time is never enough for all, each still has its turn. */
+    @Test
+    fun noneIsForgottenWhenTheTimeIsShort() {
+        val kept = Kept(emptyList())
+        val last = HashMap<String, Int>()
+        for (n in 40..100) {
+            kept.after(n)
+            var left = 5
+            night(kept, *listOf("a", "b").map { id -> fact(id) { some, _ -> left--; "on $n" } }.toTypedArray()) { left > 0 }
+            for (id in listOf("a", "b")) for (side in Side.entries) for (m in ids) kept.line(id, m, side)?.let { last["$id $side $m"] = it.substringAfter(' ').toInt() }
+        }
+        assertEquals(40, last.size)
+        assertTrue("${last.values.min()}", last.values.all { it >= 100 - 9 })
+    }
+
+    /** One that took the night with it goes behind the others the next time, its own numbers too, and has another chance within a week. */
     @Test
     fun oneThatNeverEndsStandsInNobodysWay() {
+        val kept = Kept(emptyList())
+        var hangs = true
+        for (n in 40..55) {
+            kept.after(n)
+            runCatching { night(kept, fact("a") { some, _ -> if (hangs && some.first().measure == "n4") throw InterruptedException() else "here" }, fact("b") { _, _ -> "here" }) }
+        }
+        for (side in Side.entries) assertEquals(listOf("n4") to ids, ids.filter { kept.line("a", it, side) == null } to ids.filter { kept.line("b", it, side) != null })
+        hangs = false
+        for (n in 56..63) {
+            kept.after(n)
+            night(kept, fact("a") { _, _ -> "here" })
+        }
+        assertEquals("here", kept.line("a", "n4"))
+    }
+
+    /** What a screen shows comes before the sentences, and what nobody sees after them. They get no more than their share before that, and the rest at the end. */
+    @Test
+    fun theyComeBetweenWhatIsShownAndTheRest() {
+        val method = mapOf("title" to "Most days", "question" to "?", "reads" to listOf("n0"), "compute" to "tendency", "view" to "day", "days" to 14, "expects" to "something", "origin" to "a test", "with" to mapOf("below" to 52, "yes" to "yes", "no" to "no"))
+        val register = Register.of(mapOf("mind" to Json.write(mapOf("measures" to ids.map(::measure), "methods" to (1..5).map { method + ("id" to "m$it") }))))
+        assertEquals(emptyList<Refused>(), register.refused)
+        val kept = Kept(emptyList()).also { it.after(60) }
+        val order = ArrayList<String>()
+        val noting = object : Results by kept {
+            override fun begin(method: String, side: Side) = kept.begin(method, side).also { order += if ("@fact" in method) "fact" else if ('@' in method) "rest" else "shown" }
+        }
+        var left = 3
+        assertEquals(0, Night(register, noting, facts = listOf(fact("a") { _, _ -> left--; "here" }), briefly = { left > 0 }).work())
+        assertEquals(listOf("shown" to 10, "fact" to 3, "rest" to 40, "fact" to 17), order.fold(ArrayList<Pair<String, Int>>()) { all, one -> all.apply { if (lastOrNull()?.first == one) add(one to removeLast().second + 1) else add(one to 1) } })
+    }
+
+    /** A number whose days can't be read costs no other. */
+    @Test
+    fun aNumberThatCantBeReadHarmsNoOther() {
         val kept = Kept(emptyList()).also { it.after(40) }
-        val hangs = fact("a") { _, _ -> throw InterruptedException() }
-        runCatching { night(kept, hangs, fact("b") { _, _ -> "here" }) }
-        assertNull(kept.line("b", "n0"))
-        for (i in 1..2) runCatching { night(kept, hangs, fact("b") { _, _ -> "here" }) }
-        assertEquals("here", kept.line("b", "n0"))
+        val some = object : Results by kept {
+            override fun known(side: Side): Known = object : Known by kept.known(side) {
+                override fun figures(measure: String) = if (measure == "n2") throw OutOfMemoryError() else kept.known(side).figures(measure)
+            }
+        }
+        assertEquals(0, Night(register(), some, emptyMap(), facts = listOf(fact("a") { _, _ -> "here" })).work())
+        assertEquals(ids - "n2", ids.filter { kept.line("a", it) != null })
     }
 
     /** What a fact reads beside the number has to stand in the entry of its tool. */

@@ -310,8 +310,8 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             .map { getString(10) to result() }.toMap()
 
     /** What stands about a [measure] on its page: the id of each tool that has something to say, with its sentence. */
-    fun about(measure: String): List<Pair<String, String>> = readableDatabase.rawQuery("SELECT method, says FROM result WHERE name = method || ? ORDER BY method", arrayOf(Facts.MARK))
-        .mapNotNull { Facts.on(measure, Json.fields(getString(1)))?.let { line -> getString(0) to line } }
+    fun about(measure: String): List<Pair<String, String>> = readableDatabase.rawQuery("SELECT method, says FROM result WHERE name = method || ? ORDER BY method", arrayOf(Facts.on(measure)))
+        .map { Json.fields(getString(1))[Facts.LINE]?.let { line -> getString(0) to line as String } }.filterNotNull()
 
     private fun Cursor.result(): Result {
         @Suppress("UNCHECKED_CAST")
