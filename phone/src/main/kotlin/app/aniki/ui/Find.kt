@@ -110,7 +110,7 @@ class Finder(private val app: Aniki, private val story: Story, private val log: 
             else -> Part.PERSON
         }
         val keys = when (tie) {
-            Tie.PERSON -> (same + title + names.numbers(title)).distinct()
+            Tie.PERSON -> app.namesakes.theirs((same + title + names.numbers(title)).distinct())
             Tie.DEVICE -> log.choices(part).filter { it.title == name }.map { it.key }
             else -> listOf(name)
         }

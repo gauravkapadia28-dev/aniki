@@ -440,6 +440,14 @@ class AnikiTest {
         model.leave(Part.PERSON, "Quokka Marlowe", true)
         assertEquals(all, out())
         assertEquals(setOf("Quokka Marlowe"), app.namesakes.chosen(listOf("(650) 555-0109")))
+
+        // What a page knows of them can be a number that went to somebody else, who isn't to be left out with them.
+        val known = listOf("Quokka Marlowe", "(650) 555-0109")
+        assertEquals(known, app.namesakes.theirs(known))
+        app.ledger.append(
+            listOf("Quokka Marlowe" to listOf("(650) 555-0110"), "Somebody Else" to listOf("(650) 555-0109")).map { (name, numbers) -> row("phone.contacts", null, "name" to name, "numbers" to numbers) },
+        )
+        assertEquals(listOf("Quokka Marlowe"), app.namesakes.theirs(known))
     }
 
     @Test
