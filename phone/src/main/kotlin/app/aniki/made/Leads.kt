@@ -5,10 +5,12 @@ import app.aniki.engine.Figure
 import app.aniki.engine.Forecast
 import app.aniki.engine.Forecasts
 import app.aniki.engine.NightForecasts
+import app.aniki.engine.Possible
 import app.aniki.engine.Question
 import app.aniki.engine.Register
 import app.aniki.engine.Rival
 import app.aniki.engine.Side
+import app.aniki.engine.SideBySide
 import app.aniki.engine.find.OUTLOOK
 import app.aniki.engine.find.TONIGHT
 import app.aniki.store.Ledger
@@ -24,6 +26,18 @@ class Leads(private val ledger: Ledger, private val made: Both, private val look
         val row = entries.filter { it.from == first }.flatMap { it.all }.firstOrNull { it.method == OUTLOOK } ?: return null
         val leader = leader(side, measure, view, entries) ?: return null
         return row.takeIf { leader.method == OUTLOOK && leader.version == row.version && leader.choice == row.choice }
+    }
+
+    /**
+     * What to say of [measure] in the [view] that begins with the date [first] (E35): the answer that leads, and up to two others where it isn't sure
+     * enough and they say something else. The form is a range, or how likely a day [below] or [above] a limit is. Empty where the one that leads wrote
+     * nothing for that date.
+     */
+    fun answers(side: Side, view: String, measure: String, first: Long, below: Double? = null, above: Double? = null): List<Possible> {
+        val kept = made.of(side)
+        val until = kept.chapters().filter { it.settled }.maxOfOrNull { it.to }?.let { kept.zones().day(it) } ?: return emptyList()
+        val figures by lazy { kept.figures(measure) }
+        return SideBySide.of(Question(side, view, measure, below, above), first, entries(side, measure, view), Register.own, { _, _ -> figures }, { _, day -> day < until }, looked::dates)
     }
 
     /** Whether the forecasts for the rest of today lead for [measure]. Each date counts once, by the first that was written for it. */

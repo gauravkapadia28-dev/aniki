@@ -29,6 +29,14 @@ class ContestTest {
         }
     }
 
+    /** What is foretold for a Monday was written on the Sunday, so nobody was silent then. */
+    @Test
+    fun whoeverBeginsOnAMondayIsNotTakenForSilent() {
+        assertEquals(0, Math.floorMod(first + 3, 7L))
+        val outcome = of(rows(rival(1), 0..40) { 10.0 }, rows(usual, 7..40) { 10.0 })!!
+        assertEquals(usual to emptyList<Contest.Change>(), outcome.leader to outcome.changes)
+    }
+
     @Test
     fun ofTwentyThatAreAsGoodHardlyAnyEverLeads() {
         val people = (0 until 40).count { checkNotNull(of(person(100L + it, 20, 0.0))).changes.isNotEmpty() }

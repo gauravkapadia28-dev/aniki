@@ -4,5 +4,8 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    { "id": "two_scores", "title": "Two scores for a yes or no", "question": "Was it kind to be half sure, and how dear was it to be surely wrong?", "idea": "95.4" },
+    { "id": "best_of_the_claims", "title": "Old claim against new claim", "question": "Which of several explanations foretells your days best?", "idea": "96.24" }
+  ]
 }

@@ -104,5 +104,12 @@ class LeadsTest {
         assertNull(leads.lead(Side.WITH, "steps", "week", next))
         assertNull(leads.lead(Side.WITH, "sleep_hours", "day", next))
         assertNull(leads.lead(Side.ALONE, "steps", "day", next))
+
+        // It held every time and leads. The usual day did too, but its range has this one in it, so it says nothing else.
+        val answers = leads.answers(Side.WITH, "day", "steps", next)
+        assertEquals("outlook" to 95, answers.first().let { it.rival.method to it.sure })
+        assertEquals(2.0, answers.first().row.high!!, 0.0)
+        assertEquals(1, answers.size)
+        assertTrue("nothing is written for that date", leads.answers(Side.WITH, "day", "steps", next + 1).isEmpty())
     }
 }

@@ -86,7 +86,7 @@ object Contest {
             // What is foretold for a date was written the day before.
             val there = written.filterValues { it.first() <= sunday + 1 }.keys
             val attempts = maxOf(1, there.count { it != leader })
-            fun speaks(rival: Rival) = written.getValue(rival).let { dates -> dates.upTo(sunday) > dates.upTo(sunday - SILENT) }
+            fun speaks(rival: Rival) = written.getValue(rival).let { dates -> dates.upTo(sunday + 1) > dates.upTo(sunday - SILENT) }
             if (leader in there && !speaks(leader)) {
                 val others = there.filter(::speaks)
                 if (others.isNotEmpty()) {
@@ -107,6 +107,34 @@ object Contest {
             lead(Change(sunday, leader, best.rival, best.days, best.errors, attempts))
         }
         return Outcome(leader, changes, stands)
+    }
+
+    /** That one method did better than another on the same dates, by how many standard [errors] and on how many [days]. */
+    class Ahead(val method: String, val than: String, val errors: Double, val days: Int)
+
+    /** From how many standard errors on one claim is said to be better than another. */
+    private const val CLEARLY = 2.0
+
+    /**
+     * Which of the methods called [names] did better than which, by the [rows] of one question from the date [since] on (96.24): over all days, or in a season alone.
+     * It takes [Forecasts.DAYS_TO_LEAD] dates on which both were scored. Two of which neither is ahead are missing, so "true, but no more than the plain usual" is
+     * said of one that is ahead of nobody it is laid beside. Each speaks by its newest version with enough dates, and by the choice of days that it was scored on most often.
+     */
+    fun between(names: List<String>, rows: List<Row>, since: Long = Long.MIN_VALUE): List<Ahead> {
+        val scored = rows.filter { it.score != null && it.date >= since && it.rival.method in names }.sortedWith(compareBy({ it.date }, { it.written })).groupBy { it.rival }.mapValues { (_, some) -> some.distinctBy { it.date }.associate { it.date to it.score!! } }
+        val speak = scored.keys.groupBy { it.method }.mapValues { (_, some) -> some.maxWith(compareBy<Rival>({ scored.getValue(it).size >= Forecasts.DAYS_TO_LEAD }, { it.version }, { scored.getValue(it).size }, { it.choice == Forecasts.ALL }).thenByDescending { it.choice }) }
+        return names.distinct().flatMap { a ->
+            names.distinct().filter { it != a }.mapNotNull { b ->
+                val mine = scored[speak[a] ?: return@mapNotNull null].orEmpty()
+                val other = scored[speak[b] ?: return@mapNotNull null].orEmpty()
+                val dates = mine.keys.filter { it in other }
+                if (dates.size < Forecasts.DAYS_TO_LEAD) return@mapNotNull null
+                val off = dates.map { other.getValue(it) - mine.getValue(it) }
+                // Better by the same on every date: there is no spread that luck could come from.
+                val errors = if (off.all { it == off[0] }) (if (off[0] > 0) Double.MAX_VALUE else 0.0) else takesTheLead(dates.map(other::getValue), dates.map(mine::getValue), 1).ahead ?: 0.0
+                if (errors >= CLEARLY) Ahead(a, b, errors, dates.size) else null
+            }
+        }
     }
 
     private class Better(val rival: Rival, val days: Int, val errors: Double)

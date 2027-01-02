@@ -2,6 +2,7 @@ package app.aniki.engine
 
 import app.aniki.core.Json
 import app.aniki.engine.find.OUTLOOK
+import app.aniki.engine.kit.logScore
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -66,6 +67,7 @@ class Scored(
     val side: Side, val view: String, val from: Long, val method: String, val version: Int, val choice: String, val score: Double, val base: Double,
     val measure: String = "",
     /** The limits of a yes or no. A range has none. */ val below: Double? = null, val above: Double? = null,
+    /** How a yes or no fared by the other score, which punishes being surely wrong (95.4). It is only ever shown, and never decides who leads. */ val log: Double? = null,
 ) {
     /** What the forecast was about. Two scores can only be held against each other where this is the same. */
     val question get() = Question(side, view, measure, below, above)
@@ -95,13 +97,13 @@ object Forecasts {
     val CHOICES = setOf(ALL, PHASE, LIKE, STRETCH, LAST28)
 
     /** Methods that speak of every measure, so the register has no entry for them. */
-    private val OWN = setOf("outlook", "tonight")
+    internal val OWN = setOf("outlook", "tonight")
 
     /** The computations whose ranges say what is usual. */
     val USUALS = setOf("usual", "usual_week")
 
     /** The usual day or week that a row carries with it, where no method has written it. */
-    private val USUAL = Rival("usual", 0, ALL)
+    internal val USUAL = Rival("usual", 0, ALL)
 
     /** So many scored forecasts, before another method, version or choice of days can lead (E36). */
     const val DAYS_TO_LEAD = 28
@@ -335,8 +337,11 @@ object Forecasts {
         val all = figures()
         val came = (entry.from..entry.to).filter { method == null || counts(method, it) }.mapNotNull { all[it]?.value }
         if (came.isEmpty()) return null
-        val (score, base) = fared(row, method?.compute == "trend", came) ?: return null
-        return Scored(side, view, entry.from, row.method!!, row.version!!, row.choice!!, score, base, row.measure!!, row.below, row.above)
+        val trend = method?.compute == "trend"
+        val (score, base) = fared(row, trend, came) ?: return null
+        // A week of as many days on one side as on the other is half of each.
+        val log = row.yes?.let { p -> outcome(row, trend, came).let { it * logScore(p, true) + (1 - it) * logScore(p, false) } }
+        return Scored(side, view, entry.from, row.method!!, row.version!!, row.choice!!, score, base, row.measure!!, row.below, row.above, log)
     }
 
     /**
@@ -347,12 +352,13 @@ object Forecasts {
      */
     fun contests(
         entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean, looked: (Side, String) -> Set<Long> = { _, _ -> emptySet() },
-    ): Contests = led(register, looked) { take -> told(entries, register, figures, finished, take) }
+        /** Gets what each question was decided from. */ rows: (Question, List<Contest.Row>) -> Unit = { _, _ -> },
+    ): Contests = led(register, looked, rows) { take -> told(entries, register, figures, finished, take) }
 
     /** The same from scores alone. */
-    fun contests(scored: List<Scored>, register: Register): Contests = led(register, { _, _ -> emptySet() }) { take -> for (it in scored) take(it.question, it.rival, it.from, it) }
+    fun contests(scored: List<Scored>, register: Register): Contests = led(register, { _, _ -> emptySet() }, { _, _ -> }) { take -> for (it in scored) take(it.question, it.rival, it.from, it) }
 
-    private fun led(register: Register, looked: (Side, String) -> Set<Long>, all: ((Question, Rival, Long, Scored?) -> Unit) -> Unit): Contests {
+    private fun led(register: Register, looked: (Side, String) -> Set<Long>, hand: (Question, List<Contest.Row>) -> Unit, all: ((Question, Rival, Long, Scored?) -> Unit) -> Unit): Contests {
         val runs = (register.methods + register.rivals).toSet()
         val kept = LinkedHashMap<Question, Rows>()
         val newest = HashMap<String, Int>()
@@ -375,6 +381,7 @@ object Forecasts {
             val some = rows.which { !fresh || rows.date(it) !in dates }
             // The usual one comes second, so that a method that has written one for the same night goes before it.
             val told = some.map { rows.row(it) } + some.filter { rows.own(it) }.map { Contest.Row(USUAL, rows.date(it), 2L * rows.order(it) + 1, rows.base(it)) }
+            hand(question, told)
             Contest.of(told, usual = ::usual)?.let { question to it }
         }.toMap()
 
@@ -421,7 +428,7 @@ object Forecasts {
             p != null && low == null && high == null -> {
                 if (row.below == null && row.above == null) return null
                 val usual = (base as? Number)?.toDouble() ?: return null
-                val outcome = most(came.sumOf { yes(it, row.below, row.above, trend) } / came.size)
+                val outcome = outcome(row, trend, came)
                 brier(p, outcome) to brier(usual, outcome)
             }
             p == null && low != null && high != null -> {
@@ -432,6 +439,8 @@ object Forecasts {
             else -> null
         }
     }
+
+    private fun outcome(row: Forecast, trend: Boolean, came: List<Double>) = most(came.sumOf { yes(it, row.below, row.above, trend) } / came.size)
 
     /** The squared distance. */
     internal fun brier(said: Double, came: Double) = (said - came) * (said - came)
