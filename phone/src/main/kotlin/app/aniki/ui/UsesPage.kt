@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,8 +22,8 @@ import app.aniki.engine.find.Found
 /** A kind of reading, and what becomes of it in a few words. [page] has the rest, and is null where nothing uses it. */
 class StreamUse(val title: String, val about: String, val page: String?)
 
-/** One thing that rests on a reading. [page] is null while there is nothing more to see of it. */
-class UseLine(val title: String, val about: String, val page: String?)
+/** A line, with more [about] it where there is any. [page] is null while there is nothing more to see of it. */
+class UseLine(val title: String, val about: String?, val page: String?)
 
 /** All that rests on one kind of reading, sort by sort. */
 class UsesStory(val title: String, val about: String, val groups: List<Pair<String, List<UseLine>>>)
@@ -58,7 +59,7 @@ class UseWords(private val register: Register, private val results: Map<String, 
         Use.Sort.METHOD -> UseLine(use.title, standing(results[use.id]), Page.method(use.id))
         Use.Sort.QUESTION -> asked(use, found?.links.orEmpty().firstOrNull { it.id == use.id && !it.held }?.id)
         Use.Sort.CASE -> asked(use, found?.cases.orEmpty().filter { it.id.substringBefore('>') == use.id }.maxByOrNull { it.sure }?.id)
-        Use.Sort.TOOL -> UseLine(use.title, register.tools.firstOrNull { it.id == use.id }?.question ?: "It looks closer at what was found", null)
+        Use.Sort.TOOL -> UseLine(use.title, register.tools.firstOrNull { it.id == use.id }?.question ?: "It looks closer at what was found", Page.tool(use.id))
     }
 
     private fun asked(use: Use, id: String?) = UseLine(use.title, if (id == null) "Not asked yet. That takes some weeks of days." else "Asked every night", id?.let(Page::finding))
@@ -84,13 +85,27 @@ internal fun UsesPageOf(story: UsesStory, actions: Actions, inset: PaddingValues
     item { Heading(story.title, story.about) }
     for ((title, lines) in story.groups) {
         item { Title(title) }
-        items(lines.size) { i -> lines[i].let { line -> line.page?.let { HitLine(Hit(it, line.title, line.about), actions) } ?: Still(line.title, line.about) } }
+        items(lines) { UseLineOf(it, actions) }
+    }
+}
+
+@Composable
+internal fun UseLineOf(line: UseLine, actions: Actions) = if (line.page == null) Still(line.title, line.about) else HitLine(Hit(line.page, line.title, line.about.orEmpty()), actions)
+
+/** A tool that looks closer at what was found, and what it goes by. */
+@Composable
+internal fun ToolPage(id: String, model: MainModel, actions: Actions, inset: PaddingValues) {
+    val story = model.worked(Side.WITH).tool(id) ?: return
+    ListPage(inset) {
+        item { Heading(story.title, story.question) }
+        if (story.rests.isNotEmpty()) item { Title("What it goes by") }
+        items(story.rests) { UseLineOf(it, actions) }
     }
 }
 
 /** A line that leads nowhere. */
 @Composable
-internal fun Still(title: String, about: String) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
+internal fun Still(title: String, about: String?) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
     Text(title, style = MaterialTheme.typography.bodyLarge)
-    Quiet(about)
+    about?.let { Quiet(it) }
 }

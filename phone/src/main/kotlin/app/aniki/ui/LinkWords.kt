@@ -4,6 +4,7 @@ import app.aniki.engine.Case
 import app.aniki.engine.During
 import app.aniki.engine.Register
 import app.aniki.engine.Shape
+import app.aniki.engine.find.Aside
 import app.aniki.engine.find.Event
 import app.aniki.engine.find.FoundCase
 import app.aniki.engine.find.FoundLink
@@ -72,7 +73,7 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
         },
         "Rests on" to if (case.cases == 1) "1 time" else "${case.cases} times",
         "Asked since" to "Before Aniki looked, so all your days count",
-        "What else could explain it" to "Chance, with ${100 - percent(case.sure)}%",
+        "What else could explain it" to "Chance, with ${100 - percent(case.believed)}%",
         "What would change it" to "Times on which it doesn't hold. Below 50% it counts as faded",
     )
 
@@ -156,6 +157,12 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
     }
 
     fun day(number: Long): String = date(number)
+
+    /** What the tools say beside a finding, each with its title and the way to its page (S9). */
+    fun more(aside: Aside): List<UseLine> = aside.told.filter { it.note != null }.sortedBy { it.tool }.map { told ->
+        val tool = register.tools.firstOrNull { it.id == told.tool }
+        UseLine(told.note!!.line, tool?.title, tool?.let { Page.tool(it.id) })
+    }
     fun written(x: Double, unit: String): String = value(x, unit)
 
     /** How sure a link is, as its facts and its page say it. */

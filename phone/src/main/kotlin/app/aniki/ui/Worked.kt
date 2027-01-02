@@ -34,6 +34,9 @@ class MethodStory(val title: String, val question: String, val state: String, va
 /** What is known of a measure: its sources in the order in which they are trusted, and the last days. */
 class MeasureStory(val title: String, val about: String, val ways: List<Pair<String, String>>, val days: List<Hit>)
 
+/** A tool, the question that it answers, and what it goes by. */
+class ToolStory(val title: String, val question: String, val rests: List<UseLine>)
+
 /** One number of one day, and the entries of its source on that day. */
 class FigureStory(val title: String, val facts: List<Pair<String, String>>, val entries: List<Hit>)
 
@@ -74,6 +77,21 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
         method.yardstick?.let { "Compared with" to "${it.people} (${it.year})" }, method.yardstick?.let { "Read in" to "${it.source}. There: ${it.stands}" },
         "What it expects" to Results.expects(method), "Version" to "${result?.version ?: method.version}",
     )
+
+    fun tool(id: String): ToolStory? = register.tools.firstOrNull { it.id == id }?.let { tool ->
+        ToolStory(
+            tool.title, tool.question ?: "It looks closer at what was found.",
+            tool.of.map { of ->
+                val name = of.substringAfter(':')
+                val measure = register.measure(name)
+                when {
+                    name == "*" -> UseLine("All your numbers", null, null)
+                    measure != null && !of.startsWith("rows:") -> UseLine(measure.title, null, Page.measure(name))
+                    else -> UseLine(Rows.title(name), null, if (Rows.isStream(name)) Page.uses(name) else null)
+                }
+            }.distinctBy { it.title },
+        )
+    }
 
     private fun used(measure: Measure, result: Result?): String {
         val ways = result?.used?.get(measure.id) ?: return "Not used so far"

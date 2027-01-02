@@ -238,6 +238,8 @@ class FindingPage(
     val sentence: String, val state: String, val facts: List<Pair<String, String>>, val went: List<String>, val measures: List<Hit>, val others: List<Hit>, val alone: String?, val word: String?, val hidden: Boolean,
     /** How sure it stays without one source, from the last review. */
     val without: List<Leaning> = emptyList(),
+    /** What else there is to say about it. */
+    val more: List<UseLine> = emptyList(),
 ) {
     companion object {
         fun of(id: String, found: Found?, alone: Found?, verdicts: Map<String, Verdict>, measures: List<Measure>, words: LinkWords, review: Review? = null): FindingPage? {
@@ -257,6 +259,7 @@ class FindingPage(
                 }, verdict?.word, verdict?.word == Verdict.LEAVE,
                 // What the review says holds for a link that stands, and for one that goes the same way as then.
                 review?.without.orEmpty().filter { it.id == id && link.state == Stand.STANDS && review!!.standing.any { then -> then.id == id && then.sign == link.sign } },
+                words.more(link.aside),
             )
         }
 
@@ -271,7 +274,7 @@ class FindingPage(
                 said, state(one.state, one.moves, null, words), words.facts(one, found.asked), went(one.moves, words),
                 listOf(Hit(Page.measure(one.outcome), measures.firstOrNull { it.id == one.outcome }?.title ?: one.outcome, "All its days")),
                 group.filter { it.id != one.id }.map { Hit(Page.finding(it.id), words.sentence(it), words.sure(it.sure)) },
-                if (alone == null) null else beside(one.state, one.sure, there?.state, there?.sure, words), verdict?.word, verdict?.word == Verdict.LEAVE,
+                if (alone == null) null else beside(one.state, one.sure, there?.state, there?.sure, words), verdict?.word, verdict?.word == Verdict.LEAVE, more = words.more(one.aside),
             )
         }
 
@@ -331,6 +334,10 @@ internal fun FindingPageOf(page: FindingPage?, actions: Actions, inset: PaddingV
     item { Heading(page.sentence, page.state) }
     item { Facts(page.facts, null) {} }
     page.alone?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
+    if (page.more.isNotEmpty()) {
+        item { Title("More about it") }
+        items(page.more) { UseLineOf(it, actions) }
+    }
     if (page.went.isNotEmpty()) {
         item { Title("How it went") }
         items(page.went) { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 3.dp)) }

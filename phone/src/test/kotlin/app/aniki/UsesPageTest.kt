@@ -49,7 +49,7 @@ class UsesPageTest {
         val register = Register.of(mapOf("common" to Register::class.java.getResource("/register/common.json")!!.readText()), six = mapOf("invented" to six))
         assertEquals(emptyList<String>(), register.refused.map { "$it" })
         fun last(found: Found?) = UseWords(register, emptyMap(), found) { "" }.story("phone.screen").groups.takeLast(2).map { (title, lines) -> title to lines.map { it.page } }
-        assertEquals(listOf("Questions about your days" to listOf(null, null), "Closer looks" to listOf(null)), last(null))
+        assertEquals(listOf("Questions about your days" to listOf(null, null), "Closer looks" to listOf(Page.tool("closer"))), last(null))
         val link = FoundLink("screen_hours", "sleep_hours", 1, 1, Origin.ADVANCE, false, false, null, Stand.TRIAL, 0.5, 0.0, 90, emptyList(), null, null, null, emptyList())
         val found = Found(20_000, 20_100, listOf(link), emptyList(), null, 1, listOf(foundCase("swim>up", "screen_hours", sure = 0.3), foundCase("swim>down", "screen_hours", -1, sure = 0.6)))
         assertEquals("the likelier direction", listOf(Page.finding("screen_hours>sleep_hours>1"), Page.finding("swim>down")), last(found).first().second)

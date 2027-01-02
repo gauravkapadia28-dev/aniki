@@ -89,6 +89,9 @@ object Page {
     /** What each source tells about its owner by itself. */
     const val GIVES = "gives:"
 
+    /** What looks closer at the findings or the numbers. */
+    fun tool(id: String) = "tool:$id"
+
     /** What uses one kind of reading. */
     fun uses(stream: String) = "uses:$stream"
 

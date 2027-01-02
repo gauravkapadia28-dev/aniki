@@ -2,15 +2,19 @@ package app.aniki
 
 import app.aniki.engine.Register
 import app.aniki.engine.Side
+import app.aniki.engine.find.Aside
 import app.aniki.engine.find.Changed
 import app.aniki.engine.find.Check
 import app.aniki.engine.find.Event
 import app.aniki.engine.find.Found
+import app.aniki.engine.find.FoundCase
 import app.aniki.engine.find.FoundLink
 import app.aniki.engine.find.Leaning
+import app.aniki.engine.find.Note
 import app.aniki.engine.find.Origin
 import app.aniki.engine.find.Saved
 import app.aniki.engine.find.Stand
+import app.aniki.engine.find.Told
 import app.aniki.engine.find.What
 import app.aniki.made.Review
 import app.aniki.made.Verdict
@@ -18,6 +22,7 @@ import app.aniki.ui.EventPage
 import app.aniki.ui.FindingPage
 import app.aniki.ui.FindingsStory
 import app.aniki.ui.LinkWords
+import app.aniki.ui.Page
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -146,6 +151,25 @@ class FindingsTabTest {
         assertNull(page("since_night", found).alone)
         assertTrue(page("same", verdicts = mapOf("link:same" to Verdict("", Verdict.LEAVE))).hidden)
         assertNull(FindingPage.of("gone", found, null, emptyMap(), withCases.measures, words))
+    }
+
+    /** 6a.35: what stands beside a finding, each line with the title of its tool as the way to its page. */
+    @Test
+    fun moreAboutAFinding() {
+        val aside = Aside(listOf(Told("wallpaper", 20_390, Note("It holds on weekends as well.")), Told("gone", 20_391, Note("A third line.")), Told("operator", 20_390, null), Told("car", 20_389, Note("A hidden cause would have to be strong.", most = 0.6))))
+        val link = FoundLink("steps", "sleep_hours", 1, 1, Origin.SEARCH, false, false, 20_000, Stand.TRIAL, 0.99, 0.0, 100, emptyList(), null, null, null, emptyList(), aside)
+        fun more(id: String, found: Found) = FindingPage.of(id, found, null, emptyMap(), Register.own.measures, words)!!.more.map { Triple(it.title, it.about, it.page) }
+        val title = { id: String -> Register.own.tools.first { it.id == id }.title }
+        assertEquals(
+            "in the order of the tools, and without the one that had nothing to say",
+            listOf(Triple("A hidden cause would have to be strong.", title("car"), Page.tool("car")), Triple("A third line.", null, null), Triple("It holds on weekends as well.", title("wallpaper"), Page.tool("wallpaper"))),
+            more(link.id, found(link)),
+        )
+        assertTrue("none, none", more("steps>sleep_hours>1", found(link("steps", "sleep_hours", Stand.STANDS, 0.97, lag = 1))).isEmpty())
+        val case = FoundCase("swim", "A question", "steps", 1, Stand.TRIAL, 0.99, 0.0, 9, emptyList(), 0.5, aside)
+        assertEquals(3, more("swim", Found(20_000, 20_400, emptyList(), emptyList(), null, 20, listOf(case))).size)
+        assertEquals("what chance could do goes by what is believed", "Chance, with 1%", words.facts(case, 20).toMap()["What else could explain it"])
+        assertEquals("60% sure", words.facts(case, 20).toMap()["How sure"])
     }
 
     private val words = LinkWords(Register.own, { "day $it" }) { x, _ -> "$x" }
