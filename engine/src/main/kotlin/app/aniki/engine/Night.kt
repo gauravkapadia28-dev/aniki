@@ -283,8 +283,8 @@ class Night(
             results.begin(method.name, side)
             // Out of time isn't out of order: what it had before stays, and it is due again.
             val result = one(method, side, { known.getValue(side).value }, may) ?: return false
-            val choose = if (method.compute in Forecasts.FORMS && result.standing == Standing.RUNS) choices(side) else null
-            val others = if (choose == null) emptyMap() else others(method, side, known.getValue(side).value, choose, may) ?: return false
+            val scored = method.compute in Forecasts.FORMS && result.standing == Standing.RUNS
+            val others = if (!scored) emptyMap() else others(method, side, known.getValue(side).value, choices(side), may) ?: return false
             results.others(method.name, side, others)
             stamp(method, now.getValue(side)) { choices(side) }.let { if (method.old) results.older(result, method.name, it) else results.put(result, it) }
             done += method to side
@@ -423,20 +423,37 @@ class Night(
 
     /**
      * What comes of [method] with the other choices of days, by their names, or null when the time is up. It reads the same
-     * measures as over all days, or their forecasts couldn't be compared. A choice with the same days as another, or with
-     * too few, has nothing, and one that breaks takes nothing from the rest.
+     * measures as over all days, or their forecasts couldn't be compared. A choice with all days, or with
+     * too few, has nothing, one with the same days as another has the same, and one that breaks takes nothing from the rest.
      */
-    private fun others(method: Method, side: Side, known: Known, choices: Choices, may: () -> Boolean): Map<String, Result>? {
+    private fun others(method: Method, side: Side, known: Known, choices: Choices?, may: () -> Boolean): Map<String, Result>? {
         val inputs = inputs(method, known).map { it.second }
-        val seen = hashSetOf(inputs.map { some -> some.map { it.day } })
+        val seen = HashMap<List<List<Long>>, Result?>().apply { put(inputs.map { some -> some.map { it.day } }, null) }
         val out = LinkedHashMap<String, Result>()
-        for (name in listOf(Forecasts.PHASE, Forecasts.LIKE)) {
-            val some = inputs.map { all -> all.filter { choices.has(name, it.day) } }
-            if (!seen.add(some.map { figures -> figures.map { it.day } }) || some.any { it.size < method.days || it.isEmpty() }) continue
+        class Days(val name: String, val has: (Long) -> Boolean, val words: (List<Long>) -> String)
+        val all = ArrayList<Days>()
+        if (choices != null) for (name in listOf(Forecasts.PHASE, Forecasts.LIKE)) all += Days(name, { choices.has(name, it) }) { choices.words(name, it) }
+        val today = known.days.lastOrNull()?.number
+        // The measure that the method is about says how long a stretch is.
+        if (today != null) Stretches.length(inputs.first(), today)?.let { n -> all += Days(Forecasts.STRETCH, { it > today - n }) { Stretches.words(n) } }
+        if (method.days <= Stretches.FEW) Stretches.last(inputs.map { some -> some.filter { Forecasts.counts(method, it.day) } })?.let { from -> all += Days(Forecasts.LAST28, { it >= from }) { Stretches.LAST } }
+        for (choice in all) {
+            val name = choice.name
+            val some = inputs.map { days -> days.filter { choice.has(it.day) } }
+            val days = some.map { figures -> figures.map { it.day } }
+            if (some.any { it.size < method.days || it.isEmpty() }) continue
+            val words = choice.words(days.first())
+            if (days in seen) {
+                seen[days]?.let { out[name] = Result(it.method, it.version, it.side, it.standing, it.says + ("of_days" to words), it.from, it.to, it.used, it.more, it.lacks, it.trouble) }
+                continue
+            }
+            seen[days] = null
             try {
-                val words = choices.words(name, some.first().map { it.day })
-                val result = computed(method, side, Chosen(known) { choices.has(name, it) }, some, may, mapOf("of_days" to words))
-                if (result.standing == Standing.RUNS) out[name] = result
+                val result = computed(method, side, Chosen(known, choice.has), some, may, mapOf("of_days" to words))
+                if (result.standing == Standing.RUNS) {
+                    out[name] = result
+                    seen[days] = result
+                }
             } catch (e: InterruptedException) {
                 throw e
             } catch (e: TimeUp) {

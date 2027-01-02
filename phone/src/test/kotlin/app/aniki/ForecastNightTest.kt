@@ -99,7 +99,7 @@ class ForecastNightTest {
                 life.scribe.work()
                 val added = life.stored().drop(before.size)
                 assertTrue("${added.map { it.first }}", added.isNotEmpty() && added.all { it.first.endsWith("/2") })
-                val rows = life.entries().filter { it.view == "day" && it.from == date(clock) + 1 }.flatMap { e -> e.all.map { e.side to it.method } }
+                val rows = life.entries().filter { it.view == "day" && it.from == date(clock) + 1 }.flatMap { e -> e.all.map { Triple(e.side, it.method, it.choice) } }
                 assertEquals("never the same one again", rows.distinct(), rows)
             } else life.visit()
             assertEquals("never changed", before, life.stored().take(before.size))
