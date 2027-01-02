@@ -59,6 +59,11 @@ fun interface Marking {
     fun of(known: Known): Map<Long, Boolean>
 }
 
+/** What a tool does that the night runs by itself. One that takes long calls `go` now and then, which ends it when the time is up. */
+fun interface Running {
+    fun of(known: Known, go: () -> Unit): Map<String, Any?>
+}
+
 /** What one task brings, by the names that its entries in the register call it. */
 interface Piece {
     val computes: Map<String, Computation> get() = emptyMap()
@@ -73,7 +78,7 @@ interface Piece {
     val listings: Map<String, Listing> get() = emptyMap()
 
     /** What the tools do that the register has run every so many days. */
-    val tools: Map<String, (Known) -> Map<String, Any?>> get() = emptyMap()
+    val tools: Map<String, Running> get() = emptyMap()
 
     /** Times that have a beginning and an end, worked out from everything that is known. An entry that names one names what it reads as well. */
     val spells: Map<String, (Known) -> List<Spell>> get() = emptyMap()
@@ -110,6 +115,6 @@ object Pieces {
     val gathers: Map<String, Gathering> get() = all.fold(emptyMap()) { some, it -> some + it.gathers }
     val derivings: Map<String, Deriving> get() = all.fold(emptyMap()) { some, it -> some + it.derivings }
     val listings: Map<String, Listing> get() = all.fold(emptyMap()) { some, it -> some + it.listings }
-    val tools: Map<String, (Known) -> Map<String, Any?>> get() = all.fold(emptyMap()) { some, it -> some + it.tools }
+    val tools: Map<String, Running> get() = all.fold(emptyMap()) { some, it -> some + it.tools }
     val spells: Map<String, (Known) -> List<Spell>> get() = all.fold(emptyMap()) { some, it -> some + it.spells }
 }

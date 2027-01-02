@@ -2,6 +2,7 @@ package app.aniki.engine
 
 import app.aniki.core.Json
 import app.aniki.engine.six.Pieces
+import app.aniki.engine.six.Running
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -464,7 +465,7 @@ class NightTest {
                 mapOf("at" to w.today, Next.KEY to listOf(Next.range("numbers", (fit.getValue("middle") as Number).toDouble() - 1, (fit.getValue("middle") as Number).toDouble() + 1)))
             },
         )
-        val tools = mapOf("counter" to { known: Known -> ran += "counter" to night; mapOf<String, Any?>("days" to known.days.size) })
+        val tools = mapOf("counter" to Running { known, _ -> ran += "counter" to night; mapOf("days" to known.days.size) })
         val register = Register.of(
             mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers")), "methods" to listOf(entry("seldom", "seldom") + ("every" to 28), entry("waits", "waits") + ("every" to 28), entry("fitted", "fitted") + mapOf("every" to 28, "foretells" to listOf("numbers")), entry("heavy", "fitted") + mapOf("heavy" to true, "foretells" to listOf("numbers")))))),
             computes.keys, six = mapOf("t.json" to Json.write(mapOf("chapter" to "tools", "tools" to listOf(mapOf("id" to "counter", "title" to "Counter", "idea" to "1.1", "every" to 28))))), running = tools.keys,
@@ -496,7 +497,7 @@ class NightTest {
     /** A method may ask what a tool said that runs by itself. */
     @Test
     fun aMethodReadsWhatAToolSaid() {
-        val tools = mapOf("counter" to { known: Known -> mapOf<String, Any?>("days" to known.days.size) }, "broken" to { _: Known -> error("no") })
+        val tools = mapOf("counter" to Running { known, _ -> mapOf("days" to known.days.size) }, "broken" to Running { _, _ -> error("no") })
         val computes = mapOf("asks" to Computation { w -> mapOf("days" to w.known.kept("counter")?.get("days"), "broken" to w.known.kept("broken")?.size) })
         fun tool(id: String) = mapOf("id" to id, "title" to id, "idea" to "1.1", "every" to 7)
         val register = Register.of(
@@ -582,8 +583,69 @@ class NightTest {
             assertTrue(Night(register, kept, computes).work { left > 0 } > 0)
             ran.toList()
         }
-        assertTrue("$nights", nights.drop(2).all { some -> some.count { it == "b 2" } == 2 && some.count { it == "c 1" } == 2 })
+        // Once a week it gets a night of its own, because it might only need a whole one.
+        assertTrue("$nights", nights.drop(2).count { some -> some.count { it == "b 2" } == 2 && some.count { it == "c 1" } == 2 } >= 24)
         assertTrue("$nights", nights.drop(2).chunked(7).take(3).all { week -> week.flatten().count { it == "b 1" } >= 2 })
+    }
+
+    private fun noted(ran: MutableList<String>) = mapOf("noted" to Computation { ran += it.method.id; emptyMap() })
+
+    /** What a screen shows is there before anything else, also when everything is new. */
+    @Test
+    fun theFirstNightsBeginWithWhatIsShown() {
+        val method = mapOf("title" to "Most days", "question" to "?", "reads" to listOf("numbers"), "compute" to "tendency", "view" to "day", "days" to 14, "expects" to "something", "origin" to "a test", "with" to mapOf("below" to 52, "yes" to "yes", "no" to "no"))
+        val register = Register.of(mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers")), "methods" to (1..30).map { method + ("id" to "m$it") }))))
+        assertEquals(emptyList<Refused>(), register.refused)
+        val kept = Kept(emptyList()).also { it.after(200) }
+        val order = ArrayList<String>()
+        val noting = object : Results by kept {
+            override fun begin(method: String, side: Side) = kept.begin(method, side).also { order += method }
+        }
+        assertEquals(0, Night(register, noting).work())
+        assertEquals(60 to 240, order.take(60).count { '@' !in it } to order.drop(60).count { '@' in it })
+    }
+
+    /** A night that is always too short, and a method that takes half of it: it comes to its end every now and then all the same. */
+    @Test
+    fun aLongOneComesToItsEndInNightsThatAreTooShort() {
+        val ran = ArrayList<String>()
+        var left = 0
+        val computes = mapOf("noted" to Computation { ran += it.method.id; left -= 10; emptyMap() }, "long" to Computation { w -> repeat(50) { left--; w.go() }; ran += w.method.id; emptyMap() })
+        val register = register(entry("a", "long"), *(1..10).map { entry("b$it", "noted") }.toTypedArray(), computes = computes.keys)
+        val kept = Kept(emptyList())
+        val nights = (1..90).map { n ->
+            kept.after(20 + n)
+            ran.clear()
+            left = 100
+            Night(register, kept, computes).work { left > 0 }
+            ran.toList()
+        }
+        for (id in listOf("a") + (1..10).map { "b$it" }) assertTrue("$id: ${nights.map { id in it }}", nights.map { id in it }.chunked(15).all { it.any { ran -> ran } })
+    }
+
+    /** E35: a night that ends before the forecasts are written has to be made up for. A clock that was ahead for a night stops nothing. */
+    @Test
+    fun aTurnCountsOnlyOnceItsForecastsAreWritten() {
+        val ran = ArrayList<String>()
+        val computes = noted(ran)
+        val register = Register.of(
+            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers")), "methods" to listOf(entry("a", "noted") + ("version" to 2))))), computes.keys,
+            mapOf("a@1.json" to Json.write(entry("a", "noted", days = 4) + ("chapter" to "mind"))),
+        )
+        val kept = Kept(emptyList()).also { it.telling = true }
+        fun night(n: Int, told: Boolean): Int {
+            kept.after(20 + n)
+            ran.clear()
+            val night = Night(register, kept, computes)
+            night.work()
+            if (told) Side.entries.forEach(night::told)
+            return ran.size
+        }
+        assertEquals("killed every night, the old version goes again", List(10) { 4 }, (1..10).map { night(it, false) })
+        assertEquals(4, night(11, true))
+        assertEquals("once a week", 1, (12..18).count { night(it, true) == 4 })
+        night(78, true)
+        assertTrue("after a clock that was ahead", (19..26).count { night(it, true) == 4 } in 1..3)
     }
 
     /** E19: as many methods as build 6 will bring. They are those of build 5, five times over and each time with other names. */

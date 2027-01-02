@@ -105,6 +105,8 @@ class Both(
     override fun other(method: String, side: Side, choice: String, result: Result?, stamp: String) = of(side).other(method, choice, result, stamp)
     override fun end(method: String, side: Side) = of(side).end(method)
     override fun tries() = each { it.tries() }
+    override fun untold() = Side.entries.flatMapTo(HashSet()) { side -> of(side).untold().map { it to side } }
+    override fun told(methods: Collection<String>, side: Side) = of(side).told(methods)
     override fun fit(name: String, side: Side) = of(side).fit(name)
     override fun keep(name: String, side: Side, fit: Fit) = of(side).keep(name, fit)
     override fun keep(methods: Set<String>) = Side.entries.forEach { of(it).keep(methods) }

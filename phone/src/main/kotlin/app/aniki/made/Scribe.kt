@@ -94,9 +94,10 @@ class Scribe(
         if (!battery.ample || now() - last in 0..REST || busy.get()) return
         Thread({
             val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aniki:scribe")
-            awake.acquire(3 * PATIENCE)
+            awake.acquire(NIGHT)
             try {
-                val until = now() + PATIENCE
+                val began = now()
+                val until = began + PATIENCE
                 write(maxAge = 0) { now() < until }
                 // This takes several nights the first time. The methods get their half of each.
                 lessen { now() < until - PATIENCE / 2 }
@@ -104,12 +105,12 @@ class Scribe(
                 // A screen that somebody has just opened may be bringing the days up to date.
                 while (workShown { now() < until } == null && now() < until) Thread.sleep(1_000)
                 // The search has minutes of its own, so that the methods can't use them up (E19).
-                val end = now() + PATIENCE
+                val end = minOf(now() + PATIENCE, began + 2 * PATIENCE)
                 while (busy.get() && now() < end) Thread.sleep(1_000)
                 find { now() < end }
                 play { now() < end }
-                // What nobody sees tonight comes last. It gets what the others left, and minutes of its own at the least.
-                val last = now() + PATIENCE
+                // What nobody sees tonight comes last, with all that is left of the night but a minute to write down its forecasts.
+                val last = began + NIGHT - 60_000
                 while (work { now() < last } == null && now() < last) Thread.sleep(1_000)
             } finally {
                 if (awake.isHeld) awake.release()
@@ -156,7 +157,7 @@ class Scribe(
             night.trouble.firstOrNull()?.let { trouble = it }
             // All forecasts are gone through for this. What is written after the search changes nothing that is known by now.
             if (shown || had == night.ran) lead()
-            foresee(expected(night))
+            foresee(night::told, expected(night))
             return left
         } catch (e: Exception) {
             failed(e)
@@ -310,9 +311,9 @@ class Scribe(
     /**
      * Writes down what is expected (E17): for one date to come, and once a week for seven of them. For each version
      * [expected] gives the rows of a view, but for those whose keys are there already. What is written stays. A later
-     * visit for the same date only adds what was missing. Trouble here leaves the night be.
+     * visit for the same date only adds what was missing. [told] hears of each version that was looked through. Trouble here leaves the night be.
      */
-    private fun foresee(expected: (Side) -> (String, Set<List<Any?>>) -> List<Forecast>) {
+    private fun foresee(told: (Side) -> Unit = {}, expected: (Side) -> (String, Set<List<Any?>>) -> List<Forecast>) {
         try {
             val t = now()
             val written = ahead()
@@ -332,6 +333,7 @@ class Scribe(
                     val number = (before.maxOfOrNull { it.second } ?: 0) + 1
                     ledger.append(listOf(Entry.packed(Forecasts.STREAM, t, t, zones.at(t), 1, entry.json(), "${entry.side}/$view/$date/$number")))
                 }
+                told(side)
             }
         } catch (e: TimeUp) {
             throw e
@@ -522,6 +524,9 @@ class Scribe(
 
     private companion object {
         const val PATIENCE = 5 * 60_000L
+
+        /** All of it together (E19). */
+        const val NIGHT = 3 * PATIENCE
         const val DAY = 24 * 3_600_000L
 
         /** So early in the morning a night still belongs to the date that begins with it. */

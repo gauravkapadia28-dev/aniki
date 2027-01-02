@@ -2,6 +2,7 @@ package app.aniki.engine
 
 import app.aniki.core.Json
 import app.aniki.engine.six.Pieces
+import app.aniki.engine.six.Running
 
 /** What a method can look at: one version of everything that was worked out so far, the oldest first. */
 interface Known {
@@ -199,6 +200,12 @@ interface Results {
 
     /** How often each was begun since it last came to its end. */
     fun tries(): Map<Pair<String, Side>, Int> = emptyMap()
+
+    /** Those whose forecasts weren't written since they were last begun, because the night ended before that. */
+    fun untold(): Set<Pair<String, Side>> = emptySet()
+
+    /** Notes that the forecasts of these [methods] are written. */
+    fun told(methods: Collection<String>, side: Side) {}
     fun put(result: Result, stamp: String)
 
     /** The same for what came of an old version (E34). */
@@ -240,7 +247,8 @@ interface Results {
  * The work of a night, each part guarded by itself (E18), for as long as there is time (E19). Every night, where the readings have
  * changed, each method has its turn as it is shown, and so has whatever leads a question, and what was never worked out before. Everything
  * else has one day of the week: old versions, and the choices of days that don't lead (E35). What was left goes first the next time, so
- * nothing waits for ever. What didn't come to its end goes behind the others, and behind all there is once that has happened twice.
+ * nothing waits for ever. What didn't come to its end goes behind the others, and behind all there is once that has happened twice. It may only
+ * have been cut short, so once a week it goes first.
  *
  * Ahead of those that waited go the methods in [first], on the side with what the owner enters: there the owner called
  * their sentence wrong (V9). Only the order changes.
@@ -249,7 +257,7 @@ class Night(
     private val register: Register, private val results: Results, private val computations: Map<String, Computation> = Computations.all, without: Set<String> = emptySet(),
     private val first: Set<String> = emptySet(), /** What leads a question on each side: the method, its version and the choice of days. */ private val leading: Map<Side, Set<Triple<String, Int, String>>> = emptyMap(),
     /** The sides for which a week is foretold tonight. */ private val weekly: Set<Side> = Side.entries.toSet(),
-    private val tools: Map<String, (Known) -> Map<String, Any?>> = Pieces.tools,
+    private val tools: Map<String, Running> = Pieces.tools,
 ) {
     /** Those that the owner doesn't want to be looked into aren't begun, and what came of them goes. Old versions that can lead again have their turn once a week (E34). */
     private val methods = (register.methods + register.rivals).filter { it.id !in without }
@@ -290,9 +298,13 @@ class Night(
         mine.getValue(side).flatMap { m -> (if (m.compute in Forecasts.FORMS) Forecasts.CHOICES else listOf(Forecasts.ALL)).map { Way(m, side, it) } }
     }
 
+    private val done = HashSet<Way>()
+
     /** How many had their turn. */
-    var ran = 0
-        private set
+    val ran get() = done.size
+
+    /** Notes that the forecasts of a [side] are written. Without that, what had its turn has it again the next night. */
+    fun told(side: Side) = results.told(done.filter { it.side == side }.map { it.name }, side)
 
     /** Does what is due, and returns how much is left. */
     fun work(may: () -> Boolean = { true }): Int = work(false, may)
@@ -313,7 +325,7 @@ class Night(
         val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side), register.spells, register.rows, { tool -> results.last(toolName(tool), side)?.says }) { foretold(side, it) } } }
         val choices = HashMap<Side, Choices?>()
         fun choices(side: Side) = if (side in choices) choices[side] else choices(side, known.getValue(side).value).also { choices[side] = it }
-        val done = HashSet<Way>()
+        val untold = results.untold()
         val today = Side.entries.associateWith { side -> lazy { known.getValue(side).value.days.lastOrNull()?.number } }
 
         /** Whether it was never worked out from the entry as it is now. */
@@ -329,20 +341,25 @@ class Night(
             val last = dates[way.key]
             val date = today.getValue(side).value
             if (last == null || date == null) return true
+            // A clock that was ahead for a while may have left a date that is still to come.
+            if (last > date) return true
             val every = method.every.takeUnless { method.ahead }
-            if (every != null && date - last in 0 until every && results.last(way.name, side)?.standing == Standing.RUNS) return false
-            if (way.shown) return true
+            if (every != null && date - last < every && results.last(way.name, side)?.standing == Standing.RUNS) return false
+            if (way.shown || way.key in untold) return true
             if (method.view == View.WEEK) return side in weekly
             return Turns.last(method, date, way.choice) > last
         }
 
         /** One that didn't end waits behind the others, or it would stand in their way every night. */
-        fun place(way: Way): Int = (tries[way.key] ?: 0).let { failed -> if (failed > 1) 4 else (if (way.shown || fresh(way)) 0 else 2) + failed }
+        fun place(way: Way): Int {
+            val failed = tries[way.key] ?: 0
+            return if (failed > 0 && Math.floorMod(today.getValue(way.side).value ?: 1, 7L) == 0L) -1 else if (failed > 1) 4 else (if (way.shown) 0 else 2) + failed
+        }
         val newest = ways.filter { it.shown }.groupBy { it.side }.mapValues { (_, some) -> some.mapNotNull { dates[it.key] }.maxOrNull() ?: Long.MIN_VALUE }
 
         /** Whether others that are shown had their turn the last time and this one hadn't. */
         fun missed(way: Way) = way.shown && dates[way.key]?.let { it < newest.getValue(way.side) } ?: (newest.getValue(way.side) != Long.MIN_VALUE)
-        fun due() = ways.filter { way -> way !in done && (!shown || way.shown || fresh(way)) && stamps[way.key] != stamp(way, now.getValue(way.side)) { choices(way.side) } && turn(way) }
+        fun due() = ways.filter { way -> way !in done && (!shown || way.shown) && stamps[way.key] != stamp(way, now.getValue(way.side)) { choices(way.side) } && turn(way) }
             .sortedWith(compareBy({ it.side != Side.WITH || it.method.old || it.method.id !in first }, ::place, { !missed(it) }, { it.shown && !it.leads }, { begun[it.key] ?: -1L }))
 
         /** Returns false when the time is up. */
@@ -356,11 +373,10 @@ class Night(
                 stamp(way, now.getValue(side)) { null }.let { if (method.old) results.older(result, way.name, it) else results.put(result, it) }
             } else {
                 val some = choices(side)
-                val result = guarded(method, side) { other(method, side, known.getValue(side).value, some, way.choice, may, way.name + some?.key.orEmpty()) ?: Result(method.id, method.version, side, Standing.WAITS) } ?: return false
+                val result = guarded(method, side) { other(method, side, known.getValue(side).value, some, way.choice, may, way.name) ?: Result(method.id, method.version, side, Standing.WAITS) } ?: return false
                 results.other(method.name, side, way.choice, result.takeIf { it.standing == Standing.RUNS }, stamp(way, now.getValue(side)) { some })
             }
             results.end(way.name, side)
-            ran += 1
             done += way
             // It may have found other phases.
             if (method == phases) choices.remove(side)
@@ -368,7 +384,7 @@ class Night(
         }
         if (!there) return maxOf(1, due().size)
         // The methods may read what these say.
-        fun tools(late: Boolean) = Side.entries.all { side -> own.filter { (tries[toolName(it.id) to side] ?: 0) > 1 == late }.all { run(it, side, known.getValue(side).value, now.getValue(side), dates, may) } }
+        fun tools(late: Boolean) = Side.entries.all { side -> own.filter { (tries[toolName(it.id) to side] ?: 0) > 0 == late }.all { run(it, side, known.getValue(side).value, now.getValue(side), dates, may) } }
         if (!tools(late = false)) return maxOf(1, due().size)
         // One that didn't end the last time it was begun waits its turn like the others.
         val early = Side.entries.filter { side -> phases != null && (tries[phases.id to side] ?: 0) == 0 }.toMutableSet()
@@ -395,7 +411,7 @@ class Night(
         results.begin(name, side)
         val result = guarded(tool.id, 1, side) {
             try {
-                Result(tool.id, 1, side, Standing.RUNS, tools.getValue(tool.id)(OnlyNamed(known, tool.of)))
+                Result(tool.id, 1, side, Standing.RUNS, tools.getValue(tool.id).of(OnlyNamed(known, tool.of)) { if (!may()) throw TimeUp() })
             } catch (e: NotYet) {
                 Result(tool.id, 1, side, Standing.WAITS, more = e.days)
             } catch (e: Lacking) {
@@ -499,12 +515,13 @@ class Night(
     }
 
     /** The last fit under this [name], until its days have gone by or its entry is another. What is made tonight is read back as it will be read later. */
-    private fun fitted(method: Method, side: Side, name: String, today: Long?, make: () -> Map<String, Any?>): Map<String, Any?> {
+    private fun fitted(method: Method, side: Side, name: String, today: Long?, days: String, make: () -> Map<String, Any?>): Map<String, Any?> {
         val every = method.every
+        val print = method.print + days
         if (every == null || today == null) return make()
         val last = results.fit(name, side)
-        if (last != null && last.print == method.print && today - last.date in 0 until every) return Json.fields(last.says)
-        return Json.write(make()).also { results.keep(name, side, Fit(today, method.print, it)) }.let(Json::fields)
+        if (last != null && last.print == print && today - last.date in 0 until every) return Json.fields(last.says)
+        return Json.write(make()).also { results.keep(name, side, Fit(today, print, it)) }.let(Json::fields)
     }
 
     /**
@@ -520,8 +537,8 @@ class Night(
         }
     }
 
-    private fun computed(method: Method, side: Side, known: Known, inputs: List<List<Figure>>, may: () -> Boolean, name: String, more: Map<String, Any?> = emptyMap()): Result {
-        val work = Work(method, inputs, OnlyNamed(known, method.of), { make -> fitted(method, side, name, known.days.lastOrNull()?.number, make) }, may)
+    private fun computed(method: Method, side: Side, known: Known, inputs: List<List<Figure>>, may: () -> Boolean, name: String, days: String = "", more: Map<String, Any?> = emptyMap()): Result {
+        val work = Work(method, inputs, OnlyNamed(known, method.of), { make -> fitted(method, side, name, known.days.lastOrNull()?.number, days, make) }, may)
         val says = try {
             computations.getValue(method.compute).of(work)
         } catch (e: NotYet) {
@@ -565,7 +582,7 @@ class Night(
         } ?: return null
         val some = inputs.map { days -> days.filter { has(it.day) } }
         if (some.any { it.size < method.days || it.isEmpty() } || some.indices.all { some[it].size == inputs[it].size }) return null
-        return computed(method, side, Chosen(known, has), some, may, name, mapOf("of_days" to words(some.first().map { it.day })))
+        return computed(method, side, Chosen(known, has), some, may, name, if (choice == Forecasts.PHASE || choice == Forecasts.LIKE) " ${choices?.key}" else "", mapOf("of_days" to words(some.first().map { it.day })))
     }
 
     companion object {

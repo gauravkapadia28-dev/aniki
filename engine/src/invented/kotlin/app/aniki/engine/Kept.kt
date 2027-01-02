@@ -80,6 +80,15 @@ class Kept(
     override fun begin(method: String, side: Side) {
         begun[method to side] = (begun.values.maxOrNull() ?: 0) + 1
         tries.merge(method to side, 1, Int::plus)
+        if (telling) untold += method to side
+    }
+
+    /** Whether a test says itself when the forecasts are written. */
+    var telling = false
+    private val untold = HashSet<Pair<String, Side>>()
+    override fun untold() = untold.toSet()
+    override fun told(methods: Collection<String>, side: Side) {
+        untold -= methods.map { it to side }.toSet()
     }
 
     private val tries = HashMap<Pair<String, Side>, Int>()

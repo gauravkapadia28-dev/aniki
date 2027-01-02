@@ -395,11 +395,15 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     /** When each method was last begun, or each that is called like one with a version or a choice of days behind it if it is [old]. */
     fun begun(old: Boolean = false): Map<String, Long> = readableDatabase.rawQuery("SELECT name, turn FROM begun WHERE name ${if (old) "" else "NOT "}LIKE '%@%'", null).map { getString(0) to getLong(1) }.toMap()
     fun begin(name: String) = writableDatabase.execSQL(
-        "INSERT OR REPLACE INTO begun(name, turn, tries) VALUES(?, ifnull((SELECT max(turn) FROM begun), 0) + 1, ifnull((SELECT tries FROM begun WHERE name = ?), 0) + 1)", arrayOf(name, name),
+        "INSERT OR REPLACE INTO begun(name, turn, tries, told) VALUES(?, ifnull((SELECT max(turn) FROM begun), 0) + 1, ifnull((SELECT tries FROM begun WHERE name = ?), 0) + 1, 0)", arrayOf(name, name),
     )
 
     /** Notes that it came to its end. */
     fun end(name: String) = writableDatabase.execSQL("UPDATE begun SET tries = 0 WHERE name = ?", arrayOf(name))
+
+    /** Those whose forecasts weren't written since they were last begun. */
+    fun untold(): Set<String> = readableDatabase.rawQuery("SELECT name FROM begun WHERE told = 0", null).map { getString(0) }.toSet()
+    fun told(names: Collection<String>) = writableDatabase.atomically { for (name in names) execSQL("UPDATE begun SET told = 1 WHERE name = ?", arrayOf(name)) }
 
     /** How often each was begun since it last came to its end. */
     fun tries(): Map<String, Int> = readableDatabase.rawQuery("SELECT name, tries FROM begun WHERE tries > 0", null).map { getString(0) to getInt(1) }.toMap()
@@ -635,7 +639,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
             // When each other choice of days was worked out, also where nothing came of it.
             "CREATE TABLE chosen(name TEXT PRIMARY KEY, stamp TEXT NOT NULL, date INTEGER) WITHOUT ROWID",
             "CREATE TABLE fit(name TEXT PRIMARY KEY, date INTEGER NOT NULL, print TEXT NOT NULL, says TEXT NOT NULL) WITHOUT ROWID",
-            "CREATE TABLE begun(name TEXT PRIMARY KEY, turn INTEGER NOT NULL, tries INTEGER NOT NULL) WITHOUT ROWID",
+            "CREATE TABLE begun(name TEXT PRIMARY KEY, turn INTEGER NOT NULL, tries INTEGER NOT NULL, told INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE note(name TEXT PRIMARY KEY, value INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE alias(chapter INTEGER NOT NULL, number TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(chapter, number)) WITHOUT ROWID",
             "CREATE TABLE finding(name TEXT PRIMARY KEY, says TEXT NOT NULL, stamp TEXT NOT NULL) WITHOUT ROWID",
