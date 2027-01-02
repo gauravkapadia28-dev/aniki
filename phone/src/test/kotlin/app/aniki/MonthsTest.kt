@@ -3,6 +3,7 @@ package app.aniki
 import app.aniki.ui.Lit
 import app.aniki.ui.Months
 import app.aniki.ui.Moved
+import app.aniki.ui.Sizes
 import app.aniki.ui.Stretch
 import app.aniki.ui.bytes
 import app.aniki.ui.months
@@ -53,6 +54,19 @@ class MonthsTest {
         assertTrue(bare.data.isEmpty() && bare.back.isEmpty())
         val years = listOf(stretch(-330, 90, days = 365), stretch(35, 120, days = 365), stretch(400, 100, days = 365))
         assertEquals("a year that begins with the first column says nothing new", listOf("365 days from day 35" to "2 h a day", "365 days from day -330" to "1 h 30 min a day"), told(stretch(400, 100), years = years).back)
+    }
+
+    /** 72.6: what an app holds by itself counts only from one look to another that is 28 days older, and an app that is new hasn't grown. */
+    @Test
+    fun theAppsThatGrewAreNamed() {
+        fun grown(vararg some: Sizes) = months(emptyList(), emptyList(), emptyList(), sizes = some.toList(), called = { it.replaceFirstChar(Char::uppercase) }) { "day ${it / DAY}" }?.grown.orEmpty().map { Triple(it.title, it.about, it.end) }
+        val first = Sizes(0, mapOf("chat" to 400 * MB, "maps" to 900 * MB, "game" to 50 * MB))
+        // A look names only what has changed since the one before.
+        val later = listOf(Sizes(7 * DAY, mapOf("maps" to 1_000 * MB)), Sizes(14 * DAY, emptyMap()), Sizes(28 * DAY, mapOf("chat" to 500 * MB, "maps" to 1_240 * MB, "game" to 20 * MB, "new" to 3_000 * MB)))
+        assertEquals(listOf(Triple("Maps", "now 1.2 GB", "340 MB more"), Triple("Chat", "now 500 MB", "100 MB more")), grown(first, *later.toTypedArray()))
+        assertEquals("with no look 28 days older nothing is said", emptyList<Any>(), grown(*later.toTypedArray()))
+        assertEquals("the older look is the last one by then", listOf(Triple("Maps", "now 1.2 GB", "240 MB more")), grown(first, later[0], Sizes(35 * DAY, mapOf("maps" to 1_240 * MB))))
+        assertEquals(emptyList<Any>(), grown(first))
     }
 
     @Test
