@@ -94,6 +94,10 @@ object Doors {
         by = listOf("android.provider.Settings.System", "android.provider.Settings.Global", "android.content.res.Configuration", "android.database.ContentObserver", "android.content.ContentResolver.registerContentObserver"),
         where = listOf("PhoneSettings"),
     )
+    val WALLPAPER = Door(
+        "wallpaper", "wallpaper", "The number and the main colours of the wallpaper, never the picture", brings = listOf("phone.wallpaper"),
+        by = listOf("android.app.WallpaperManager", "android.app.WallpaperColors"), where = listOf("Wallpaper"), looked = true,
+    )
     val LOCATION = Door(
         "location", "places", "Android's network location service, and the positions other apps ask for", listOf(FINE, COARSE, "ACCESS_BACKGROUND_LOCATION"), listOf("phone.location", "phone.moves"),
         listOf("android.location"), listOf("Places"),
@@ -217,7 +221,7 @@ object Doors {
 
     /** In the order in which the app shows its sources. */
     val all = listOf(
-        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, LIGHT, NEAR, PRESSURE,
+        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, LIGHT, NEAR, PRESSURE,
         TEMPERATURE, HUMIDITY, BLUETOOTH, PAIRED, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
         CALLS, CONTACTS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,

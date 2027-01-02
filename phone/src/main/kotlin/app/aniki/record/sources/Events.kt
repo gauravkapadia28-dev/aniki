@@ -1,6 +1,7 @@
 package app.aniki.record.sources
 
 import android.annotation.SuppressLint
+import android.app.WallpaperManager
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
@@ -298,6 +299,61 @@ class PhoneSettings : Source("settings", "Settings you change", "Brightness, fon
             Settings.Global.getUriFor(Settings.Global.AIRPLANE_MODE_ON),
             Settings.Global.getUriFor("zen_mode"),
         )
+    }
+}
+
+/**
+ * When the phone got another face (73.6). The picture itself is never read, only its number and its main colours. A note
+ * beside the ledger holds the last number and the days on which it changed, so that a wallpaper that changes by itself
+ * stays unheard for as long as it does so.
+ */
+class Wallpaper : Source("wallpaper", "Wallpaper", "When you gave the phone another wallpaper, and its main colours. The picture itself is never looked at.", Group.PHONE, Way.KEPT) {
+    private var busy = false
+    override val every get() = ONCE_A_DAY
+    override val apart get() = ONCE_A_DAY
+    override val word get() = if (busy) "Your wallpaper changes by itself, on more than $OFTEN of 28 days. That says nothing about you, so for now nothing is noted." else null
+    private var numbered = false
+
+    override fun missing(context: Context): String? {
+        if (!numbered) numbered = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) >= 0
+        return if (numbered) null else "This phone gives its wallpaper no number"
+    }
+
+    private fun day(r: Recording) = r.now().let { t -> Math.floorDiv(t + r.zone(t) * 60_000L, DAY) }
+
+    private fun changes(mark: List<Long>, today: Long) = mark.drop(1).filter { it in today - 27..today }.toSet()
+
+    private fun mark(r: Recording) = r.ledger.mark(MARK)?.split(' ')?.map { it.toLong() }
+
+    /** So that the page can say why nothing comes, also before the next look. */
+    override fun start(r: Recording) {
+        busy = changes(mark(r).orEmpty(), day(r)).size > OFTEN
+    }
+
+    override fun visit(r: Recording) = r.look(Doors.WALLPAPER) { look ->
+        val wallpapers = WallpaperManager.getInstance(r.context)
+        val number = wallpapers.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        numbered = number >= 0
+        if (!numbered) return@look
+        look.saw(1)
+        val t = r.now()
+        val today = day(r)
+        val before = mark(r)
+        // The one that was there first is no change.
+        val new = before != null && before[0] != number.toLong()
+        val days = changes(before.orEmpty(), today) + if (new) setOf(today) else emptySet()
+        busy = days.size > OFTEN
+        val colours = if (new && !busy) wallpapers.getWallpaperColors(WallpaperManager.FLAG_SYSTEM) else null
+        val three = listOfNotNull(colours?.primaryColor, colours?.secondaryColor, colours?.tertiaryColor).map { "#%06X".format(it.toArgb() and 0xFFFFFF) }
+        val entry = Entry.json("phone.wallpaper", t, r.zone(t), "number" to number, "colours" to three.ifEmpty { null })
+        look.keep(if (new && !busy) listOf(entry) else emptyList(), MARK, (listOf(number.toLong()) + days).joinToString(" "))
+        Unit
+    }
+
+    private companion object {
+        const val OFTEN = 10
+        const val DAY = 24 * 60 * 60_000L
+        const val MARK = "wallpaper.seen"
     }
 }
 
