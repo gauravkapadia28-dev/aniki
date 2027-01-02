@@ -31,8 +31,8 @@ import kotlin.math.roundToLong
 /** A method with how it stands, what came of it in words, as a picture and in numbers, and what it rests on. */
 class MethodStory(val title: String, val question: String, val state: String, val words: String?, val lasts: String?, val picture: Columns?, val says: List<Pair<String, String>>, val rests: List<Hit>, val about: List<Pair<String, String>>, val part: LifePart? = null)
 
-/** What is known of a measure: its sources in the order in which they are trusted, and the last days. */
-class MeasureStory(val title: String, val about: String, val ways: List<Pair<String, String>>, val days: List<Hit>)
+/** What is known of a measure: its sources in the order in which they are trusted, the last days, and what the tools say of it. */
+class MeasureStory(val title: String, val about: String, val ways: List<Pair<String, String>>, val days: List<Hit>, val more: List<UseLine> = emptyList())
 
 /** A tool, the question that it answers, and what it goes by. */
 class ToolStory(val title: String, val question: String, val rests: List<UseLine>)
@@ -115,6 +115,7 @@ class Worked(private val app: Aniki, private val story: Story, private val regis
             measure.ways.mapIndexed { i, w -> (if (i == 0) "First" else "Or else") to if (measure.derived) w.title else "${w.title}, if it saw ${percent(w.least)} of ${part(w.during)}" } +
                 listOfNotNull(if (measure.derived) "Made of" to measure.ways.flatMap { it.of }.distinct().joinToString(", ") { register.measure(it)?.title ?: Rows.title(it.substringAfter(':')) } else null),
             days.map { f -> Hit(Page.figure(id, f.day), date(f.day), "${value(f, measure)}${notes(f, measure).let { if (it.isEmpty()) "" else ", ${it.joinToString(", ")}" }}") },
+            made.about(id).map { (by, line) -> register.tools.firstOrNull { it.id == by }.let { UseLine(line, it?.title, it?.let { tool -> Page.tool(tool.id) }) } },
         )
     }
 

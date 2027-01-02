@@ -38,6 +38,7 @@ import app.aniki.ui.Log
 import app.aniki.ui.Page
 import app.aniki.ui.Story
 import app.aniki.ui.Tone
+import app.aniki.ui.Worked
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -406,6 +407,21 @@ class MadeTest {
         assertEquals(listOf("a_first" to "First.", "b_second" to "Of $valid days."), both.with.about("steps"))
         assertEquals(emptyList<Pair<String, String>>(), both.with.about("no_such"))
         assertTrue(both.with.all().keys.none { it == "a_first" } && both.with.results().keys.none { it == "a_first" })
+    }
+
+    /** S9: the page of a number has them behind a fold, each with what it comes from, and no fold without any. */
+    @Test
+    fun thePageOfANumberSaysWhatIsKnownOfIt() {
+        app.made.with.days(some(40))
+        fun story() = runBlocking { Worked(app, Story(app, Log(app), Side.WITH)).measure("steps")!! }
+        assertTrue(story().more.isEmpty())
+        fun fact(name: String, line: String) = object : NumberFact {
+            override val id = name
+            override fun of(figures: List<Figure>, known: Known) = line
+        }
+        Night(Register.own, app.made, emptyMap(), without = Register.own.methods.mapTo(HashSet()) { it.id }, facts = listOf(fact("gone", "One."), fact("car", "Two."))).work()
+        val title = Register.own.tools.first { it.id == "car" }.title
+        assertEquals(listOf(Triple("Two.", title, Page.tool("car")), Triple("One.", null, null)), story().more.map { Triple(it.title, it.about, it.page) })
     }
 
     /** Puts days into a version as if the chapters had been written, [values] giving the figures of each measure by position. */
