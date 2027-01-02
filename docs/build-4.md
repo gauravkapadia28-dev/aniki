@@ -43,6 +43,9 @@ Everything else stands on these, so nobody else starts before they are merged in
 | A task of build 6 | `register/six/r6b07.json` with a `chapter` and the lists `measures`, `methods`, `questions`, `cases` and `tools`, named in `six/files.txt`, and beside it `six/R6b07.kt`, named in `Pieces` | `RegisterTest.kt` |
 | Something for the version with what is entered alone | `"guna": true` at a measure, method, question or case. `register.on(side)` is what a version knows | `NightTest.kt` |
 | A method or tool that takes long | `"heavy": true` for once a week, or `"every": 28` in days. A method that foretells something puts what takes long into `work.fit { … }`; a tool needs its function in `Piece.tools`, and others read it with `known.kept("its_name")` | `NightTest.kt` |
+| A tool that says more about a finding | A `Beside` in `Piece.besides`, with the id of its row in `tools` | `BesideTest.kt` |
+| A number whose family isn't on the map of causes yet | Its id or its family under `groups` in `register/causes.json`, or an arrow of its own there, with a source or "by reason" | `CausesTest.kt` |
+| A tool that says a sentence on the page of a number | A `NumberFact` in `Piece.facts`, with the id of its row in `tools`, which also names what it reads beside the number | `FactsTest.kt` |
 | A measure that the open search leaves alone | `"search": false` | `TableTest.kt` |
 | A method that rests on something else than daily numbers | An empty `reads`, and `of` with what it reads. Its computation calls `work.over(from, to)`, and throws `Lacking` if something isn't there | `NightTest.kt` |
 | A comparison with others | A `yardstick` with source, people, year, where the number stands, and the numbers | `averages.json`, `Formulas.kt` |
