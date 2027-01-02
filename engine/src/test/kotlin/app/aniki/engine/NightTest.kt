@@ -270,7 +270,7 @@ class NightTest {
             val days = values.indices.map { Day(20_000L + it, (20_000L + it) * DAY, (20_001L + it) * DAY, true) }
             val some = figures(values).map { Figure("numbers", it.day, it.value, it.way, it.share, it.seen) }
             kept.chapters = Side.entries.associateWith { listOf(Chapter(1, days.first().from, days.last().to, true, days = days, figures = some)) }
-            val leading = contests.outcomes.entries.groupBy({ it.key.side }, { it.value.leader.method to it.value.leader.version }).mapValues { it.value.toSet() }
+            val leading = contests.outcomes.entries.groupBy({ it.key.side }, { it.value.leader.run { Triple(method, version, choice) } }).mapValues { it.value.toSet() }
             val next = today + 1
             // What is said of a week is written once a week.
             val due = view == Forecasts.DAY || rows.isEmpty() || next - rows.last().from >= 7
@@ -397,32 +397,215 @@ class NightTest {
         }
     }
 
-    private fun fiveYears(register: Register) {
+    /** Five years of somebody who is measured all day long, and as many days [more]. */
+    private fun years(register: Register, more: Int = 0): List<Chapter> {
         val r = java.util.Random(613)
-        val dates = 20_000L until 20_000L + 5 * 365
-        val all = Chapter(
+        val dates = 20_000L until 20_000L + 5 * 365 + more
+        return listOf(Chapter(
             1, 0, 1, true, days = dates.map { Day(it, it * DAY + 7 * HOUR, (it + 1) * DAY + 7 * HOUR, true) }, zones = mapOf(0L to 0),
             episodes = dates.flatMap { d ->
                 (0 until 24).flatMap { h -> (Kind.entries - Kind.SESSION).map { Episode(it, d * DAY + h * HOUR, d * DAY + h * HOUR + HOUR / 4, 0.9, "1") } } +
                     (0 until 100).map { Episode(Kind.SESSION, d * DAY + it * DAY / 100, d * DAY + it * DAY / 100 + 30_000 * (1 + it % 4), 0.9, "1") }
             }.sortedBy { it.from },
-            figures = register.measures.flatMap { m -> figures(List(5 * 365) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, m.ways.first().id, it.share, it.seen) } },
-        )
-        val less = Chapter(1, 0, 1, true, figures = all.figures.filter { it.day > dates.last - Less.CHAPTERS * 28 }.map { Figure(it.measure, it.day, it.value!! + 0.1, it.way, it.share, it.seen) })
-        val years = Kept(Side.entries.associateWith { listOf(all) }, Less.sources(register.measures)) { _, _ -> listOf(less) }
-        // The time of this thread's own work, so a machine that is busy with something else makes no difference.
+            figures = register.measures.flatMap { m -> figures(List(5 * 365 + more) { 7 + r.nextGaussian() }).map { Figure(m.id, it.day, it.value, m.ways.first().id, it.share, it.seen) } },
+        ))
+    }
+
+    private fun kept(register: Register, years: List<Chapter>): Kept {
+        val last = years.single().days.last().number
+        val less = Chapter(1, 0, 1, true, figures = years.single().figures.filter { it.day > last - Less.CHAPTERS * 28 }.map { Figure(it.measure, it.day, it.value!! + 0.1, it.way, it.share, it.seen) })
+        return Kept(Side.entries.associateWith { years }, Less.sources(register.measures)) { _, _ -> listOf(less) }
+    }
+
+    /** The processor time of this thread's own work in seconds, so a machine that is busy with something else makes no difference. */
+    private fun timed(what: () -> Unit): Double {
         val clock = java.lang.management.ManagementFactory.getThreadMXBean()
         val began = clock.currentThreadCpuTime
-        repeat(3) {
-            years.state++
-            assertEquals(0, Night(register, years).work())
+        what()
+        return (clock.currentThreadCpuTime - began) / 1e9
+    }
+
+    private fun fiveYears(register: Register) {
+        val years = kept(register, years(register))
+        val seconds = timed {
+            repeat(3) {
+                years.state++
+                assertEquals(0, Night(register, years).work())
+            }
         }
-        val seconds = (clock.currentThreadCpuTime - began) / 1e9
         println("three nights' work took %.1f s".format(seconds))
         // Fifteen minutes on the phone are ninety seconds here, and the phone has other work in them.
         assertTrue("$seconds", seconds < 3 * 30)
         // Some wait: nobody misses a walk or a night in these years.
         assertEquals(emptyList<String>(), years.results.values.filter { it.standing != Standing.RUNS && it.standing != Standing.WAITS }.map { "${it.method}: ${it.trouble}" })
         assertTrue("most have something to say", years.results.values.count { it.standing == Standing.RUNS } > years.results.size * 2 / 3)
+    }
+
+    // Everything within a night
+
+    private fun days(n: Int) = List(n) { Day(20_000L + it, (20_000L + it) * DAY, (20_001L + it) * DAY, true) }
+
+    /** What was there after so many days. */
+    private fun Kept.after(n: Int) {
+        chapters = Side.entries.associateWith { listOf(Chapter(1, 20_000 * DAY, (20_000L + n) * DAY, true, days = days(n), figures = figures(List(n) { 50.0 + it % 5 }).map { Figure("numbers", it.day, it.value, it.way, it.share, it.seen) })) }
+    }
+
+    /** What is worked out once a month, and what is fitted once a month and told anew every night. */
+    @Test
+    fun whatRunsOnceAMonthRunsOnTheFirstAndTheTwentyNinthNight() {
+        val ran = ArrayList<Pair<String, Int>>()
+        var night = 0
+        val computes = mapOf(
+            "seldom" to Computation { ran += "seldom" to night; mapOf("mean" to 1.0) },
+            "waits" to Computation { ran += "waits" to night; throw NotYet(3) },
+            "fitted" to Computation { w ->
+                val fit = w.fit { ran += "fit" to night; mapOf("middle" to w.first.map { it.value!! }.average(), "of" to listOf(1, 2)) }
+                ran += "fitted" to night
+                mapOf("at" to w.today, Next.KEY to listOf(Next.range("numbers", (fit.getValue("middle") as Number).toDouble() - 1, (fit.getValue("middle") as Number).toDouble() + 1)))
+            },
+        )
+        val tools = mapOf("counter" to { known: Known -> ran += "counter" to night; mapOf<String, Any?>("days" to known.days.size) })
+        val register = Register.of(
+            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers")), "methods" to listOf(entry("seldom", "seldom") + ("every" to 28), entry("waits", "waits") + ("every" to 28), entry("fitted", "fitted") + mapOf("every" to 28, "foretells" to listOf("numbers")), entry("heavy", "fitted") + mapOf("heavy" to true, "foretells" to listOf("numbers")))))),
+            computes.keys, six = mapOf("t.json" to Json.write(mapOf("chapter" to "tools", "tools" to listOf(mapOf("id" to "counter", "title" to "Counter", "idea" to "1.1", "every" to 28))))), running = tools.keys,
+        )
+        assertEquals(emptyList<Refused>(), register.refused)
+        val kept = Kept(emptyList())
+        for (n in 1..60) {
+            night = n
+            kept.after(20 + n)
+            assertEquals(0, Night(register, kept, computes, tools = tools).work())
+            assertEquals("the last result stands", 1.0, kept.result("seldom").says["mean"])
+            assertEquals(20_019L + n, kept.result("fitted").says["at"])
+            assertEquals(20 + n - (n - 1) % 28, kept.known(Side.WITH).let { (kept.last("counter@tool", Side.WITH)!!.says["days"] as Number).toInt() })
+        }
+        fun nights(what: String) = ran.filter { it.first == what }.map { it.second }
+        assertEquals(listOf(1, 1, 29, 29, 57, 57), nights("seldom"))
+        assertEquals(listOf(1, 1, 29, 29, 57, 57), nights("counter"))
+        assertEquals("what isn't there yet is asked for every night", (1..60).flatMap { listOf(it, it) }, nights("waits"))
+        assertEquals("two methods on two sides, every night", 240, nights("fitted").size)
+        // Of the two, one is fitted once a month, and the heavy one once a week.
+        assertEquals((listOf(1, 29, 57) + (1..60 step 7)).sorted().flatMap { listOf(it, it) }, nights("fit"))
+        // A changed entry doesn't wait.
+        night = 61
+        val changed = register(entry("seldom", "seldom", days = 6) + ("every" to 28), computes = computes.keys)
+        Night(changed, kept, computes).work()
+        assertEquals(listOf(61, 61), nights("seldom").takeLast(2))
+    }
+
+    /** A method may ask what a tool said that runs by itself. */
+    @Test
+    fun aMethodReadsWhatAToolSaid() {
+        val tools = mapOf("counter" to { known: Known -> mapOf<String, Any?>("days" to known.days.size) }, "broken" to { _: Known -> error("no") })
+        val computes = mapOf("asks" to Computation { w -> mapOf("days" to w.known.kept("counter")?.get("days"), "broken" to w.known.kept("broken")?.size) })
+        fun tool(id: String) = mapOf("id" to id, "title" to id, "idea" to "1.1", "every" to 7)
+        val register = Register.of(
+            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers")), "methods" to listOf(entry("asks", "asks"))))), computes.keys,
+            six = mapOf("t.json" to Json.write(mapOf("chapter" to "tools", "tools" to listOf(tool("counter"), tool("broken"), tool("nobody"))))), running = tools.keys,
+        )
+        assertEquals(listOf("nobody"), register.refused.map { it.id })
+        val kept = Kept(emptyList()).also { it.after(20) }
+        assertEquals(0, Night(register, kept, computes, tools = tools).work())
+        assertEquals(mapOf("days" to 20, "broken" to 0), kept.result("asks").says)
+        assertEquals(Standing.BROKE, kept.last("broken@tool", Side.WITH)!!.standing)
+    }
+
+    /** E35: each method, each old version and each choice of days writes something in each week. */
+    @Test
+    fun eachWayHasARowInEachOfTenWeeks() {
+        val method = mapOf("id" to "most_days", "title" to "Most days", "question" to "?", "reads" to listOf("numbers"), "compute" to "tendency", "view" to "day", "days" to 14, "expects" to "something", "origin" to "a test", "with" to mapOf("below" to 52, "yes" to "yes", "no" to "no"))
+        val others = (1..20).map { method + mapOf("id" to "most_days_$it", "with" to mapOf("below" to 50 + it / 10.0, "yes" to "yes", "no" to "no")) }
+        val register = Register.of(
+            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers")), "methods" to others + (method + ("version" to 2))))), Computations.all.keys,
+            mapOf("most_days@1.json" to Json.write(method + mapOf("chapter" to "mind", "expects" to "something else"))),
+        )
+        assertEquals(emptyList<Refused>(), register.refused)
+        val kept = Kept(emptyList())
+        val written = HashMap<List<Any?>, MutableSet<Int>>()
+        for (n in 0 until 77) {
+            kept.after(200 + n)
+            val night = Night(register, kept, leading = mapOf(Side.WITH to setOf(Triple("most_days", 2, Forecasts.LAST28))), weekly = if (n % 7 == 3) Side.entries.toSet() else emptySet())
+            assertEquals(0, night.work())
+            val all = kept.known(Side.WITH).figures("numbers")
+            for (view in listOf(Forecasts.DAY, Forecasts.WEEK)) if (view == Forecasts.DAY || n % 7 == 3) {
+                for (row in night.forecasts(Side.WITH, view, { kept.named(Side.WITH, it) }, { all })) written.getOrPut(listOf(view, row.method, row.version, row.choice)) { HashSet() } += n / 7
+                if (n > 0 && view == Forecasts.DAY) assertTrue("the one that leads is there every night", night.forecasts(Side.WITH, view, { kept.named(Side.WITH, it) }, { all }).any { it.method == "most_days" && it.version == 2 && it.choice == Forecasts.LAST28 })
+            }
+        }
+        // 21 methods and an old version, each with all days, a stretch and the last 28 days, for a day and a week.
+        assertEquals(22 * 3 * 2, written.size)
+        for ((way, weeks) in written) assertTrue("$way: $weeks", weeks.containsAll((1..10).toList()))
+    }
+
+    /** What nobody sees every night has one of the seven days, and the days share it evenly. */
+    @Test
+    fun whatIsNotShownIsSpreadOverTheWeek() {
+        val ran = ArrayList<String>()
+        val kept = Kept(emptyList()).also { it.after(100) }
+        val method = mapOf("title" to "Most days", "question" to "?", "reads" to listOf("numbers"), "compute" to "noted", "view" to "day", "days" to 14, "expects" to "something", "origin" to "a test", "foretells" to listOf("numbers"))
+        val register = Register.of(
+            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers")), "methods" to (1..70).map { method + mapOf("id" to "m$it", "version" to 2) }))), setOf("noted"),
+            (1..70).associate { "m$it@1.json" to Json.write(method + mapOf("id" to "m$it", "chapter" to "mind", "days" to 13)) },
+        )
+        val computes = mapOf("noted" to Computation { ran += "${it.method.id} ${it.method.version}"; emptyMap() })
+        Night(register, kept, computes).work()
+        assertEquals(280, ran.size)
+        val old = (1..7).map { n ->
+            kept.after(100 + n)
+            ran.clear()
+            val night = Night(register, kept, computes)
+            assertEquals(0, night.workShown())
+            assertEquals("those that are shown go first", 140 to true, ran.size to ran.all { it.endsWith(" 2") })
+            assertEquals(0, night.work())
+            assertEquals(ran.size, night.ran)
+            ran.drop(140)
+        }
+        assertEquals((1..70).flatMap { listOf("m$it 1", "m$it 1") }.sorted(), old.flatten().sorted())
+        assertTrue("${old.map { it.size }}", old.all { it.size in 4..40 })
+    }
+
+    /** E18, E19: one that never ends, and is shown every night, keeps nobody from their turn for longer than two nights. */
+    @Test
+    fun oneThatNeverEndsGoesBehindAllTheOthers() {
+        val ran = ArrayList<String>()
+        var left = 0
+        val computes = mapOf("noted" to Computation { ran += "${it.method.id} ${it.method.version}"; emptyMap() }, "endless" to Computation { w -> while (true) { left--; w.go() }; @Suppress("UNREACHABLE_CODE") emptyMap() })
+        val register = Register.of(
+            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers")), "methods" to listOf(entry("a", "endless"), entry("b", "noted") + ("version" to 2), entry("c", "noted"))))), computes.keys,
+            mapOf("b@1.json" to Json.write(entry("b", "noted", days = 4) + ("chapter" to "mind"))),
+        )
+        val kept = Kept(emptyList())
+        val nights = (1..30).map { n ->
+            kept.after(20 + n)
+            ran.clear()
+            left = 50
+            assertTrue(Night(register, kept, computes).work { left > 0 } > 0)
+            ran.toList()
+        }
+        assertTrue("$nights", nights.drop(2).all { some -> some.count { it == "b 2" } == 2 && some.count { it == "c 1" } == 2 })
+        assertTrue("$nights", nights.drop(2).chunked(7).take(3).all { week -> week.flatten().count { it == "b 1" } >= 2 })
+    }
+
+    /** E19: as many methods as build 6 will bring. They are those of build 5, five times over and each time with other names. */
+    @Test
+    fun sixHundredMethodsOverFiveYearsHaveTheirNight() {
+        fun text(name: String) = Register::class.java.getResourceAsStream("/register/$name.json")?.use { Json.fields(it.readBytes().toString(Charsets.UTF_8)) }
+        val files = Register.CHAPTERS.keys.mapNotNull { name -> text(name)?.let { name to it } }.associate { (name, all) ->
+            val methods = all["methods"] as List<*>? ?: emptyList<Any>()
+            val more = (1..4).flatMap { n -> methods.map { one -> (one as Map<*, *>) + ("id" to "${one["id"]}_$n") } }
+            name to Json.write(all.mapKeys { it.key } + ("methods" to methods + more))
+        }
+        val register = Register.of(files)
+        assertEquals(emptyList<Refused>(), register.refused)
+        assertTrue("${register.methods.size}", register.methods.size >= 600)
+        val kept = kept(register, years(register))
+        // The first time everything is new. That is more than a night, and goes on in the next ones.
+        val first = timed { assertEquals(0, Night(register, kept).work()) }
+        val seconds = (1..2).map { more ->
+            kept.chapters = years(register, more).let { all -> Side.entries.associateWith { all } }
+            val night = Night(register, kept)
+            timed { assertEquals(0, night.work()) }.also { println("a night with ${night.ran} ways took %.1f s, the first one %.1f s".format(it, first)) }
+        }
+        assertTrue("$seconds", seconds.all { it < 120 })
     }
 }

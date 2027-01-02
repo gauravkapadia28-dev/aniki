@@ -6,6 +6,7 @@ import app.aniki.engine.Book
 import app.aniki.engine.Directory
 import app.aniki.engine.Episode
 import app.aniki.engine.Figure
+import app.aniki.engine.Fit
 import app.aniki.engine.Kind
 import app.aniki.engine.Less
 import app.aniki.engine.Packed
@@ -100,8 +101,12 @@ class Both(
     override fun older(result: Result, name: String, stamp: String) = of(result.side).put(result, stamp, name)
     override fun begin(method: String, side: Side) = of(side).begin(method)
     override fun put(result: Result, stamp: String) = of(result.side).put(result, stamp)
-    override fun last(method: String, side: Side) = of(side).all(method)[method]
-    override fun others(method: String, side: Side, results: Map<String, Result>) = of(side).others(method, results)
+    override fun last(method: String, side: Side) = of(side).all(method).values.firstOrNull()
+    override fun other(method: String, side: Side, choice: String, result: Result?, stamp: String) = of(side).other(method, choice, result, stamp)
+    override fun end(method: String, side: Side) = of(side).end(method)
+    override fun tries() = each { it.tries() }
+    override fun fit(name: String, side: Side) = of(side).fit(name)
+    override fun keep(name: String, side: Side, fit: Fit) = of(side).keep(name, fit)
     override fun keep(methods: Set<String>) = Side.entries.forEach { of(it).keep(methods) }
 
     private fun <T> each(some: (Made) -> Map<String, T>): Map<Pair<String, Side>, T> = Side.entries.flatMap { side -> some(of(side)).map { (method, it) -> (method to side) to it } }.toMap()

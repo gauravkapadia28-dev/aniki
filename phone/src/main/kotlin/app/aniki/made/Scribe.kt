@@ -81,6 +81,10 @@ class Scribe(
     /** Whether the days were all written the last time. Only touched while [busy]. */
     private var whole = false
 
+    /** How many methods had their turn since a night began, and whether its rest is still to come. Only touched while [busy]. */
+    private var had = 0
+    private var begun = false
+
     /** What went wrong the last time, or null. */
     @Volatile var trouble: String? = null
         private set
@@ -90,7 +94,7 @@ class Scribe(
         if (!battery.ample || now() - last in 0..REST || busy.get()) return
         Thread({
             val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aniki:scribe")
-            awake.acquire(2 * PATIENCE)
+            awake.acquire(3 * PATIENCE)
             try {
                 val until = now() + PATIENCE
                 write(maxAge = 0) { now() < until }
@@ -98,12 +102,15 @@ class Scribe(
                 lessen { now() < until - PATIENCE / 2 }
                 leftAlone { now() < until - PATIENCE / 2 }
                 // A screen that somebody has just opened may be bringing the days up to date.
-                while (work { now() < until } == null && now() < until) Thread.sleep(1_000)
+                while (workShown { now() < until } == null && now() < until) Thread.sleep(1_000)
                 // The search has minutes of its own, so that the methods can't use them up (E19).
                 val end = now() + PATIENCE
                 while (busy.get() && now() < end) Thread.sleep(1_000)
                 find { now() < end }
                 play { now() < end }
+                // What nobody sees tonight comes last. It gets what the others left, and minutes of its own at the least.
+                val last = now() + PATIENCE
+                while (work { now() < last } == null && now() < last) Thread.sleep(1_000)
             } finally {
                 if (awake.isHeld) awake.release()
             }
@@ -125,7 +132,12 @@ class Scribe(
     }
 
     /** Runs the methods that are due, for as long as it [may] go on. Returns how many are left for another night, or null when something else is being written. */
-    fun work(may: () -> Boolean = { true }): Int? {
+    fun work(may: () -> Boolean = { true }): Int? = work(false, may)
+
+    /** The same for those alone that have their turn every night, because a screen shows what they say. */
+    private fun workShown(may: () -> Boolean): Int? = work(true, may)
+
+    private fun work(shown: Boolean, may: () -> Boolean): Int? {
         if (!busy.compareAndSet(false, true)) return null
         try {
             // Only this counts as a time on the charger. A screen that brings the days up to date doesn't put the methods off.
@@ -136,9 +148,14 @@ class Scribe(
                 first = Verdict.wrong(verdicts, made.with.results(), register), leading = Side.entries.associateWith { made.of(it).leaders() },
                 weekly = ahead().let { written -> Side.entries.filterTo(HashSet()) { side -> ahead(side)?.let { isWeekDue(written, side, it) } == true } },
             )
-            val left = night.work(may)
+            val left = if (shown) night.workShown(may) else night.work(may)
+            // The rest of a night is counted with what came before the search.
+            had = night.ran + if (shown || !begun) 0 else had
+            begun = shown
+            made.with.turns(had, had + left)
             night.trouble.firstOrNull()?.let { trouble = it }
-            lead()
+            // All forecasts are gone through for this. What is written after the search changes nothing that is known by now.
+            if (shown || had == night.ran) lead()
             foresee(expected(night))
             return left
         } catch (e: Exception) {

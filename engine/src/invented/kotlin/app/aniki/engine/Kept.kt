@@ -79,11 +79,27 @@ class Kept(
     override fun begun() = begun
     override fun begin(method: String, side: Side) {
         begun[method to side] = (begun.values.maxOrNull() ?: 0) + 1
+        tries.merge(method to side, 1, Int::plus)
     }
+
+    private val tries = HashMap<Pair<String, Side>, Int>()
+    override fun tries() = tries.toMap()
+    override fun end(method: String, side: Side) {
+        tries.remove(method to side)
+    }
+
+    private val fits = HashMap<Pair<String, Side>, Fit>()
+    override fun fit(name: String, side: Side) = fits[name to side]
+    override fun keep(name: String, side: Side, fit: Fit) {
+        fits[name to side] = fit
+    }
+
+    private fun dated(name: String, side: Side) = chapters.getValue(side).lastOrNull { it.days.isNotEmpty() }?.let { dates[name to side] = it.days.last().number }
 
     override fun put(result: Result, stamp: String) {
         results[result.method to result.side] = result
         stamps[result.method to result.side] = stamp
+        dated(result.method, result.side)
     }
 
     /** What came of old versions, and when each was worked out last. */
@@ -93,7 +109,7 @@ class Kept(
     override fun older(result: Result, name: String, stamp: String) {
         older[name to result.side] = result
         stamps[name to result.side] = stamp
-        chapters.getValue(result.side).lastOrNull { it.days.isNotEmpty() }?.let { dates[name to result.side] = it.days.last().number }
+        dated(name, result.side)
     }
 
     override fun dates() = dates
@@ -105,14 +121,16 @@ class Kept(
     /** What came of methods with other choices of days, by method and side. */
     val others = HashMap<Pair<String, Side>, Map<String, Result>>()
 
-    override fun last(method: String, side: Side) = results[method to side]
+    override fun last(method: String, side: Side) = results[method to side] ?: older[method to side]
 
-    override fun others(method: String, side: Side, results: Map<String, Result>) {
-        others[method to side] = results
+    override fun other(method: String, side: Side, choice: String, result: Result?, stamp: String) {
+        others[method to side] = others[method to side].orEmpty().let { if (result == null) it - choice else it + (choice to result) }
+        stamps[Night.nameOf(method, choice) to side] = stamp
+        dated(Night.nameOf(method, choice), side)
     }
 
     override fun keep(methods: Set<String>) {
-        for (all in listOf(results, older, dates, stamps, begun, others)) all.keys.removeIf { it.first !in methods }
+        for (all in listOf(results, older, dates, stamps, begun, others, tries, fits)) all.keys.removeIf { it.first !in methods }
     }
 
     fun result(method: String, side: Side = Side.WITH): Result = results.getValue(method to side)
