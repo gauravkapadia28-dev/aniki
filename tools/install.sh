@@ -93,7 +93,7 @@ if [ -f "$here/aniki-reader.apk" ] && yes "Install the reader as well? It reads 
   if on install -r "$here/aniki-reader.apk"; then reads=1; else say "The reader was refused. Aniki works without it. If the phone asked something, look at it and run the script once more."; fi
 fi
 if yes "Allow it everything it can use now? You can also do that one by one in the app."; then
-  for right in ACTIVITY_RECOGNITION BLUETOOTH_CONNECT POST_NOTIFICATIONS READ_CALL_LOG READ_CONTACTS READ_CALENDAR READ_CELL_BROADCASTS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION PACKAGE_USAGE_STATS DUMP; do
+  for right in ACTIVITY_RECOGNITION BLUETOOTH_CONNECT POST_NOTIFICATIONS READ_CALL_LOG READ_CONTACTS READ_CALENDAR READ_CELL_BROADCASTS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION PACKAGE_USAGE_STATS DUMP ACCESS_AMBIENT_LIGHT_STATS; do
     # One that this Android doesn't know is no loss.
     on shell pm grant "$app" "android.permission.$right" >/dev/null 2>&1 || true
   done

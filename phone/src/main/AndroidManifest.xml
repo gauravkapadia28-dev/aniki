@@ -46,6 +46,11 @@
         android:name="android.permission.DUMP"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- In how much light the screen was lit, as Android counted it. This right only reads, and only a computer can give it. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_AMBIENT_LIGHT_STATS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Which connection the phone is on. These two only read the state; they can't connect to anything. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
