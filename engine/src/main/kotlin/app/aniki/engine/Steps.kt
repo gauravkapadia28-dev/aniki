@@ -41,7 +41,13 @@ class Steps private constructor(private val at: LongArray, private val sum: Doub
                     val t = times[k]
                     val count = channels[0][k]
                     // The counter went on through what was erased, and when those steps were made is unknown.
-                    if (blank.any { it.from < t && it.to > last }) before = null
+                    if (blank.any { it.from < t && it.to > last }) {
+                        before = null
+                        if (t in from..to && t > last) {
+                            at += t
+                            sum += total
+                        }
+                    }
                     val more = before?.let { if (count >= it) count - it else count } ?: 0.0
                     before = count
                     if (t !in from..to || t <= last) continue

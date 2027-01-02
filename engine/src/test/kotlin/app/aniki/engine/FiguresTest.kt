@@ -1,5 +1,11 @@
 package app.aniki.engine
 
+import app.aniki.core.Enc
+import app.aniki.core.Entry
+import app.aniki.core.Json
+import app.aniki.core.Life
+import app.aniki.core.Series
+import app.aniki.core.SeriesCodec
 import app.aniki.engine.find.MARKS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -54,7 +60,7 @@ class FiguresTest {
         val rest = less(Invented.Said(BLANK, gone.from, gone.to - 1))
         assertEquals("the steps of that time aren't put anywhere", 0.0, Steps.of(rest, one.start, one.end).run { (count(gone.from, gone.to) ?: 0.0) }, 0.0)
         assertEquals("no device stays connected through it, and no call goes on", 0L, (Ties.devices(rest, one.start, one.end).map { it.second } + Doings.calls(rest, one.start, one.end).map { Span(it.from, it.to) }).sumOf { it.shared(gone) })
-        assertEquals("nobody saw the screen", 0L, Looks.of(rest, one.start, one.end).known.sumOf { it.shared(gone) })
+        assertEquals("nobody saw the screen", 0L, Looks.of(rest, one.start, one.end).run { known.sumOf { it.shared(gone) } + all.sumOf { Span(it.from, it.to).shared(gone) } })
 
         // One source alone: nobody says that there were no walks, and the others tell what they told before.
         val some = within(one.without("phone.steps").let { book ->
@@ -70,6 +76,32 @@ class FiguresTest {
         assertTrue("$some", some.none { it.measure == "steps" || it.measure == "walk_hours" } && some.any { it.measure == "screen_hours" } && some.any { it.measure == "sleep_hours" })
         val heard = one.with(Invented.Said(BLANK, gone.from, gone.to - 1)).listening("steps", one.start, one.end)
         assertEquals(one.listening("steps", one.start, one.end).sumOf { it.length - it.shared(gone) }, heard.sumOf { it.length })
+    }
+
+    /** L6: a look and a walk on either side of what was erased don't grow together through it. */
+    @Test
+    fun nothingRunsThroughAnErasedHour() {
+        val t = 100 * DAY
+        fun at(minute: Int) = t + minute * MIN
+        fun page(id: Long, stream: String, minute: Int, vararg fields: Pair<String, Any?>) = Page(id, Entry.packed(stream, at(minute), at(minute), 0, 1, Json.obj(*fields)))
+        fun steps(id: Long, vararg some: Pair<Int, Double>) = Series(LongArray(some.size) { at(some[it].first) }, arrayOf(DoubleArray(some.size) { some[it].second }))
+            .let { Page(id, Entry("phone.steps", it.times.first(), it.times.last(), 0, it.size, Enc.SERIES, SeriesCodec.encode(it, intArrayOf(0)))) }
+        fun told(erased: Boolean) = object : Book {
+            private val pages = listOf(
+                page(1, "recorder.source", 0, "source" to "screen", "state" to "working"), page(2, "recorder.source", 0, "source" to "steps", "state" to "working"),
+                page(3, "phone.screen", 59, "is" to "on"), page(4, "phone.screen", 59, "is" to "unlocked"), page(5, "phone.screen", 185, "is" to "off"),
+                steps(6, 58 to 1_000.0, 59 to 1_100.0), steps(7, 180 to 5_000.0, 181 to 5_120.0),
+            ) + if (erased) listOf(Page(8, Entry.packed(BLANK, at(60), at(180) - 1, 0, 1, Json.obj()))) else emptyList()
+
+            override fun read(stream: String, from: Long, to: Long) = pages.filter { it.entry.stream == stream && it.t0 <= to && it.t1 >= from }
+            override fun lives() = listOf(Life(at(0), at(200)))
+        }
+        val gone = Span(at(60), at(180))
+        assertEquals(listOf(Span(at(59), at(185))), Looks.of(told(false), t, t + DAY).all.map { Span(it.from, it.to) })
+        assertEquals(listOf(Span(at(59), at(60))), Looks.of(told(true), t, t + DAY).all.map { Span(it.from, it.to) })
+        assertTrue(Steps.of(told(false), t, t + DAY).count(gone.from, gone.to)!! > 3_000)
+        assertNull(Steps.of(told(true), t, t + DAY).count(gone.from, gone.to))
+        assertEquals(220.0, Steps.of(told(true), t, t + DAY).count(t, at(200))!!, 1e-6)
     }
 
     /** The weather of a date and Samsung's sums of a day begin at midnight, hours before the day that they belong to. */

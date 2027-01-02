@@ -67,6 +67,7 @@ class MonthsTest {
         assertEquals("with no look 28 days older nothing is said", emptyList<Any>(), grown(*later.toTypedArray()))
         assertEquals("the older look is the last one by then", listOf(Triple("Maps", "now 1.2 GB", "240 MB more")), grown(first, later[0], Sizes(35 * DAY, mapOf("maps" to 1_240 * MB))))
         assertEquals(emptyList<Any>(), grown(first))
+        assertEquals("a year's growth isn't that of four weeks", emptyList<Any>(), grown(first, Sizes(365 * DAY, mapOf("maps" to 5_000 * MB))))
     }
 
     @Test

@@ -73,10 +73,11 @@ fun months(all: List<Stretch>, years: List<Stretch>, data: List<Moved>, screen: 
     )
 }
 
-/** An app that wasn't there 28 days before the newest look isn't grown but new, and without a look that old nothing can be said. */
+/** An app that wasn't there 28 days before the newest look isn't grown but new. Without a look from about then nothing can be said, because the growth would be that of a longer time. */
 private fun grown(sizes: List<Sizes>, called: (String) -> String): List<Amount> {
     val all = sizes.sortedBy { it.at }
     val until = (all.lastOrNull() ?: return emptyList()).at - 28 * DAY
+    if ((all.lastOrNull { it.at <= until } ?: return emptyList()).at < until - 14 * DAY) return emptyList()
     val (now, then) = listOf(all, all.filter { it.at <= until }).map { some -> some.fold(emptyMap<String, Long>()) { known, one -> known + one.data } }
     return now.mapNotNull { (app, size) -> then[app]?.let { Triple(app, size - it, size) } }.filter { it.second > 0 }
         .sortedWith(compareByDescending<Triple<String, Long, Long>> { it.second }.thenBy { it.first }).take(5).map { (app, more, size) -> Amount(called(app), "now ${bytes(size)}", "${bytes(more)} more") }
