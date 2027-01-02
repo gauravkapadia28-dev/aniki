@@ -115,7 +115,7 @@ class ChoiceTest {
         assertEquals(emptyMap<Pair<Side, String>, String>(), run.leads)
         // The last days need no phases (E33). They are tried, and here they are no better.
         val tried = run.written.flatMap { e -> e.all.map { it.choice } }.toSet()
-        assertTrue("$tried", "all" in tried && "phase" !in tried && "like" !in tried)
+        assertEquals(setOf("all", "stretch", "last28"), tried)
     }
 
     /** What leads after three years for somebody whose level moves by 0.8 spreads, up or down, every 60 to 180 days, or never. */
@@ -153,6 +153,38 @@ class ChoiceTest {
         assertTrue("$calm", calm >= 17)
     }
 
+    /** What a night makes of the last days: which choices there are, from which days, and in which words. */
+    @Test
+    fun aNightWorksOutTheLastDays() {
+        val n = 400
+        // The level moved 100 days ago, so a stretch reaches back no farther than that.
+        val sleep = figures(List(n) { i -> (if (i < n - 100) 9.0 else 6.0) + (i * 7_919 % 100) / 100.0 }).map { Figure("sleep_hours", it.day, it.value, it.way, 1.0, emptyMap()) }
+        val today = sleep.last().day
+        fun worked(some: List<Figure>): Kept {
+            val days = (first..today).map { Day(it, it * DAY, (it + 1) * DAY, true) }
+            return Kept(listOf(Chapter(1, 0, 1, true, days = days, figures = some))).also { Night(Register.own, it, without = without).work() }
+        }
+        val kept = worked(sleep)
+        val length = Stretches.length(sleep, today)!!.also { assertTrue("$it", it in setOf(60, 90)) }
+        for (id in listOf("sleep_usual", "short_nights")) {
+            val few = Register.own.method(id)!!.days <= 14
+            val others = kept.others.getValue(id to Side.WITH)
+            assertEquals(id, if (few) setOf("stretch", "last28") else setOf("stretch"), others.keys)
+            val stretch = others.getValue("stretch")
+            assertEquals("the last n days with today", today - length + 1 to "the last ${length / 30} months", stretch.from to stretch.says["of_days"])
+            assertEquals(length, stretch.used.values.single().values.sum())
+            others["last28"]?.let { assertEquals(listOf(today - 27, 28, "the last 28 days"), listOf(it.from, it.used.values.single().values.sum(), it.says["of_days"])) }
+        }
+        assertEquals("one needs few days and the other more", listOf(true, false), listOf("sleep_usual", "short_nights").map { Register.own.method(it)!!.days <= 14 })
+
+        // A night in three: 28 of them reach back 84 days, and where a stretch has the same days both are there.
+        val sparse = worked(sleep.filter { (today - it.day) % 3 == 0L })
+        val (stretch, last) = listOf("stretch", "last28").map { sparse.others.getValue("sleep_usual" to Side.WITH).getValue(it) }
+        assertEquals(today - 81 to 28, last.from to last.used.values.single().values.sum())
+        assertEquals("the last 28 days", last.says["of_days"])
+        assertTrue("${stretch.says["of_days"]}", "months" in "${stretch.says["of_days"]}")
+    }
+
     @Test
     fun aStretchIsAsLongAsDidBestOfLate() {
         fun days(values: List<Double?>) = figures(values).map { Figure("m", it.day, it.value, it.way, 1.0, emptyMap()) }
@@ -175,6 +207,43 @@ class ChoiceTest {
         assertEquals("that both have", gaps[gaps.size - 28].day, Stretches.last(listOf(days(List(60) { 1.0 }), gaps)))
         assertNull("all days are no other choice", Stretches.last(listOf(gaps.take(28))))
         assertEquals(listOf("the last 2 months", "the last 3 months", "the last 4 months", "the last 5 months", "the last 6 months"), Stretches.LENGTHS.map(Stretches::words))
+    }
+
+    /** The limit of a trend is what was usual before, which moves a little. All days then ask about another one, and aren't silent. */
+    @Test
+    fun whoStandsInForOneThatAsksSomethingElseHasEarnedNothing() {
+        fun scores(choice: String, dates: IntRange, above: Double, score: Double) =
+            dates.map { Scored(Side.WITH, "day", first + it, "weight_trend", Register.own.method("weight_trend")!!.version, choice, score, 0.25, "weight", above = above) }
+        val all = scores("all", 0..99, 72.0, 0.2) + scores("all", 100..159, 71.9, 0.2)
+        val stretch = scores("stretch", 0..99, 71.0, 0.6) + scores("stretch", 100..159, 72.0, 0.6)
+        val contests = Forecasts.contests((all + stretch).sortedBy { it.from }, Register.own)
+        assertEquals(emptyMap<Any, Any>(), contests.choices)
+    }
+
+    /** Five years of nights, as one night goes through them, in the memory that a phone gives an app. */
+    @Test
+    fun whoLeadsIsFoundInLittleMemory() {
+        val days = 5 * 365
+        val measures = Register.own.methods.filter { it.compute in Forecasts.FORMS }
+        fun rows(d: Int) = measures.flatMap { m ->
+            Forecasts.CHOICES.map { choice -> Forecast(linkedMapOf("method" to m.id, "version" to m.version, "choice" to choice, "measure" to m.reads.first().first(), "low" to 5.0 + d % 3, "high" to 8.0, "base" to listOf(4.0, 9.0))) }
+        } + Register.own.measures.map { m -> Forecast(linkedMapOf("method" to "outlook", "version" to 1, "choice" to "all", "measure" to m.id, "low" to 5.0, "high" to 8.0, "base" to listOf(4.0, 9.0))) }
+        val entries = (0 until days).asSequence().flatMap { d -> Side.entries.map { NightForecasts.of(it, "day", first + d, first + d, rows(d)) } }.asIterable()
+        val figures = List(days) { Figure("m", first + it, 6.0 + it % 4, "watch", 1.0, emptyMap()) }
+        val runtime = Runtime.getRuntime()
+        fun used(): Long = repeat(3) { System.gc() }.let { runtime.totalMemory() - runtime.freeMemory() }
+        val before = used()
+        var most = 0L
+        var at = 0
+        // What is held while the last entry is read is all that is kept of those before it.
+        val watched = entries.asSequence().onEach { if (++at == 2 * days) most = used() }.asIterable()
+        val contests = Forecasts.contests(watched, Register.own, { _, _ -> figures }, { _, _ -> true })
+        val count = 2L * days * rows(0).size
+        println("$count forecasts take ${(most - before) / 1_000_000} MB")
+        // One that speaks of weekdays alone isn't scored on the others.
+        val free = (0 until days).count { Rhythms.weekday(first + it) >= 5 } * 2L * Forecasts.CHOICES.size * measures.count { it.with["on"] == "weekdays" }
+        assertEquals(count - free, contests.outcomes.values.sumOf { o -> o.rivals.filterKeys { it.method != "usual" }.values.sumOf { it.days.toLong() } })
+        assertTrue("${(most - before) / count} bytes for each", most - before < 80 * count)
     }
 
     private fun scored(choice: String, dates: IntRange, score: Double, below: Double? = null, id: String = "sleep_usual") =

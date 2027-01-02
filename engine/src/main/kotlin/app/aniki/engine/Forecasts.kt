@@ -111,6 +111,9 @@ object Forecasts {
 
     private const val DATES = 7
 
+    /** The entries of so many nights and views are remembered while rows are looked for that were written twice. */
+    private const val NIGHTS = 64
+
     /** So many dates back tell how many days a week brings. */
     private const val LATE = 4 * DATES
 
@@ -261,32 +264,69 @@ object Forecasts {
      * is scored once all its dates lie in [finished] chapters, on the days that came. Of two rows for the same date the
      * first counts.
      */
-    fun score(entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean): List<Scored> = told(entries, register, figures, finished).mapNotNull { it.scored }
+    fun score(entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean): List<Scored> =
+        ArrayList<Scored>().also { out -> told(entries, register, figures, finished) { _, _, _, scored -> scored?.let(out::add) } }
 
-    /** A row, and how it fared if its dates have come. */
-    private class Told(val question: Question, val rival: Rival, val from: Long, val scored: Scored?)
+    /**
+     * All rows that were written about one question, in their order. There can be a million in five years, and a phone gives an app little
+     * memory, so each is a few numbers here: which of the [rivals] wrote it, for which date, as which of all rows by [order], and how it and its base fared, or NaN.
+     */
+    private class Rows {
+        val rivals = ArrayList<Rival>()
+        private val places = HashMap<Rival, Int>()
+        private var who = IntArray(16)
+        private var dates = LongArray(16)
+        private var order = IntArray(16)
+        private var scores = DoubleArray(32)
+        var size = 0
+            private set
 
-    private fun told(entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean): List<Told> {
-        val seen = HashMap<String, HashSet<String>>()
+        fun add(rival: Rival, date: Long, at: Int, scored: Scored?) {
+            if (size == who.size) {
+                val more = size + size / 2
+                who = who.copyOf(more)
+                dates = dates.copyOf(more)
+                order = order.copyOf(more)
+                scores = scores.copyOf(2 * more)
+            }
+            who[size] = places.getOrPut(rival) { rivals.add(rival); rivals.size - 1 }
+            dates[size] = date
+            order[size] = at
+            scores[2 * size] = scored?.score ?: Double.NaN
+            scores[2 * size + 1] = scored?.base ?: Double.NaN
+            size++
+        }
+
+        fun rival(i: Int) = rivals[who[i]]
+        fun date(i: Int) = dates[i]
+        fun order(i: Int) = order[i]
+        fun score(i: Int) = scores[2 * i].takeIf { !it.isNaN() }
+        fun base(i: Int) = scores[2 * i + 1].takeIf { !it.isNaN() }
+    }
+
+    /** Hands each row to [take], with how it fared if its dates have come. */
+    private fun told(entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean, take: (Question, Rival, Long, Scored?) -> Unit) {
+        // Two entries for the same date are written within a night or two.
+        val seen = object : LinkedHashMap<String, HashSet<String>>() {
+            override fun removeEldestEntry(eldest: Map.Entry<String, HashSet<String>>) = size > NIGHTS
+        }
         val byDay = HashMap<Pair<Side, String>, Map<Long, Figure>>()
-        // Years of rows say the same few things, which are kept once.
-        val texts = HashMap<String, String>()
-        fun once(text: String) = texts.getOrPut(text) { text }
-        return entries.flatMap { entry ->
+        for (entry in entries) {
             val side = Side.entries.firstOrNull { it.name.lowercase() == entry.side }
-            val there = seen.getOrPut(once("${entry.side} ${entry.view} ${entry.from}")) { HashSet() }
-            val rows = entry.all.filter { there.add(once(it.key.joinToString(" "))) }
+            val there = seen.getOrPut("${entry.side} ${entry.view} ${entry.from}") { HashSet() }
+            val rows = entry.all.filter { there.add(it.key.joinToString(" ")) }
             val view = listOf(DAY, WEEK, TODAY).firstOrNull { it == entry.view }
-            if (side == null || view == null || entry.to - entry.from !in 0 until DATES) return@flatMap emptyList()
+            if (side == null || view == null || entry.to - entry.from !in 0 until DATES) continue
             val over = (entry.from..entry.to).all { finished(side, it) }
-            rows.mapNotNull { row ->
+            for (row in rows) {
                 val method = row.method?.let { id -> row.version?.let { register.method(id, it) } ?: register.method(id) }
-                val name = method?.id ?: row.method?.takeIf { it in OWN } ?: return@mapNotNull null
-                val measure = row.measure?.takeIf { register.measure(it) != null } ?: return@mapNotNull null
-                if (!row.known) return@mapNotNull null
-                val rival = Rival(name, row.version ?: return@mapNotNull null, once(row.choice!!))
+                val name = method?.id ?: row.method?.takeIf { it in OWN } ?: continue
+                val measure = row.measure?.let(register::measure)?.id ?: continue
+                if (!row.known) continue
+                val rival = Rival(name, row.version ?: continue, row.choice!!)
                 // A trend asks about what was usual on its own days, so two choices of days can ask different things.
-                Told(Question(side, view, once(measure), row.below, row.above), rival, entry.from, if (!over) null else scored(row, method, side, view, entry) { byDay.getOrPut(side to measure) { figures(side, measure).filter { it.valid }.associateBy { it.day } } })
+                val scored = if (!over) null else scored(row, method, side, view, entry) { byDay.getOrPut(side to measure) { figures(side, measure).filter { it.valid }.associateBy { it.day } } }
+                take(Question(side, view, measure, row.below, row.above), rival, entry.from, scored)
             }
         }
     }
@@ -307,43 +347,60 @@ object Forecasts {
      */
     fun contests(
         entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean, looked: (Side, String) -> Set<Long> = { _, _ -> emptySet() },
-    ): Contests = led(told(entries, register, figures, finished), register, looked)
+    ): Contests = led(register, looked) { take -> told(entries, register, figures, finished, take) }
 
     /** The same from scores alone. */
-    fun contests(scored: List<Scored>, register: Register): Contests = led(scored.map { Told(it.question, it.rival, it.from, it) }, register) { _, _ -> emptySet() }
+    fun contests(scored: List<Scored>, register: Register): Contests = led(register, { _, _ -> emptySet() }) { take -> for (it in scored) take(it.question, it.rival, it.from, it) }
 
-    private fun led(rows: List<Told>, register: Register, looked: (Side, String) -> Set<Long>): Contests {
-        val newest = rows.filter { it.rival.method in OWN }.groupBy { it.rival.method }.mapValues { (_, some) -> some.maxOf { it.rival.version } }
-        val seen = HashMap<Pair<Side, String>, Set<Long>>()
+    private fun led(register: Register, looked: (Side, String) -> Set<Long>, all: ((Question, Rival, Long, Scored?) -> Unit) -> Unit): Contests {
         val runs = (register.methods + register.rivals).toSet()
+        val kept = LinkedHashMap<Question, Rows>()
+        val newest = HashMap<String, Int>()
+        var count = 0
+        all { question, rival, from, scored ->
+            val at = count++
+            val own = rival.method in OWN
+            if (own) newest.merge(rival.method, rival.version, ::maxOf)
+            if (own || register.method(rival.method, rival.version) in runs) kept.getOrPut(question) { Rows() }.add(rival, from, at, scored)
+        }
+        // Of what no method of the register writes, only the newest version can be run.
+        fun Rows.which(also: (Int) -> Boolean = { true }) = (0 until size).filter { i -> rival(i).let { it.method !in OWN || it.version == newest[it.method] } && also(i) }
+        fun Rows.own(i: Int) = rival(i).method in OWN
+        fun Rows.row(i: Int) = Contest.Row(rival(i), date(i), 2L * order(i), score(i))
+        val seen = HashMap<Pair<Side, String>, Set<Long>>()
         fun usual(rival: Rival) = rival == USUAL || register.method(rival.method, rival.version)?.compute in USUALS
-        val kept = rows.withIndex().filter { (_, one) -> if (one.rival.method in OWN) one.rival.version == newest[one.rival.method] else register.method(one.rival.method, one.rival.version) in runs }.groupBy { it.value.question }
-        fun row(i: Int, one: Told) = Contest.Row(one.rival, one.from, 2L * i, one.scored?.score)
-        val outcomes = kept.mapNotNull { (question, all) ->
-            val own = all.filter { it.value.rival.method in OWN }
-            val dates = if (own.none { it.value.rival.method == OUTLOOK }) emptySet() else seen.getOrPut(question.side to question.view) { looked(question.side, question.view) }
-            val fresh = own.filter { (_, one) -> one.rival.method == OUTLOOK && one.scored != null && one.from !in dates }.distinctBy { it.value.from }.size >= DAYS_TO_LEAD
-            val some = if (fresh) all.filter { it.value.from !in dates } else all
+        val outcomes = kept.mapNotNull { (question, rows) ->
+            val dates = if (rows.rivals.none { it.method == OUTLOOK }) emptySet() else seen.getOrPut(question.side to question.view) { looked(question.side, question.view) }
+            val fresh = rows.which { rows.rival(it).method == OUTLOOK && rows.score(it) != null && rows.date(it) !in dates }.distinctBy(rows::date).size >= DAYS_TO_LEAD
+            val some = rows.which { !fresh || rows.date(it) !in dates }
             // The usual one comes second, so that a method that has written one for the same night goes before it.
-            val told = some.map { (i, one) -> row(i, one) } +
-                some.filter { it.value.rival.method in OWN }.map { (i, one) -> Contest.Row(USUAL, one.from, 2L * i + 1, one.scored?.base) }
+            val told = some.map { rows.row(it) } + some.filter { rows.own(it) }.map { Contest.Row(USUAL, rows.date(it), 2L * rows.order(it) + 1, rows.base(it)) }
             Contest.of(told, usual = ::usual)?.let { question to it }
         }.toMap()
 
         // What a method was asked last in the view that it is shown in decides about its days. An old version is only shown where it leads.
         val versions = HashMap<Pair<Side, String>, Int>()
-        val choices = kept.values.flatten().groupBy { it.value.question.side to it.value.rival.method }.mapNotNull { (key, all) ->
-            val present = register.method(key.second) ?: return@mapNotNull null
-            val asking = all.filter { it.value.question.view == present.view.name.lowercase() }
-            val asked = asking.filter { it.value.rival.version == present.version }.ifEmpty { asking }.maxWithOrNull(compareBy({ it.value.from }, { it.index }))?.value?.question ?: return@mapNotNull null
-            val leading = outcomes.getValue(asked).leader.takeIf { it.method == key.second }
+        val choices = HashMap<Pair<Side, String>, String>()
+        val asking = HashMap<Pair<Side, String>, ArrayList<Question>>()
+        for ((question, rows) in kept) for (id in rows.rivals.mapTo(LinkedHashSet()) { it.method }) asking.getOrPut(question.side to id) { ArrayList() } += question
+        for ((key, questions) in asking) {
+            val present = register.method(key.second) ?: continue
+            fun last(only: Boolean) = questions.filter { it.view == present.view.name.lowercase() }.mapNotNull { q ->
+                val rows = kept.getValue(q)
+                rows.which { i -> rows.rival(i).let { it.method == key.second && (!only || it.version == present.version) } }.maxWithOrNull(compareBy(rows::date, rows::order))?.let { Triple(rows.date(it), rows.order(it), q) }
+            }.maxWithOrNull(compareBy({ it.first }, { it.second }))?.third
+            val asked = last(only = true) ?: last(only = false) ?: continue
+            val outcome = outcomes[asked] ?: continue
+            val leading = outcome.leader.takeIf { it.method == key.second }
             if (leading != null && leading.version != present.version) versions[key] = leading.version
-            val some = all.filter { it.value.question == asked && it.value.rival.version == (leading?.version ?: present.version) }
+            val rows = kept.getValue(asked)
+            val some = rows.which { i -> rows.rival(i).let { it.method == key.second && it.version == (leading?.version ?: present.version) } }
             // All days lead until another choice has earned it, so where they said nothing there is nothing to be better than.
-            if (some.all { it.value.rival.choice == ALL } || some.none { it.value.rival.choice == ALL }) return@mapNotNull null
-            val leader = leading?.takeIf { outcomes.getValue(asked).changes.isNotEmpty() } ?: Contest.of(some.map { (i, one) -> row(i, one) }) { true }?.leader
-            leader?.choice?.takeIf { it != ALL }?.let { key to it }
-        }.toMap()
+            if (some.all { rows.rival(it).choice == ALL } || some.none { rows.rival(it).choice == ALL }) continue
+            val own = if (leading != null && outcome.changes.isNotEmpty()) outcome else Contest.of(some.map { rows.row(it) }) { true }
+            // A trend's limit moves, so all days can seem silent where they only ask about another one by now. Who stands in for them has earned nothing.
+            own?.changes?.lastOrNull()?.takeIf { it.days >= DAYS_TO_LEAD }?.to?.choice?.takeIf { it != ALL }?.let { choices[key] = it }
+        }
         return Contests(outcomes, choices, versions)
     }
 

@@ -423,12 +423,12 @@ class Night(
 
     /**
      * What comes of [method] with the other choices of days, by their names, or null when the time is up. It reads the same
-     * measures as over all days, or their forecasts couldn't be compared. A choice with the same days as another, or with
-     * too few, has nothing, and one that breaks takes nothing from the rest.
+     * measures as over all days, or their forecasts couldn't be compared. A choice with all days, or with
+     * too few, has nothing, one with the same days as another has the same, and one that breaks takes nothing from the rest.
      */
     private fun others(method: Method, side: Side, known: Known, choices: Choices?, may: () -> Boolean): Map<String, Result>? {
         val inputs = inputs(method, known).map { it.second }
-        val seen = hashSetOf(inputs.map { some -> some.map { it.day } })
+        val seen = HashMap<List<List<Long>>, Result?>().apply { put(inputs.map { some -> some.map { it.day } }, null) }
         val out = LinkedHashMap<String, Result>()
         class Days(val name: String, val has: (Long) -> Boolean, val words: (List<Long>) -> String)
         val all = ArrayList<Days>()
@@ -440,11 +440,20 @@ class Night(
         for (choice in all) {
             val name = choice.name
             val some = inputs.map { days -> days.filter { choice.has(it.day) } }
-            if (!seen.add(some.map { figures -> figures.map { it.day } }) || some.any { it.size < method.days || it.isEmpty() }) continue
+            val days = some.map { figures -> figures.map { it.day } }
+            if (some.any { it.size < method.days || it.isEmpty() }) continue
+            val words = choice.words(days.first())
+            if (days in seen) {
+                seen[days]?.let { out[name] = Result(it.method, it.version, it.side, it.standing, it.says + ("of_days" to words), it.from, it.to, it.used, it.more, it.lacks, it.trouble) }
+                continue
+            }
+            seen[days] = null
             try {
-                val words = choice.words(some.first().map { it.day })
                 val result = computed(method, side, Chosen(known, choice.has), some, may, mapOf("of_days" to words))
-                if (result.standing == Standing.RUNS) out[name] = result
+                if (result.standing == Standing.RUNS) {
+                    out[name] = result
+                    seen[days] = result
+                }
             } catch (e: InterruptedException) {
                 throw e
             } catch (e: TimeUp) {
