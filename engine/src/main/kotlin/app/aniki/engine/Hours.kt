@@ -21,6 +21,14 @@ class Hours(val name: String, val day: Long, val values: DoubleArray) {
 
         val NAMES = setOf(PULSE, STEPS, SCREEN, LIGHT, ASLEEP)
 
+        /** What each of them rests on. */
+        internal val STREAMS: Map<String, Set<String>> by lazy {
+            mapOf(
+                PULSE to setOf("health.heart_rate"), STEPS to setOf("phone.steps", "health.steps", "health.heart_rate"), SCREEN to Chronicle.USES.getValue(Kind.SESSION),
+                LIGHT to setOf("phone.light", "phone.near"), ASLEEP to Chronicle.USES.getValue(Kind.SLEEP),
+            )
+        }
+
         internal val ADD = setOf(STEPS, SCREEN, ASLEEP)
 
         /** Those of [dates] of which anything is known. [last] gives the pages of a stream, each in its last version. */

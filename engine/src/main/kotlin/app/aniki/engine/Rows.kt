@@ -618,17 +618,20 @@ object Rows {
         App(newest.long("category")?.toInt()?.let(CATEGORIES::getOrNull), newest.long("installed") ?: some.minOf { it.t0 }, some.map { it.t0 }.filter { it < until }.distinct().sorted())
     }
 
+    /** The streams in which the texts called [name] stand. */
+    internal fun written(name: String): List<String> = when (name) {
+        "notes" -> listOf("${Streams.GUNA}note")
+        "titles" -> listOf("phone.playing")
+        else -> listOf("phone.notices", "phone.notice_words", "phone.texts", "phone.text_words", "file.chat", "file.chat_words")
+    }
+
     /**
      * What was written or played between [from] and [to], in the order of time, some weeks at a time. The same message can
      * have come as a notification, as a text and with a file. It is given once.
      */
     fun texts(book: Book, name: String, from: Long, to: Long): Sequence<Text> {
         require(name in TEXTS) { "nobody writes \"$name\"" }
-        val streams = when (name) {
-            "notes" -> listOf("${Streams.GUNA}note")
-            "titles" -> listOf("phone.playing")
-            else -> listOf("phone.notices", "phone.notice_words", "phone.texts", "phone.text_words", "file.chat", "file.chat_words")
-        }
+        val streams = written(name)
         val first = streams.mapNotNull { book.first(it, from, to) }.minOrNull() ?: return emptySequence()
         val end = book.end(first, to)
         return generateSequence(first) { it + WEEKS }.takeWhile { it < end }.flatMap { a -> some(book, name, a, minOf(a + WEEKS, end)) }
