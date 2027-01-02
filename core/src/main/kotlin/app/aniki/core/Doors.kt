@@ -136,8 +136,8 @@ object Doors {
     val TEMPERATURE = Door("temperature", "temperature", "The thermometer", brings = listOf("phone.temperature"), sensor = 13)
     val HUMIDITY = Door("humidity", "humidity", "The humidity sensor", brings = listOf("phone.humidity"), sensor = 12)
     val BLUETOOTH = Door(
-        "bluetooth", "bluetooth", "Bluetooth devices, as Android calls them out", listOf("BLUETOOTH_CONNECT"), listOf("phone.bluetooth"),
-        listOf("android.bluetooth"), listOf("Bluetooth"),
+        "bluetooth", "bluetooth", "Bluetooth devices, as Android calls them out, and how full they are", listOf("BLUETOOTH_CONNECT"), listOf("phone.bluetooth"),
+        listOf("android.bluetooth", "java.lang.Class.getMethod", "java.lang.reflect"), listOf("Bluetooth"),
         announced = listOf("android.bluetooth.device.action.ACL_CONNECTED", "android.bluetooth.device.action.ACL_DISCONNECTED"),
     )
     val PAIRED = Door("paired_devices", "paired", "The list of paired Bluetooth devices", listOf("BLUETOOTH_CONNECT"), listOf("phone.paired"), listOf("android.bluetooth"), listOf("Paired"), looked = true)
