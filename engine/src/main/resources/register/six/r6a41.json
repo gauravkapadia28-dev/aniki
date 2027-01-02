@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "app_sizes", "title": "Room that apps take", "question": "Which apps grow, and by how much?", "of": ["rows:phone.app_sizes"], "idea": "72.6"
+    }
+  ]
 }

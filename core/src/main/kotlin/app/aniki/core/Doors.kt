@@ -81,6 +81,10 @@ object Doors {
         "data_use", "app_data", "Android's count of data for each app", listOf("usage access"), listOf("phone.app_data"),
         listOf("android.app.usage", "android.content.pm.PackageManager.getPackagesForUid"), listOf("AppData"), looked = true,
     )
+    val APP_SIZES = Door(
+        "app_storage", "app_sizes", "Android's count of the room that apps take", listOf("usage access"), listOf("phone.app_sizes"),
+        listOf("android.app.usage.StorageStatsManager", "android.app.usage.StorageStats", "android.os.storage.StorageManager"), listOf("AppSizes"), looked = true,
+    )
     val AUDIO = Door(
         "sound", "audio", "Where sound goes, never the sound itself", brings = listOf("phone.audio"), by = listOf("android.media"), where = listOf("Audio"),
         announced = listOf("android.media.VOLUME_CHANGED_ACTION", "android.media.RINGER_MODE_CHANGED"),
@@ -89,6 +93,15 @@ object Doors {
         "settings", "settings", "Android's settings for screen, sound and flight mode", brings = listOf("phone.settings"),
         by = listOf("android.provider.Settings.System", "android.provider.Settings.Global", "android.content.res.Configuration", "android.database.ContentObserver", "android.content.ContentResolver.registerContentObserver"),
         where = listOf("PhoneSettings"),
+    )
+    val WALLPAPER = Door(
+        "wallpaper", "wallpaper", "The number and the main colours of the wallpaper, never the picture", brings = listOf("phone.wallpaper"),
+        by = listOf("android.app.WallpaperManager", "android.app.WallpaperColors"), where = listOf("Wallpaper"), looked = true,
+    )
+    val ALARM = Door(
+        "next_alarm", "alarm", "For when the next alarm clock is set, and by which app", brings = listOf("phone.alarm"),
+        by = listOf("android.app.AlarmManager.getNextAlarmClock", "android.app.AlarmManager.AlarmClockInfo"), where = listOf("NextAlarm"),
+        announced = listOf("android.app.action.NEXT_ALARM_CLOCK_CHANGED"),
     )
     val LOCATION = Door(
         "location", "places", "Android's network location service, and the positions other apps ask for", listOf(FINE, COARSE, "ACCESS_BACKGROUND_LOCATION"), listOf("phone.location", "phone.moves"),
@@ -112,6 +125,11 @@ object Doors {
         "operator", "operator", "Which country's mobile network the phone is on, and whose SIM it has", brings = listOf("phone.operator"),
         by = listOf("android.telephony.TelephonyManager"), where = listOf("Operator"),
     )
+    val CAR = Door(
+        "car_screen", "car", "Whether Android Auto shows the phone on a car's screen", brings = listOf("phone.car"),
+        by = listOf("android.content.pm.PackageManager.resolveContentProvider"), where = listOf("CarScreen"),
+        announced = listOf("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"), provider = "androidx.car.app.connection",
+    )
     val LIGHT = Door("light", "light", "The light sensor", brings = listOf("phone.light"), sensor = 5)
     val NEAR = Door("near", "near", "The sensor for something close to the screen", brings = listOf("phone.near"), sensor = 8)
     val PRESSURE = Door("pressure", "pressure", "The barometer", brings = listOf("phone.pressure"), sensor = 6)
@@ -122,6 +140,7 @@ object Doors {
         listOf("android.bluetooth"), listOf("Bluetooth"),
         announced = listOf("android.bluetooth.device.action.ACL_CONNECTED", "android.bluetooth.device.action.ACL_DISCONNECTED"),
     )
+    val PAIRED = Door("paired_devices", "paired", "The list of paired Bluetooth devices", listOf("BLUETOOTH_CONNECT"), listOf("phone.paired"), listOf("android.bluetooth"), listOf("Paired"), looked = true)
     val CALLS = Door(
         "call_list", "calls", "The phone's call list", listOf("READ_CALL_LOG"), listOf("phone.calls"), listOf("android.provider.CallLog"), listOf("Calls"),
         looked = true, provider = "call_log",
@@ -212,13 +231,14 @@ object Doors {
 
     /** In the order in which the app shows its sources. */
     val all = listOf(
-        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS,
+        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, ALARM, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, CAR, LIGHT, NEAR, PRESSURE,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, PAIRED, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
         CALLS, CONTACTS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
         APP_TOTALS,
         SCREEN_TOTALS,
         APP_DATA,
+        APP_SIZES,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */

@@ -621,8 +621,8 @@ BEHIND = {
     "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
     # Once all files may be read, Android notes that in place of the pictures.
     "MANAGE_EXTERNAL_STORAGE": {"photos"},
-    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "READ_CONTACTS": {"contacts"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "screen_totals", "data_use", "battery_diary"},
-    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"}, "RECEIVE_SENSITIVE_NOTIFICATIONS": {"notifications"},
+    "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "READ_CONTACTS": {"contacts"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "screen_totals", "data_use", "app_storage", "battery_diary"},
+    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth", "paired_devices"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"}, "RECEIVE_SENSITIVE_NOTIFICATIONS": {"notifications"},
 }
 # Accesses that read nothing about anyone.
 ITS_OWN = {

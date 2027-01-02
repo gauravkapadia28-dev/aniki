@@ -16,18 +16,22 @@ fails when a class uses something that is listed for another, or that is listed 
 | `sound` | `audio` | Where sound goes, never the sound itself | none | `phone.audio` | the call `android.media.VOLUME_CHANGED_ACTION`, the call `android.media.RINGER_MODE_CHANGED`, `android.media` | `Audio` |
 | `movement_in_the_hand` | `hold` | The movement sensor, while the screen is on | none | `phone.hold` | sensor number 1 |  |
 | `settings` | `settings` | Android's settings for screen, sound and flight mode | none | `phone.settings` | `android.provider.Settings.System`, `android.provider.Settings.Global`, `android.content.res.Configuration`, `android.database.ContentObserver`, `android.content.ContentResolver.registerContentObserver` | `PhoneSettings` |
+| `wallpaper` | `wallpaper` | The number and the main colours of the wallpaper, never the picture | none | `phone.wallpaper` | `android.app.WallpaperManager`, `android.app.WallpaperColors` | `Wallpaper` |
+| `next_alarm` | `alarm` | For when the next alarm clock is set, and by which app | none | `phone.alarm` | the call `android.app.action.NEXT_ALARM_CLOCK_CHANGED`, `android.app.AlarmManager.getNextAlarmClock`, `android.app.AlarmManager.AlarmClockInfo` | `NextAlarm` |
 | `location` | `places` | Android's network location service, and the positions other apps ask for | ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, ACCESS_BACKGROUND_LOCATION | `phone.location`, `phone.moves` | `android.location` | `Places` |
 | `motion_alarm` | `places` | The sensor that rings once when the phone is moved | none | `phone.moves` | sensor number 17, `android.hardware.TriggerEvent`, `android.hardware.TriggerEventListener`, `android.hardware.SensorManager.requestTriggerSensor`, `android.hardware.SensorManager.cancelTriggerSensor`, `android.hardware.SensorManager.getDefaultSensor` | `Places` |
 | `wifi_stays` | `places` | Whether the phone is on a Wi-Fi that stays in its place, without its name | none | `phone.moves` | `android.net.ConnectivityManager`, `android.net.Network`, `android.net.NetworkCapabilities` | `Places` |
 | `connection` | `network` | Which connection is in use, and the name of the Wi-Fi | ACCESS_FINE_LOCATION | `phone.network` | `android.net.ConnectivityManager`, `android.net.Network`, `android.net.NetworkCapabilities`, `android.net.wifi` | `NetworkState` |
 | `cells` | `cells` | The mobile cells in reach | ACCESS_FINE_LOCATION | `phone.cells` | `android.telephony` | `Cells` |
 | `operator` | `operator` | Which country's mobile network the phone is on, and whose SIM it has | none | `phone.operator` | `android.telephony.TelephonyManager` | `Operator` |
+| `car_screen` | `car` | Whether Android Auto shows the phone on a car's screen | none | `phone.car` | the store `androidx.car.app.connection`, the call `androidx.car.app.connection.action.CAR_CONNECTION_UPDATED`, `android.content.pm.PackageManager.resolveContentProvider` | `CarScreen` |
 | `light` | `light` | The light sensor | none | `phone.light` | sensor number 5 |  |
 | `near` | `near` | The sensor for something close to the screen | none | `phone.near` | sensor number 8 |  |
 | `pressure` | `pressure` | The barometer | none | `phone.pressure` | sensor number 6 |  |
 | `temperature` | `temperature` | The thermometer | none | `phone.temperature` | sensor number 13 |  |
 | `humidity` | `humidity` | The humidity sensor | none | `phone.humidity` | sensor number 12 |  |
 | `bluetooth` | `bluetooth` | Bluetooth devices, as Android calls them out | BLUETOOTH_CONNECT | `phone.bluetooth` | the call `android.bluetooth.device.action.ACL_CONNECTED`, the call `android.bluetooth.device.action.ACL_DISCONNECTED`, `android.bluetooth` | `Bluetooth` |
+| `paired_devices` | `paired` | The list of paired Bluetooth devices | BLUETOOTH_CONNECT | `phone.paired` | `android.bluetooth` | `Paired` |
 | `call_list` | `calls` | The phone's call list | READ_CALL_LOG | `phone.calls` | the store `call_log`, `android.provider.CallLog` | `Calls` |
 | `contacts` | `contacts` | The names and numbers in the phone's contacts | READ_CONTACTS | `phone.contacts` | the store `com.android.contacts`, `android.provider.ContactsContract` | `Contacts` |
 | `calendar` | `calendar` | The phone's calendar | READ_CALENDAR | `phone.calendar` | the store `com.android.calendar`, `android.provider.CalendarContract` | `CalendarEvents` |
@@ -44,6 +48,7 @@ fails when a class uses something that is listed for another, or that is listed 
 | `usage_totals` | `app_totals` | Android's own totals of app use | usage access | `phone.app_totals` | `android.app.usage` | `AppTotals` |
 | `screen_totals` | `screen_totals` | Android's own totals of the screen | usage access | `phone.screen_totals` | `android.app.usage` | `ScreenTotals` |
 | `data_use` | `app_data` | Android's count of data for each app | usage access | `phone.app_data` | `android.app.usage`, `android.content.pm.PackageManager.getPackagesForUid` | `AppData` |
+| `app_storage` | `app_sizes` | Android's count of the room that apps take | usage access | `phone.app_sizes` | `android.app.usage.StorageStatsManager`, `android.app.usage.StorageStats`, `android.os.storage.StorageManager` | `AppSizes` |
 
 The doors `notifications`, `players`, `text_messages` are opened by the companion. They have a page of their own, doors-companion.md.
 

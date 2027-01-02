@@ -314,7 +314,7 @@ class AheadTest {
         val figures = made.figures("steps").filter { it.valid }.associateBy { it.day }
         var first = until - 7
         var weeks = 0
-        while (weeks < Forecasts.WEEKS_TO_LEAD + 2) {
+        while (weeks < 10) {
             val some = (first..first + 6).mapNotNull { figures[it]?.value }
             assertTrue("too few days are known", first > made.dates()!!.first)
             if (some.size >= 4) {

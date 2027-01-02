@@ -81,6 +81,9 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "phone.audio" -> sound(o).let { all -> Worded(all.firstOrNull() ?: spec.title, all.drop(1)) }
             "phone.network" -> Worded(network(o), listOfNotNull(if (yes("metered")) "Counts towards a data limit" else null))
             "phone.bluetooth" -> Worded("${text("name") ?: "A Bluetooth device"} ${if (yes("connected")) "connected" else "disconnected"}")
+            "phone.paired" -> (o["devices"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.let { all ->
+                Worded(if (all.isEmpty()) "No device is paired" else if (all.size == 1) "One device is paired" else "${all.size} devices are paired", all.map { "${it["name"] ?: "A device without a name"}" })
+            }
             "phone.cells" -> (o["cells"] as? List<*>).orEmpty().let { Worded(if (it.size == 1) "One mobile cell in reach" else "${it.size} mobile cells in reach") }
             "phone.operator" -> Worded(
                 text("network_country")?.let { "On a mobile network in ${country(it)}" } ?: "On no mobile network",
@@ -91,6 +94,16 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             )
             "phone.moves" -> Worded(if (yes("moving")) "The phone was moved" else "The phone came to rest", listOfNotNull(text("sign")?.let { "Noticed by: ${it.replace('_', ' ')}" }))
             "phone.settings" -> settings(o).let { Worded("The phone's settings", it) }
+            "phone.wallpaper" -> Worded("A new wallpaper", listOfNotNull((o["colours"] as? List<*>)?.takeIf { it.isNotEmpty() }?.let { "Its main colours: ${it.joinToString(", ")}" }))
+            "phone.alarm" -> Worded(long("at")?.let { "The next alarm is set for ${clock(it)}" } ?: "No alarm is set", listOfNotNull(text("by")?.let { "Set in ${app(it)}" }))
+            "phone.car" -> Worded(
+                when (text("is")) {
+                    "screen" -> "The phone was on the car's screen"
+                    "built_in" -> "Android Auto ran in the car itself"
+                    "no" -> "The phone was on no car's screen"
+                    else -> spec.title
+                },
+            )
             "phone.clock" -> Worded(
                 when (text("why")) {
                     "zone" -> "The time zone changed to ${place(text("zone"))}"
@@ -189,6 +202,13 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                     )
                 }
             }
+            "phone.app_sizes" -> Worded(
+                long("free_mb")?.let { "${Checks.size(it * 1e6)} free on the phone" } ?: spec.title,
+                (o["rows"] as? List<*>).orEmpty().mapNotNull { row ->
+                    val (name, own, data) = (row as? List<*>)?.takeIf { it.size >= 3 } ?: return@mapNotNull null
+                    if (own !is Number || data !is Number) null else "${app("$name")}: ${Checks.size(own.toDouble() * 1e6)}, and ${Checks.size(data.toDouble() * 1e6)} of data"
+                }.take(5),
+            )
             "phone.diary" -> Worded("Android's own notes on the battery")
             "world.weather" -> Worded("Weather in ${text("city") ?: "the nearest city"}", listOfNotNull(
                 number("low")?.let { low -> number("high")?.let { between(low, it, "°C") } }, number("rain")?.let { if (it < 0.5) "No rain" else "${short(it)} mm of rain" }, number("pm2_5")?.let { "${short(it)} µg/m³ of fine dust" },

@@ -3,18 +3,25 @@ package app.aniki.record.sources
 import android.app.usage.EventStats
 import android.app.usage.NetworkStats
 import android.app.usage.NetworkStatsManager
+import android.app.usage.StorageStatsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.os.Process
+import android.os.storage.StorageManager
 import app.aniki.core.Doors
 import app.aniki.core.Entry
 import app.aniki.core.Json
+import app.aniki.record.Errand
 import app.aniki.record.Group
 import app.aniki.record.Part
 import app.aniki.record.PhoneNeed
 import app.aniki.record.Recording
 import app.aniki.record.Source
 import app.aniki.record.Way
+import kotlin.math.abs
 
 private const val DAY = 24 * 60 * 60_000L
 private const val HOUR = 60 * 60_000L
@@ -216,5 +223,63 @@ class AppData : Source("app_data", "Data of each app", "How much each app sent a
 
     private companion object {
         const val MARK = "app_data.until"
+    }
+}
+
+/** The room that an app takes, in megabytes. [data] is without the cache, which Android empties as it likes. */
+data class AppSize(val app: String, val own: Long, val data: Long, val cache: Long)
+
+/** Those of [now] that have moved by over 5% and 10 MB since they were stored, and those that weren't [before]. */
+fun movedSizes(now: List<AppSize>, before: Map<String, AppSize>): List<AppSize> = now.filter { one ->
+    val old = before[one.app] ?: return@filter true
+    val was = old.own + old.data
+    val by = abs(one.own + one.data - was)
+    by > 10 && by > was * 0.05
+}
+
+/**
+ * How much room each app takes, and how much is free (72.6). Android warns that adding it up may take seconds, so it is
+ * done once a week on the charger. [listed] says whether the ledger knows yet which apps there are.
+ */
+class AppSizes(private val listed: () -> Boolean) : Errand("app_sizes", "Room that apps take", "How much room each app and its data take on the phone, and how much is free, once a week.", Group.DEVICE, Way.KEPT) {
+    override val needs get() = listOf(PhoneNeed.USAGE)
+    override val every get() = 7 * DAY
+    override val apart get() = 7 * DAY - HOUR
+    override val heavy get() = true
+    override val parts get() = listOf(Part.APP)
+    override val patience get() = 5 * 60_000L
+
+    override fun missing(context: Context): String? = if (listed()) null else "The list of apps isn't read yet"
+
+    override fun run(r: Recording) = r.look(Doors.APP_SIZES) { look ->
+        val stats = r.context.getSystemService(StorageStatsManager::class.java)
+        val without = r.without(Part.APP)
+        val apps = r.ledger.newestOfEach("phone.installed").mapNotNull { fields(it.entry)["app"] as? String }.distinct().filter { it !in without }
+        val now = apps.mapNotNull { app ->
+            if (Thread.interrupted()) throw InterruptedException()
+            val size = try {
+                stats.queryStatsForPackage(StorageManager.UUID_DEFAULT, app, Process.myUserHandle())
+            } catch (e: PackageManager.NameNotFoundException) {
+                // It has been removed since the list was read.
+                return@mapNotNull null
+            }
+            look.saw(1)
+            AppSize(app, size.appBytes / MB, (size.dataBytes - size.cacheBytes).coerceAtLeast(0) / MB, size.cacheBytes / MB)
+        }
+        val before = HashMap<String, AppSize>()
+        for (s in r.ledger.read("phone.app_sizes", 0, r.now(), Int.MAX_VALUE).sortedBy { it.id }) for (row in fields(s.entry)["rows"] as? List<*> ?: emptyList<Any>()) {
+            val (app, own, data, cache) = row as? List<*> ?: continue
+            before["$app"] = AppSize("$app", (own as Number).toLong(), (data as Number).toLong(), (cache as Number).toLong())
+        }
+        val rows = movedSizes(now, before).sortedByDescending { it.own + it.data }.map { listOf(it.app, it.own, it.data, it.cache) }
+        val t = r.now()
+        look.keep(listOf(Entry.packed("phone.app_sizes", t, t, r.zone(t), maxOf(1, rows.size), Json.obj("free_mb" to stats.getFreeBytes(StorageManager.UUID_DEFAULT) / MB, "rows" to rows))))
+        Unit
+    }
+
+    private fun fields(e: Entry) = Json.fields(Entry.text(e.enc, e.body))
+
+    private companion object {
+        const val MB = 1_000_000L
     }
 }
