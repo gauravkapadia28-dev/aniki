@@ -507,7 +507,8 @@ class MainModel(application: Application) : AndroidViewModel(application) {
 
     /** What took over from what, and which findings went back on trial. */
     suspend fun changes(): ChangesStory = withContext(Dispatchers.IO) {
-        ChangesStory.of(Side.entries.associateWith { app.made.of(it).contests() }, app.made.with.setBack(), app.made.with.found(), Verdict.left(ledger), Register.own, words) { x, unit -> worked(Side.WITH).value(x, unit) }
+        // Without entries both versions are the same, but for what is drawn by lot.
+        ChangesStory.of(Side.entries.filter { it == Side.WITH || parted.value }.associateWith { app.made.of(it).contests() }, app.made.with.setBack(), app.made.with.found(), Verdict.left(ledger), Register.own, words) { x, unit -> worked(Side.WITH).value(x, unit) }
     }
 
     fun copied() {
