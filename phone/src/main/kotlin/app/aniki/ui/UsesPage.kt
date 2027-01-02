@@ -31,9 +31,12 @@ class UsesStory(val title: String, val about: String, val groups: List<Pair<Stri
 class UseWords(private val register: Register, private val results: Map<String, Result>, private val found: Found?, private val standing: (Result?) -> String) {
     private val uses = Uses(register, results)
 
+    /** Those that somebody reads. Of Health Connect's the list of streams has no names. */
+    private val read by lazy { register.worked.flatMapTo(sortedSetOf()) { m -> m.ways.flatMap { it.reads } } }
+
     /** The streams of a source that [brings] these, where a name can end in a star. [there] are those that the ledger has. */
     fun streams(brings: List<String>, there: List<String>): List<StreamUse> {
-        val all = brings.flatMap { one -> if (one.endsWith(".*")) (Streams.all.map { it.name } + there).filter { it.startsWith(one.dropLast(1)) } else listOf(one) }.distinct()
+        val all = brings.flatMap { one -> if (one.endsWith(".*")) (Streams.all.map { it.name } + read + there).filter { it.startsWith(one.dropLast(1)) } else listOf(one) }.distinct()
         return all.map { stream ->
             val n = uses.of(stream).size
             StreamUse(Streams.describe(stream).title, if (n > 0) "Used by $n" else idle(stream), if (n > 0) Page.uses(stream) else null)
