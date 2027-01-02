@@ -141,10 +141,9 @@ object Turns {
     fun of(id: String, version: Int, choice: String = Forecasts.ALL): Int = (print("$id $version $choice").toLong(16) % 7).toInt()
 
     /** The last date up to [today] on which a method had its turn. One that speaks of some days of the week alone has it on the day before one of these. */
-    fun last(method: Method, today: Long, choice: String = Forecasts.ALL): Long {
-        val own = (0L..6L).filter { Forecasts.counts(method, it + 1) }
-        return today - Math.floorMod(today - own[of(method.id, method.version, choice) % own.size], 7L)
-    }
+    fun last(method: Method, today: Long, choice: String = Forecasts.ALL): Long = last(weekday(method, choice), today)
+    fun last(weekday: Long, today: Long): Long = today - Math.floorMod(today - weekday, 7L)
+    fun weekday(method: Method, choice: String): Long = (0L..6L).filter { Forecasts.counts(method, it + 1) }.let { own -> own[of(method.id, method.version, choice) % own.size] }
 
     private fun print(text: String) = java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(4).joinToString("") { "%02x".format(it) }
 }
@@ -286,12 +285,17 @@ class Night(
     /** One way of working something out: a [method] on a [side], with a [choice] of days. */
     private inner class Way(val method: Method, val side: Side, val choice: String) {
         val name = nameOf(method.name, choice)
-        val key get() = name to side
+        val key = name to side
         val all get() = choice == Forecasts.ALL
         val leads = leading[side].orEmpty().any { it.first == method.id && it.second == method.version && (all || it.third == choice) }
-        val shown get() = leads || !method.old && all
+        val old = method.old
+        val shown = leads || !old && all
+        val weekday = Turns.weekday(method, choice)
+
+        // Asked for each way again and again while a night goes on.
+        private val hash = key.hashCode()
         override fun equals(other: Any?) = other is Way && other.key == key
-        override fun hashCode() = key.hashCode()
+        override fun hashCode() = hash
     }
 
     private val ways = Side.entries.flatMap { side ->
@@ -347,7 +351,7 @@ class Night(
             if (every != null && date - last < every && results.last(way.name, side)?.standing == Standing.RUNS) return false
             if (way.shown || way.key in untold) return true
             if (method.view == View.WEEK) return side in weekly
-            return Turns.last(method, date, way.choice) > last
+            return Turns.last(way.weekday, date) > last
         }
 
         /** One that didn't end waits behind the others, or it would stand in their way every night. */
@@ -360,7 +364,7 @@ class Night(
         /** Whether others that are shown had their turn the last time and this one hadn't. */
         fun missed(way: Way) = way.shown && dates[way.key]?.let { it < newest.getValue(way.side) } ?: (newest.getValue(way.side) != Long.MIN_VALUE)
         fun due() = ways.filter { way -> way !in done && (!shown || way.shown) && stamps[way.key] != stamp(way, now.getValue(way.side)) { choices(way.side) } && turn(way) }
-            .sortedWith(compareBy({ it.side != Side.WITH || it.method.old || it.method.id !in first }, ::place, { !missed(it) }, { it.shown && !it.leads }, { begun[it.key] ?: -1L }))
+        val order = compareBy<Way>({ it.side != Side.WITH || it.old || it.method.id !in first }, ::place, { !missed(it) }, { it.shown && !it.leads }, { begun[it.key] ?: -1L })
 
         /** Returns false when the time is up. */
         fun run(way: Way): Boolean {
@@ -389,11 +393,11 @@ class Night(
         // One that didn't end the last time it was begun waits its turn like the others.
         val early = Side.entries.filter { side -> phases != null && (tries[phases.id to side] ?: 0) == 0 }.toMutableSet()
         while (true) {
-            val next = due().firstOrNull() ?: return if (shown || tools(late = true)) 0 else 1
+            val next = due().minWithOrNull(order) ?: return if (shown || tools(late = true)) 0 else 1
             val side = next.side
             // A rival tells of what the usual ones foretell, so those of its side go before it.
-            val way = if (!next.method.rival) next else due().firstOrNull { it.side == side && it.all && !it.method.old && it.method.compute in Forecasts.USUALS } ?: next
-            val before = if (way.method.compute in Forecasts.FORMS && early.remove(side)) due().firstOrNull { it.side == side && it.method == phases } else null
+            val way = if (!next.method.rival) next else due().filter { it.side == side && it.all && !it.old && it.method.compute in Forecasts.USUALS }.minWithOrNull(order) ?: next
+            val before = if (way.method.compute in Forecasts.FORMS && early.remove(side)) due().filter { it.side == side && it.method == phases }.minWithOrNull(order) else null
             if (!run(before ?: way)) return due().size
         }
     }

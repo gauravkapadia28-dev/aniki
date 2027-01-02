@@ -92,10 +92,12 @@ class Register private constructor(
     val worked: List<Measure> = if (past.isEmpty()) measures else measures + past
     private val byName = worked.associateBy { it.id }
     fun measure(id: String): Measure? = byName[id]
-    fun method(id: String): Method? = methods.firstOrNull { it.id == id }
+    private val byId = methods.associateBy { it.id }
+    private val versions = (old + methods).associateBy { it.id to it.version }
+    fun method(id: String): Method? = byId[id]
 
     /** An old version of a method, or the present one, by its id and version (E34). */
-    fun method(id: String, version: Int): Method? = methods.firstOrNull { it.id == id && it.version == version } ?: old.firstOrNull { it.id == id && it.version == version }
+    fun method(id: String, version: Int): Method? = versions[id to version]
 
     /**
      * Old versions whose entry says the same as one that came after it. What changed then was the code below, and that is gone, so they would only
@@ -108,7 +110,6 @@ class Register private constructor(
 
     /** Under which name the results of a method are kept: its own, or with the version behind it for one that isn't the present one. */
     fun nameOf(method: Method): String = if (byId[method.id]?.version == method.version) method.id else "${method.id}@${method.version}"
-    private val byId = methods.associateBy { it.id }
 
     private val alone by lazy {
         if (worked.none { m -> m.guna || m.ways.any(::hidden) } && (methods + old).none { it.guna } && questions.none { it.guna } && cases.none { it.guna } && gathers.asked.none(gatherings::entered) && derived.none { it.listing != null && entered(it.name) }) this
