@@ -2,12 +2,16 @@ package app.aniki.engine.find
 
 import app.aniki.engine.Case
 import app.aniki.engine.Day
+import app.aniki.engine.Episode
 import app.aniki.engine.Figure
+import app.aniki.engine.Kind
 import app.aniki.engine.Known
 import app.aniki.engine.Planted
 import app.aniki.engine.Register
+import app.aniki.engine.Role
 import app.aniki.engine.Shape
 import app.aniki.engine.Side
+import app.aniki.engine.kit.CaseBelief
 import app.aniki.engine.kit.matchedDays
 import app.aniki.engine.six.Marking
 import app.aniki.engine.six.Pieces
@@ -145,6 +149,65 @@ class CaseBookTest {
         // Each score stands on the day on which its days are over: two days after an event, and the day of a start itself.
         assertEquals(listOf(62, 65, 102, 105, 152), of(case("after", Shape.AFTER, 1, begin = 0, end = 2)))
         assertEquals(listOf(60, 100, 150), of(case("before", Shape.BEFORE, 1, begin = 5, end = 1)))
+    }
+
+    @Test
+    fun aCaseWithoutAScoreDoesNotKeepTheNextFromCounting() {
+        val planted = Planted(5, 200)
+        val noise = planted.noise().also { it[100] = Double.NaN; it[101] = Double.NaN }
+        val known = known(planted, noise)
+        val table = table(known)
+        fun of(case: Case, vararg on: Int) = CaseBook.of(table, known, listOf(case), marked(Array(200) { it in on })).single().scores!!.keys.sorted()
+        assertEquals(listOf(103), of(case("after", Shape.AFTER, 1, begin = 0, end = 2), 99, 101))
+        // The start a week before another one is among the days that this one would be held against.
+        assertEquals(listOf(85, 95), of(case("before", Shape.BEFORE, 1, begin = 5, end = 1), 85, 92, 95))
+    }
+
+    /** What isn't said of a day may be the middle of a spell. */
+    @Test
+    fun aDayOfWhichNothingIsSaidIsNotLaidBesideAStart() {
+        val planted = Planted(5, 200)
+        val known = known(planted, planted.noise())
+        fun of(gap: Int?) = CaseBook.of(table(known), known, listOf(case("before", Shape.BEFORE, 1, begin = 3, end = 1)), marked(Array(200) { if (it == gap) null else it == 100 })).single().scores!!.keys
+        assertEquals(setOf(100), of(null))
+        assertEquals(setOf(100), of(87))
+        assertEquals(emptySet<Int>(), of(86))
+    }
+
+    /** A place of work that was first seen on day 200 says nothing about the days before. */
+    @Test
+    fun aPlaceOfWorkThatCameLaterChangesNothingBefore() {
+        val planted = Planted(10)
+        val habit = planted.habit(3)
+        val before = known(planted, planted.noise())
+        val work = (200 until 399).filter { Bell.weekday(first + it) < 2 }.map { Episode(Kind.STAY, before.zones.time(first + it, 10.0), before.zones.time(first + it, 15.0), 1.0) }
+        val later = object : Known by before {
+            override fun stays(role: Role) = if (role == Role.WORK) work else emptyList()
+        }
+        fun of(known: Known) = CaseBook.of(table(known), known, listOf(case("one", Shape.MATCHED, 1)), marked(habit)).single().scores!!
+        assertEquals(of(before).filterKeys { it < 200 }, of(later).filterKeys { it < 200 })
+        assertTrue(of(before) != of(later))
+    }
+
+    /** It comes to stand on the day of the case that makes it sure, and fades on that of one that takes it away. */
+    @Test
+    fun aMoveIsOnTheDayOfItsCase() {
+        val planted = Planted(11)
+        val known = known(planted, planted.noise())
+        val scores = (0 until 20).associate { 10 * it + 3 to if (it < 8) 1.5 else -1.5 }
+        val asked = CaseAsked(case("one", Shape.MATCHED, 1), "one", 1, scores)
+        val one = Findings.of(table(known), Side.ALONE, null, emptyList(), emptyList(), emptyList(), null, cases = listOf(asked)).cases.single()
+        val belief = CaseBelief()
+        val moves = ArrayList<Pair<Long, Stand>>()
+        for ((at, score) in scores) {
+            belief.case(score, 1)
+            if (moves.isEmpty() && belief.sure() >= STANDS) moves += first + at to Stand.STANDS
+            if (moves.size == 1 && belief.sure() < FADES) moves += first + at to Stand.FADED
+        }
+        assertEquals(2, moves.size)
+        assertEquals(moves, one.moves)
+        assertEquals(listOf(Stand.FADED, 20, -1.5), listOf(one.state, one.cases, one.middle))
+        assertEquals(belief.sure(), one.sure, 1e-12)
     }
 
     /** The last day isn't over, and an event whose days aren't over waits. */

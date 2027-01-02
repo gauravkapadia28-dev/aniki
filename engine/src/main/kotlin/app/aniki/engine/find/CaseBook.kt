@@ -3,7 +3,9 @@ package app.aniki.engine.find
 import app.aniki.engine.Case
 import app.aniki.engine.KindOfDay
 import app.aniki.engine.Known
+import app.aniki.engine.Night
 import app.aniki.engine.OnlyNamed
+import app.aniki.engine.Register
 import app.aniki.engine.Shape
 import app.aniki.engine.kit.MATCHES
 import app.aniki.engine.kit.PLACEBOS
@@ -14,7 +16,6 @@ import app.aniki.engine.kit.matches
 import app.aniki.engine.kit.middle
 import app.aniki.engine.six.Marking
 import app.aniki.engine.six.Pieces
-import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
@@ -26,14 +27,16 @@ class CaseAsked(val case: Case, val id: String, val sign: Int, val scores: Map<I
 /** Days with something against days without it, the days after an event, and those before a start. */
 object CaseBook {
     /**
-     * Every row of [cases] with the scores of its cases. Each score is worked out from what there was on the day on which its
-     * case was finished, so none of them changes later. [go] throws when the time is up.
+     * Every row of [cases] with the scores of its cases. Each score is worked out from the days up to the one on which its case
+     * was finished, so no later day changes one. [go] throws when the time is up.
      */
     fun of(table: Table, known: Known, cases: List<Case>, markings: Map<String, Marking> = Pieces.markings, go: () -> Unit = {}): List<CaseAsked> {
         if (cases.isEmpty()) return emptyList()
         val size = (table.last - table.first).toInt()
+        // A marking may ask for the same again for every day.
+        val seen = Night.Remembered(known, Register.own.spells, Register.own.rows) { emptyList() }
         val kinds by lazy {
-            val some = KindOfDay.kinds(known, then = true)
+            val some = KindOfDay.kinds(seen, then = true)
             IntArray(size) { some[table.first + it]?.ordinal ?: -1 }
         }
         val marked = HashMap<Pair<String, List<String>>, Map<Int, Boolean>?>()
@@ -42,7 +45,7 @@ object CaseBook {
             val y = (if (case.shape == Shape.BEFORE) table.raw else table.clean)[case.measure]?.copyOf(size)
             val mark = case.mark to case.of
             if (y != null && mark !in marked) {
-                marked[mark] = markings[case.mark]?.let { said(it, OnlyNamed(known, case.of)) }?.entries?.associate { (it.key - table.first).toInt() to it.value }?.filterKeys { it < size }
+                marked[mark] = markings[case.mark]?.let { said(it, OnlyNamed(seen, case.of)) }?.entries?.associate { (it.key - table.first).toInt() to it.value }?.filterKeys { it < size }
             }
             val yes = marked[mark]
             val scores = if (y == null || yes == null) null else when (case.shape) {
@@ -101,7 +104,7 @@ object CaseBook {
     }
 
     private fun after(y: DoubleArray, yes: Map<Int, Boolean>, begin: Int, end: Int): Map<Int, Double> =
-        afterDays(y, apart(yes, end - begin).filter { it + end < y.size }, begin, end).filter { it.position + end >= 0 }.associate { it.position + end to it.score }
+        apart(yes, end - begin) { t -> if (t + end in y.indices) afterDays(y, listOf(t), begin, end).singleOrNull()?.score else null }.mapKeys { it.key + end }
 
     /**
      * Only a day that was surely without it is laid beside the days before a start: one inside of a spell has to be missing from
@@ -109,13 +112,18 @@ object CaseBook {
      */
     private fun before(x: DoubleArray, yes: Map<Int, Boolean>, begin: Int, end: Int): Map<Int, Double> {
         val inside = List(x.size) { yes[it] != false }
-        return apart(yes, begin - end).filter { it >= 0 }.flatMap { beforeStarts(x.copyOf(it + 1), listOf(it), inside, begin, end) }.associate { it.position to it.score }
+        return apart(yes, begin - end) { t -> if (t >= 0) beforeStarts(x.copyOf(t + 1), listOf(t), inside, begin, end).singleOrNull()?.score else null }
     }
 
-    /** The days on which it happened, without those whose days overlap with the days of one that counts already. */
-    private fun apart(yes: Map<Int, Boolean>, span: Int): List<Int> {
-        val out = ArrayList<Int>()
-        for (t in yes.filterValues { it }.keys.sorted()) if (out.isEmpty() || t - out.last() > abs(span)) out += t
+    /** The scores of the days on which it happened, without those whose days overlap with the days of one that counts already. One without a score doesn't count. */
+    private fun apart(yes: Map<Int, Boolean>, span: Int, score: (Int) -> Double?): Map<Int, Double> {
+        val out = LinkedHashMap<Int, Double>()
+        var last: Int? = null
+        for (t in yes.filterValues { it }.keys.sorted()) {
+            if (last != null && t - last <= span) continue
+            out[t] = score(t) ?: continue
+            last = t
+        }
         return out
     }
 }
