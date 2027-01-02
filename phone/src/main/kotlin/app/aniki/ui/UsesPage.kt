@@ -36,7 +36,7 @@ class UseWords(private val register: Register, private val results: Map<String, 
     private val read by lazy { register.worked.flatMapTo(sortedSetOf()) { m -> m.ways.flatMap { it.reads } } }
 
     /** The streams of a source that [brings] these, where a name can end in a star. [there] are those that the ledger has. */
-    fun streams(brings: List<String>, there: List<String>): List<StreamUse> {
+    fun streams(brings: List<String>, there: Collection<String>): List<StreamUse> {
         val all = brings.flatMap { one -> if (one.endsWith(".*")) (Streams.all.map { it.name } + read + there).filter { it.startsWith(one.dropLast(1)) } else listOf(one) }.distinct()
         return all.map { stream ->
             val n = uses.of(stream).size
