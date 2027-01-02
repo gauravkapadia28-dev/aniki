@@ -360,21 +360,31 @@ def flip(words: str) -> bool:
 
 
 def show(what: str) -> bool:
-    """Opens a tab, or one of the parts that the recorder's tab has."""
-    if what in ("Now", "Timeline", "Portrait"):
+    """Opens a tab, or one of the pages that the recorder's tab leads to."""
+    if what in ("Now", "Timeline", "Portrait", "Findings"):
         return tap(what)
     if not tap("Recorder"):
         return False
-    # The version that is out may still have a tab for each of them. There the first look is all there is.
-    return tap("Overview", 3) or True if what == "Recorder" else tap(what)
+    # The version that is out still has a tab for each of them. There the first look is all there is, and the names are the same.
+    if what == "Recorder":
+        return tap("Overview", 1) or True
+    top()
+    return seek(lambda n: is_it(n, what)) and tap(what, 3)
 
 
 def page(where: str, *words) -> bool:
-    """Opens a tab or a part of one, and from there one thing after the other."""
+    """Opens a tab or a page of the recorder's, and from there one thing after the other."""
     if not show(where):
         return False
     top()
     return all(seek(lambda n: is_it(n, name)) and tap(name, 3) for name in words)
+
+
+def read_all() -> bool:
+    """Has everything read at once. The version that is out has the button on the recorder's tab, this one above what was read."""
+    show("Recorder")
+    top()
+    return tap("Read everything now", 1) or show("What was read") and tap("Read everything now")
 
 
 def is_it(node, words: str) -> bool:
@@ -523,9 +533,7 @@ def everything_allowed() -> None:
     for lux in ("140", "20"):
         adb("emu", "sensor", "set", "light", lux)
         time.sleep(2)
-    show("Recorder")
-    top()
-    expect("There is a button for a round at once", tap("Read everything now"))
+    expect("There is a button for a round at once", read_all())
     time.sleep(20)
     launch(15)
     now = standing()
@@ -548,10 +556,10 @@ def everything_allowed() -> None:
     picture("sources")
     scroll(2)
     picture("sources-further-down")
-    show("Backup and lock")
+    show("Backup")
     time.sleep(3)
-    picture("backup-and-lock")
-    show("Checks")
+    picture("backup")
+    show("Checks and tests")
     time.sleep(5)
     picture("checks")
     scroll(2)
@@ -561,9 +569,7 @@ def everything_allowed() -> None:
         if events("phone.location"):
             return True
         # Older simulated phones may take minutes to find out where they are.
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(5)
         return len(events("phone.location")) > 0
 
@@ -613,8 +619,10 @@ BEHIND = {
     # Up to Android 12 one right stands for pictures, films and sound, and whoever asks for the first is noted for all three.
     "READ_EXTERNAL_STORAGE": {"photos", "recordings"}, "READ_MEDIA_AUDIO": {"photos", "recordings"},
     "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
+    # Once all files may be read, Android notes that in place of the pictures.
+    "MANAGE_EXTERNAL_STORAGE": {"photos"},
     "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "READ_CONTACTS": {"contacts"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "screen_totals", "data_use", "app_storage", "battery_diary"},
-    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth", "paired_devices"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"}, "RECEIVE_SENSITIVE_NOTIFICATIONS": {"notifications"},
+    "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth", "paired_devices"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"}, "RECEIVE_SENSITIVE_NOTIFICATIONS": {"notifications", "players"},
 }
 # Accesses that read nothing about anyone.
 ITS_OWN = {
@@ -628,9 +636,7 @@ ITS_OWN = {
 def nothing_goes_unlogged() -> None:
     """Android keeps its own record of accesses. The log of reads has to know of each of them (T1)."""
     launch(3)
-    show("Recorder")
-    top()
-    tap("Read everything now")
+    read_all()
     time.sleep(15)
     # Android's record first, or it could hold an access that is newer than the log.
     noted = accesses() + accesses(MATE)
@@ -681,7 +687,7 @@ def pages() -> None:
     looked = seek(lambda n: is_it(n, "Calendar")) and tap("Calendar", 5)
     expect("A read opens to what it brought (T7)", looked and until(lambda: shows("What it brought"), 10))
     picture("read-page")
-    show("Checks")
+    show("Checks and tests")
     time.sleep(3)
     report = seek(lambda n: is_it(n, "The test report")) and tap("The test report", 10)
     expect("The report is shown before it can be shared (G9)", report and until(lambda: shows("Aniki test report") and shows("Share it"), 10))
@@ -698,9 +704,7 @@ def one_left_out() -> None:
         sh(f"content insert --uri content://com.android.calendar/events --bind calendar_id:i:{number[1] if number else 1} --bind title:s:{title}"
            f" --bind dtstart:l:{t + 3_600_000} --bind dtend:l:{t + 7_200_000} --bind eventTimezone:s:UTC")
         launch(3)
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(5)
         return any(title in str(e) for e in events("phone.calendar"))
 
@@ -770,9 +774,7 @@ def androids_diary() -> None:
     rest()
     time.sleep(3)
     launch(3)
-    show("Recorder")
-    top()
-    tap("Read everything now")
+    read_all()
     until(lambda: last("phone.diary"), 40)
     first = last("phone.diary")
     notes.append(f"Android's diary, the first time: {str(first)[:700]}")
@@ -791,9 +793,7 @@ def androids_diary() -> None:
     awake()
     up = clock()
     launch(6)
-    show("Recorder")
-    top()
-    tap("Read everything now")
+    read_all()
     until(lambda: len(events("phone.diary")) > 1, 40)
     rows = query("SELECT r.t0, r.enc, r.body FROM record r JOIN stream s ON s.id = r.stream WHERE s.name = 'phone.diary' ORDER BY r.id")
     told = [(t0 + row[0], row[2]) for t0, enc, body in rows for row in ledger.unpack(enc, body, t0).get("rows", [])]
@@ -819,8 +819,7 @@ def imports() -> None:
     sh("am start -W -n com.android.settings/.Settings")
     time.sleep(3)
     launch(14)  # the last seconds of the log of app use are left for the next time
-    show("Recorder")
-    top()
+    show("What was read")
 
     def read(words: str) -> list:
         tap("Read everything now")
@@ -852,9 +851,7 @@ def health() -> None:
         time.sleep(5)
         said = adb("logcat", "-d", "-s", "Invented:I").splitlines()[-1]
         launch(3)
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(12)
         return said
 
@@ -876,9 +873,7 @@ def from_guna() -> None:
 
     def ask() -> None:
         launch(3)
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(8)
 
     def entries() -> list:
@@ -927,9 +922,7 @@ def hears() -> bool:
 
 def read_now(wait=8) -> None:
     launch(3)
-    show("Recorder")
-    top()
-    tap("Read everything now")
+    read_all()
     time.sleep(wait)
 
 
@@ -1012,7 +1005,8 @@ def from_the_companion() -> None:
     expect("How each went away is kept as well (R11)", opened and gone.get("1") == "opened" and gone.get("2") == "app", f"{opened} {gone}")
     plays = [(e.get("state"), e.get("title"), e.get("by")) for e in events("phone.playing") if e.get("app") == NEIGHBOUR]
     expect("What plays is kept when it begins and when it stops (R11)", plays[:2] == [("playing", "First tune", "The Examples"), ("paused", "First tune", "The Examples")] and plays[-1][0] == "stopped", plays)
-    log = reads("notices")
+    # Before that there are the looks at the screen when it was connected, which heard nothing of this.
+    log = [r for r in reads("notices") if r[2] >= at]
     expect("The log says how much was heard, and from when to when (T1)", log and all(a <= b for _, a, b, *_ in log) and sum(r[3] for r in log) >= 12 and at - 60_000 < log[0][1] < clock(), log[-3:])
     page("Sources", "Notifications")
     picture("notifications-source")
@@ -1077,14 +1071,14 @@ def timeline() -> None:
     notes.append(f"The first day of a hundred was told after {time.time() - began:.0f} s")
     # Until the older weeks are worked out as well, the page is made anew all the time.
     time.sleep(30)
-    # The life ends at midnight. The day before today is whole, but whoever went to bed late has no night in it yet, and
-    # that hangs on the day of the week on which this runs. The one before that has its night in any case.
-    for _ in range(2):
-        tap("The day before", 5)
-        time.sleep(3)
+    two_days_back()
     words = [n.get("text") for n in nodes()]
     expect("A day is told in lanes (S3)", told and {"Sleep", "Places", "Moving", "People", "Phone", "Heart"} <= set(words), words[:40])
     picture("timeline-day")
+    along_the_day()
+    by_swipe()
+    two_days_back()
+    day = head()
     expect("A sleep is in it", seek(lambda n: is_it(n, "Asleep")))
     picture("timeline-hours")
     opened = tap("Asleep", 3)
@@ -1092,6 +1086,8 @@ def timeline() -> None:
     picture("timeline-sleep")
     sh("input keyevent KEYCODE_BACK")
     time.sleep(1)
+    expect("Back from a page, the timeline is still on the same day (S17)", until(lambda: head() == day, 10), f"{day} {head()}")
+    top()
     opened = seek(lambda n: is_it(n, "Home")) and tap("Home", 3) and tap("Home, all stays", 5)
     expect("A place has a page (S12)", opened and until(lambda: shows("The last stays") and shows("Usually"), 10), [n.get("text") for n in nodes()][:20])
     picture("timeline-place")
@@ -1108,7 +1104,10 @@ def timeline() -> None:
     tap("Month", 5)
     time.sleep(2)
     w, h = size()
-    sh(f"input tap {w // 2} {h // 2}")
+    # The strips lie under the head of the page. Tap the middle of them, where they are.
+    strip = next((n for n in nodes() if (n.get("content-desc") or "").startswith("On average")), None)
+    x, y = centre(strip) if strip is not None else (w // 2, h // 2)
+    sh(f"input tap {x} {y}")
     expect("A strip opens its day (S3)", until(lambda: shows("Hour by hour") or shows("Places"), 15), [n.get("text") for n in nodes()][:20])
     to_timeline()
     marked = tap("Mark this moment", 5) and until(lambda: shows("Marked"), 10) and fill(0, "coffee") and tap("Keep", 5)
@@ -1128,16 +1127,53 @@ def timeline() -> None:
     sh("cmd uimode night no")
     sh(f"am force-stop {APP}")
     launch(8)
-    expect("It opens with what is being recorded now (S5)", until(lambda: shows("Recording now"), 20), [n.get("text") for n in nodes()][:12])
-    expect("And says whether anything is unusual (S5)", seek(says("Your latest figures")), [n.get("text") for n in nodes()][:20])
+    expect("It opens with what is being recorded now (S5)", until(lambda: shows("Recording"), 20), [n.get("text") for n in nodes()][:12])
+    first = until(lambda: shows("The rest of today") and shows("Tomorrow") and shows("Next week"), 20)
+    expect("The first screenful holds the rest of today, tomorrow and next week (S13)", first, [n.get("text") for n in nodes()][:30])
+    expect("And says whether anything is unusual (S5)", seek(says("Against your usual days")), [n.get("text") for n in nodes()][:20])
     picture("now-figures")
     portrait()
+    findings()
     calm()
     expect("No crash in the timeline", not crashes(), crashes()[:2500])
 
 
 # Pages that are looked at one by one: the picture's name, the tab, the texts to tap, and a text that must then be there.
-CALM: list[tuple[str, str, tuple[str, ...], str]] = []
+CALM: list[tuple[str, str, tuple[str, ...], str]] = [
+    ("now", "Now", (), "Recording"),
+    ("tomorrow", "Now", ("Tomorrow",), "Your usual range"),
+    ("next-week", "Now", ("Next week",), "Your usual range"),
+    ("day", "Timeline", ("Day",), "Phone"),
+    ("week", "Timeline", ("Week",), "On average"),
+    ("month", "Timeline", ("Month",), "On average"),
+    ("portrait", "Portrait", (), "What Aniki understands so far"),
+    ("people", "Portrait", ("People",), "The last 26 weeks. Only from calls and messages with you"),
+    ("everybody", "Portrait", ("People", "Everybody"), "Last on "),
+    ("listening", "Portrait", ("Listening and watching",), "The last 7 days, compared with the 4 weeks before"),
+    ("gives-away", "Portrait", ("What gives you away",), "What each source tells about you, alone or missing"),
+    ("findings", "Findings", (), "What goes with what on your days, and what was different"),
+    ("recorder", "Recorder", (), "Recording"),
+    ("sources", "Recorder", ("Sources",), "Where things come from."),
+    ("what-was-read", "Recorder", ("What was read",), "Every time Aniki looked somewhere"),
+    ("gaps", "Recorder", ("Gaps",), "When Aniki didn't record, in the last 7 days."),
+    ("battery", "Recorder", ("Battery",), "What Aniki takes from the battery"),
+    ("storage", "Recorder", ("Storage",), "How much room the ledger takes"),
+    ("backup", "Recorder", ("Backup",), "A copy for when this phone is lost."),
+    ("lock", "Recorder", ("Lock",), "A lock against others."),
+    ("files", "Recorder", ("Files you added",), "What came from files."),
+    ("checks-and-tests", "Recorder", ("Checks and tests",), "How well Aniki records on this phone"),
+    ("rights", "Recorder", ("Every right, one by one",), "What Aniki's apps have"),
+    ("app-use", "Portrait", ("The phone", "App use over the months"), "Hours a day. Android counts in stretches of 30 days"),
+]
+
+
+# With nothing in the ledger, no line leads to these.
+FILLED = {"everybody", "app-use"}
+
+# And these say something else then. Of the timeline's pages, the words beside the four choices are looked at.
+BARE = {"tomorrow": "Nothing is known of it yet.", "next-week": "Nothing is known of it yet.", "day": "", "week": "", "month": ""}
+
+TABS = {"Now", "Timeline", "Portrait", "Findings", "Recorder", "Day", "Week", "Month", "Year"}
 
 
 def calm() -> None:
@@ -1145,6 +1181,108 @@ def calm() -> None:
         opened = page(tab, *taps)
         expect(f"The page {name} opens", opened and until(lambda: shows(text), 10), [n.get("text") for n in nodes()][:30])
         picture(name)
+        whole(name)
+
+
+def with_nothing() -> None:
+    """Each page opens and says something with nothing allowed, and none asks for anything (G3, S14)."""
+    launch(3)
+    typed = {}
+    for name, tab, taps, text in CALM:
+        if name in FILLED:
+            continue
+        opened = page(tab, *taps)
+        text = BARE.get(name, text)
+        words = until(lambda: any(text in w for w in (n.get("text") or "" for n in nodes()) if w and w not in TABS), 15)
+        expect(f"With nothing allowed the page {name} opens and says something (G3)", opened and words, [n.get("text") for n in nodes()][:30])
+        picture(f"bare-{name}")
+        now = nodes()
+        if name == "now":
+            buttons = [described(n) for n in now if n.get("class") == "android.widget.Button"]
+            expect("With nothing allowed, no button stands on the first screenful of Now (S14)", not buttons, buttons)
+        if any(n.get("class") == "android.widget.EditText" for n in now):
+            typed[name] = [described(n) for n in now if n.get("class") == "android.widget.EditText"]
+    expect("None of these pages has a field to fill in (S14)", not typed, typed)
+    expect("No crash on a page with nothing allowed (G3)", not crashes(), crashes()[:1500])
+
+
+def edges(node) -> tuple:
+    return tuple(map(int, re.findall(r"-?\d+", node.get("bounds"))))
+
+
+def described(node) -> str:
+    """What is said of a node by itself or by what it holds."""
+    return " ".join(w for n in node.iter("node") for w in (n.get("content-desc"), n.get("text")) if w)
+
+
+def whole(name: str) -> None:
+    """No text is cut, and whatever can be tapped has a name and room for a finger (S11)."""
+    wide, _ = size()
+    dp = int(re.findall(r"\d+", sh("wm density").splitlines()[-1])[-1]) / 160
+    cut, bare, small = set(), set(), set()
+    for turn in range(2):
+        if turn:
+            scroll()
+        now = nodes()
+        around = {id(child): n for n in now for child in n}
+
+        def halved(n) -> bool:
+            """Whether it reaches to the edge of a list that it lies in, or beyond it, where it goes on."""
+            box, outer = edges(n), around.get(id(n))
+            while outer is not None:
+                if outer.get("scrollable") == "true":
+                    frame = edges(outer)
+                    # A lazy row doesn't say which way it goes, but it is low.
+                    sideways = "Horizontal" in (outer.get("class") or "") or frame[3] - frame[1] < 120 * dp
+                    first, last = (0, 2) if sideways else (1, 3)
+                    if box[first] <= frame[first] + 2 or box[last] >= frame[last] - 2:
+                        return True
+                outer = around.get(id(outer))
+            return False
+
+        for n in now:
+            box = edges(n)
+            if n.get("text") and not halved(n) and (box[3] - box[1] < 8 * dp or box[0] <= 0 or box[2] >= wide):
+                cut.add(f"{n.get('text')[:40]} {box}")
+            if n.get("clickable") == "true" and not halved(n):
+                if not described(n):
+                    bare.add(f"{n.get('class')} {box}")
+                beside = box[0] <= 0 or box[2] >= wide
+                if box[3] - box[1] < 48 * dp - 2 or box[2] - box[0] < 48 * dp - 2 and not beside:
+                    small.add(f"{described(n)[:40]} {box}")
+    expect(f"No text is cut on {name} (S11)", not cut, sorted(cut))
+    expect(f"Whatever can be tapped on {name} has a name (S11)", not bare, sorted(bare))
+    expect(f"Whatever can be tapped on {name} has room for a finger (S11)", not small, sorted(small))
+
+
+def findings() -> None:
+    """The tab says what stands, or why nothing does yet (S9)."""
+    opened = show("Findings") and until(lambda: shows("Standing"), 20)
+    says_so = any(map(shows, ("Aniki needs at least four weeks of days", "Nothing stands yet.", "That happens while the phone is on the charger."))) or any(find(w) is not None for w in ("Quite sure", "Fairly sure", "Losing ground"))
+    expect("Findings says what stands, or why nothing does (S9)", opened and says_so, [n.get("text") for n in nodes()][:30])
+    line = next((n for n in nodes() if n.get("clickable") == "true" and any(w in described(n) for w in ("Quite sure", "Fairly sure", "Losing ground"))), None)
+    if line is not None:
+        sh("input tap {} {}".format(*centre(line)))
+        expect("A finding opens and says how sure it is (S9)", until(lambda: shows("How sure"), 15), [n.get("text") for n in nodes()][:30])
+        picture("finding")
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(2)
+    expect("And that it doesn't say why (S9)", seek(says("It says what goes together, not why.")), [n.get("text") for n in nodes()][:30])
+    # The weeks have their dates for a name, so the first of them is found by what it looks like.
+    weeks = show("Findings") and seek(lambda n: is_it(n, "Week by week")) and tap("Week by week", 3)
+    a_week = lambda n: re.fullmatch(r"\w+ \d+(, \d+)? to \w+ \d+(, \d+)?", n.get("text") or "")  # noqa: E731
+    opened = weeks and seek(a_week) and tap_on(a_week)
+    expect("A week has a page (S23)", opened and until(lambda: shows("From Monday to Sunday"), 15), [n.get("text") for n in nodes()][:30])
+    picture("a-week")
+    whole("a-week")
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    expect("Back from it, the fold is still open (S23)", until(lambda: any(map(a_week, nodes())) or seek(a_week), 10), [n.get("text") for n in nodes()][:30])
+    sh("cmd uimode night yes")
+    time.sleep(3)
+    show("Findings")
+    picture("findings-dark")
+    sh("cmd uimode night no")
 
 
 def made(file="made.db") -> dict:
@@ -1169,6 +1307,8 @@ def portrait() -> None:
     sh(f"am force-stop {APP}")
     began = time.time()
     launch(5)
+    # The dots of a sentence have words, and the percentage is behind them.
+    sure = lambda node: any(word in (node.get("text") or "") for word in ("Quite sure", "Fairly sure", "Not sure"))  # noqa: E731
     # The register is what the tests of the engine check. Here it is enough that no more results come.
     seen, still = {}, 0
     while time.time() - began < 900 and still < 3:
@@ -1181,13 +1321,21 @@ def portrait() -> None:
     expect("On the charger the methods are worked out (E7)", len(seen) > 160 and count["RUNS"] > 60, dict(count))
     expect("None of them breaks (E18)", seen and not count["BROKE"], [f"{m}: {trouble}" for m, (standing, trouble) in seen.items() if standing == "BROKE"])
     show("Now")
-    told = show("Portrait") and until(lambda: shows("What Aniki understands so far"), 30) and seek(says("% sure"))
+    told = show("Portrait") and until(lambda: shows("What Aniki understands so far"), 30) and seek(sure) and tap_on(sure) and (until(lambda: shows("% sure"), 5) or seek(says("% sure")))
     expect("Portrait says something, and how sure it is (S6)", told, [n.get("text") for n in nodes()][:30])
     top()
     picture("portrait-filled")
     for i in range(1, 4):
         scroll(2)
         picture(f"portrait-filled-{i}")
+    sh("cmd uimode night yes")
+    time.sleep(3)
+    show("Portrait")
+    top()
+    picture("portrait-filled-dark")
+    sh("cmd uimode night no")
+    time.sleep(3)
+    show("Portrait")
     top()
     opened = tap("How it is worked out", 2) or seek(lambda n: is_it(n, "How it is worked out")) and tap("How it is worked out", 5)
     opened = opened and seek(lambda n: is_it(n, "Your sleep through the week")) and tap("Your sleep through the week", 5)
@@ -1197,7 +1345,7 @@ def portrait() -> None:
     show("Now")
     show("Portrait")
     top()
-    opened = seek(says("% sure")) and tap_on(says("% sure")) and (until(lambda: shows("That's wrong"), 5) or seek(says("That's wrong")))
+    opened = seek(sure) and tap_on(sure) and (until(lambda: shows("That's wrong"), 5) or seek(says("That's wrong")))
     expect("What is behind a sentence is one tap away (S6)", opened, [n.get("text") for n in nodes()][:30])
     picture("a-sentence")
     expect("And it can be called wrong (B4)", opened and tap("That's wrong", 5) and until(lambda: (last("said.verdict") or {}).get("verdict") == "wrong", 10), last("said.verdict"))
@@ -1273,9 +1421,10 @@ def two_versions() -> None:
     """Two versions of everything, side by side in one place, and a mark elsewhere (V6). By now a mark, a table and a conversation were entered."""
     to_timeline()
     tap("Day", 5)
-    tap("The day before", 5)
     apart = "≠ Your entries change something here"
-    told = until(lambda: shows(apart), 90) and tap(apart, 5) and until(lambda: shows("The two versions differ here in"), 15)
+    # What was entered is of today by the clock. Whether that is the day on top or the one before depends on when the invented life got up.
+    told = until(lambda: shows(apart), 60) or tap("The day before", 5) and until(lambda: shows(apart), 90)
+    told = told and tap(apart, 5) and until(lambda: shows("The two versions differ here in"), 15)
     expect("A day says that the two versions differ, and then in what (V6)", told, [n.get("text") for n in nodes()][:30])
     picture("versions-of-a-day")
     to_timeline()
@@ -1283,10 +1432,13 @@ def two_versions() -> None:
     expect("The devices alone know nobody who is only in a file (V4)", alone, [n.get("text") for n in nodes()][:30])
     picture("versions-of-a-person")
     to_timeline()
-    expect("What is being recorded now is told (S5)", show("Now") and until(lambda: shows("Recording now") and shows("Where you are"), 30), [n.get("text") for n in nodes()][:30])
+    expect("What is being recorded now is told (S5)", show("Now") and until(lambda: shows("Recording"), 30), [n.get("text") for n in nodes()][:30])
     picture("now")
     scroll(1)
     picture("now-further-down")
+    opened = seek(lambda n: is_it(n, "What came in last")) and not shows("Where you are") and tap("What came in last", 5) and seek(says("Where you are"))
+    expect("Where you are is only seen after a tap on What came in last (S5)", opened, [n.get("text") for n in nodes()][:30])
+    picture("now-what-came-in")
     seek(lambda n: is_it(n, "Ask a question")) and tap("Ask a question")
     asked = fill(0, "How long did I sleep last week?") and tap("Ask", 5) and until(lambda: shows("Asleep at night: the middle of"), 20)
     expect("A question is answered from the ledger (S7)", asked, [n.get("text") for n in nodes()][:20])
@@ -1295,7 +1447,19 @@ def two_versions() -> None:
     expect("What isn't understood is said (S7)", asked, [n.get("text") for n in nodes()][:20])
     sh("input keyevent KEYCODE_BACK")
     to_timeline()
-    expect("The page of what Aniki understands has something from the first days (S6)", show("Portrait") and until(lambda: shows("so Aniki calls it home"), 60), [n.get("text") for n in nodes()][:30])
+    # It is one of the three sentences at the top, or it stands under its area.
+    home = "so Aniki calls it home"
+
+    def at_home() -> bool:
+        # The three at the top can change while this goes down the page, so it is looked for from the top each time, and the area is opened only when it is closed.
+        top()
+        if seek(says(home)):
+            return True
+        top()
+        return seek(lambda n: is_it(n, "Home and places")) and tap("Home and places", 5) and seek(says(home))
+
+    told = show("Portrait") and until(at_home, 90)
+    expect("The page of what Aniki understands has something from the first days (S6)", told, [n.get("text") for n in nodes()][:30])
     picture("portrait")
     both = seek(lambda n: is_it(n, "With and without your entries")) and tap("With and without your entries", 5) and until(lambda: shows("Days that differ"), 60)
     expect("Both versions stand side by side in one place (V6)", both, [n.get("text") for n in nodes()][:30])
@@ -1323,6 +1487,68 @@ def moments() -> None:
     opened = seek(lambda n: is_it(n, "Asleep")) and tap("Asleep", 3) and seek(lambda n: is_it(n, "What else was going on then")) and tap("What else was going on then", 5)
     expect("And one moment tells everything at once (S3)", opened and until(lambda: shows("Everything that Aniki has for this moment"), 15), [n.get("text") for n in nodes()][:30])
     picture("one-moment")
+
+
+def two_days_back() -> None:
+    """The life ends at midnight. The day before today is whole, but whoever went to bed late has no night in it yet, and
+    that hangs on the day of the week on which this runs. The one before that has its night in any case."""
+    show("Now")
+    to_timeline()
+    for _ in range(2):
+        tap("The day before", 5)
+        time.sleep(3)
+
+
+def along_the_day() -> None:
+    """A finger along the lanes reads the day out and opens the moment where it is lifted. One that goes upwards scrolls (S17)."""
+    def lane():
+        return next((n for n in nodes() if (n.get("content-desc") or "").startswith("Places: ")), None)
+
+    node = lane()
+    if node is None:
+        expect("The lanes can be found (S17)", False, [n.get("content-desc") for n in nodes()][:30])
+        return
+    x0, _, x1, _ = map(int, re.findall(r"-?\d+", node.get("bounds")))
+    _, y = centre(node)
+    wide = x1 - x0
+    finger = subprocess.Popen(["adb", "shell", f"input swipe {x0 + wide // 5} {y} {x0 + wide * 3 // 5} {y} 6000"])
+    time.sleep(3)
+    picture("timeline-finger")
+    finger.wait(timeout=60)
+    expect("A finger along the lanes ends on the page of a moment (S17)", until(lambda: shows("15 minutes before"), 15), [n.get("text") for n in nodes()][:20])
+    sh("input keyevent KEYCODE_BACK")
+    until(lambda: lane() is not None, 10)
+    sh(f"input swipe {x0 + wide // 2} {y} {x0 + wide // 2} {y - 400} 600")
+    time.sleep(1.5)
+    after = lane()
+    moved = after is None or centre(after)[1] < y - 50
+    expect("A finger that goes upwards from the lanes scrolls the page (S17)", moved and not shows("15 minutes before"), f"{y} {after is not None and centre(after)}")
+    top()
+
+
+def head() -> list:
+    """What stands above the timeline: which day, week or month it is."""
+    words = [n.get("text") for n in nodes() if n.get("text")]
+    return words[:words.index("Day")] if "Day" in words else words[:3]
+
+
+def by_swipe() -> None:
+    """A finger sideways on the page goes to the next day, and one on something that scrolls sideways by itself doesn't (S17)."""
+    w, h = size()
+    here = head()
+    tap("The day before", 5)
+    before = until(lambda: head() != here and head(), 10)
+    title = next((n for n in nodes() if n.get("text") == (before or here)[0]), None)
+    y = centre(title)[1] if title is not None else h // 8
+    sh(f"input swipe {w * 4 // 5} {y} {w // 5} {y} 400")
+    expect("A swipe on the head of the page brings back the day after (S17)", before and until(lambda: head() == here, 10), f"{here} {before} {head()}")
+    chip = find("Everything") if seek(lambda n: is_it(n, "Everything")) else None
+    if chip is not None:
+        y = centre(chip)[1]
+        sh(f"input swipe {w * 4 // 5} {y} {w // 5} {y} 400")
+        time.sleep(1.5)
+    top()
+    expect("A swipe along the kinds of things changes neither the date nor the page (S17)", chip is not None and head() == here, f"{here} {head()}")
 
 
 def to_timeline() -> None:
@@ -1490,8 +1716,7 @@ def exports() -> None:
     """Exports of Samsung Health: the first by hand, the next by themselves."""
     launch(3)
     show("Sources")
-    top()
-    expect("There is a button for the folder of the export", tap("Choose"))
+    expect("There is a button for the folder of the export", seek(lambda n: is_it(n, "Choose")) and tap("Choose"))
     time.sleep(4)
     picture("export-folder")
     there = bool(until(lambda: shows("samsunghealth_test") or shows("Samsung Health"), 10))
@@ -1503,8 +1728,7 @@ def exports() -> None:
     expect("The export is read (H2)", len(nights) == 3, f"{standing().get('export')} {nights} {found}")
     expect("Each row comes with its finer detail (H3)", nights and all("rmssd" in n.get("detail", {}).get("binning_data", "") for n in nights), nights[:1])
     expect("What nobody knows is kept or listed (H3)", len(events("samsung.new.thing")) == 1 and found.get("unread") == ["readme.html"], found)
-    show("Recorder")
-    top()
+    show("Files you added")
     told = until(lambda: shows("The newest is from") and shows("It covers"), 10) or (scroll(1), shows("The newest is from") and shows("It covers"))[1]
     expect("The screen says how old it is and what it covers (H5)", told)
     picture("export-read")
@@ -1707,15 +1931,15 @@ def low_battery() -> None:
     """The battery runs low, and fills again (B4)."""
     sh("dumpsys battery unplug")
     launch(3)
-    show("Recorder")
-    top()
     for level, pace, words in ((15, "sparing", "Slowed down"), (8, "bare", "almost empty")):
         sh(f"dumpsys battery set level {level}")
         time.sleep(2)
         tap("OK", 2)  # Android's own warning
-        tap("Read everything now")
+        read_all()
         got = until(lambda: last("recorder.pace").get("pace") == pace, 20)
         expect(f"At {level}% it slows down and writes it down (B4)", got, events("recorder.pace")[-3:])
+        show("Recorder")
+        top()
         expect(f"At {level}% the screen says so (B4)", until(lambda: shows(words), 10))
         picture(f"battery-at-{level}")
     sh("dumpsys battery set level 15")
@@ -1820,7 +2044,7 @@ def backed_up() -> None:
     """Chooses a passphrase and a folder the way its owner would, then puts the files together again on this computer."""
     os.environ["ANIKI_PASSPHRASE"] = WORDS
     launch(3)
-    show("Backup and lock")
+    show("Backup")
     time.sleep(3)
     expect("Without a passphrase there is no backup (L12)", tap("Choose a passphrase") and not shows("Pick a folder"))
     time.sleep(2)
@@ -1904,7 +2128,7 @@ def backed_up() -> None:
     ends = [run[4] for run in lives()]
     expect("A run ends where the clock was moved (L4)", "the clock was moved" in ends, ends)
     launch(3)
-    show("Backup and lock")
+    show("Backup")
     time.sleep(3)
     tap("Try the passphrase")
     time.sleep(1)
@@ -1934,16 +2158,85 @@ def backed_up() -> None:
     picture("backup-failed")
 
 
+def widget() -> None:
+    """The day on a home screen (S24). The small test app plays the home screen, because those of simulated phones differ."""
+    adb("install", "-r", str(Path(APK).with_name("neighbour.apk")), check=True)
+    sh(f"appwidget grantbind --package {NEIGHBOUR} --user 0")
+
+    def wall() -> None:
+        awake()
+        sh(f"am force-stop {NEIGHBOUR}")
+        sh(f"am start -W -n {NEIGHBOUR}/.Wall")
+        time.sleep(2)
+
+    def strips() -> list:
+        return [n for n in nodes() if (n.get("content-desc") or "").startswith(("Today so far", "Nothing is known of today"))]
+
+    def written() -> list:
+        return [n for n in nodes() if n.get("text")]
+
+    def high_letters() -> int:
+        """How high the time stands on the larger one. The sentence takes the room there is, whatever its letters."""
+        return max([edges(n)[3] - edges(n)[1] for n in written() if re.match(r"\d{1,2}:\d\d", n.get("text"))], default=0)
+
+    def beside() -> int:
+        """How light the widget's own ground is, just left of its strip, from 0 to 255."""
+        left, top, _, bottom = edges(strips()[0])
+        raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout
+        wide, high = int.from_bytes(raw[:4], "little"), int.from_bytes(raw[4:8], "little")
+        at = len(raw) - wide * high * 4 + ((top + bottom) // 2 * wide + left - 8) * 4
+        return sum(raw[at:at + 3]) // 3
+
+    launch(4)
+    wall()
+    drawn = until(lambda: len(strips()) == 2, 60)
+    expect("The widget shows the day in one row and in two (S24)", drawn, [described(n) for n in nodes()][:3])
+    picture("widget")
+    ground, tall = beside(), high_letters()
+    sh("cmd uimode night yes")
+    time.sleep(3)
+    wall()
+    expect("It is dark when the phone is (S24)", until(lambda: len(strips()) == 2, 20) and beside() < 100 < ground, (ground, beside()))
+    picture("widget-dark")
+    sh("cmd uimode night no")
+    sh("settings put system font_scale 2.0")
+    wall()
+    large = until(lambda: len(strips()) == 2, 20) and high_letters()
+    expect("Its letters are larger when the phone's are (S24, S11)", large and large > tall, (tall, large))
+    picture("widget-large")
+    sh("settings put system font_scale 1.0")
+    wall()
+    for strip in strips()[:1]:
+        sh("input tap {} {}".format(*centre(strip)))
+    expect("A tap on it opens Aniki (S24)", until(lambda: shows("Recording"), 20), [n.get("text") for n in nodes()][:12])
+    notes.append(f"A PIN for the widget: {sh(f'locksettings set-pin {PIN}')}")
+    # Aniki's lock is on from the start, but counts only now that the phone has one. The next round draws it again.
+    wall()
+    look()
+    shut = until(lambda: not strips() and [n.get("text") for n in written()] == ["Open Aniki"] * 2, 60, 5)
+    expect("With Aniki's lock on it says Open Aniki and nothing else (S24, P1)", shut, [described(n) for n in written()])
+    picture("widget-locked")
+    notes.append(sh(f"locksettings clear --old {PIN}"))
+    expect("No crash in the widget (S24)", not crashes(), crashes()[:1500])
+
+
 def readable() -> None:
     """The screens in the dark and with large letters (S11)."""
     sh("cmd uimode night yes")
     sh("settings put system font_scale 1.5")
     launch(6)
     picture("dark-and-large")
-    for page in ("Sources", "Backup and lock", "Checks"):
-        expect(f"In the dark and with large letters {page} can be reached (S11)", show(page))
-        picture(f"dark-{page.lower().replace(' ', '-')}")
-    show("Recorder")
+    for name in ("Sources", "Backup", "Checks and tests"):
+        expect(f"In the dark and with large letters {name} can be reached (S11)", show(name))
+        picture(f"dark-{name.lower().replace(' ', '-')}")
+    for scale, some in (("1.5", ("Now", "Timeline", "Portrait", "Findings", "Recorder", "People")), ("2.0", ("Now", "Recorder"))):
+        sh(f"settings put system font_scale {scale}")
+        launch(6)
+        for name in some:
+            opened = page("Portrait", name) if name == "People" else page(name)
+            expect(f"With letters {scale} times as large {name} can be reached (S11)", opened)
+            picture(f"dark-{scale.replace('.', '-')}-{name.lower()}")
+            whole(f"{name} with letters {scale} times as large")
     expect("No crash in the dark and with large letters (S11)", not crashes(), crashes()[:1500])
     sh("settings put system font_scale 1.0")
     sh("cmd uimode night no")
@@ -1972,10 +2265,10 @@ def withdrawn_one_by_one() -> None:
         expect(f"Without {permission} the rest goes on (G4)", fine, f"back: {came}, {source}: {now.get(source)}, failing: {others}, {crashes()[:600]}")
         if permission == "READ_CALENDAR":
             launch(5)
-            show("Recorder")
-            top()
+            # What could still be allowed stands at the top of this page.
+            opened = show("Sources") and until(lambda: shows("Where things come from"), 10)
             asked = shows("Read the calendar") or (scroll(1), shows("Read the calendar"))[1]
-            expect("What was taken back in Android is not asked for again (T4)", not asked)
+            expect("What was taken back in Android is not asked for again (T4)", opened and not asked)
         sh(f"pm grant {APP} android.permission.{permission}")
     launch(5)
 
@@ -2060,8 +2353,7 @@ def restarted() -> None:
     quiet = [d for d, *_ in reads()[log:] if d in ("health_connect", "calendar", "call_list", "usage_log")]
     expect("What is kept elsewhere waits until the phone has started up", not quiet, quiet)
     launch(3)
-    show("Recorder")
-    top()
+    show("What was read")
 
     def again() -> bool:
         tap("Read everything now")
@@ -2107,7 +2399,7 @@ def brought_back() -> None:
         if file.name.endswith(".age"):
             adb("push", str(file), "/sdcard/Documents/Old/", check=True)
     launch(8)
-    show("Backup and lock")
+    show("Backup")
     time.sleep(3)
     seek(lambda n: is_it(n, "Choose a passphrase"))
     tap("Choose a passphrase")
@@ -2282,9 +2574,7 @@ def ask_for_a_position() -> None:
     place(51.4779, 0.0)
     launch(8)
     for _ in range(3):
-        show("Recorder")
-        top()
-        tap("Read everything now")
+        read_all()
         time.sleep(5)
         place(51.4779, 0.0)
         time.sleep(5)
@@ -2400,10 +2690,10 @@ PARTS = {
         install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
         nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, reader_taken_away, companion_taken_away,
     ],
-    "tells": [install, over_the_last, photos, weathers, timeline],
+    "tells": [install, over_the_last, photos, weathers, timeline, widget],
     "reports": [install, reports],
     "lives": [
-        install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
+        install, with_nothing, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted, brought_back,
     ],
 }
