@@ -110,20 +110,33 @@ class Contacts(private val namesakes: Namesakes) : Errand(
  * those in the ledger, and for people who are left out, of whom nothing goes there, a note beside the owner's choice.
  */
 class Namesakes(private val prefs: Prefs, private val ledger: Ledger) {
-    private class Worked(val out: Set<String>, val newest: Long?, val all: Set<String>)
+    private class Worked(val out: Set<String>, val newest: Long?, val alike: Map<String, Set<String>>, val all: Set<String>)
 
     private var worked: Worked? = null
+
+    /** What the note said of those who were taken in again. It is never stored, and there for whoever changes their mind: the contacts are asked only once a day. */
+    private var lately = emptyMap<String, Set<String>>()
 
     /** What is left out of the sources, people with everything they go by. */
     fun without(part: Part): Set<String> = prefs.without(part).let { if (part == Part.PERSON && it.isNotEmpty()) all(it) else it }
 
     fun leftOut() = LeftOut(without(Part.PERSON), ::sameNumber)
 
+    /** Those of [who], one person's names and numbers, that are still theirs. A number can be somebody else's by now. */
+    fun theirs(who: List<String>): List<String> = Contact.alike(who.toSet(), Contacts.kept(ledger), ::sameNumber).let { now -> who.filter { it in now } }
+
+    /** Those of the owner's choices by which somebody in [who] is left out. All of them have to go before anything of theirs is kept again. */
+    fun chosen(who: Collection<String>): Set<String> {
+        val alike = prefs.alike
+        return prefs.without(Part.PERSON).filterTo(HashSet()) { one -> LeftOut(alike[one].orEmpty() + one, ::sameNumber).let { out -> who.any { it in out } } }
+    }
+
     @Synchronized
     private fun all(out: Set<String>): Set<String> {
         val newest = ledger.newest(Contacts.STREAM)?.id
-        worked?.takeIf { it.out == out && it.newest == newest }?.let { return it.all }
-        return note(out, Contacts.kept(ledger)).also { worked = Worked(out, newest, it) }
+        // The note goes when nobody is left out any more, and has to be written anew when somebody is again.
+        worked?.takeIf { it.out == out && it.newest == newest && it.alike == prefs.alike }?.let { return it.all }
+        return note(out, Contacts.kept(ledger)).also { worked = Worked(out, newest, prefs.alike, it) }
     }
 
     /** Takes from [contacts] by what else those go who are left out. */
@@ -138,7 +151,8 @@ class Namesakes(private val prefs: Prefs, private val ledger: Ledger) {
     private fun note(out: Set<String>, contacts: List<Contact>): Set<String> {
         val before = prefs.alike
         // Somebody who got another name in the contacts is still known by the number they had.
-        val now = out.associateWith { who -> Contact.alike(before[who].orEmpty() + who, contacts, ::sameNumber) - who }.filterValues { it.isNotEmpty() }
+        val now = out.associateWith { who -> Contact.alike((before[who] ?: lately[who]).orEmpty() + who, contacts, ::sameNumber) - who }.filterValues { it.isNotEmpty() }
+        lately = lately - out + now
         if (now != before) prefs.alike = now
         return out + now.values.flatten()
     }

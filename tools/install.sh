@@ -124,6 +124,6 @@ fi
 on shell am start -n "$app/.MainActivity" >/dev/null
 left=Two; [ -z "$reads" ] || left=Three
 say "Done. $left things are left:
-1. In Aniki, go through what stands under \"To record more\". Health Connect and a few others only take a yes on the phone.
+1. In Aniki, go through what stands under Recorder, Sources, \"To record more\". Health Connect and a few others only take a yes on the phone.
 2. Switch Settings, Developer options off again. Some bank apps won't work while they are on, and Aniki doesn't need them any more."
 [ -z "$reads" ] || echo "3. If you want the reader: in Aniki, Recorder, Text on the screen."

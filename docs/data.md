@@ -10,6 +10,7 @@ Written from `Streams.kt`; change it there. Times are UTC milliseconds with the 
 | `recorder.cost` | event | What each source took from the battery since the last entry, by the recorder's own estimate, and what Android counted for the app |  |
 | `recorder.note` | event | Anything the recorder had to work around |  |
 | `recorder.erased` | event | Something was taken out of the ledger by its owner. How many entries there were, their numbers, and prints by which an import is known again, but not what it was |  |
+| `recorder.blank` | event | From when to when nothing is known any more, of everything or of one `source`, because its owner erased it. Without it, silence while the recorder was up would read as nothing having happened |  |
 | `said.mark` | event | A moment, with a word if there is one. Said again for the same moment, the last word holds. `gone` takes it back |  |
 | `said.name` | event | A name for a place, with where it is. It is a label and changes nothing that is worked out |  |
 | `said.wrong` | event | A stretch of time that Aniki got wrong, by its kind and its beginning. `wrong` is false when that is taken back |  |

@@ -95,7 +95,7 @@ jobs:
     needs: test
     if: ${{ github.ref != 'refs/heads/main' && (contains(github.event.head_commit.message, '[look]') || contains(github.event.head_commit.message, '[reports]')) || !startsWith(github.event.head_commit.message, 'WIP') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/build-')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:

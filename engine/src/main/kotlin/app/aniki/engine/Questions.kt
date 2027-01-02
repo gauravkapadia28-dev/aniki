@@ -68,11 +68,17 @@ sealed interface Answer {
 
     /** How [one] differs from [other]. */
     class Differ(val one: Stretch, val other: Stretch, val all: List<Difference>) : Answer
+
+    /** What goes with [measure]. Whoever asks looks that up among the findings. */
+    class Goes(val measure: Measure) : Answer
+
+    /** Whether [one] and [other] go together. */
+    class Two(val one: Measure, val other: Measure) : Answer
 }
 
 /**
- * Answers questions that are typed (S7). It knows three kinds of them: when, how much or how often, and how these days
- * differ from those. A question is taken apart by its words. Every word has to have a place, or there is no answer.
+ * Answers questions that are typed (S7). It knows four kinds of them: when, how much or how often, how these days
+ * differ from those, and what goes with what. A question is taken apart by its words. Every word has to have a place, or there is no answer.
  */
 class Questions(private val register: Register, private val known: Known, private val names: () -> List<Named> = { emptyList() }) {
     private val days by lazy { known.days }
@@ -81,6 +87,7 @@ class Questions(private val register: Register, private val known: Known, privat
     fun ask(question: String): Answer {
         val said = Said(plain(question))
         if (said.rest.isBlank() || days.isEmpty()) return Answer.Unknown()
+        links(said.rest)?.let { return it }
         val differs = DIFFER.containsMatchIn(said.rest)
         val night = NIGHT.containsMatchIn(said.rest)
         val found = Dates(today).find(said, differs)
@@ -218,6 +225,29 @@ class Questions(private val register: Register, private val known: Known, privat
         return Difference(measure, x, y, x.map { it.value!! }.median(), y.map { it.value!! }.median(), false, 0) to Chance.of(x, y)
     }
 
+    // What goes with what
+
+    /** Null when the question is another one. */
+    private fun links(text: String): Answer? {
+        GOES.find(text)?.let { m ->
+            val (measure, left) = measured(m.groupValues[1])
+            return if (measure == null) Answer.Unknown(left) else Answer.Goes(measure)
+        }
+        val (_, first, second) = TWO.firstNotNullOfOrNull { it.find(text) }?.groupValues ?: return null
+        val (one, left) = measured(first)
+        val (other, more) = measured(second)
+        if (one == null || other == null) return Answer.Unknown(left + more)
+        // Two names of one measure ask about that one.
+        return if (one.id == other.id) Answer.Goes(one) else Answer.Two(one, other)
+    }
+
+    /** The measure that some words mean, or the words that nobody could make anything of. */
+    private fun measured(text: String): Pair<Measure?, List<String>> = when (val best = best(text.split(' ')) { if (it is Target.Of) 0 else null }) {
+        is Best.One -> (best.target as Target.Of).measure to emptyList()
+        is Best.Several -> null to emptyList()
+        is Best.None -> null to best.left
+    }
+
     // What a question is about
 
     private sealed interface Target {
@@ -318,6 +348,8 @@ class Questions(private val register: Register, private val known: Known, privat
         private val ADDED = setOf(Take.SUM, Take.COUNT)
 
         private val DIFFER = Regex("\\b(differ|differs|differed|different|difference|differences|compare|compared|versus|vs)\\b")
+        private val GOES = Regex("^what (?:goes with|comes with|depends on|affects) (.+)$")
+        private val TWO = listOf(Regex("^(?:do|does) (.+?) go with (.+)$"), Regex("^(?:is|are) (.+?) linked to (.+)$"), Regex("^what (?:do|does) (.+?) have to do with (.+)$"))
         private val AGO = Regex("\\bhow (long|many days) (ago|since|is it since|has it been since|is it that)\\b")
         private val WHEN = Regex("\\b(when|what day|which day|what time|at what time)\\b")
         private val OFTEN = Regex("\\bhow (often|frequently|many (times|days|nights|mornings|evenings))\\b")

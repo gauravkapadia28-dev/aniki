@@ -179,7 +179,7 @@ class Scribe(
         if (!busy.compareAndSet(false, true)) return false
         try {
             val go = { if (!may()) throw TimeUp() }
-            val question = ledger.lastOf("said.question")
+            val question = ledger.lastOf(QUESTION)
             // The one that is further behind goes first, so that a night that is cut short doesn't leave it behind for ever.
             for (side in Side.entries.sortedBy { made.of(it).found()?.finished ?: Long.MIN_VALUE }) {
                 val kept = made.of(side)
@@ -234,7 +234,7 @@ class Scribe(
         val table = Table.of(known, register.on(side).measures) ?: return Found(0, -1, emptyList(), emptyList(), null, 0)
         val events = Dated.of(known, table, changes(kept.zones()))
         val cases = CaseBook.of(table, known, register.on(side).cases, go = go)
-        return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, emptyList(), events, check, go, cases)
+        return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, if (side == Side.WITH) saved(ledger) else emptyList(), events, check, go, cases)
     }
 
     /** New devices and updates, each on the date from which the ledger has it (E16). A security patch alone is none. */

@@ -48,7 +48,10 @@ class Eraser(private val ledger: Ledger) {
 
     /** Everything that a source has brought. [brings] are its streams, as its doors name them. */
     fun source(brings: List<String>): Picked =
-        Picked(ledger.names().filter { name -> brings.any { it == name || it.endsWith(".*") && name.startsWith(it.dropLast(1)) } }.flatMapTo(HashSet()) { ledger.numbers(it) })
+        Picked(names(brings).flatMapTo(HashSet()) { ledger.numbers(it) })
+
+    /** The streams in the ledger that [brings] stands for. */
+    fun names(brings: List<String>): List<String> = ledger.names().filter { name -> brings.any { it == name || it.endsWith(".*") && name.startsWith(it.dropLast(1)) } }
 
     /**
      * Whatever tells where a place is: positions near it, also those in photos, the networks there, the mobile cells during the [stays] and the weather of those days. That
@@ -94,18 +97,28 @@ class Eraser(private val ledger: Ledger) {
         return Picked(picked, instead)
     }
 
-    /** Every call, text and message with somebody who goes by the names and numbers in [who] or by those that the contacts add, or in a group of that name. */
-    fun person(who: Collection<String>): Picked {
-        val contacts = ArrayList<Pair<Long, Contact>>()
+    /** The contacts as the ledger has them, each time that they were stored, the oldest first. */
+    private fun contacts(): List<Pair<Long, Contact>> {
+        val out = ArrayList<Pair<Long, Contact>>()
         each("phone.contacts") { s ->
             val o = said(s)
             fun all(name: String) = (o[name] as? List<*>).orEmpty().map { "$it" }
-            contacts += s.id to Contact("${o["name"]}", all("numbers"), all("shared"))
+            out += s.id to Contact("${o["name"]}", all("numbers"), all("shared"))
         }
-        contacts.sortBy { it.first }
+        return out.sortedBy { it.first }
+    }
+
+    /** All names and numbers by which [who] would be looked for, those included that the contacts add. */
+    fun goesBy(who: Collection<String>): Set<String> {
+        val contacts = contacts().map { it.second }
         // Who is the same person is told only by how each was seen last, because a number may have gone from one to another.
-        val now = Contact.alike(who.toSet(), contacts.associate { it.second.name to it.second }.values, Numbers::same)
-        val names = now + Contact.former(now, contacts.map { it.second }, Numbers::same)
+        val now = Contact.alike(who.toSet(), contacts.associateBy { it.name }.values, Numbers::same)
+        return now + Contact.former(now, contacts, Numbers::same)
+    }
+
+    /** Every call, text and message with somebody who goes by [names], names and numbers, or in a group of that name. [goesBy] adds what the contacts know. */
+    fun person(names: Set<String>): Picked {
+        val contacts = contacts()
         val numbers = names.filter(Numbers::isOne)
         fun meant(name: Any?, number: Any? = null): Boolean =
             name is String && (name in names || numbers.any { Numbers.same(it, name) }) || number is String && (number in names || numbers.any { Numbers.same(it, number) })

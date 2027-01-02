@@ -76,6 +76,31 @@ class QuestionsTest {
         assertTrue(Questions(Register.own, Nobody).ask("how long do I sleep") is Answer.Unknown)
     }
 
+    // What goes with what
+
+    @Test
+    fun whatGoesWithOneMeasure() {
+        for ((question, measure) in listOf(
+            "What goes with my sleep?" to "sleep_hours", "what goes with sleep" to "sleep_hours", "What comes with my steps?" to "steps", "What depends on how long I am on my phone?" to "screen_hours",
+            "what affects when I wake up" to "woke", "What affects my pulse at night?" to "night_pulse", "What goes with my deep sleep?" to "deep_sleep",
+        )) assertEquals(question, measure, ask<Answer.Goes>(question).measure.id)
+        assertEquals(listOf("xyz"), ask<Answer.Unknown>("What goes with xyz?").words)
+        assertEquals("no word is passed over", listOf("badly"), ask<Answer.Unknown>("what affects my sleep badly").words)
+        for (nothing in listOf("what goes with", "what goes with it", "what affects", "does it go with my sleep")) assertTrue(nothing, questions.ask(nothing) is Answer.Unknown)
+    }
+
+    @Test
+    fun whetherTwoMeasuresGoTogether() {
+        for ((question, one, other) in listOf(
+            Triple("Does my sleep go with my steps?", "sleep_hours", "steps"), Triple("does sleep go with steps", "sleep_hours", "steps"), Triple("Do my steps go with my sleep?", "steps", "sleep_hours"),
+            Triple("Is my pulse at night linked to my bedtime?", "night_pulse", "fell_asleep"), Triple("are steps linked to sleep", "steps", "sleep_hours"),
+            Triple("What does my phone have to do with my sleep?", "screen_hours", "sleep_hours"), Triple("what do steps have to do with when I wake up", "steps", "woke"),
+        )) ask<Answer.Two>(question).let { assertEquals(question, one to other, it.one.id to it.other.id) }
+        assertEquals(listOf("cheese"), ask<Answer.Unknown>("Does my sleep go with cheese?").words)
+        assertEquals(listOf("cheese", "wine"), ask<Answer.Unknown>("does cheese go with wine").words)
+        assertEquals("two names of one measure", "steps", ask<Answer.Goes>("do my steps go with how much I walk").measure.id)
+    }
+
     // When, and how often
 
     @Test

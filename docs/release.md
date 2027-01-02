@@ -1,5 +1,54 @@
 The recorder, for the phone alone. It keeps what the phone notices, and what your health apps have stored on it, in a ledger on the phone. It doesn't ask for the internet permission, so nothing can leave by itself. The watch needs nothing.
 
+## New in build 5c
+
+**What goes with what**
+
+- *Findings* is a fifth tab. It shows which of your days' numbers go together, such as one evening's screen time and the night after, and what was different after a trip, a new home or a new place of work. It says what goes together, and never why.
+- Each finding starts as a question and is tried only on the days that come after. It stands once it is 95% sure, and fades when that falls below 50%. Its page tells how strong it is, what it rests on, how that went, what else could be behind it, and how sure it would stay without each source.
+- Once a week the same search runs on shuffled days, where there is nothing to find. If it finds too much there, nothing new is shown.
+- Every four weeks a review says what was found, what faded, what was taken back and how much was missed. Every finished week has a page too.
+
+**Forecasts**
+
+- *Now* can say what it expects of the rest of today, of tomorrow and of the next seven days. It does so only where such forecasts have been better than your usual range, and says how often they came true. Each is written down before its time.
+
+**Questions**
+
+- The line for questions also answers *What goes with my sleep?* and *Does my sleep go with my steps?*
+- If you like, such a question is tested on the days to come. It stands under *Questions you saved* in *Findings*, and can be taken back there.
+
+**How often the search is right**
+
+Tried on 100 invented people with two years of 40 numbers each, and ten links hidden in them:
+
+| What was hidden | Of 1,000 links stood | People with a false one |
+| --- | --- | --- |
+| Links of middling strength (0.3) | 978 | 3 of 100 |
+| Strong links (0.5) | 998 | 4 of 100 |
+| Nothing | none | 0 of 100 |
+| Twenty questions asked by name, ten of them true | 999 | 5 of 100 |
+| Twenty questions asked by name, none of them true | none | 0 of 100 |
+
+## New in build 5b
+
+**Calmer screens**
+
+- *Now* begins with one sentence and the day as a strip of colours. Below it stand the rest of today, tomorrow and the next seven days. What is unusual has its own short list, and all else is folded away.
+- What is missing for one reason stands on one card, with everything that reason holds back.
+- On *Timeline*, a swipe changes the day and a pinch goes from day to week to month. Draw a finger along the strip, and it reads out each moment. Buttons do the same.
+- *Portrait* opens with three sentences and a chart. One quiet mark says how sure a sentence is, and a tap shows the percentage. What found nothing is folded.
+- *Recorder* is a plain page of settings. The checks and the test report lie one tap behind it.
+
+**New pages, all opened from Portrait**
+
+- *People* shows who is in your life, and with whom contact is growing rarer. It knows only of contact with you.
+- *Listening and watching* shows what played, when, how long and in which app, and what comes back.
+- *What gives you away* shows what could be learnt about you from each source alone, and what would be lost without it.
+- *App use over the months* shows Android's own totals, as far back as the phone has them, with the data that each app sent and received.
+
+Nothing on these pages asks you for anything, and each of them has something to say with everything refused.
+
 ## New in build 5a
 
 **No advice, and nothing beyond next week**
@@ -39,7 +88,7 @@ After the update, Aniki works everything out again. Until the phone has been on 
 - *Portrait* is now *What Aniki understands so far*, and has something to say from the first day. It tells apart what was seen, what Aniki thinks, and what it can't tell yet. What is new since your last look comes first. You can say that a sentence is right or wrong, or that Aniki shouldn't look into it. Nobody asks you to.
 - Every entry is written in words. How it is stored is one tap further.
 - With and without your entries: both versions stand side by side on a page of their own, under *Portrait*. The switch at the top of the screens is gone. A small mark shows where your entries change something.
-- Backup and the app's lock have a page of their own: *Recorder, Backup and lock*.
+- Backup and the app's lock have pages of their own: *Recorder, Backup* and *Recorder, Lock*.
 - The line for questions offers some that can be answered with what is there.
 
 ## New in 0.4
@@ -72,13 +121,13 @@ After the update, Aniki works everything out again. Until the phone has been on 
 - Your own files can be added: a table with times in it, or a conversation that a chat app has written out. Share them with Aniki, or choose them under *Recorder, Sources, Your own files*.
 - Weather and air of the nearest large city come inside each version, for 400 cities at once, so the phone still fetches nothing.
 - A stretch of a day, a source, a place or a person can be erased for good, also from the backups.
-- The screens ask for the phone's own lock after a minute away. *Recorder, Backup and lock* has a switch for that.
-- A ledger can be brought back from its backups, on a new phone or after a damage: *Recorder, Backup and lock, Bring back a ledger*.
+- The screens ask for the phone's own lock after a minute away. *Recorder, Lock* has a switch for that.
+- A ledger can be brought back from its backups, on a new phone or after a damage: *Recorder, Backup, Bring back a ledger*.
 
 ## New in 0.2
 
 - Notifications, what plays, and text messages, by way of a companion: a second app without a screen, which hands what it hears to Aniki and to no other app. One-time codes, passwords and card numbers are taken out before anything is stored. You can leave out single apps and people.
-- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either. If you had picked a folder before, the backups wait until you have chosen one: *Recorder, Backup and lock*. The next backup then holds everything, and the older files, which aren't locked, can be removed there.
+- Backups are locked with a passphrase that you choose. Without it nobody can open them, and nobody can reset it either. If you had picked a folder before, the backups wait until you have chosen one: *Recorder, Backup*. The next backup then holds everything, and the older files, which aren't locked, can be removed there.
 - What you enter in Guna, once Guna offers it.
 
 ## Install
@@ -92,9 +141,9 @@ After the update, Aniki works everything out again. Until the phone has been on 
        bash install.sh
 
    The phone asks whether it may trust the computer. The script asks whether to install the companion as well, and whether to allow the apps everything they can use. The companion hears notifications and reads text messages; leave it out if you don't want that. If the reader lies in the folder, the script asks about it too. It reads the text on the screen, but only once you have switched it on in Aniki and in Android.
-5. Open Aniki and go through what stands under *To record more*. Health Connect always does, because Android has its own page for it.
+5. Open Aniki and go through what stands under *Recorder, Sources, To record more*. Health Connect always does, because Android has its own page for it.
 6. If you like, make an export in Samsung Health: *Settings, Download personal data*. Then choose its folder in Aniki, *Download, Samsung Health*. Aniki reads it at the next charge.
-7. In Aniki, under *Recorder, Backup and lock*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
+7. In Aniki, under *Recorder, Backup*, choose a passphrase for the backups, write it down, and pick a folder on the phone. Until then, the only copy is inside the app.
 8. Switch *Developer options* off again and *Auto Blocker* on. Then open your bank and payment apps and see that they work as before.
 
 You can refuse anything. The rest goes on without it.
@@ -102,8 +151,10 @@ You can refuse anything. The rest goes on without it.
 ## See and switch
 
 - *Recorder, What was read* shows every look Aniki takes, where, and what came of it.
+- *Recorder, Every right, one by one* lists what Android could let an app do, what Aniki's three apps use of it, and why they leave the rest alone.
 - *Sources* has a page for each source: where it reads, what it read last, what that brought, and what to leave out.
 - The tile *Aniki* in the quick settings pauses everything, and so does the button on the notification.
+- Aniki has a widget for the home screen: the day as a strip of colours, and one sentence. Hold a free spot on the home screen, tap *Widgets* and look for Aniki. With Aniki's lock on, it only says "Open Aniki".
 - Over the cable, `install.sh sources` lists the sources, `install.sh off places` switches one off and `install.sh on places` on again. On Windows it is `install.ps1`.
 - What you take back in Android's settings stays off, and Aniki doesn't ask for it again.
 
