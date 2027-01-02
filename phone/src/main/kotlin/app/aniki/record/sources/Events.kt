@@ -1,6 +1,8 @@
 package app.aniki.record.sources
 
 import android.annotation.SuppressLint
+import android.app.AlarmManager
+import android.app.WallpaperManager
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
@@ -18,7 +20,9 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.wifi.WifiInfo
 import android.provider.Settings
+import android.telephony.TelephonyManager
 import app.aniki.core.Doors
+import app.aniki.core.Entry
 import app.aniki.core.Json
 import app.aniki.record.Group
 import app.aniki.record.Part
@@ -155,28 +159,194 @@ class NetworkState(private val whereabout: Whereabout) : Source("network", "Wi-F
     }
 }
 
+/**
+ * The entry of [stream] that came last, to compare with, so that a start of the recorder isn't taken for a change. The time
+ * it bears doesn't count, because one that was made while the clock was wrong may seem to come from the future.
+ */
+private fun Recording.last(stream: String): String = ledger.record(ledger.lastOf(stream))?.entry?.let { Entry.text(it.enc, it.body) }.orEmpty()
+
+/** Which country's network the phone is on (72.3). None of the four answers needs a right, and none names the phone or its number. */
+class Operator : Source("operator", "Your network and its country", "Which country's mobile network the phone is on, whether it is roaming, and whose SIM it has. Never your number.", Group.PLACES, Way.ARRIVES) {
+    private var before = ""
+
+    override fun missing(context: Context): String? =
+        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) null else "This device has no mobile network"
+
+    override fun start(r: Recording) {
+        before = r.last("phone.operator")
+    }
+
+    override fun visit(r: Recording) {
+        r.saw(Doors.OPERATOR)
+        val phone = r.context.getSystemService(TelephonyManager::class.java)
+        val fields = arrayOf(
+            "network_country" to phone.networkCountryIso?.lowercase()?.ifEmpty { null },
+            "sim_country" to phone.simCountryIso?.lowercase()?.ifEmpty { null },
+            "provider" to phone.simOperatorName?.trim()?.ifEmpty { null },
+            "roaming" to phone.isNetworkRoaming,
+        )
+        val now = Json.obj(*fields)
+        if (now == before) return
+        before = now
+        r.event(Doors.OPERATOR, "phone.operator", *fields)
+    }
+}
+
+/** Whether the phone is shown on a car's screen (78.1). Android Auto tells it to any app that asks, so its library isn't needed. */
+class CarScreen : Announced(Doors.CAR, "On the car's screen", "When Android Auto showed the phone on a car's screen.", Group.PLACES) {
+    private var before = ""
+    private var unanswered = false
+
+    override fun missing(context: Context): String? =
+        if (context.packageManager.resolveContentProvider(checkNotNull(door.provider), 0) != null) null else "Android Auto isn't on this phone"
+
+    override fun start(r: Recording) {
+        super.start(r)
+        before = r.last("phone.car")
+        r.saw(door)
+        note(r)
+    }
+
+    /**
+     * What the call itself says isn't believed, because any app could send it. Android Auto may be gone for a moment, while
+     * it is updated for instance. Then it is asked once more on the next round.
+     */
+    override fun heard(r: Recording, intent: Intent) {
+        unanswered = runCatching { note(r) }.isFailure
+    }
+
+    override fun visit(r: Recording) {
+        if (!unanswered) return
+        unanswered = false
+        r.saw(door)
+        note(r)
+    }
+
+    private fun note(r: Recording) {
+        val uri = Uri.Builder().scheme("content").authority(door.provider).build()
+        val state = r.context.ask(door, uri, arrayOf(STATE)) { long(0) }.firstOrNull()
+        val fields = arrayOf("is" to (STATES[state?.toInt()] ?: return))
+        val now = Json.obj(*fields)
+        if (now == before) return
+        before = now
+        r.event(door, "phone.car", *fields)
+    }
+
+    private companion object {
+        const val STATE = "CarConnectionState"
+        val STATES = mapOf(0 to "no", 1 to "built_in", 2 to "screen")
+    }
+}
+
 @SuppressLint("MissingPermission") // only started once Bluetooth is allowed
-class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds, the car or the watch connect and disconnect.", Group.PLACES) {
+class Bluetooth : Announced(Doors.BLUETOOTH, "Bluetooth devices", "When earbuds, the car or the watch connect and disconnect, and how full they are if they say so.", Group.PLACES) {
+    /** A device that is there, and how full it was when it last said so. */
+    private class There(val device: BluetoothDevice, var charge: Int? = null)
+
+    private val there = HashMap<String, There>()
+    private val waiting = HashMap<String, Runnable>()
     override val needs get() = listOf(PhoneNeed.BLUETOOTH)
     override val parts get() = listOf(Part.DEVICE)
 
-    override fun missing(context: Context): String? = when {
-        !context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) -> "This phone has no Bluetooth"
-        context.getSystemService(BluetoothManager::class.java)?.adapter == null -> "This phone has no Bluetooth"
-        else -> null
-    }
+    override fun missing(context: Context): String? = Paired.lacking(context)
 
     @Suppress("DEPRECATION")
     override fun heard(r: Recording, intent: Intent) {
         val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE) ?: return
-        if (r.without(Part.DEVICE).any { it.substringBefore('|') == device.address }) return
-        r.event(
-            door, "phone.bluetooth",
-            "connected" to (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED),
-            "name" to runCatching { device.name }.getOrNull(),
-            "address" to device.address,
-            "class" to runCatching { device.bluetoothClass?.deviceClass }.getOrNull(),
-        )
+        waiting.remove(device.address)?.let(r.handler::removeCallbacks)
+        if (isOut(r, device)) return
+        if (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED) {
+            there[device.address] = There(device)
+            note(r, device, true, null)
+            // It tells how full it is a little after it has joined.
+            val later = Runnable {
+                waiting -= device.address
+                there[device.address]?.takeIf { !isOut(r, device) }?.let { charge(r, it) }?.let { note(r, device, true, it) }
+            }
+            waiting[device.address] = later
+            r.handler.postDelayed(later, A_MINUTE)
+        } else {
+            val gone = there.remove(device.address) ?: There(device)
+            note(r, device, false, charge(r, gone) ?: gone.charge)
+        }
+    }
+
+    private fun isOut(r: Recording, device: BluetoothDevice) = r.without(Part.DEVICE).any { it.substringBefore('|') == device.address }
+
+    /** Nobody calls out those that are there already. Of them Android knows how full they are, and of the others it doesn't. */
+    override fun start(r: Recording) {
+        super.start(r)
+        val paired = r.context.getSystemService(BluetoothManager::class.java).adapter.bondedDevices.orEmpty()
+        for (device in paired) if (!isOut(r, device)) There(device).let { if (charge(r, it) != null) there[device.address] = it }
+    }
+
+    /** Once a device has gone, Android may no longer know how full it was. */
+    override fun visit(r: Recording) {
+        there.values.removeAll { isOut(r, it.device) }
+        for (one in there.values) if (one.device.address !in waiting) charge(r, one)
+    }
+
+    override fun stop(r: Recording) {
+        waiting.values.forEach(r.handler::removeCallbacks)
+        waiting.clear()
+        there.clear()
+        super.stop(r)
+    }
+
+    /** Between 0 and 100, or null if nobody knows. Android has it at hand, so the device isn't asked. */
+    private fun charge(r: Recording, one: There): Int? {
+        r.saw(door)
+        val now = runCatching { BluetoothDevice::class.java.getMethod("getBatteryLevel").invoke(one.device) as? Int }.getOrNull()?.takeIf { it in 0..100 }
+        return now?.also { one.charge = it }
+    }
+
+    private fun note(r: Recording, device: BluetoothDevice, connected: Boolean, charge: Int?) = r.event(
+        door, "phone.bluetooth",
+        "connected" to connected,
+        "name" to runCatching { device.name }.getOrNull(),
+        "address" to device.address,
+        "class" to runCatching { device.bluetoothClass?.deviceClass }.getOrNull(),
+        "charge" to charge,
+    )
+
+    private companion object {
+        const val A_MINUTE = 60_000L
+    }
+}
+
+/** Since when a watch, earbuds or a car belong to the phone (72.5). Only a device that joins or goes is news. */
+@SuppressLint("MissingPermission") // only visited once Bluetooth is allowed
+class Paired : Source("paired", "Paired devices", "Since when you have a watch, earbuds or a car: which devices the phone is paired with.", Group.PLACES, Way.KEPT) {
+    /** With Bluetooth off, Android hands over an empty list, which says nothing. Then it is asked again soon. */
+    private var off = false
+    override val needs get() = listOf(PhoneNeed.BLUETOOTH)
+    override val every get() = if (off) 0 else ONCE_A_DAY
+    override val parts get() = listOf(Part.DEVICE)
+
+    override fun missing(context: Context): String? = lacking(context)
+
+    override fun visit(r: Recording) {
+        val adapter = r.context.getSystemService(BluetoothManager::class.java).adapter
+        off = !adapter.isEnabled
+        if (off) return
+        r.look(Doors.PAIRED) { look ->
+            // Without an answer nobody knows, and that is not "none".
+            val all: Set<BluetoothDevice> = adapter.bondedDevices ?: error("Bluetooth gave no answer")
+            look.saw(all.size)
+            val without = r.without(Part.DEVICE).map { it.substringBefore('|') }
+            val devices = all.filter { it.address !in without }.sortedBy { it.address }
+            val before = r.last("phone.paired").ifEmpty { null }?.let { Json.fields(it)["devices"] as? List<*> }?.map { (it as? Map<*, *>)?.get("address") }
+            if (devices.map { it.address } == before) return@look
+            val t = r.now()
+            val rows = devices.map { mapOf("name" to it.name, "address" to it.address, "class" to it.bluetoothClass?.deviceClass) }
+            look.keep(listOf(Entry.packed("phone.paired", t, t, r.zone(t), 1, Json.obj("devices" to rows))))
+        }
+    }
+
+    companion object {
+        /** It stands in here because only a class that a door names may touch Bluetooth. */
+        fun lacking(context: Context): String? =
+            if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) && context.getSystemService(BluetoothManager::class.java)?.adapter != null) null else "This phone has no Bluetooth"
     }
 }
 
@@ -231,6 +401,85 @@ class PhoneSettings : Source("settings", "Settings you change", "Brightness, fon
             Settings.Global.getUriFor(Settings.Global.AIRPLANE_MODE_ON),
             Settings.Global.getUriFor("zen_mode"),
         )
+    }
+}
+
+/**
+ * When the phone got another face (73.6). The picture itself is never read, only its number and its main colours. A note
+ * beside the ledger holds the last number and the days on which it changed, so that a wallpaper that changes by itself
+ * stays unheard for as long as it does so.
+ */
+class Wallpaper : Source("wallpaper", "Wallpaper", "When you gave the phone another wallpaper, and its main colours. The picture itself is never looked at.", Group.PHONE, Way.KEPT) {
+    private var busy = false
+    override val every get() = ONCE_A_DAY
+    override val apart get() = ONCE_A_DAY
+    override val word get() = if (busy) "Your wallpaper changes by itself, on more than $OFTEN of 28 days. That says nothing about you, so for now nothing is noted." else null
+    private var numbered = false
+
+    override fun missing(context: Context): String? {
+        if (!numbered) numbered = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) >= 0
+        return if (numbered) null else "This phone gives its wallpaper no number"
+    }
+
+    private fun day(r: Recording) = r.now().let { t -> Math.floorDiv(t + r.zone(t) * 60_000L, DAY) }
+
+    private fun changes(mark: List<Long>, today: Long) = mark.drop(1).filter { it in today - 27..today }.toSet()
+
+    private fun mark(r: Recording) = r.ledger.mark(MARK)?.split(' ')?.map { it.toLong() }
+
+    /** So that the page can say why nothing comes, also before the next look. */
+    override fun start(r: Recording) {
+        busy = changes(mark(r).orEmpty(), day(r)).size > OFTEN
+    }
+
+    override fun visit(r: Recording) = r.look(Doors.WALLPAPER) { look ->
+        val wallpapers = WallpaperManager.getInstance(r.context)
+        val number = wallpapers.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        numbered = number >= 0
+        if (!numbered) return@look
+        look.saw(1)
+        val t = r.now()
+        val today = day(r)
+        val before = mark(r)
+        // The one that was there first is no change.
+        val new = before != null && before[0] != number.toLong()
+        val days = changes(before.orEmpty(), today) + if (new) setOf(today) else emptySet()
+        busy = days.size > OFTEN
+        val colours = if (new && !busy) wallpapers.getWallpaperColors(WallpaperManager.FLAG_SYSTEM) else null
+        val three = listOfNotNull(colours?.primaryColor, colours?.secondaryColor, colours?.tertiaryColor).map { "#%06X".format(it.toArgb() and 0xFFFFFF) }
+        val entry = Entry.json("phone.wallpaper", t, r.zone(t), "number" to number, "colours" to three.ifEmpty { null })
+        look.keep(if (new && !busy) listOf(entry) else emptyList(), MARK, (listOf(number.toLong()) + days).joinToString(" "))
+        Unit
+    }
+
+    private companion object {
+        const val OFTEN = 10
+        const val DAY = 24 * 60 * 60_000L
+        const val MARK = "wallpaper.seen"
+    }
+}
+
+/** For when the next alarm is set, and since when that is the next one (75.6). That one rang is in `phone.audio`. */
+class NextAlarm : Announced(Doors.ALARM, "The next alarm", "For when your alarm clock is set, and since when that is the next one.", Group.PHONE) {
+    override val parts get() = listOf(Part.APP)
+    private var before = ""
+
+    override fun start(r: Recording) {
+        super.start(r)
+        before = r.last("phone.alarm")
+        r.saw(door)
+        note(r)
+    }
+
+    override fun heard(r: Recording, intent: Intent) = note(r)
+
+    private fun note(r: Recording) {
+        val next = r.context.getSystemService(AlarmManager::class.java).nextAlarmClock
+        val fields = arrayOf("at" to next?.triggerTime, "by" to next?.showIntent?.creatorPackage?.takeIf { it !in r.without(Part.APP) })
+        val now = Json.obj(*fields)
+        if (now == before) return
+        before = now
+        r.event(door, "phone.alarm", *fields)
     }
 }
 

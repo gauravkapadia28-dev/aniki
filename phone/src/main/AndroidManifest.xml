@@ -23,12 +23,13 @@
     <uses-permission android:name="android.permission.READ_CELL_BROADCASTS" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
-    <!-- When and where photos were taken. The first is for Android 12. -->
+    <!-- When and where photos were taken, and when sound was recorded. The first is for Android 12. -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
 
     <!-- It only reads the list of files. -->
@@ -43,6 +44,11 @@
          the system; the app has code for this one, and the build refuses any other. -->
     <uses-permission
         android:name="android.permission.DUMP"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- In how much light the screen was lit, as Android counted it. This right only reads, and only a computer can give it. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_AMBIENT_LIGHT_STATS"
         tools:ignore="ProtectedPermissions" />
 
     <!-- Which connection the phone is on. These two only read the state; they can't connect to anything. -->

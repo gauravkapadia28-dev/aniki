@@ -80,10 +80,31 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             )
             "phone.audio" -> sound(o).let { all -> Worded(all.firstOrNull() ?: spec.title, all.drop(1)) }
             "phone.network" -> Worded(network(o), listOfNotNull(if (yes("metered")) "Counts towards a data limit" else null))
-            "phone.bluetooth" -> Worded("${text("name") ?: "A Bluetooth device"} ${if (yes("connected")) "connected" else "disconnected"}")
+            "phone.bluetooth" -> Worded("${text("name") ?: "A Bluetooth device"} ${if (yes("connected")) "connected" else "disconnected"}", listOfNotNull(long("charge")?.let { "$it% charged" }))
+            "phone.paired" -> (o["devices"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.let { all ->
+                Worded(if (all.isEmpty()) "No device is paired" else if (all.size == 1) "One device is paired" else "${all.size} devices are paired", all.map { "${it["name"] ?: "A device without a name"}" })
+            }
             "phone.cells" -> (o["cells"] as? List<*>).orEmpty().let { Worded(if (it.size == 1) "One mobile cell in reach" else "${it.size} mobile cells in reach") }
+            "phone.operator" -> Worded(
+                text("network_country")?.let { "On a mobile network in ${country(it)}" } ?: "On no mobile network",
+                listOfNotNull(
+                    if (yes("roaming")) "Roaming" else null,
+                    text("sim_country").let { from -> text("provider").let { by -> if (from == null && by == null) "The phone names no SIM" else "The SIM is${from?.let { " from ${country(it)}" } ?: ""}${if (from != null && by != null) "," else ""}${by?.let { " by $it" } ?: ""}" } },
+                ),
+            )
             "phone.moves" -> Worded(if (yes("moving")) "The phone was moved" else "The phone came to rest", listOfNotNull(text("sign")?.let { "Noticed by: ${it.replace('_', ' ')}" }))
             "phone.settings" -> settings(o).let { Worded("The phone's settings", it) }
+            "phone.wallpaper" -> Worded("A new wallpaper", listOfNotNull((o["colours"] as? List<*>)?.takeIf { it.isNotEmpty() }?.let { "Its main colours: ${it.joinToString(", ")}" }))
+            "phone.alarm" -> Worded(long("at")?.let { "The next alarm is set for ${clock(it)}" } ?: "No alarm is set", listOfNotNull(text("by")?.let { "Set in ${app(it)}" }))
+            "phone.light_day" -> lit(o) ?: Worded(spec.title)
+            "phone.car" -> Worded(
+                when (text("is")) {
+                    "screen" -> "The phone was on the car's screen"
+                    "built_in" -> "Android Auto ran in the car itself"
+                    "no" -> "The phone was on no car's screen"
+                    else -> spec.title
+                },
+            )
             "phone.clock" -> Worded(
                 when (text("why")) {
                     "zone" -> "The time zone changed to ${place(text("zone"))}"
@@ -108,7 +129,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                 "A notification of ${text("app")?.let(app) ?: "an app"} ${GONE[text("how")] ?: "went away"}", listOfNotNull(long("after_s")?.let { "${Checks.span(it * 1000)} after it came" }),
             )
             "phone.playing" -> Worded(piece(o) ?: "Something in ${text("app")?.let(app) ?: "a player"}", listOfNotNull(
-                PLAYS[text("state")]?.let { "$it in ${text("app")?.let(app) ?: "a player"}" }, text("album"), long("length_s")?.let { "${Checks.span(it * 1000)} long" }, long("at_s")?.takeIf { it > 0 }?.let { "${Checks.span(it * 1000)} into it" },
+                PLAYS[text("state")]?.let { "$it in ${text("app")?.let(app) ?: "a player"}" }, if (o["elsewhere"] == true) "On another device" else null, text("album"), long("length_s")?.let { "${Checks.span(it * 1000)} long" }, long("at_s")?.takeIf { it > 0 }?.let { "${Checks.span(it * 1000)} into it" },
             ))
             "phone.texts" -> Worded((if (text("way") == "out") "A text message to " else "A text message from ") + (text("number") ?: "a hidden number"), listOfNotNull(long("length")?.let { "$it letters long" }))
             "phone.text_words", "file.chat_words" -> Worded("What a message said", listOfNotNull(text("text")))
@@ -132,6 +153,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "screen.reader" -> reader(text("what"), text("app")?.let(app), long("seconds"), spec.title)
             "phone.calendar" -> plan(o, e.t0).let { Worded(text("title") ?: "A plan without a name", it) }
             "phone.photos" -> Worded("A ${text("kind") ?: "photo"}", listOfNotNull(if ("latitude" in o) "The camera noted where" else null, (e.t1 - e.t0).takeIf { it > 0 }?.let { "${Checks.span(it)} long" }))
+            "phone.recordings" -> Worded(long("length_s")?.let { "You recorded ${Checks.span(it * 1000)} of sound" } ?: "You made a sound recording", listOfNotNull(text("app")?.let { "With ${app(it)}" }))
             "phone.apps" -> Worded("Apps in front of you", listOf((o["names"] as? List<*>).orEmpty().map { app("$it".substringBefore('/')) }.distinct().joinToString(", ")))
             "phone.screen_totals" -> Worded(
                 PERIODS[text("span")]?.let { "Android's total of the screen for $it" } ?: spec.title,
@@ -182,6 +204,13 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                     )
                 }
             }
+            "phone.app_sizes" -> Worded(
+                long("free_mb")?.let { "${Checks.size(it * 1e6)} free on the phone" } ?: spec.title,
+                (o["rows"] as? List<*>).orEmpty().mapNotNull { row ->
+                    val (name, own, data) = (row as? List<*>)?.takeIf { it.size >= 3 } ?: return@mapNotNull null
+                    if (own !is Number || data !is Number) null else "${app("$name")}: ${Checks.size(own.toDouble() * 1e6)}, and ${Checks.size(data.toDouble() * 1e6)} of data"
+                }.take(5),
+            )
             "phone.diary" -> Worded("Android's own notes on the battery")
             "world.weather" -> Worded("Weather in ${text("city") ?: "the nearest city"}", listOfNotNull(
                 number("low")?.let { low -> number("high")?.let { between(low, it, "°C") } }, number("rain")?.let { if (it < 0.5) "No rain" else "${short(it)} mm of rain" }, number("pm2_5")?.let { "${short(it)} µg/m³ of fine dust" },
@@ -272,6 +301,19 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
         val kind = OUTPUTS[one.substringBefore(':').toIntOrNull()]
         if (kind != null && one.substringBefore(':').toIntOrNull() in PLUGS || name.isEmpty()) kind ?: "a device" else name
     }.distinct()
+
+    /** For how long the screen was lit, and the step of light in which half of that time was over. */
+    private fun lit(o: Map<String, Any?>): Worded? {
+        val seconds = (o["seconds"] as? List<*>).orEmpty().map { (it as? Number)?.toLong() ?: 0 }
+        val bounds = (o["bounds"] as? List<*>).orEmpty().map { (it as? Number)?.toDouble() ?: 0.0 }
+        val all = seconds.sum()
+        if (all <= 0) return null
+        var so = 0L
+        val middle = seconds.indexOfFirst { so += it; so * 2 >= all }
+        fun lux(x: Double) = "${if (x < 10) short(x) else count(x.toLong())} lux"
+        val half = bounds.getOrNull(middle + 1)?.let { "Half of that time it was darker than ${lux(it)} around it" } ?: bounds.getOrNull(middle)?.let { "Half of that time it was brighter than ${lux(it)} around it" }
+        return Worded("The screen was lit for ${Checks.span(all * 1000)}", listOfNotNull(half, "Counted by Android, while its automatic brightness was on"))
+    }
 
     fun network(o: Map<String, Any?>): String = when (o["over"]) {
         "wifi" -> (o["wifi"] as? String)?.let { "On the Wi-Fi $it" } ?: "On Wi-Fi"
@@ -431,6 +473,10 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
         /** What a `span` of Android's totals comes to. */
         private val PERIODS = mapOf("day" to "1 day", "week" to "7 days", "month" to "30 days", "year" to "365 days")
         private val KEY = Regex("[a-z]+(_[a-z0-9]+)+")
+
+        /** The name of a country, by the two letters for it. */
+        fun country(code: String): String = Locale("", code).getDisplayCountry(Locale.ENGLISH).ifEmpty { code }.let { if (THE.containsMatchIn(it)) "the $it" else it }
+        private val THE = Regex("^(United |Netherlands|Philippines|Bahamas|Maldives|Seychelles|Comoros|Gambia|Dominican Rep|Central African)|Islands$")
 
         fun words(name: String) = name.replace('_', ' ')
 

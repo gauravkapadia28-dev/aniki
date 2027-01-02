@@ -68,7 +68,7 @@ class HandTest {
     fun theOldBoxGoesOn() {
         oldBox()
         val answer = hatch.call("want", "notifications", Bundle().apply { putBoolean("on", true) })
-        assertEquals(1, answer.getInt("form"))
+        assertEquals(2, answer.getInt("form"))
         assertEquals("abcd1234", answer.getString("box"))
         fun heard(stored: Long) = hatch.query(Uri.parse("content://app.aniki.companion/heard?door=notifications&stored=$stored&after=$stored"), null, null, null, null)!!.use { c ->
             List(c.count) {

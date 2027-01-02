@@ -130,25 +130,28 @@ object TextMessages {
     }
 }
 
-/** What a player says of itself at one moment. */
-class Playing(val app: String, val state: String, val title: String? = null, val by: String? = null, val album: String? = null, val lengthMs: Long? = null, val atMs: Long? = null)
+/** What a player says of itself at one moment. [elsewhere] is whether it plays on another device, or null if nobody knows. */
+class Playing(
+    val app: String, val state: String, val title: String? = null, val by: String? = null, val album: String? = null, val lengthMs: Long? = null, val atMs: Long? = null,
+    val elsewhere: Boolean? = null,
+)
 
-/** Turns what players say into entries: one when a piece begins, and one when it stops or goes on. */
+/** Turns what players say into entries: one when a piece begins, and one when it stops, goes on or moves to another device. */
 class Plays(private val zone: (Long) -> Int) {
-    private val last = HashMap<String, List<String?>>()
+    private val last = HashMap<String, List<Any?>>()
 
     /** Apps that the owner has left out. */
     @Volatile var withoutApps: Set<String> = emptySet()
 
     fun said(p: Playing, at: Long): Entry? {
         if (p.app in withoutApps) return null
-        val now = listOf(p.state, p.title, p.by, p.album)
+        val now = listOf(p.state, p.title, p.by, p.album, p.elsewhere)
         val before = last.put(p.app, now)
         // A player that was left behind days ago still says that it is paused. That is news only after it has played.
         if (before == now || (before == null && p.state != PLAYS)) return null
         val json = Json.obj(
             "app" to p.app, "state" to p.state, "title" to p.title?.short(), "by" to p.by?.short(), "album" to p.album?.short(),
-            "length_s" to p.lengthMs?.takeIf { it > 0 }?.let { it / 1000 }, "at_s" to p.atMs?.takeIf { it >= 0 }?.let { it / 1000 },
+            "length_s" to p.lengthMs?.takeIf { it > 0 }?.let { it / 1000 }, "at_s" to p.atMs?.takeIf { it >= 0 }?.let { it / 1000 }, "elsewhere" to p.elsewhere,
         )
         return Entry.packed("phone.playing", at, at, zone(at), 1, json, "${p.app}@$at")
     }

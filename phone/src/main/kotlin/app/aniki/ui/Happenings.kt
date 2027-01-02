@@ -83,6 +83,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         out += said()
         out += chats()
         out += contacts()
+        out += rare()
         out += installed()
         out += blocks()
         out += aniki()
@@ -237,9 +238,11 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
     private fun playing() = played.map { p ->
         val name = app.labels.of(p.app)
         val pieces = p.pieces.toList()
+        val on = p.rows.filter { it.o["state"] == "playing" }
+        val away = on.count { it.o["elsewhere"] == true }
         line(
             p.from, p.to, if (pieces.size == 1) pieces[0] else if (pieces.isEmpty()) "Something played in $name" else "${Plain.few(pieces.size).replaceFirstChar { it.uppercase() }} pieces in $name",
-            listOfNotNull(if (pieces.size > 1) Plain.some(pieces) else null, if (pieces.size == 1) "in $name" else null, if (p.long > MIN) Checks.span(p.long) else null).joinToString(", ").replaceFirstChar { it.uppercase() }, Sort.SOUND, p.rows, "phone.playing", listOf(name),
+            listOfNotNull(if (pieces.size > 1) Plain.some(pieces) else null, if (pieces.size == 1) "in $name" else null, if (away == 0) null else if (away == on.size) "on another device" else "partly on another device", if (p.long > MIN) Checks.span(p.long) else null).joinToString(", ").replaceFirstChar { it.uppercase() }, Sort.SOUND, p.rows, "phone.playing", listOf(name),
         )
     }
 
@@ -290,21 +293,29 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         val out = ArrayList<Moment>()
         for ((_, all) in raw("phone.bluetooth").groupBy { "${it.o["address"]}" }) {
             var since: Raw? = null
+            var full: Int? = null
             fun close(to: Long, last: Raw?, says: String) {
                 val a = since
                 val name = (last ?: a)?.text("name") ?: "A Bluetooth device"
                 val from = a?.t0 ?: span.from
                 val rows = listOfNotNull(a, last)
-                out += line(from, to, if (a == null) "$name disconnected" else "$name connected, ${Checks.span(to - from)}", if (a == null) "It was connected before this day began" else says, Sort.DEVICES, rows, "phone.bluetooth", listOf(name))
+                out += line(from, to, if (a == null) "$name disconnected" else "$name connected, ${Checks.span(to - from)}", if (a == null) "It was connected before this day began" else says + charged(full, last?.number("charge")?.toInt()), Sort.DEVICES, rows, "phone.bluetooth", listOf(name))
                 since = null
+                full = null
             }
-            for (r in all) if (r.o["connected"] == true) { if (since == null) since = r } else close(r.t0, r, until(r.t0))
+            for (r in all) if (r.o["connected"] == true) { if (since == null) since = r; full = full ?: r.number("charge")?.toInt() } else close(r.t0, r, until(r.t0))
             if (since != null) close(end, null, if (end >= now - FRESH) "Still connected" else "Until the day ended or later")
         }
         // One that comes and goes all the time is told once for each part of the day.
         return out.groupBy { it.names.first() to part(it.from) }.values.flatMap { some ->
             if (some.size < 4) some else listOf(some.sortedBy { it.from }.let { s -> Moment(Page.entries("phone.bluetooth", s[0].from, s.last().to), s[0].time, "${s[0].names[0]} connected ${Plain.times(s.size)}", "${Checks.span(s.sumOf { it.to - it.from })} in all, ${until(s.last().to).replaceFirstChar { it.lowercase() }}", Tone.INK, Sort.DEVICES, s[0].from, s.last().to, s[0].names, s[0].streams) })
         }
+    }
+
+    private fun charged(first: Int?, last: Int?): String = when {
+        first != null && last != null && first != last -> ", from $first% to $last% charged"
+        last != null -> ", $last% charged"
+        else -> first?.let { ", $it% charged at first" } ?: ""
     }
 
     private fun connection(): List<Moment> = raw("phone.network").groupBy { part(it.t0) }.values.flatMap { some ->
@@ -448,6 +459,14 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         line(some[0].t0, some.last().t0, if (some.size == 1) plain.of(some[0].s.entry).title else "${count(some.size)} names for numbers were noted", if (some.size == 1) "" else Plain.some(names, 3), Sort.PEOPLE, some, "phone.contacts", names)
     }
 
+    /** What changes seldom: each by itself, and many in one part of the day together. */
+    private fun rare(): List<Moment> = RARE.flatMap { (stream, sort) ->
+        raw(stream).groupBy { part(it.t0) }.values.flatMap { some ->
+            if (some.size <= 3) some.map { r -> plain.of(r.s.entry).let { line(r.t0, r.t1, it.title, it.lines.take(3).joinToString(", "), sort, listOf(r), stream) } }
+            else listOf(line(some[0].t0, some.last().t1, "${Streams.describe(stream).title}, ${count(some.size)} entries", "In the end: ${plain.of(some.last().s.entry).title}", sort, some, stream))
+        }
+    }
+
     private fun installed(): List<Moment> = folded(raw("phone.installed"), { it.t0 }, { it.t0 }, HOUR).map { some ->
         val apps = some.map { it.text("name") ?: "${it.text("app")}" }.distinct()
         line(some[0].t0, some.last().t0, if (apps.size == 1) plain.of(some[0].s.entry).title else "${Plain.few(apps.size).replaceFirstChar { it.uppercase() }} apps were updated or installed", if (apps.size == 1) "" else Plain.some(apps, 3), Sort.ITSELF, some, "phone.installed", apps)
@@ -534,6 +553,8 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
 
         /** They stand behind the message or the visit they belong to, one tap further. */
         private val WORDS = setOf("phone.notice_words", "phone.text_words", "file.chat_words", "screen.text")
+
+        private val RARE = mapOf("phone.operator" to Sort.DEVICES, "phone.paired" to Sort.DEVICES, "phone.app_sizes" to Sort.ITSELF, "phone.wallpaper" to Sort.ITSELF, "phone.alarm" to Sort.ITSELF, "phone.car" to Sort.PLACES, "phone.recordings" to Sort.PEOPLE, "phone.light_day" to Sort.PLACES)
 
         private val BLOCKS = listOf(
             Triple("Steps", Sort.BODY, listOf("phone.steps", "phone.walk")), Triple("Where the phone was", Sort.PLACES, listOf("phone.location", "phone.moves", "phone.cells")),

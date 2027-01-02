@@ -103,6 +103,17 @@ class NoticesTest {
         assertEquals(null, say(Plays.PLAYS, "Third", 99_000))
     }
 
+    /** 78.5 */
+    @Test
+    fun aPieceThatMovesToAnotherDeviceIsNotedAgain() {
+        val plays = Plays { 570 }
+        fun say(elsewhere: Boolean?, at: Long) = plays.said(Playing("com.example.player", Plays.PLAYS, "First", elsewhere = elsewhere), noon + at)?.let { Entry.text(it.enc, it.body) }
+        assertEquals("""{"app":"com.example.player","state":"playing","title":"First","elsewhere":false}""", say(false, 0))
+        assertEquals(null, say(false, 1_000))
+        assertEquals("""{"app":"com.example.player","state":"playing","title":"First","elsewhere":true}""", say(true, 2_000))
+        assertEquals("unknown is neither", """{"app":"com.example.player","state":"playing","title":"First"}""", say(null, 3_000))
+    }
+
     @Test
     fun whatIsHandedOverIsPutTogetherAsItWasHeard() {
         val desk = Parcel.Desk()

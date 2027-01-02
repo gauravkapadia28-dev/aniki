@@ -27,6 +27,7 @@ import app.aniki.record.Source
 import app.aniki.record.Whereabout
 import app.aniki.record.sources.AndroidsDiary
 import app.aniki.record.sources.AppData
+import app.aniki.record.sources.AppSizes
 import app.aniki.record.sources.AppTotals
 import app.aniki.record.sources.Apps
 import app.aniki.record.sources.Audio
@@ -34,6 +35,7 @@ import app.aniki.record.sources.Battery
 import app.aniki.record.sources.Bluetooth
 import app.aniki.record.sources.CalendarEvents
 import app.aniki.record.sources.Calls
+import app.aniki.record.sources.CarScreen
 import app.aniki.record.sources.Cells
 import app.aniki.record.sources.CityWeather
 import app.aniki.record.sources.Clock
@@ -44,14 +46,19 @@ import app.aniki.record.sources.Guna
 import app.aniki.record.sources.Health
 import app.aniki.record.sources.Hold
 import app.aniki.record.sources.Installed
+import app.aniki.record.sources.LightDay
 import app.aniki.record.sources.Listening
 import app.aniki.record.sources.Namesakes
 import app.aniki.record.sources.NetworkState
+import app.aniki.record.sources.NextAlarm
 import app.aniki.record.sources.Notifications
+import app.aniki.record.sources.Operator
 import app.aniki.record.sources.OwnFiles
+import app.aniki.record.sources.Paired
 import app.aniki.record.sources.PhoneSettings
 import app.aniki.record.sources.Photos
 import app.aniki.record.sources.Places
+import app.aniki.record.sources.Recordings
 import app.aniki.record.sources.SamsungExports
 import app.aniki.record.sources.Screen
 import app.aniki.record.sources.ScreenTotals
@@ -59,6 +66,7 @@ import app.aniki.record.sources.SensorList
 import app.aniki.record.sources.Steps
 import app.aniki.record.sources.TextsKept
 import app.aniki.record.sources.Walk
+import app.aniki.record.sources.Wallpaper
 import app.aniki.store.Joined
 import app.aniki.store.Ledger
 import app.aniki.ui.Noticed
@@ -136,13 +144,19 @@ class Aniki : Application(), Host {
             AppTotals(),
             ScreenTotals(),
             AppData(),
+            AppSizes { "phone.installed" in ledger.names() },
             AndroidsDiary(),
             Audio(),
             Hold("phone.hold"),
             PhoneSettings(),
+            Wallpaper(),
+            NextAlarm(),
             Places(strides, whereabout),
             NetworkState(whereabout),
             Cells(whereabout),
+            Operator(),
+            CarScreen(),
+            LightDay(),
             Glance(Doors.LIGHT, "Light", "How bright it is around the phone.", "phone.light") {
                 Thinner(step = 50.0, share = 0.25, minGapMs = 10_000, maxGapMs = 10 * 60_000L)
             },
@@ -151,6 +165,7 @@ class Aniki : Application(), Host {
             Glance(Doors.TEMPERATURE, "Air temperature", "Few phones measure this.", "phone.temperature"),
             Glance(Doors.HUMIDITY, "Humidity", "Few phones measure this.", "phone.humidity"),
             Bluetooth(),
+            Paired(),
             Notifications(),
             Listening(),
             TextsKept(),
@@ -158,6 +173,7 @@ class Aniki : Application(), Host {
             Contacts(namesakes),
             CalendarEvents(),
             Photos(),
+            Recordings(),
             CityWeather(),
             Battery("phone.battery", "phone.power", "phone.capacity"),
             Clock(),

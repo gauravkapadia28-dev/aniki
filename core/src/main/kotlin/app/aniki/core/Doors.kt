@@ -81,6 +81,10 @@ object Doors {
         "data_use", "app_data", "Android's count of data for each app", listOf("usage access"), listOf("phone.app_data"),
         listOf("android.app.usage", "android.content.pm.PackageManager.getPackagesForUid"), listOf("AppData"), looked = true,
     )
+    val APP_SIZES = Door(
+        "app_storage", "app_sizes", "Android's count of the room that apps take", listOf("usage access"), listOf("phone.app_sizes"),
+        listOf("android.app.usage.StorageStatsManager", "android.app.usage.StorageStats", "android.os.storage.StorageManager"), listOf("AppSizes"), looked = true,
+    )
     val AUDIO = Door(
         "sound", "audio", "Where sound goes, never the sound itself", brings = listOf("phone.audio"), by = listOf("android.media"), where = listOf("Audio"),
         announced = listOf("android.media.VOLUME_CHANGED_ACTION", "android.media.RINGER_MODE_CHANGED"),
@@ -89,6 +93,15 @@ object Doors {
         "settings", "settings", "Android's settings for screen, sound and flight mode", brings = listOf("phone.settings"),
         by = listOf("android.provider.Settings.System", "android.provider.Settings.Global", "android.content.res.Configuration", "android.database.ContentObserver", "android.content.ContentResolver.registerContentObserver"),
         where = listOf("PhoneSettings"),
+    )
+    val WALLPAPER = Door(
+        "wallpaper", "wallpaper", "The number and the main colours of the wallpaper, never the picture", brings = listOf("phone.wallpaper"),
+        by = listOf("android.app.WallpaperManager", "android.app.WallpaperColors"), where = listOf("Wallpaper"), looked = true,
+    )
+    val ALARM = Door(
+        "next_alarm", "alarm", "For when the next alarm clock is set, and by which app", brings = listOf("phone.alarm"),
+        by = listOf("android.app.AlarmManager.getNextAlarmClock", "android.app.AlarmManager.AlarmClockInfo"), where = listOf("NextAlarm"),
+        announced = listOf("android.app.action.NEXT_ALARM_CLOCK_CHANGED"),
     )
     val LOCATION = Door(
         "location", "places", "Android's network location service, and the positions other apps ask for", listOf(FINE, COARSE, "ACCESS_BACKGROUND_LOCATION"), listOf("phone.location", "phone.moves"),
@@ -108,16 +121,30 @@ object Doors {
         listOf("android.net.ConnectivityManager", "android.net.Network", "android.net.NetworkCapabilities", "android.net.wifi"), listOf("NetworkState"),
     )
     val CELLS = Door("cells", "cells", "The mobile cells in reach", listOf(FINE), listOf("phone.cells"), listOf("android.telephony"), listOf("Cells"))
+    val OPERATOR = Door(
+        "operator", "operator", "Which country's mobile network the phone is on, and whose SIM it has", brings = listOf("phone.operator"),
+        by = listOf("android.telephony.TelephonyManager"), where = listOf("Operator"),
+    )
+    val CAR = Door(
+        "car_screen", "car", "Whether Android Auto shows the phone on a car's screen", brings = listOf("phone.car"),
+        by = listOf("android.content.pm.PackageManager.resolveContentProvider"), where = listOf("CarScreen"),
+        announced = listOf("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"), provider = "androidx.car.app.connection",
+    )
     val LIGHT = Door("light", "light", "The light sensor", brings = listOf("phone.light"), sensor = 5)
+    val LIGHT_DAY = Door(
+        "light_by_day", "light_day", "Android's own count of the light around the lit screen, for the last seven days", listOf("ACCESS_AMBIENT_LIGHT_STATS"), listOf("phone.light_day"),
+        listOf("android.hardware.display.DisplayManager", "java.lang.Class.getMethod", "java.lang.reflect"), listOf("LightDay"), looked = true,
+    )
     val NEAR = Door("near", "near", "The sensor for something close to the screen", brings = listOf("phone.near"), sensor = 8)
     val PRESSURE = Door("pressure", "pressure", "The barometer", brings = listOf("phone.pressure"), sensor = 6)
     val TEMPERATURE = Door("temperature", "temperature", "The thermometer", brings = listOf("phone.temperature"), sensor = 13)
     val HUMIDITY = Door("humidity", "humidity", "The humidity sensor", brings = listOf("phone.humidity"), sensor = 12)
     val BLUETOOTH = Door(
-        "bluetooth", "bluetooth", "Bluetooth devices, as Android calls them out", listOf("BLUETOOTH_CONNECT"), listOf("phone.bluetooth"),
-        listOf("android.bluetooth"), listOf("Bluetooth"),
+        "bluetooth", "bluetooth", "Bluetooth devices, as Android calls them out, and how full they are", listOf("BLUETOOTH_CONNECT"), listOf("phone.bluetooth"),
+        listOf("android.bluetooth", "java.lang.Class.getMethod", "java.lang.reflect"), listOf("Bluetooth"),
         announced = listOf("android.bluetooth.device.action.ACL_CONNECTED", "android.bluetooth.device.action.ACL_DISCONNECTED"),
     )
+    val PAIRED = Door("paired_devices", "paired", "The list of paired Bluetooth devices", listOf("BLUETOOTH_CONNECT"), listOf("phone.paired"), listOf("android.bluetooth"), listOf("Paired"), looked = true)
     val CALLS = Door(
         "call_list", "calls", "The phone's call list", listOf("READ_CALL_LOG"), listOf("phone.calls"), listOf("android.provider.CallLog"), listOf("Calls"),
         looked = true, provider = "call_log",
@@ -134,6 +161,11 @@ object Doors {
         "photos", "photos", "The phone's list of photos and videos, and in each photo the lines about where it was taken",
         listOf("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_EXTERNAL_STORAGE", "ACCESS_MEDIA_LOCATION"), listOf("phone.photos"),
         listOf("android.provider.MediaStore", "android.media.ExifInterface", "android.content.ContentResolver.openFileDescriptor", "android.os.ParcelFileDescriptor"), listOf("Photos"),
+        looked = true, provider = "media",
+    )
+    val RECORDINGS = Door(
+        "recordings", "recordings", "The phone's list of sound recordings, and the length of one from its file where the list has none", listOf("READ_MEDIA_AUDIO", "READ_EXTERNAL_STORAGE"), listOf("phone.recordings"),
+        listOf("android.provider.MediaStore", "android.media.MediaMetadataRetriever", "android.content.ContentResolver.openFileDescriptor", "android.os.ParcelFileDescriptor"), listOf("Recordings"),
         looked = true, provider = "media",
     )
     val WEATHER = Door(
@@ -208,13 +240,14 @@ object Doors {
 
     /** In the order in which the app shows its sources. */
     val all = listOf(
-        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS,
+        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, ALARM, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, CAR, LIGHT, LIGHT_DAY, NEAR, PRESSURE,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, PAIRED, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
-        CALLS, CONTACTS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        CALLS, CONTACTS, CALENDAR, PHOTOS, RECORDINGS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
         APP_TOTALS,
         SCREEN_TOTALS,
         APP_DATA,
+        APP_SIZES,
     )
 
     /** The classes that open the doors of one kind. They take what they open from [all]. */

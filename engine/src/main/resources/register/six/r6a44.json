@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "car", "title": "On the car's screen", "question": "When was the phone shown on a car’s screen?", "of": ["rows:phone.car"], "idea": "78.1"
+    }
+  ]
 }

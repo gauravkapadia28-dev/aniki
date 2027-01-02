@@ -6,6 +6,11 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.Signature
 import android.database.Cursor
+import android.media.AudioAttributes
+import android.media.session.MediaController
+import android.media.session.MediaSession
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
@@ -27,6 +32,10 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.PlaybackInfoBuilder
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
+import java.time.Duration
 
 /** R13 and R14, with invented apps and people. */
 @RunWith(RobolectricTestRunner::class)
@@ -121,6 +130,29 @@ class CompanionTest {
         assertEquals("$said", 2, said.size)
         assertTrue("$said", said.any { "Two" in it } && said.none { "One" in it || "Three" in it })
         assertNull(Ears.current)
+    }
+
+    private fun plays(where: Int) = PlaybackInfoBuilder.newBuilder().setVolumeType(where).setAudioAttributes(AudioAttributes.Builder().build()).build()
+
+    /** 78.5 */
+    @Test
+    fun aPlayerSaysWhetherItPlaysOnAnotherDevice() {
+        val binder = Class.forName("android.media.session.ISessionController")
+        val token = ReflectionHelpers.callConstructor(MediaSession.Token::class.java, ClassParameter.from(Int::class.javaPrimitiveType, 10_100), ClassParameter(binder, ReflectionHelpers.createDeepProxy(binder)))
+        val player = MediaController(context, token)
+        val shadow = shadowOf(player)
+        shadow.setPackageName("com.example.player")
+        shadow.setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
+        shadow.setPlaybackInfo(plays(MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL))
+        shadowOf(context.getSystemService(MediaSessionManager::class.java)).addController(player)
+        want("players")
+        ears.onListenerConnected()
+        fun said() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2)).let { heard(door = "players").mapNotNull { it.said } }
+        assertTrue(said().toString(), """"elsewhere":false""" in said().single())
+        val away = plays(MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        shadow.setPlaybackInfo(away)
+        shadow.callbacks.forEach { it.onAudioInfoChanged(away) }
+        assertTrue(said().toString(), said().size == 2 && """"elsewhere":true""" in said().last())
     }
 
     @Test

@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "wallpaper", "title": "Wallpaper", "question": "When did you give the phone another face?", "of": ["rows:phone.wallpaper"], "idea": "73.6"
+    }
+  ]
 }

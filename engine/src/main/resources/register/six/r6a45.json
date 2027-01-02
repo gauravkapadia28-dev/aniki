@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "recordings", "title": "Recordings you made", "question": "When did you record a voice note, and how long was it?", "of": ["rows:phone.recordings"], "idea": "72.9"
+    }
+  ]
 }

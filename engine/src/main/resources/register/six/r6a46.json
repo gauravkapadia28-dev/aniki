@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "elsewhere", "title": "Playing on another screen", "question": "Did it play on the phone, or on a television or speaker in the room?", "of": ["rows:phone.playing"], "idea": "78.5"
+    }
+  ]
 }
