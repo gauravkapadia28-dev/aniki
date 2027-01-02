@@ -6,11 +6,13 @@ import app.aniki.engine.Register
 import app.aniki.engine.Side
 import app.aniki.engine.find.Found
 import app.aniki.engine.find.FoundLink
+import app.aniki.engine.find.Leaning
 import app.aniki.engine.find.REVIEW
 import app.aniki.engine.find.Stand
 import app.aniki.engine.find.Table
 import app.aniki.engine.find.What
 import app.aniki.engine.find.guessed
+import app.aniki.engine.find.leanings
 import app.aniki.store.Erased
 import app.aniki.store.Ledger
 import app.aniki.ui.Happenings
@@ -29,6 +31,8 @@ class Review(
     /** Only with Guna: what the version alone doesn't have. */
     val brought: List<String>,
     val guesses: List<Guessing>,
+    /** What the links that stood are worth without one source (E9). Reviews from before this was worked out have none. */
+    val without: List<Leaning> = emptyList(),
 ) {
     class Named(val id: String, val sign: Int)
     class Standing(val id: String, val sign: Int, val sure: Double)
@@ -45,6 +49,7 @@ class Review(
             "found" to named(found), "faded" to named(faded), "back" to named(back),
             "events" to events.map { mapOf("kind" to it.kind.name, "lastBefore" to it.lastBefore, "firstAfter" to it.firstAfter) },
             "missed" to missed, "check" to check,
+            "without" to without.map { mapOf("id" to it.id, "source" to it.source, "whole" to it.whole, "less" to it.less) },
         )
         if (side == Side.WITH) {
             all["brought"] = brought
@@ -72,6 +77,7 @@ class Review(
                 all.double("missed"), (all["check"] as Number?)?.toInt(),
                 if (with) (all["brought"] as List<*>).map { it as String } else emptyList(),
                 if (with) each("guesses") { Guessing(it.text("id"), it.int("right"), it.int("judged"), it.text("by"), it.int("lag")) } else emptyList(),
+                if ("without" in all) each("without") { Leaning(it.text("id"), it.text("source"), it.double("whole"), it.double("less")) } else emptyList(),
             )
         }
     }
@@ -85,7 +91,7 @@ object Reviews {
     private const val HOUR = 3_600_000.0
 
     /** [alone] is what the version alone found the same night, and [earlier] are the reviews of this version before [date], the newest first. */
-    fun of(side: Side, date: Long, found: Found, alone: Found?, earlier: List<Review>, missed: Double, guesses: List<Review.Guessing>): Review {
+    fun of(side: Side, date: Long, found: Found, alone: Found?, earlier: List<Review>, missed: Double, guesses: List<Review.Guessing>, without: List<Leaning> = emptyList()): Review {
         val from = date - REVIEW + 1
         fun standing(some: Found) = some.links.filter { it.state == Stand.STANDS && !it.held }
         fun named(link: FoundLink) = Review.Named(link.id, link.sign)
@@ -99,7 +105,7 @@ object Reviews {
             link?.state != Stand.STANDS && !(link?.state == Stand.FADED && link.moves.last().first > before!!.date)
         }
         val told = earlier.flatMapTo(HashSet()) { review -> review.events.map { it.kind to it.lastBefore } }
-        val without = if (side == Side.WITH) alone?.let(::standing)?.mapTo(HashSet()) { it.id } else null
+        val others = if (side == Side.WITH) alone?.let(::standing)?.mapTo(HashSet()) { it.id } else null
         return Review(
             side, date, from,
             now.map { Review.Standing(it.id, it.sign, it.sure) },
@@ -108,8 +114,9 @@ object Reviews {
             back.map { Review.Named(it.id, it.sign) },
             found.events.filter { it.kind to it.lastBefore !in told }.map { Review.Happened(it.kind, it.lastBefore, it.firstAfter) },
             missed, found.check?.wrong,
-            if (without == null) emptyList() else now.map { it.id }.filter { it !in without },
+            if (others == null) emptyList() else now.map { it.id }.filter { it !in others },
             if (side == Side.WITH) guesses else emptyList(),
+            without,
         )
     }
 
@@ -140,8 +147,12 @@ object Reviews {
             val zones = kept.zones()
             val missed = Happenings.gaps(ledger, zones.time(date - REVIEW + 1, 0.0), zones.time(date + 1, 0.0), now).sumOf { it.length } / HOUR
             val with = side == Side.WITH
-            val guesses = if (!with) emptyList() else Table.of(made.known(side), register.on(side).measures)?.let { guesses(it, go) }.orEmpty()
-            val review = of(side, date, found, if (with) made.alone.found() else null, all(ledger, side).filter { it.date < date }, missed, guesses)
+            val known = made.known(side)
+            val table = Table.of(known, register.on(side).measures)
+            val guesses = if (with) table?.let { guesses(it, go) }.orEmpty() else emptyList()
+            val stood = found.links.filter { it.state == Stand.STANDS && !it.held }
+            val without = table?.let { leanings(known, it, stood, date, go) }.orEmpty()
+            val review = of(side, date, found, if (with) made.alone.found() else null, all(ledger, side).filter { it.date < date }, missed, guesses, without)
             ledger.append(listOf(Entry.packed(STREAM, now, now, zones.at(now), 1, review.json(), key)))
         }
     }

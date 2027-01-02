@@ -46,7 +46,7 @@ class ChronicleTest {
         fun by(work: () -> Unit): Set<String> {
             asked.clear()
             work()
-            return asked - "recorder.source"
+            return asked - "recorder.source" - BLANK
         }
         // Places only take the time of day from these.
         fun places(work: () -> Unit) = by(work) - setOf("phone.screen", "phone.apps", "phone.light")

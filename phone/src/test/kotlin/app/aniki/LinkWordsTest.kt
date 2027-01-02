@@ -1,23 +1,45 @@
 package app.aniki
 
 import app.aniki.engine.Register
+import app.aniki.engine.find.Aside
 import app.aniki.engine.find.Changed
 import app.aniki.engine.find.Event
 import app.aniki.engine.find.FoundCondition
 import app.aniki.engine.find.FoundCase
 import app.aniki.engine.find.FoundLink
+import app.aniki.engine.find.Note
 import app.aniki.engine.find.Origin
 import app.aniki.engine.find.Other
 import app.aniki.engine.find.Rival
 import app.aniki.engine.find.Size
 import app.aniki.engine.find.Stand
 import app.aniki.engine.find.Thirds
+import app.aniki.engine.find.Told
 import app.aniki.engine.find.What
 import app.aniki.ui.LinkWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+private val banned = Regex("(?i)\\bbecause\\b|\\bmakes\\b|\\bleads to\\b|\\beffect\\b")
+
+/** A register with cases of each shape, about invented habits. */
+internal val withCases: Register = Register.of(
+    mapOf("common" to Register::class.java.getResource("/register/common.json")!!.readText()),
+    six = mapOf(
+        "invented" to listOf(
+            case("same", "matched", "screen_hours", "\"lag\": 0", -1), case("night", "matched", "sleep_hours", "\"lag\": 1"), case("next", "matched", "steps", "\"lag\": 1"), case("later", "matched", "steps", "\"lag\": 2"),
+            case("since", "after", "steps", "\"begin\": 0, \"end\": 3", 0), case("since_night", "after", "sleep_hours", "\"begin\": 0, \"end\": 3"), case("until", "before", "steps", "\"begin\": 7, \"end\": 1", -1),
+        ).joinToString(",", """{ "chapter": "tools", "measures": [], "methods": [], "questions": [], "tools": [], "cases": [""", "] }"),
+    ),
+)
+
+private fun case(id: String, shape: String, measure: String, when_: String, sign: Int = 1) =
+    """{ "id": "$id", "title": "A question", "shape": "$shape", "mark": "invented", "${if (shape == "before") "x" else "y"}": "$measure", $when_, "sign": $sign, "words": "days with a long swim", "origin": "invented" }"""
+
+internal fun foundCase(id: String, outcome: String, sign: Int = 1, state: Stand = Stand.STANDS, sure: Double = 0.97, cases: Int = 9, middle: Double? = 0.5, moves: List<Pair<Long, Stand>> = emptyList()) =
+    FoundCase(id, "A question", outcome, sign, state, sure, 0.0, cases, moves, middle)
 
 /** 5c.28: what Aniki found, said in plain words. */
 class LinkWordsTest {
@@ -29,12 +51,45 @@ class LinkWordsTest {
         origin: Origin = Origin.SEARCH, yours: Boolean = false, held: Boolean = false, named: Long? = null,
         state: Stand = Stand.STANDS, sure: Double = 0.8, days: Int = 30,
         size: Size? = null, thirds: Thirds? = null, rival: Rival? = null,
-        conditions: List<FoundCondition> = emptyList(),
-    ) = FoundLink(x, y, lag, sign, origin, yours, held, named, state, sure, 0.0, days, emptyList(), size, thirds, rival, conditions)
+        conditions: List<FoundCondition> = emptyList(), aside: Aside = Aside.NONE,
+    ) = FoundLink(x, y, lag, sign, origin, yours, held, named, state, sure, 0.0, days, emptyList(), size, thirds, rival, conditions, aside)
 
     private fun factsOf(link: FoundLink, asked: Int = 20) = words.facts(link, asked)
 
     private fun fact(link: FoundLink, name: String, asked: Int = 20): String? = factsOf(link, asked).firstOrNull { it.first == name }?.second
+
+    /** 6a.27 */
+    @Test
+    fun aCaseHasASentenceForEachShape() {
+        assertEquals(emptyList<String>(), withCases.refused.map { "$it" })
+        val words = LinkWords(withCases, { "day $it" }) { x, _ -> "$x" }
+        val said = listOf(
+            foundCase("same", "screen_hours", -1) to "On days with a long swim, there are mostly few hours at the screen.",
+            foundCase("night", "sleep_hours") to "After days with a long swim, the next night mostly brings a long night.",
+            foundCase("next", "steps") to "The day after days with a long swim, there are mostly many steps.",
+            foundCase("later", "steps") to "Two days after days with a long swim, there are mostly many steps.",
+            foundCase("since>down", "steps", -1) to "In the days after days with a long swim, there are mostly few steps.",
+            foundCase("until", "steps", -1) to "In the days before days with a long swim, there are mostly few steps.",
+        )
+        for ((case, sentence) in said) assertEquals(sentence, words.sentence(case))
+        assertEquals("one that the register no longer has keeps its title", "A question", words.sentence(foundCase("gone", "steps")))
+        assertEquals(
+            listOf("How sure" to "97% sure", "How strong" to "Modest", "Rests on" to "9 times", "Asked since" to "Before Aniki looked, so all your days count", "What else could explain it" to "Chance, with 3%", "What would change it" to "Times on which it doesn't hold. Below 50% it counts as faded"),
+            words.facts(foundCase("same", "screen_hours"), 20),
+        )
+        fun strong(middle: Double?) = words.facts(foundCase("same", "screen_hours", -1, middle = middle), 20).firstOrNull { it.first == "How strong" }?.second
+        assertEquals("the other way than the sentence says counts as weak", listOf("Strong", "Strong", "Modest", "Weak", "Weak", null), listOf(-0.8, -1.2, -0.4, -0.39, 1.2, null).map(::strong))
+        assertEquals("97% sure, which isn't enough yet among 20 questions", words.facts(foundCase("same", "screen_hours", state = Stand.TRIAL), 20).first().second)
+        for (m in withCases.measures) for (sign in listOf(1, -1)) words.sentence(foundCase("since", m.id, sign)).let { assertFalse(it, banned.containsMatchIn(it)) }
+    }
+
+    /** 6a.27 */
+    @Test
+    fun severalThingsAreAndOneIs() {
+        val several = listOf("many steps", "few measures done", "slow replies", "many hours at work", "cravings for heavy food", "fewer racing thoughts", "long times awake in the night", "only short times at the phone")
+        val single = listOf("a long night", "less weakness", "less fog in the head", "much time outdoors", "a lower stress score", "one very long time at the phone")
+        assertEquals(several to emptyList<String>(), several.filter { LinkWords.several(it) } to single.filter { LinkWords.several(it) })
+    }
 
     // The sentence of a link, one per row of the table
 
@@ -189,6 +244,14 @@ class LinkWordsTest {
         )
     }
 
+    /** A tool that says it is less sure says nothing about chance. */
+    @Test
+    fun aLimitChangesHowSureItIsAndNotHowLikelyChanceIs() {
+        val link = link("sleep_hours", "screen_hours", 0, 1, state = Stand.TRIAL, sure = 0.97, rival = Rival(Other.CHANCE, null), aside = Aside(listOf(Told("a", 1, Note("no", most = 0.6)))))
+        assertEquals("60% sure", fact(link, "How sure")!!.substringBefore(','))
+        assertEquals("Chance, with 3%", fact(link, "What else could explain it"))
+    }
+
     @Test
     fun whatElseCouldExplainIt() {
         assertEquals(
@@ -242,7 +305,6 @@ class LinkWordsTest {
 
     @Test
     fun everyTextStaysClearOfWordsThatClaimCause() {
-        val banned = Regex("(?i)\\bbecause\\b|\\bmakes\\b|\\bleads to\\b|\\beffect\\b")
         val ids = register.measures.map { it.id }
         for (x in ids) {
             for (y in ids) {

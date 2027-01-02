@@ -22,6 +22,7 @@ import app.aniki.core.Coverage
 import app.aniki.core.Streams
 import app.aniki.core.Verdict
 import app.aniki.record.Board
+import app.aniki.record.State
 
 private const val BATTERY_CHECK = "What does Aniki take from the battery?"
 private const val STORAGE_CHECK = "How much storage does a day take?"
@@ -122,6 +123,32 @@ fun FilesPage(model: MainModel, actions: Actions, inset: PaddingValues) {
         if (kinds != null && kinds.isEmpty()) item { Quiet("None. Aniki does without them.", Modifier.padding(horizontal = EDGE)) }
     }
 }
+
+/** One line of the recorder's tab, and the page it opens. */
+class Setting(val title: String, val about: String, val page: String)
+
+/**
+ * What stands on the recorder's tab about each of its pages. [last] is when something was read last, [gaps] the line about them,
+ * [kinds] how many kinds of files were added, or null while nobody has looked, and [ago] says how long ago something was.
+ */
+internal fun settings(board: Board, numbers: Numbers, checks: List<Check>, causes: List<Cause>, kinds: Int?, guarded: Boolean, last: String?, gaps: String, ago: (Long) -> String): List<Setting> {
+    val (passed, all) = counted(checks)
+    return listOf(
+        Setting("Sources", listOfNotNull("${board.sources.count { it.state == State.WORKING }} of ${board.sources.size} are on", held(causes)).joinToString(". "), Page.SOURCES),
+        Setting("What was read", last?.let { "Last at $it" } ?: "Nothing read yet", Page.READS),
+        Setting("Gaps", gaps, Page.GAPS),
+        Setting("Battery", numbers.cost?.let { "About ${Checks.one(it)}% of a full battery a day" } ?: "Needs a whole day first", Page.BATTERY),
+        Setting("Storage", storageLine(numbers.bytes, checks.firstOrNull { it.question == STORAGE_CHECK }), Page.STORAGE),
+        Setting("Backup", if (numbers.backupTrouble != null) "The last try didn't work" else numbers.backupAt?.let { "Last one ${ago(it)}" } ?: "None yet", Page.BACKUP),
+        Setting("Lock", if (guarded) "Asks for your fingerprint or PIN" else "Off", Page.LOCK),
+        Setting("Files you added", when (kinds) { null -> "Looking…"; 0 -> "None"; 1 -> "1 kind"; else -> "$kinds kinds" }, Page.FILES),
+        Setting("Checks and tests", if (checks.isEmpty()) "Test report" else "$passed of $all checks passed. Test report", Page.CHECKS),
+        Setting("Every right, one by one", "What Aniki's apps may do, and what they leave alone", Page.RIGHTS),
+    )
+}
+
+/** How many checks have passed, and of how many. Those that only tell something can't pass. */
+internal fun counted(checks: List<Check>): Pair<Int, Int> = checks.filter { it.verdict != Verdict.INFO }.let { some -> some.count { it.verdict == Verdict.PASSED } to some.size }
 
 /** The gaps of today and yesterday in one line. The ranges run from midnight to the last millisecond of the day. */
 internal fun gapsLine(coverage: Coverage?, today: LongRange, yesterday: LongRange): String {

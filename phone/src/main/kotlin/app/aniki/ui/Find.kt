@@ -29,7 +29,10 @@ class Hit(val page: String, val title: String, val about: String)
 class Hits(val title: String, val some: List<Hit>)
 
 /** Columns beside each other. Each is a share of the highest one, or null where nothing is known. */
-class Columns(val title: String, val all: List<Double?>, val names: List<Pair<Int, String>>, val says: String)
+class Columns(
+    val title: String, val all: List<Double?>, val names: List<Pair<Int, String>>, val says: String,
+    /** The one that is meant, where a sentence speaks of one. */ val meant: Int? = null,
+)
 
 /**
  * A person, a group, an app or a device: when, how often, how long and what goes on around it. [part] and [keys] are
@@ -107,16 +110,17 @@ class Finder(private val app: Aniki, private val story: Story, private val log: 
             else -> Part.PERSON
         }
         val keys = when (tie) {
-            Tie.PERSON -> (same + title + names.numbers(title)).distinct()
+            Tie.PERSON -> app.namesakes.theirs((same + title + names.numbers(title)).distinct())
             Tie.DEVICE -> log.choices(part).filter { it.title == name }.map { it.key }
             else -> listOf(name)
         }
-        val out = app.prefs.without(part)
+        val out = if (tie == Tie.PERSON) app.namesakes.leftOut() else null
+        val chosen = app.prefs.without(part)
         TieStory(
             title, ABOUT.getValue(tie), facts,
             listOf(byHour(hours), byWeek(days, dates, byTime)),
             days.take(DAYS).map { t -> Hit(Page.day(t.day), story.date(t.day, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_ALL), one(tie, t)) },
-            part, keys, keys.isNotEmpty() && keys.all { it in out },
+            part, keys, keys.isNotEmpty() && keys.all { if (out == null) it in chosen else it in out },
         )
     }
 

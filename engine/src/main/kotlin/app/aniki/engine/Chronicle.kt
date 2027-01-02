@@ -144,7 +144,7 @@ class Chronicle(private val book: Book, private val began: Long, private val mea
 
         /** All streams it reads for [measures] and for what [gathers] is asked for. What comes in through any other changes nothing here. */
         fun reads(measures: List<Measure>, gathers: Gathers = Register.gathersOf(measures)): List<String> =
-            (TELLS + "recorder.pace" + Wrong.STREAM + measures.flatMap { m -> m.ways.flatMap { it.reads } } + gathers.reads).distinct()
+            (TELLS + "recorder.pace" + BLANK + Wrong.STREAM + measures.flatMap { m -> m.ways.flatMap { it.reads } } + gathers.reads).distinct()
         val READS by lazy { reads(Register.own.measures) }
 
         /** What rests on which streams (T8), apart from the recorder's own word on when it was listening. */

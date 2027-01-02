@@ -611,7 +611,7 @@ class Recorder(
     private fun publish() {
         val running = life != null
         val troubles = listOfNotNull(trouble, space) +
-            if (ledger.damaged.isEmpty()) emptyList() else listOf("A damaged ledger was set aside. Recording goes on in a new one, and nothing was deleted. What its backups hold can be brought back under Recorder, Backup and lock.")
+            if (ledger.damaged.isEmpty()) emptyList() else listOf("A damaged ledger was set aside. Recording goes on in a new one, and nothing was deleted. What its backups hold can be brought back under Recorder, Backup.")
         board.value = Board(running, since, visited, sources.map { if (running) standing(it, false) else Standing(it, State.IDLE) }, troubles, pace, held)
     }
 

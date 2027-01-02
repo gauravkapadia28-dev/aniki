@@ -70,7 +70,10 @@ object Doings {
             val app = ring?.text("app") ?: looks.all.filter { it.from < span.to && it.to > span.from }.flatMap { it.apps }.groupBy({ it.first }, { it.second }).maxByOrNull { it.value.sum() }?.key
             spoken += Episode(Kind.CALL, span.from, span.to, 0.85, ring?.text("from"), mapOf("app" to app).filterValues { it != null }, listOfNotNull(began.id, id, ring?.id))
         }
+        val blank = book.blank("audio", from, to)
         for (page in book.read("phone.audio", from, to)) {
+            // Nobody knows how long it went on into a time that was erased.
+            since?.let { began -> blank.firstOrNull { it.from > began.t0 && it.from <= page.t0 } }?.let { close(it.from, null) }
             val talking = page.long("mode") == IN_CONVERSATION
             if (talking && since == null) since = page else if (!talking) close(page.t0, page.id)
         }

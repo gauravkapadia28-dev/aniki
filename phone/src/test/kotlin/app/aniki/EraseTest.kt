@@ -19,6 +19,7 @@ import app.aniki.made.Meant
 import app.aniki.made.Scribe
 import app.aniki.record.Backup
 import app.aniki.record.Part
+import app.aniki.ui.besides
 import app.aniki.record.Prefs
 import app.aniki.record.Restore
 import app.aniki.record.Shelf
@@ -180,7 +181,13 @@ class EraseTest {
                 entry("phone.texts", t, "602@$t", "way" to "in", "number" to "+995557650001", "length" to 3),
             ),
         )
-        assertEquals(3, erasure.erase(Meant.Person(listOf("Quokka Marlowe")), one.end).count)
+        val all = erasure.goesBy(listOf("Quokka Marlowe", "0555 7650009"))
+        assertEquals("the page names all of it before", listOf("Quokka Numbat", "0555 7650008", "0555 7650009"), besides("Quokka Marlowe", all))
+        assertEquals("and no number twice, however it is written", listOf("Quokka Marlowe", "Quokka Numbat", "0555 7650009"), besides("+995557650008", all))
+        assertTrue(besides("Nobody Known", erasure.goesBy(listOf("Nobody Known"))).isEmpty())
+        // What the page named is what goes, whatever the contacts say by then.
+        assertEquals(erasure.picked(Meant.Person(listOf("Quokka Marlowe"))).numbers, erasure.picked(Meant.Person(all, exactly = true)).numbers)
+        assertEquals(3, erasure.erase(Meant.Person(all, exactly = true), one.end).count)
         val left = raw("erase.db")
         assertTrue(listOf("Quokka", "Numbat", "7650009", "7650008").none { it in left } && "Somebody Else" in left && "7650001" in left && "Zebulon" in left)
     }
@@ -250,6 +257,8 @@ class EraseTest {
         assertEquals("nothing else reaches into it", emptyList<String>(), left.map { it.entry.stream })
         assertTrue("the recorder's own words stay", all().any { it.entry.stream == "recorder.source" })
         assertTrue(scribe.write())
+        val blank = all().single { it.entry.stream == "recorder.blank" }.entry
+        assertEquals("one note says that nothing is known of it", Triple(from, to, emptySet<String>()), Triple(blank.t0, blank.t1, Json.fields(Entry.text(blank.enc, blank.body)).keys))
         assertTrue("nobody was at the phone then", made.episodes(from, to, listOf(Kind.SESSION, Kind.WALK, Kind.CALL)).isEmpty())
     }
 
@@ -427,6 +436,15 @@ class EraseTest {
         val sums = counts()
         erasure.erase(Meant.Source("calls"), one.end)
         assertEquals(sums - "phone.calls", counts())
+        fun blank(source: String) = all().map { it.entry }.filter { it.stream == "recorder.blank" && Json.fields(Entry.text(it.enc, it.body))["source"] == source }.sortedBy { it.t0 }
+        assertEquals(one.end, blank("calls").last().t1)
+        assertTrue("one after the other, and none longer than a day", blank("calls").all { it.t1 - it.t0 < DAY } && blank("calls").zipWithNext().all { (a, b) -> b.t0 == a.t1 + 1 })
+        assertTrue(scribe.write())
+        assertTrue(made.figures("steps").any { it.way == "phone" })
+        erasure.erase(Meant.Source("steps"), one.end)
+        assertTrue(scribe.write())
+        assertEquals("no day says that there were none", emptyList<Any>(), made.figures("steps").filter { it.value != null })
+        assertTrue(made.figures("screen_hours").any { it.value != null })
     }
 
     @Test

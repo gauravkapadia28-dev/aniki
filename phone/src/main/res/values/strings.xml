@@ -2,4 +2,7 @@
 <resources>
     <string name="app_name">Aniki</string>
     <string name="mark">Mark a moment</string>
+    <string name="widget_open">Open Aniki</string>
+    <string name="widget_band">The day so far</string>
+    <string name="widget_about">The day as a coloured strip, with one line of what is new</string>
 </resources>

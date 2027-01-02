@@ -41,7 +41,7 @@ internal fun MethodPage(id: String, model: MainModel, actions: Actions, inset: P
                 elsewhere?.let { Quiet(it, Modifier.padding(top = 6.dp)) }
             }
         }
-        story.picture?.let { item { ColumnsOf(it) } }
+        story.picture?.let { item { ColumnsOf(it, story.part) } }
         if (says.isNotEmpty()) item { Facts(says, null) {} }
         item { Title("What it rests on") }
         items(story.rests) { HitLine(it, actions) }
@@ -55,7 +55,7 @@ internal fun MeasurePage(id: String, model: MainModel, actions: Actions, inset: 
     val both = besides(id, model) { model.worked(it).measure(id) } ?: return
     val story = both.here ?: return
     ListPage(inset) {
-        item { Heading(story.title, "A number for each day, from the first of its sources that saw enough of it.") }
+        item { Heading(story.title, story.about) }
         if (both.apart && both.there == null) item { Apart(Page.both(Page.measure(id)), actions) }
         item { Facts(story.ways, null) {} }
         item { Title("Day by day") }

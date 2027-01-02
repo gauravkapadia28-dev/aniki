@@ -1,7 +1,10 @@
 package app.aniki.ui
 
+import app.aniki.engine.Case
 import app.aniki.engine.During
 import app.aniki.engine.Register
+import app.aniki.engine.Shape
+import app.aniki.engine.find.Aside
 import app.aniki.engine.find.Event
 import app.aniki.engine.find.FoundCase
 import app.aniki.engine.find.FoundLink
@@ -42,6 +45,38 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
         return said.replaceFirstChar { it.uppercase() }
     }
 
+    /** The entry of the register that a found [case] comes from. One that asks for both directions has an id for each. */
+    fun case(case: FoundCase): Case? = register.cases.firstOrNull { it.id == case.id.substringBefore('>') }
+
+    /** The one sentence of a case: what there is on, after or before the days that it is about. */
+    fun sentence(found: FoundCase): String {
+        val case = case(found) ?: return found.title
+        val phrase = if (found.sign == 1) high(found.outcome) else low(found.outcome)
+        val mostly = "there ${if (several(phrase)) "are" else "is"} mostly $phrase"
+        return when (case.shape) {
+            Shape.AFTER -> "In the days after ${case.words}, $mostly."
+            Shape.BEFORE -> "In the days before ${case.words}, $mostly."
+            Shape.MATCHED -> when (case.lag) {
+                0 -> "On ${case.words}, $mostly."
+                1 -> if (night(found.outcome)) "After ${case.words}, the next night mostly brings $phrase." else "The day after ${case.words}, $mostly."
+                else -> "${DAYS.getOrNull(case.lag) ?: "${case.lag}"} days after ${case.words}, $mostly."
+            }
+        }
+    }
+
+    /** The facts of a case, as those of a link. How strong it is counts only in the direction that the sentence names. */
+    fun facts(case: FoundCase, asked: Int): List<Pair<String, String>> = listOfNotNull(
+        "How sure" to "${percent(case.sure)}% sure" + if (case.state == Stand.TRIAL && case.sure >= STANDS) ", which isn't enough yet among ${questions(asked)}" else "",
+        case.middle?.let { middle ->
+            val far = case.sign * middle
+            "How strong" to (if (far >= 0.8) "Strong" else if (far >= 0.4) "Modest" else "Weak")
+        },
+        "Rests on" to if (case.cases == 1) "1 time" else "${case.cases} times",
+        "Asked since" to "Before Aniki looked, so all your days count",
+        "What else could explain it" to "Chance, with ${100 - percent(case.believed)}%",
+        "What would change it" to "Times on which it doesn't hold. Below 50% it counts as faded",
+    )
+
     /** The facts of a link, as name and text, each only when it is there. */
     fun facts(link: FoundLink, asked: Int): List<Pair<String, String>> {
         val out = ArrayList<Pair<String, String>>()
@@ -70,7 +105,7 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
         }
         link.rival?.let { rival ->
             val text = when (rival.kind) {
-                Other.CHANCE -> "Chance, with ${100 - percent}%"
+                Other.CHANCE -> "Chance, with ${100 - percent(link.believed)}%"
                 Other.THIRD -> rival.other?.let { "\"${register.measure(it)?.title ?: it}\", which goes with both" }
                 Other.REVERSE -> "The other way round: the second may come first"
             }
@@ -121,6 +156,19 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
         }
     }
 
+    fun day(number: Long): String = date(number)
+
+    /** What the tools say beside a finding, each with its title and the way to its page (S9). */
+    fun more(aside: Aside): List<UseLine> = aside.told.filter { it.note != null }.sortedBy { it.tool }.map { told ->
+        val tool = register.tools.firstOrNull { it.id == told.tool }
+        UseLine(told.note!!.line, tool?.title, tool?.let { Page.tool(it.id) })
+    }
+    fun written(x: Double, unit: String): String = value(x, unit)
+
+    /** How sure a link is, as its facts and its page say it. */
+    fun sure(link: FoundLink): String = sure(link.sure)
+    fun sure(sure: Double): String = "${percent(sure)}% sure"
+
     private fun night(id: String): Boolean =
         id == NIGHT_OUTSIDE || register.measure(id)?.ways?.firstOrNull()?.during == During.NIGHT
 
@@ -139,5 +187,10 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
 
         private const val NIGHT_OUTSIDE = "night_outside"
         private const val WEEKEND = "weekend"
+        private val SMALL = Regex(" (of|at|in|for|from|awake|done|outdoors) ?")
+        private val DAYS = listOf("", "", "Two", "Three", "Four", "Five", "Six", "Seven")
+
+        /** Whether a phrase like "many hours at work" speaks of several things: the word before the first small one ends in an s. */
+        internal fun several(phrase: String): Boolean = phrase.split(SMALL)[0].let { it.endsWith("s") && !it.endsWith("ss") }
     }
 }
