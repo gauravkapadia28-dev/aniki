@@ -465,6 +465,21 @@ class MadeTest {
         assertEquals(kept, found(both))
     }
 
+    /** S9: since when something keeps a finding from standing is known only from what was found before, so the night hands that on. */
+    @Test
+    fun whatLimitsAFindingIsCarriedOn() {
+        val both = Both(app, null)
+        both.with.days(some(200))
+        val scribe = Scribe(app, Ledger(app, "phone", "invented", "test", null), both) { (FIRST + 400) * DAY }
+        assertTrue("${scribe.trouble}", scribe.find())
+        val plain = both.with.found()!!.json()
+        both.with.put(Found.of(plain.replaceFirst("\"limits\":[]", "\"limits\":[[1,2]]")), "old")
+        val link = both.with.found()!!.links.single { it.aside.limits.isNotEmpty() }
+        assertTrue("${scribe.trouble}", scribe.find())
+        assertTrue("it was found anew", both.with.foundStamp() != "old")
+        assertEquals(listOf(link.id to listOf(1L to 2L)), both.with.found()!!.links.filter { it.aside.limits.isNotEmpty() }.map { it.id to it.aside.limits.map { limit -> limit.from to limit.to } })
+    }
+
     /** E16: what the ledger says of updates stands beside what was different after a trip. */
     @Test
     fun anUpdateNearATripIsNamed() {
