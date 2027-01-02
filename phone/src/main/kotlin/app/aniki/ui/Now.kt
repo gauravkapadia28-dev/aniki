@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -319,7 +320,7 @@ private fun AheadCard(story: AheadStory, open: () -> Unit) = Card(
 }
 
 @Composable
-private fun ThingLine(thing: Thing, now: Long, actions: Actions) = Row(Modifier.fillMaxWidth().clickable { actions.open(thing.page) }.padding(horizontal = EDGE, vertical = 7.dp)) {
+private fun ThingLine(thing: Thing, now: Long, actions: Actions) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(thing.page) }.padding(horizontal = EDGE, vertical = 7.dp)) {
     Column(Modifier.weight(1f).padding(end = 12.dp)) {
         Quiet(thing.title)
         Text(thing.value, style = MaterialTheme.typography.bodyLarge)
@@ -364,7 +365,7 @@ private fun CauseCard(cause: Cause, actions: Actions) = Card(Modifier.fillMaxWid
 
 /** The words say all that the line below them shows, so a screen reader has no need of it. */
 @Composable
-private fun GaugeLine(line: NowLine, actions: Actions) = Column(Modifier.fillMaxWidth().clickable { actions.open(line.hit.page) }.padding(horizontal = EDGE, vertical = 7.dp)) {
+private fun GaugeLine(line: NowLine, actions: Actions) = Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(line.hit.page) }.padding(horizontal = EDGE, vertical = 7.dp), verticalArrangement = Arrangement.Center) {
     val scheme = MaterialTheme.colorScheme
     Text(line.hit.title, style = MaterialTheme.typography.bodyLarge)
     Quiet(line.hit.about)

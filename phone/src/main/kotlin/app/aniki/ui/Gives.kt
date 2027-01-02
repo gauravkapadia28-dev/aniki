@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -99,7 +100,7 @@ private fun GiverLine(one: Giver, all: Int, actions: Actions) {
     val name = actions.nameOf(one.source)
     val titles = one.titles.take(3).mapIndexed { i, title -> if (i == 0) title else small(title) }.joinToString(", ")
     Column(
-        Modifier.fillMaxWidth().clickable { actions.open(Page.source(one.source)) }
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(Page.source(one.source)) }
             .semantics { contentDescription = listOf(name, "${one.known} known from it alone", "${one.lost} lost without it", titles).filter { it.isNotEmpty() }.joinToString(". ") }
             .padding(horizontal = EDGE, vertical = 8.dp),
     ) {

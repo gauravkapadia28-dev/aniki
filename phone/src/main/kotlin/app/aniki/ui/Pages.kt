@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -214,7 +215,7 @@ fun ReadsScreen(board: Board, model: MainModel, actions: Actions, inset: Padding
 private fun LookLine(looked: Looked, title: String, actions: Actions) {
     var open by rememberSaveable(looked.newest.id) { mutableStateOf(false) }
     val many = looked.reads.size > 1
-    Column(Modifier.fillMaxWidth().clickable { if (many) open = !open else actions.open(Page.look(looked.newest.id)) }.padding(horizontal = EDGE, vertical = 7.dp)) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { if (many) open = !open else actions.open(Page.look(looked.newest.id)) }.padding(horizontal = EDGE, vertical = 7.dp), verticalArrangement = Arrangement.Center) {
         Row {
             Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Quiet(if (looked.door?.looked != false || looked.to - looked.from < 60_000) Log.clock(looked.from) else "${short(looked.from)} to ${short(looked.to)}")
@@ -222,7 +223,7 @@ private fun LookLine(looked: Looked, title: String, actions: Actions) {
         Quiet((if (many) "${looked.reads.size} parts, " else looked.newest.about?.let { "${it.replace('_', ' ')}: " } ?: "") + came(looked.seen, looked.kept, looked.trouble))
         if (open) {
             for (read in looked.reads) {
-                Column(Modifier.fillMaxWidth().clickable { actions.open(Page.look(read.id)) }.padding(start = 16.dp, top = 8.dp, bottom = 2.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(Page.look(read.id)) }.padding(start = 16.dp, top = 8.dp, bottom = 2.dp), verticalArrangement = Arrangement.Center) {
                     Text(read.about?.replace('_', ' ') ?: "", style = MaterialTheme.typography.bodyMedium)
                     Quiet(came(read.seen, read.kept, read.trouble))
                 }
@@ -319,7 +320,7 @@ private fun NeedLine(need: Need, model: MainModel, actions: Actions) {
 
 @Composable
 internal fun ToldLine(told: Told, actions: Actions) = Column(
-    Modifier.fillMaxWidth().clickable { actions.open(Page.entry(told.stored.id)) }.padding(horizontal = EDGE, vertical = 7.dp),
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(Page.entry(told.stored.id)) }.padding(horizontal = EDGE, vertical = 7.dp),
 ) {
     Row {
         Text(told.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -744,7 +745,7 @@ internal fun Facts(facts: List<Pair<String, String>>, more: Pair<String, String>
         }
     }
     if (more != null) {
-        Row(Modifier.fillMaxWidth().clickable(onClick = follow).padding(vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = follow).padding(vertical = 8.dp)) {
             Quiet(more.first, Modifier.weight(0.4f).padding(end = 10.dp))
             Text(more.second, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(0.6f))
         }

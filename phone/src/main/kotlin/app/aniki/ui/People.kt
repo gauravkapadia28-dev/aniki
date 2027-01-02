@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -200,7 +201,7 @@ internal fun everybody(people: Int, groups: Int): String =
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CircledLine(one: Circled, actions: Actions) = Column(
-    Modifier.fillMaxWidth().clickable { actions.open(Page.tie(if (one.group) Tie.GROUP else Tie.PERSON, one.name)) }
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(Page.tie(if (one.group) Tie.GROUP else Tie.PERSON, one.name)) }
         .semantics { contentDescription = "${one.name}, ${one.about}" }.padding(horizontal = EDGE, vertical = 7.dp),
 ) {
     // What doesn't fit beside the name goes below it.

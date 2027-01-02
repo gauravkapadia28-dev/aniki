@@ -456,7 +456,7 @@ internal fun LazyListScope.hitsOf(all: List<Hits>, actions: Actions) {
 }
 
 @Composable
-internal fun HitLine(hit: Hit, actions: Actions) = Column(Modifier.fillMaxWidth().clickable { actions.open(hit.page) }.padding(horizontal = EDGE, vertical = 7.dp)) {
+internal fun HitLine(hit: Hit, actions: Actions) = Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(hit.page) }.padding(horizontal = EDGE, vertical = 7.dp), verticalArrangement = Arrangement.Center) {
     Text(hit.title, style = MaterialTheme.typography.bodyLarge)
     Quiet(hit.about)
 }
@@ -613,7 +613,8 @@ private fun Hours(story: DayStory) = Row(Modifier.fillMaxWidth().padding(horizon
 
 @Composable
 internal fun MomentLine(moment: Moment, actions: Actions) = Row(
-    Modifier.fillMaxWidth().clickable { actions.open(moment.page) }.padding(horizontal = EDGE, vertical = 7.dp),
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(moment.page) }.padding(horizontal = EDGE, vertical = 7.dp),
+    verticalAlignment = if (moment.about.isEmpty()) Alignment.CenterVertically else Alignment.Top,
 ) {
     Text(moment.time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(76.dp).padding(top = 2.dp), textAlign = TextAlign.Start)
     if (moment.sort == Sort.GAP) Box(Modifier.padding(top = 7.dp, end = 12.dp).size(10.dp).border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(3.dp))) else Mark(moment.tone, Modifier.padding(top = 7.dp, end = 12.dp))
