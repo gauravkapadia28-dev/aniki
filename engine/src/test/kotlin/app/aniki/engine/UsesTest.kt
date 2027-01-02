@@ -67,6 +67,23 @@ class UsesTest {
         assertTrue("phone.device" !in own.without())
     }
 
+    /** One that goes through several signs names them among its numbers and words. */
+    @Test
+    fun whatAMethodNamesBesideItsMeasuresCounts() {
+        for (stream in listOf("phone.steps", "health.steps", "health.sleep", "health.heart_rate")) assertTrue(stream, own.of(stream).any { it.id == "back_to_usual" })
+        fun method(id: String, of: String) = mapOf("id" to id, "title" to id, "question" to "?", "reads" to emptyList<String>(), "compute" to "mean", "view" to "day", "days" to 5, "expects" to "something", "origin" to "a test", "of" to listOf(of), "idea" to "1.1")
+        val some = listOf("apps", "ties", "episodes", "holidays", "kinds", "places", "zones").associateWith { "known:$it" } + ("all" to "figures:*")
+        val steps = mapOf("id" to "steps", "title" to "Steps", "unit" to "1", "high" to "much", "low" to "little", "idea" to "1.1", "ways" to listOf(mapOf("id" to "one", "title" to "one", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
+        val register = Register.of(emptyMap(), setOf("mean"), six = mapOf("t.json" to Json.write(mapOf("chapter" to "mind", "measures" to listOf(steps), "methods" to some.map { (id, of) -> method(id, of) }))))
+        assertEquals(emptyList<Refused>(), register.refused)
+        fun of(stream: String) = Uses(register).of(stream).filter { it.sort == Use.Sort.METHOD }.map { it.id }.toSet()
+        assertEquals(setOf("apps"), of("phone.installed"))
+        assertEquals(setOf("ties"), of("phone.bluetooth"))
+        assertEquals(setOf("episodes", "holidays"), of("phone.calendar"))
+        assertEquals(setOf("episodes", "kinds", "places"), of("phone.location"))
+        assertEquals(setOf("episodes", "kinds", "places", "all"), of("phone.steps"))
+    }
+
     /** Only told for now. The last task of build 6 makes it fail where the list isn't empty. */
     @Test
     fun whatNothingUsesIsListed() {
