@@ -45,6 +45,7 @@ fails when a class uses something that is listed for another, or that is listed 
 | `usage_totals` | `app_totals` | Android's own totals of app use | usage access | `phone.app_totals` | `android.app.usage` | `AppTotals` |
 | `screen_totals` | `screen_totals` | Android's own totals of the screen | usage access | `phone.screen_totals` | `android.app.usage` | `ScreenTotals` |
 | `data_use` | `app_data` | Android's count of data for each app | usage access | `phone.app_data` | `android.app.usage`, `android.content.pm.PackageManager.getPackagesForUid` | `AppData` |
+| `app_storage` | `app_sizes` | Android's count of the room that apps take | usage access | `phone.app_sizes` | `android.app.usage.StorageStatsManager`, `android.app.usage.StorageStats`, `android.os.storage.StorageManager` | `AppSizes` |
 
 The doors `notifications`, `players`, `text_messages` are opened by the companion. They have a page of their own, doors-companion.md.
 

@@ -192,6 +192,13 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                     )
                 }
             }
+            "phone.app_sizes" -> Worded(
+                long("free_mb")?.let { "${Checks.size(it * 1e6)} free on the phone" } ?: spec.title,
+                (o["rows"] as? List<*>).orEmpty().mapNotNull { row ->
+                    val (name, own, data) = (row as? List<*>)?.takeIf { it.size >= 3 } ?: return@mapNotNull null
+                    if (own !is Number || data !is Number) null else "${app("$name")}: ${Checks.size(own.toDouble() * 1e6)}, and ${Checks.size(data.toDouble() * 1e6)} of data"
+                }.take(5),
+            )
             "phone.diary" -> Worded("Android's own notes on the battery")
             "world.weather" -> Worded("Weather in ${text("city") ?: "the nearest city"}", listOfNotNull(
                 number("low")?.let { low -> number("high")?.let { between(low, it, "°C") } }, number("rain")?.let { if (it < 0.5) "No rain" else "${short(it)} mm of rain" }, number("pm2_5")?.let { "${short(it)} µg/m³ of fine dust" },
