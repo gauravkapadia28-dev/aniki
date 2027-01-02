@@ -91,7 +91,7 @@ class ChoiceKeptTest {
             val version = register.method("short_nights")!!.version
             assertEquals(Rival("short_nights", version, "phase"), outcome.leader)
             val change = outcome.changes.single()
-            assertEquals(listOf(Rival("short_nights", version, "all"), outcome.leader, 2), listOf(change.from, change.to, change.attempts))
+            assertEquals(listOf(Rival("short_nights", version, "all"), outcome.leader, Forecasts.CHOICES.size - 1), listOf(change.from, change.to, change.attempts))
             assertTrue("$change", change.days >= 28 && change.errors > 2.5)
             assertEquals(Forecasts.CHOICES, outcome.rivals.keys.map { it.choice }.toSet())
             assertEquals(days, outcome.rivals.getValue(outcome.leader).days)

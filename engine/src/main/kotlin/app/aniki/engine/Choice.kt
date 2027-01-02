@@ -75,6 +75,53 @@ class Choices private constructor(private val since: Long, private val alike: Li
     }
 }
 
+/**
+ * Two more choices of days that need no phases (E33): the last two to six months, and the last 28 days. They are rivals of all days, and take no day
+ * away from anybody else (E30).
+ */
+internal object Stretches {
+    /** So many days a stretch can have. */
+    val LENGTHS = listOf(60, 90, 120, 150, 180)
+
+    /** So many days tell which length did best. */
+    private const val JUDGED = 28
+
+    /** Only a method that needs no more days than this can be worked out from 28. */
+    const val FEW = 14
+
+    /**
+     * How many days a stretch of these [figures] has on the date [today]: as many as gave the best ranges of what is usual for the last 28 days before
+     * the last Sunday, each from the days before it. Of two that did alike the longer one. It stays until the next Sunday. Null where no length has days enough.
+     */
+    fun length(figures: List<Figure>, today: Long): Int? {
+        val sunday = today - Math.floorMod(today - 3, 7L)
+        val alike = Usual.like(figures.filter { it.day < sunday })
+        val judged = alike.takeLast(JUDGED)
+        if (judged.size < JUDGED) return null
+        return LENGTHS.mapNotNull { n ->
+            val scores = judged.map { one ->
+                val usual = Usual.of(alike.between(one.day - n, one.day)) ?: return@mapNotNull null
+                Forecasts.interval(usual.low, usual.high, one.value!!)
+            }
+            n to scores.average()
+        }.minWithOrNull(compareBy({ it.second }, { -it.first }))?.first
+    }
+
+    private fun List<Figure>.between(from: Long, until: Long): List<Figure> {
+        fun at(day: Long) = binarySearch { if (it.day < day) -1 else 1 }.let { -it - 1 }
+        return subList(at(from), at(until))
+    }
+
+    /** The date on which the last 28 days begin for which each of these [inputs] has a figure, or null before there are as many. */
+    fun last(inputs: List<List<Figure>>): Long? {
+        val days = inputs.map { some -> some.map { it.day } }.reduce { a, b -> a.intersect(b.toSet()).toList() }.sorted()
+        return if (days.size <= JUDGED) null else days[days.size - JUDGED]
+    }
+
+    fun words(length: Int) = "the last ${(length / 30.0).roundToLong()} months"
+    const val LAST = "the last $JUDGED days"
+}
+
 /** What a method can look at when it takes only the days that [has] lets through. The others are unknown to it. The calendar stays as it is. */
 internal class Chosen(private val all: Known, private val has: (Long) -> Boolean) : Known by all {
     override fun figures(measure: String) = all.figures(measure).filter { has(it.day) }
