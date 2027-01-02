@@ -1448,8 +1448,17 @@ def two_versions() -> None:
     to_timeline()
     # It is one of the three sentences at the top, or it stands under its area.
     home = "so Aniki calls it home"
-    told = show("Portrait") and until(lambda: (top(), shows(home) or seek(lambda n: is_it(n, "Home and places")))[1], 60)
-    expect("The page of what Aniki understands has something from the first days (S6)", told and (shows(home) or tap("Home and places", 5) and seek(says(home))), [n.get("text") for n in nodes()][:30])
+
+    def at_home() -> bool:
+        # The three at the top can change while this goes down the page, so it is looked for from the top each time, and the area is opened only when it is closed.
+        top()
+        if seek(says(home)):
+            return True
+        top()
+        return seek(lambda n: is_it(n, "Home and places")) and tap("Home and places", 5) and seek(says(home))
+
+    told = show("Portrait") and until(at_home, 90)
+    expect("The page of what Aniki understands has something from the first days (S6)", told, [n.get("text") for n in nodes()][:30])
     picture("portrait")
     both = seek(lambda n: is_it(n, "With and without your entries")) and tap("With and without your entries", 5) and until(lambda: shows("Days that differ"), 60)
     expect("Both versions stand side by side in one place (V6)", both, [n.get("text") for n in nodes()][:30])
