@@ -14,7 +14,10 @@ import app.aniki.engine.Fit
 import app.aniki.engine.Hours
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
+import app.aniki.engine.Known
 import app.aniki.engine.Less
+import app.aniki.engine.Night
+import app.aniki.engine.NumberFact
 import app.aniki.engine.Register
 import app.aniki.engine.Side
 import app.aniki.engine.Small
@@ -379,6 +382,23 @@ class MadeTest {
         assertNull(both.with.foundStamp())
     }
 
+    /** S9: what stands on the page of a number is kept with the results, and no method is taken for it. */
+    @Test
+    fun whatIsSaidAboutANumberIsKept() {
+        val both = Both(app, null)
+        both.with.days(some(40))
+        fun fact(name: String, what: (List<Figure>) -> String?) = object : NumberFact {
+            override val id = name
+            override fun of(figures: List<Figure>, known: Known) = what(figures)
+        }
+        val facts = listOf(fact("b_second") { "Of ${it.size} days." }, fact("a_first") { "First." }, fact("quiet") { null })
+        Night(Register.own, both, emptyMap(), without = Register.own.methods.mapTo(HashSet()) { it.id }, facts = facts).work()
+        val valid = both.with.figures("steps").count { it.valid }
+        assertEquals(listOf("a_first" to "First.", "b_second" to "Of $valid days."), both.with.about("steps"))
+        assertEquals(emptyList<Pair<String, String>>(), both.with.about("no_such"))
+        assertTrue(both.with.all().keys.none { it == "a_first" } && both.with.results().keys.none { it == "a_first" })
+    }
+
     /** Puts days into a version as if the chapters had been written, [values] giving the figures of each measure by position. */
     private fun Made.days(values: Map<String, DoubleArray>) {
         val size = values.values.first().size
@@ -463,6 +483,21 @@ class MadeTest {
         assertTrue(!scribe.find())
         assertTrue("${scribe.trouble}", "figure" in scribe.trouble!!)
         assertEquals(kept, found(both))
+    }
+
+    /** S9: since when something keeps a finding from standing is known only from what was found before, so the night hands that on. */
+    @Test
+    fun whatLimitsAFindingIsCarriedOn() {
+        val both = Both(app, null)
+        both.with.days(some(200))
+        val scribe = Scribe(app, Ledger(app, "phone", "invented", "test", null), both) { (FIRST + 400) * DAY }
+        assertTrue("${scribe.trouble}", scribe.find())
+        val plain = both.with.found()!!.json()
+        both.with.put(Found.of(plain.replaceFirst("\"limits\":[]", "\"limits\":[[1,2]]")), "old")
+        val link = both.with.found()!!.links.single { it.aside.limits.isNotEmpty() }
+        assertTrue("${scribe.trouble}", scribe.find())
+        assertTrue("it was found anew", both.with.foundStamp() != "old")
+        assertEquals(listOf(link.id to listOf(1L to 2L)), both.with.found()!!.links.filter { it.aside.limits.isNotEmpty() }.map { it.id to it.aside.limits.map { limit -> limit.from to limit.to } })
     }
 
     /** E16: what the ledger says of updates stands beside what was different after a trip. */

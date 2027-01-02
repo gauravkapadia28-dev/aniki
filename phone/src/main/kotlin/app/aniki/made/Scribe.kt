@@ -26,7 +26,6 @@ import app.aniki.engine.Zones
 import app.aniki.engine.find.Asked
 import app.aniki.engine.find.CaseBook
 import app.aniki.engine.find.Change
-import app.aniki.engine.find.Check
 import app.aniki.engine.find.Dated
 import app.aniki.engine.find.Findings
 import app.aniki.engine.find.Found
@@ -145,10 +144,12 @@ class Scribe(
             // Only this counts as a time on the charger. A screen that brings the days up to date doesn't put the methods off.
             if (may()) last = now()
             val verdicts = Verdict.all(ledger)
+            val until by lazy { now() + FACTS }
             val night = Night(
                 register, made, without = verdicts.filterValues { it.word == Verdict.LEAVE }.keys,
                 first = Verdict.wrong(verdicts, made.with.results(), register), leading = Side.entries.associateWith { made.of(it).leaders() },
                 weekly = ahead().let { written -> Side.entries.filterTo(HashSet()) { side -> ahead(side)?.let { isWeekDue(written, side, it) } == true } },
+                briefly = { now() < until },
             )
             val left = if (shown) night.workShown(may) else night.work(may)
             // The rest of a night is counted with what came before the search.
@@ -187,7 +188,7 @@ class Scribe(
                 val before = kept.found()
                 if (before != null && kept.foundStamp() == stamp) continue
                 go()
-                kept.put(findings(side, before?.check, go), stamp)
+                kept.put(findings(side, before, go), stamp)
             }
             // A review is never written again, so it waits until no day and no number is missing.
             if (whole && Night(register, made).derived) Reviews.write(ledger, made, register, now(), go)
@@ -227,14 +228,16 @@ class Scribe(
         }
     }
 
-    private fun findings(side: Side, check: Check?, go: () -> Unit): Found {
+    private fun findings(side: Side, before: Found?, go: () -> Unit): Found {
         val kept = made.of(side)
         val known = made.known(side)
         // Too few days: that is kept too, so that it isn't tried again before something changes.
         val table = Table.of(known, register.on(side).measures) ?: return Found(0, -1, emptyList(), emptyList(), null, 0)
         val events = Dated.of(known, table, changes(kept.zones()))
         val cases = CaseBook.of(table, known, register.on(side).cases, go = go)
-        return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, emptyList(), events, check, go, cases)
+        // They come after the search, and the other version and the reviews come after them.
+        val until by lazy { now() + TOOLS }
+        return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, emptyList(), events, before?.check, go, cases, before, days = { known.kinds }, goOn = { go(); if (now() > until) throw TimeUp() })
     }
 
     /** New devices and updates, each on the date from which the ledger has it (E16). A security patch alone is none. */
@@ -526,6 +529,12 @@ class Scribe(
 
     private companion object {
         const val PATIENCE = 5 * 60_000L
+
+        /** What the tools that stand beside a finding get of it, for each version. */
+        const val TOOLS = 60_000L
+
+        /** What the sentences about numbers get before the old versions and the other choices of days. */
+        const val FACTS = 60_000L
 
         /** All of it together (E19). */
         const val NIGHT = 3 * PATIENCE
