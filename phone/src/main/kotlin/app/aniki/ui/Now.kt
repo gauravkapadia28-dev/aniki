@@ -4,24 +4,32 @@ import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,11 +38,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.aniki.Aniki
+import app.aniki.R
 import app.aniki.engine.Against
 import app.aniki.engine.Lies
 import app.aniki.engine.Newest
@@ -168,53 +178,149 @@ fun NowScreen(board: Board, model: MainModel, actions: Actions, inset: PaddingVa
     // Its times go on, so it is asked again also when nothing has come in.
     val here = fresh(board.recording to board.since, 5_000) { System.currentTimeMillis().let { it to model.noticed.story(board, it) } }
     val now = both?.here
-    val causes = here?.second?.causes.orEmpty()
-    // More than two would push away what is there.
-    val loud = causes.filter { it.loud }.take(2)
-    val more = causes - loud.toSet()
+    val band = fresh("now band", 60_000) { model.story.band() }
+    val today = fresh("now today", 60_000) { model.aheads.today() }
+    val tomorrow = fresh("now tomorrow", 60_000) { model.aheads.tomorrow() }
+    val week = fresh("now week", 60_000) { model.aheads.week() }
+    // The card of tomorrow can name a forecast, and that is noted before its day comes.
+    LaunchedEffect(tomorrow?.seen, tomorrow?.told) { tomorrow?.let { model.aheads.note(it, card = true) } }
+    val clock = here?.first ?: System.currentTimeMillis()
+    val noticed = here?.second
+    val lines = now?.days.orEmpty().flatMap { it.second }
+    val waiting = now?.waiting.orEmpty()
+    val causes = noticed?.causes.orEmpty()
+    val quiet = noticed?.quiet
+    val off = noticed?.off.orEmpty()
+    val things = noticed?.things.orEmpty()
+    var usualOpen by rememberSaveable { mutableStateOf(false) }
+    var cameOpen by rememberSaveable { mutableStateOf(false) }
+    // Until somebody taps it, it is open for as long as hardly anything has come in.
+    var missingTapped by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val missingOpen = missingTapped ?: (here != null && things.size < 3)
     ListPage(inset) {
-        item { Recording(board, actions) }
+        item { StatusLine(board, clock, actions) }
         items(board.troubles, key = { "trouble $it" }) { Notice(it) }
-        // One thing that should be there and isn't deserves more room than twenty that are.
-        items(loud, key = { "loud ${it.title}" }) { CauseCard(it, actions) }
-        if (here != null && here.second.things.isEmpty()) item {
-            Quiet(if (board.recording) "Nothing has come in yet. The first things appear here within a minute or two." else "Nothing has been recorded yet.", Modifier.padding(horizontal = EDGE, vertical = 8.dp))
+        if (now != null) item {
+            Column(Modifier.padding(horizontal = EDGE, vertical = 4.dp)) {
+                Text(now.says, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                now.lasted?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp)) }
+                if (now.days.isEmpty()) Quiet(now.about, Modifier.padding(top = 4.dp))
+            }
         }
-        items(here?.second?.things.orEmpty(), key = { it.title }) { ThingLine(it, here!!.first, actions) }
-        if (more.isNotEmpty()) item { Title("Missing as well") }
-        items(more, key = { "more ${it.title}" }) { CauseCard(it, actions) }
-        here?.second?.quiet?.let { quiet ->
-            item { Title("Not today") }
-            item { Quiet(quiet, Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
-        }
-        here?.second?.off?.takeIf { it.isNotEmpty() }?.let { off ->
-            item { Quiet("Switched off by you, and not read: ${off.joinToString(", ")}.", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
-        }
-        item { Title("Anything unusual?") }
-        if (now != null) item { Text(now.says, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
         if (both?.apart == true) item { Apart(Page.VERSIONS, actions) }
-        if (now?.lasted != null) item { Text(now.lasted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = EDGE, vertical = 4.dp)) }
-        item { AskLine(actions) }
-        if (now != null) item { Quiet(now.about, Modifier.padding(horizontal = EDGE)) }
-        for ((title, some) in now?.days.orEmpty()) {
-            item { Title(title) }
-            items(some) { GaugeLine(it, actions) }
+        band?.let { b -> item { BandOf(b) { actions.timeline() } } }
+        today?.let { item { TodayCard(it, actions) } }
+        tomorrow?.let { item { AheadCard(it) { actions.open(Page.TOMORROW) } } }
+        week?.let { item { AheadCard(it) { actions.open(Page.WEEK) } } }
+        if (lines.isNotEmpty() || waiting.isNotEmpty()) {
+            val about = if (lines.isEmpty()) "Each needs 14 days first" else {
+                val n = lines.count { it.far }
+                when {
+                    lines.size == 1 -> if (n == 0) "1 figure, as usual" else "1 figure, and it is unusual"
+                    n == 0 -> "${lines.size} figures, all as usual"
+                    n == 1 -> "1 of ${lines.size} figures is unusual"
+                    else -> "$n of ${lines.size} figures are unusual"
+                }
+            }
+            item { Fold("Against your usual days", about, usualOpen) { usualOpen = !usualOpen } }
+            if (usualOpen) {
+                for ((title, some) in now?.days.orEmpty()) {
+                    item { Title(title) }
+                    items(some, key = { "gauge ${it.hit.page}" }) { GaugeLine(it, actions) }
+                }
+                if (waiting.isNotEmpty()) {
+                    item { Title("Not compared yet") }
+                    items(waiting, key = { "wait ${it.page}" }) { HitLine(it, actions) }
+                }
+            }
         }
-        val waiting = now?.waiting.orEmpty()
-        if (waiting.isNotEmpty()) item { Title("Not compared yet") }
-        items(waiting) { HitLine(it, actions) }
+        val newest = things.maxByOrNull { it.at }
+        item { Fold("What came in last", if (noticed == null) null else newest?.let { "${it.title}, ${since(it, clock)}" } ?: "Nothing yet", cameOpen) { cameOpen = !cameOpen } }
+        if (cameOpen) {
+            if (noticed != null && things.isEmpty()) item { Quiet("Nothing yet", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+            items(things, key = { "thing ${it.title}" }) { ThingLine(it, clock, actions) }
+        }
+        if (causes.isNotEmpty() || quiet != null) {
+            item { Fold("What is missing", held(causes) ?: quiet, missingOpen) { missingTapped = !missingOpen } }
+            if (missingOpen) {
+                itemsIndexed(causes, key = { i, _ -> "cause $i" }) { _, cause -> CauseCard(cause, actions) }
+                quiet?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 8.dp)) } }
+                if (off.isNotEmpty()) item { Quiet("Switched off by you, and not read: ${off.joinToString(", ")}.", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
+            }
+        }
+        item { AskLine(actions) }
     }
 }
 
 @Composable
-private fun Recording(board: Board, actions: Actions) = Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-    Dot(if (board.recording) Color(0xFF2E9E5B) else MaterialTheme.colorScheme.outline)
-    Text(if (board.recording) "Recording now" else "Paused, nothing is read", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() })
-    if (!board.recording) Button(onClick = actions.go) { Text("Record") }
+private fun StatusLine(board: Board, now: Long, actions: Actions) {
+    val context = LocalContext.current
+    val whenItIs = DateUtils.formatDateTime(
+        context, now,
+        DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL,
+    )
+    Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Dot(if (board.recording) Color(0xFF2E9E5B) else MaterialTheme.colorScheme.outline, 9.dp)
+            Text(
+                if (board.recording) "Recording" else "Paused, nothing is read",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f).padding(start = 10.dp),
+            )
+            Quiet(whenItIs, Modifier.padding(start = 8.dp))
+        }
+        if (!board.recording) Button(onClick = actions.go, Modifier.padding(top = 8.dp)) { Text("Record") }
+    }
 }
 
 @Composable
-private fun ThingLine(thing: Thing, now: Long, actions: Actions) = Row(Modifier.fillMaxWidth().clickable { actions.open(thing.page) }.padding(horizontal = EDGE, vertical = 7.dp)) {
+private fun TodayCard(story: AheadStory, actions: Actions) = Card(
+    Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 6.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+) {
+    Column(Modifier.padding(vertical = 4.dp)) {
+        Text(
+            story.title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp).semantics { heading() },
+        )
+        val plans = story.plans.take(3)
+        for (row in plans) TodayRow(row, actions)
+        val more = story.plans.size - plans.size
+        if (more > 0) Quiet("and $more more", Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+        for (row in story.usual) TodayRow(row, actions)
+        if (story.plans.isEmpty() && story.usual.isEmpty()) Quiet(story.line, Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+    }
+}
+
+@Composable
+private fun TodayRow(row: AheadRow, actions: Actions) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(row.page) }.padding(horizontal = 14.dp, vertical = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(row.title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
+    Text(row.value, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
+}
+
+@Composable
+private fun AheadCard(story: AheadStory, open: () -> Unit) = Card(
+    Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 6.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = open).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(story.title, style = MaterialTheme.typography.titleMedium)
+            Quiet(story.line)
+        }
+        Icon(painterResource(R.drawable.ic_into), contentDescription = null, modifier = Modifier.size(24.dp))
+    }
+}
+
+@Composable
+private fun ThingLine(thing: Thing, now: Long, actions: Actions) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(thing.page) }.padding(horizontal = EDGE, vertical = 7.dp)) {
     Column(Modifier.weight(1f).padding(end = 12.dp)) {
         Quiet(thing.title)
         Text(thing.value, style = MaterialTheme.typography.bodyLarge)
@@ -259,7 +365,7 @@ private fun CauseCard(cause: Cause, actions: Actions) = Card(Modifier.fillMaxWid
 
 /** The words say all that the line below them shows, so a screen reader has no need of it. */
 @Composable
-private fun GaugeLine(line: NowLine, actions: Actions) = Column(Modifier.fillMaxWidth().clickable { actions.open(line.hit.page) }.padding(horizontal = EDGE, vertical = 7.dp)) {
+private fun GaugeLine(line: NowLine, actions: Actions) = Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(line.hit.page) }.padding(horizontal = EDGE, vertical = 7.dp), verticalArrangement = Arrangement.Center) {
     val scheme = MaterialTheme.colorScheme
     Text(line.hit.title, style = MaterialTheme.typography.bodyLarge)
     Quiet(line.hit.about)

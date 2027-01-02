@@ -45,6 +45,18 @@ import app.aniki.engine.Register
 import app.aniki.engine.Side
 import app.aniki.engine.Stretch
 import app.aniki.engine.Tie
+import app.aniki.engine.find.Bell
+import app.aniki.engine.find.FoundLink
+import app.aniki.engine.find.LAGS
+import app.aniki.engine.find.LEAST
+import app.aniki.engine.find.PAIRS
+import app.aniki.engine.find.SCALED
+import app.aniki.engine.find.SHARE
+import app.aniki.engine.find.Stand
+import app.aniki.engine.find.Table
+import app.aniki.engine.find.pairs
+import app.aniki.engine.find.together
+import app.aniki.made.Verdict
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.filter
@@ -69,7 +81,7 @@ class Offer(val questions: List<String>) {
         )
 
         /** What only many days can tell. */
-        val LONG = Offer(listOf("How do weekends differ from weekdays?", "When do I usually wake up?", "How often did I sleep less than 7 hours?", "How long am I on my phone?") + ANY.questions)
+        val LONG = Offer(listOf("How do weekends differ from weekdays?", "What goes with my sleep?", "When do I usually wake up?", "How often did I sleep less than 7 hours?", "How long am I on my phone?") + ANY.questions)
 
         fun day(number: Long, today: Long = LocalDate.now().toEpochDay()): Offer {
             val date = LocalDate.ofEpochDay(number)
@@ -84,7 +96,7 @@ class Offer(val questions: List<String>) {
 }
 
 /**
- * Where a question can be typed (S7), with the answer below it. What is asked is stored nowhere. Some of the questions of
+ * Where a question can be typed (S7), with the answer below it. What is asked is stored nowhere, but for what the owner wants tested. Some of the questions of
  * an [offer] stand below it, and only such that can be answered already.
  */
 @Composable
@@ -121,7 +133,9 @@ fun AskBar(model: MainModel, actions: Actions, offer: Offer = Offer.ANY) = Colum
     val both = besides(asked, model) { Asker(model.getApplication(), model.story(it), model.worked(it)).ask(asked) }
     val reply = both?.here
     if (reply == null) Quiet("Looking…", Modifier.padding(horizontal = EDGE)) else {
-        ReplyOf(asked, reply, both.there?.takeIf { it.title != reply.title || it.about != reply.about }?.let { "${Side.ALONE.title}: ${it.title}\n${it.about}" }, reply.rests.besideHits(both.there?.rests), actions)
+        // Two of one family go together anyway.
+        val look = reply.look?.takeIf { Register.own.measure(it.x)?.family != Register.own.measure(it.y)?.family }
+        ReplyOf(asked, reply, look?.let { { model.test(it) } }, both.there?.takeIf { it.title != reply.title || it.about != reply.about }?.let { "${Side.ALONE.title}: ${it.title}\n${it.about}" }, reply.rests.besideHits(both.there?.rests), actions)
         if (both.apart && both.there == null) Apart(Page.VERSIONS, actions)
     }
 }
@@ -138,7 +152,7 @@ fun AskLine(actions: Actions, about: String = "") {
     Into("Ask a question", example) { actions.open(page) }
 }
 
-/** Where a question is typed, about nothing in particular, about a long time, or about one day. What is asked is stored nowhere. */
+/** Where a question is typed, about nothing in particular, about a long time, or about one day. */
 @Composable
 fun AskPage(about: String, model: MainModel, actions: Actions, inset: PaddingValues) {
     val offer = when {
@@ -147,17 +161,24 @@ fun AskPage(about: String, model: MainModel, actions: Actions, inset: PaddingVal
         else -> Offer.ANY
     }
     ListPage(inset) {
-        item { Heading("Ask a question", "What you ask is stored nowhere.") }
+        item { Heading("Ask a question", "What you ask is stored nowhere, unless you have it tested.") }
         item { AskBar(model, actions, offer) }
     }
 }
 
 @Composable
-private fun ReplyOf(asked: String, reply: Reply, other: String?, rests: List<Hits>, actions: Actions) {
+private fun ReplyOf(asked: String, reply: Reply, test: (() -> Unit)?, other: String?, rests: List<Hits>, actions: Actions) {
     Column(Modifier.padding(horizontal = EDGE, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
         Text(reply.title, style = MaterialTheme.typography.headlineSmall)
         Quiet(reply.about, Modifier.padding(top = 4.dp))
         if (other != null) Quiet(other, Modifier.padding(top = 8.dp))
+    }
+    if (test != null) {
+        var saved by rememberSaveable(asked) { mutableStateOf(false) }
+        if (saved) Quiet("Saved. Only days from now on count.", Modifier.padding(horizontal = EDGE, vertical = 12.dp)) else TextButton(onClick = {
+            saved = true
+            test()
+        }, Modifier.padding(horizontal = 8.dp)) { Text("Test this on the days to come") }
     }
     for (hits in rests) {
         var all by remember(asked, hits.title) { mutableStateOf(false) }
@@ -171,7 +192,13 @@ private const val FEW = 4
 private const val MANY = 60
 
 /** An answer in words, and what it rests on. */
-class Reply(val title: String, val about: String, val rests: List<Hits> = emptyList(), /** Whether that is an answer, and not a word on why there is none. */ val well: Boolean = true)
+class Reply(
+    val title: String, val about: String, val rests: List<Hits> = emptyList(), /** Whether that is an answer, and not a word on why there is none. */ val well: Boolean = true,
+    /** What seems to go together in the days that are already there, where nothing had asked about it before. */ val look: Look? = null,
+)
+
+/** That [y] is higher (a [sign] of 1) or lower (-1) when [x] was high [lag] days before. */
+data class Look(val x: String, val y: String, val lag: Int, val sign: Int)
 
 /** Asks one version, and puts into words what comes back. */
 class Asker(private val app: Aniki, private val story: Story, private val worked: Worked, private val register: Register = Register.own.on(story.side)) {
@@ -189,6 +216,8 @@ class Asker(private val app: Aniki, private val story: Story, private val worked
             is Answer.Times -> times(a)
             is Answer.Days -> days(a)
             is Answer.Differ -> differ(a)
+            is Answer.Goes -> goes(a.measure)
+            is Answer.Two -> two(a.one, a.other)
         }
     }
 
@@ -300,6 +329,83 @@ class Asker(private val app: Aniki, private val story: Story, private val worked
         )
     }
 
+    // What goes with what
+
+    private val sentences by lazy { LinkWords(register, { story.date(it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL) }) { x, unit -> worked.value(x, unit) } }
+
+    /** What the tab about findings may show, without anything that is held back or was set aside. */
+    private fun findings() = FindingsStory.of(made.found(), null, emptyList(), Verdict.left(app.ledger), register.measures.associate { it.id to it.family })
+
+    private fun line(link: FoundLink, about: String) = Hit(Page.finding(link.id), sentences.sentence(link.x, link.y, link.lag, link.sign), about)
+    private fun source(m: Measure) = Hit(Page.measure(m.id), m.title, "Where this number comes from")
+
+    private fun goes(m: Measure): Reply {
+        val all = findings()
+        fun about(link: FoundLink) = link.x == m.id || link.y == m.id
+        val standing = all.links.filter { it.state == Stand.STANDS && about(it) }.sortedByDescending { it.sure }
+        val trial = all.trial.filter(::about)
+        return Reply(
+            when (standing.size) {
+                0 -> "Nothing stands yet"
+                1 -> "1 finding stands"
+                else -> "${standing.size} findings stand"
+            },
+            "${m.title}. " + when {
+                all.found == null -> "Aniki hasn't looked for what goes with it yet. That happens while the phone is on the charger."
+                standing.isEmpty() && trial.isEmpty() -> "Nothing that goes with it has reached 10% so far."
+                else -> LinkWords.NOT_WHY
+            },
+            listOf(
+                Hits("Standing", standing.map { line(it, sentences.sure(it)) }), Hits("On trial", trial.map { line(it, sentences.soFar(it, all.found?.asked ?: 0)) }),
+                Hits("What it rests on", listOf(source(m))),
+            ).filter { it.some.isNotEmpty() },
+            standing.isNotEmpty() || trial.isNotEmpty(),
+        )
+    }
+
+    private fun two(one: Measure, other: Measure): Reply {
+        val all = findings()
+        val some = all.links.filter { it.x == one.id && it.y == other.id || it.x == other.id && it.y == one.id }.sortedWith(compareBy({ STATES.indexOf(it.state) }, { -it.sure }))
+        // What is held back, or was set aside, is being asked about already.
+        val link = some.firstOrNull() ?: return look(one, other, all.found?.links.orEmpty().none { setOf(it.x, it.y) == setOf(one.id, other.id) })
+        fun state(it: FoundLink) = when (it.state) {
+            Stand.STANDS -> "Standing, ${sentences.sure(it)}"
+            Stand.TRIAL -> "On trial, ${sentences.soFar(it, all.found?.asked ?: 0)}"
+            Stand.FADED -> "Faded, ${sentences.sure(it)}"
+        }
+        return Reply(
+            sentences.sentence(link.x, link.y, link.lag, link.sign), "${state(link)}. It rests on ${days(link.days)}. ${kin(one, other, link.lag)}${LinkWords.NOT_WHY}",
+            listOf(Hits("What Aniki asks about the two", some.map { line(it, state(it)) }), Hits("What it rests on", listOf(source(one), source(other)))),
+        )
+    }
+
+    /** Works out on the spot whether two measures go together. That is seven looks, so chance gets seven tries. What came of it is only kept to be tested when it is [new]. */
+    private fun look(one: Measure, other: Measure, new: Boolean): Reply {
+        val rests = listOf(Hits("What it rests on", listOf(source(one), source(other))))
+        val columns = Table.of(worked.known, register.measures)?.finished().orEmpty()
+        val a = columns[one.id]
+        val b = columns[other.id]
+        val common = if (a != null && b != null) pairs(a, b, 0).size else 0
+        if (a == null || b == null || common < PAIRS) {
+            val known = figures(one).intersect(figures(other)).size
+            // Before a day can be compared, some have to show what is usual.
+            val more = maxOf(1, PAIRS - if (a != null && b != null) common else known - LEAST - SCALED)
+            return Reply("That takes ${if (more == 1) "1 more day" else "$more more days"} with both", "${one.title}, and ${other.title}: so far there ${if (known == 1) "is" else "are"} ${if (known == 0) "no days" else days(known)} on which Aniki knows both.", rests, false)
+        }
+        // At lag 0 there is no first and second.
+        val (first, second) = listOf(one.id, other.id).sorted()
+        val tries = listOf(Triple(first, second, 0)) + (1..LAGS).flatMap { listOf(Triple(one.id, other.id, it), Triple(other.id, one.id, it)) }
+        val best = tries.mapNotNull { (x, y, lag) -> together(columns.getValue(x), columns.getValue(y), lag)?.let { Look(x, y, lag, if (it.r > 0) 1 else -1) to it } }.minByOrNull { (_, size) -> Bell.chance(size.r, size.days) }
+        if (best == null || Bell.chance(best.second.r, best.second.days) * tries.size >= SHARE) return Reply("No link can be seen between them so far", "${one.title}, and ${other.title}, on ${days(common)}. $LITTLE", rests, false)
+        val (look, size) = best
+        return Reply("It looks as if they go together", "${sentences.sentence(look.x, look.y, look.lag, look.sign)} On ${days(size.days)}. ${kin(one, other, look.lag)}$LITTLE", rests, look = look.takeIf { new })
+    }
+
+    /** The days that are over and have a figure that counts. */
+    private fun figures(m: Measure): Set<Long> = worked.known.run { figures(m.id).filter { it.valid && it.day < days.last().number }.map { it.day }.toSet() }
+
+    private fun kin(one: Measure, other: Measure, lag: Int) = if (lag == 0 && one.family == other.family) "Both rest partly on the same readings, so they go together anyway. " else ""
+
     private fun over(s: Stretch): String {
         // Nothing is known of the time before the first day.
         val dates = if (s.single) date(s.from) else story.dates(maxOf(s.from, minOf(s.to, made.dates()?.first ?: s.from)), s.to)
@@ -322,7 +428,9 @@ class Asker(private val app: Aniki, private val story: Story, private val worked
     private companion object {
         const val HOUR = 3_600_000L
         val WEEKEND = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
-        const val EXAMPLES = "It can tell when something was, how much or how often, and how days differ. For example: When did I last work out? How often did I sleep less than 6 hours last month? How do weekends differ from weekdays?"
+        const val EXAMPLES = "It can tell when something was, how much or how often, how days differ, and what goes with what. For example: When did I last work out? How often did I sleep less than 6 hours last month? How do weekends differ from weekdays? What goes with my sleep?"
+        const val LITTLE = "This was looked up in days that are already there, so it proves little."
+        val STATES = listOf(Stand.STANDS, Stand.TRIAL, Stand.FADED)
         val KINDS = mapOf(null to "A place", Tie.PERSON to "A person", Tie.GROUP to "A group", Tie.APP to "An app", Tie.DEVICE to "A device")
     }
 }

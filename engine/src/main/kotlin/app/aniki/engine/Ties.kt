@@ -258,23 +258,26 @@ object Ties {
     private const val MISSED = 3L
     private const val REFUSED = 5L
 
-    /** From when to when each Bluetooth device was connected, by its name. Nothing is known of the time in which the recorder was down. */
+    /** From when to when each Bluetooth device was connected, by its name. Nothing is known of the time in which the recorder was down, or of what was erased. */
     fun devices(book: Book, from: Long, to: Long): List<Pair<String, Span>> {
         val lives = book.lives()
+        val blank = book.blank("bluetooth", from, to)
         val out = ArrayList<Pair<String, Span>>()
+        // How long it was heard, whatever began then.
+        fun heard(began: Long): Long? = listOfNotNull(lives.lastOrNull { it.started <= began + MIN }?.alive, blank.firstOrNull { it.to > began }?.from).minOrNull()
         for ((name, some) in book.read("phone.bluetooth", from, to).groupBy { it.text("name") ?: it.text("address") }) {
             if (name == null) continue
             var since: Long? = null
             fun close(t: Long) {
                 val began = since ?: return
                 since = null
-                val heard = lives.lastOrNull { it.started <= began + MIN }?.alive ?: t
-                if (min(t, heard) > began) out += name to Span(began, min(t, heard))
+                val end = min(t, heard(began) ?: t)
+                if (end > began) out += name to Span(began, end)
             }
             for (page in some.sortedBy { it.t0 }) {
-                val life = since?.let { began -> lives.lastOrNull { it.started <= began + MIN } }
+                val end = since?.let(::heard)
                 // It connects anew, and nobody heard it go.
-                if (life != null && page.t0 > life.alive + MIN) close(life.alive)
+                if (end != null && page.t0 > end + MIN) close(end)
                 if (page.yes("connected") == true) since = since ?: page.t0 else close(page.t0)
             }
             close(to)

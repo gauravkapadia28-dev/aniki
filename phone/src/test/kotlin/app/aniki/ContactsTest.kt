@@ -173,6 +173,9 @@ class ContactsTest {
         assertFalse("Robin" in raw() || "5550101" in raw() || "555-0101" in raw())
 
         prefs.leave(Part.PERSON, "Robin", false)
+        prefs.leave(Part.PERSON, "Robin", true)
+        assertEquals("somebody who changes their mind needn't wait for the contacts", setOf("Robin", "(212) 555-0101"), namesakes.without(Part.PERSON))
+        prefs.leave(Part.PERSON, "Robin", false)
         assertEquals(emptySet<String>(), namesakes.without(Part.PERSON))
         calls += null to "+12125550101"
         day()

@@ -48,7 +48,7 @@ android.os.LocaleList android.os.Looper android.os.Process android.os.SystemCloc
 android.provider.DocumentsContract.buildDocumentUri
 android.service.quicksettings
 android.telephony.PhoneNumberUtils.areSamePhoneNumber
-android.text.format android.view.Window android.view.WindowManager
+android.text.format android.util.DisplayMetrics android.util.SizeF android.util.TypedValue android.view.Window android.view.WindowManager
 """.split()
 
 # Classes of others that may be in the app. A new library comes with a reason in docs/decisions.md.
