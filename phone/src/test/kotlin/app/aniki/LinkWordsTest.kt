@@ -4,6 +4,7 @@ import app.aniki.engine.Register
 import app.aniki.engine.find.Changed
 import app.aniki.engine.find.Event
 import app.aniki.engine.find.FoundCondition
+import app.aniki.engine.find.FoundCase
 import app.aniki.engine.find.FoundLink
 import app.aniki.engine.find.Origin
 import app.aniki.engine.find.Other
@@ -131,6 +132,11 @@ class LinkWordsTest {
         assertEquals("97% so far", words.soFar(searching, 20))
         val unsure = link("sleep_hours", "screen_hours", 0, 1, origin = Origin.ADVANCE, state = Stand.TRIAL, sure = 0.90)
         assertEquals("90% so far", words.soFar(unsure, 20))
+
+        fun case(state: Stand, sure: Double) = FoundCase("a_habit", "A habit", "sleep_hours", 1, state, sure, 0.0, 9, emptyList(), 0.5)
+        assertEquals("97% so far, which isn't enough yet among 1 question", words.soFar(case(Stand.TRIAL, 0.97), 1))
+        assertEquals("90% so far", words.soFar(case(Stand.TRIAL, 0.90), 20))
+        assertEquals("", words.soFar(case(Stand.STANDS, 0.97), 20))
     }
 
     @Test

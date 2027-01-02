@@ -21,6 +21,18 @@ class FoundLink(
     val sure get() = small + large
 }
 
+/**
+ * A question about the days with something, after an event or before a start, and what is known of it. [outcome] is the measure
+ * that is looked at, [cases] how many there were so far, and [middle] the median of how far they lay off, in spreads.
+ */
+class FoundCase(
+    val id: String, val title: String, val outcome: String, val sign: Int,
+    val state: Stand, val small: Double, val large: Double, val cases: Int,
+    val moves: List<Pair<Long, Stand>>, val middle: Double?,
+) {
+    val sure get() = small + large
+}
+
 /** Links that say nearly the same. The first speaks for all. */
 class Group(val first: FoundLink, val also: List<FoundLink>)
 
@@ -28,7 +40,10 @@ class Group(val first: FoundLink, val also: List<FoundLink>)
 class Check(val week: Long, val wrong: Int, val since: Long?)
 
 /** What one night found in one version. [asked] is how many questions share the limit of [followAll]. */
-class Found(val first: Long, val finished: Long, val links: List<FoundLink>, val events: List<Event>, val check: Check?, val asked: Int) {
+class Found(
+    val first: Long, val finished: Long, val links: List<FoundLink>, val events: List<Event>, val check: Check?, val asked: Int,
+    val cases: List<FoundCase> = emptyList(),
+) {
     fun json(): String = Json.obj(
         "first" to first,
         "finished" to finished,
@@ -36,6 +51,7 @@ class Found(val first: Long, val finished: Long, val links: List<FoundLink>, val
         "events" to events.map(::write),
         "check" to check?.let { mapOf("week" to it.week, "wrong" to it.wrong, "since" to it.since) },
         "asked" to asked,
+        "cases" to cases.map(::write),
     )
 
     companion object {
@@ -50,6 +66,8 @@ class Found(val first: Long, val finished: Long, val links: List<FoundLink>, val
                 all.long("first"), all.long("finished"), all.each("links", ::link), all.each("events", ::event),
                 all.part("check")?.let { Check(it.long("week"), it.int("wrong"), (it["since"] as Number?)?.toLong()) },
                 all.int("asked"),
+                // What was found before there were any is read until the night has looked again.
+                if (all["cases"] == null) emptyList() else all.each("cases", ::case),
             )
         }
 
@@ -57,7 +75,7 @@ class Found(val first: Long, val finished: Long, val links: List<FoundLink>, val
             mapOf(
                 "x" to x, "y" to y, "lag" to lag, "sign" to sign, "origin" to origin, "yours" to yours, "held" to held,
                 "named" to named, "state" to state, "small" to small, "large" to large, "days" to days,
-                "moves" to moves.map { listOf(it.first, it.second) },
+                "moves" to written(moves),
                 "size" to size?.let { mapOf("r" to it.r, "low" to it.low, "high" to it.high, "days" to it.days) },
                 "thirds" to thirds?.let { mapOf("few" to it.few, "many" to it.many) },
                 "rival" to rival?.let { mapOf("kind" to it.kind, "other" to it.other) },
@@ -66,6 +84,15 @@ class Found(val first: Long, val finished: Long, val links: List<FoundLink>, val
                 },
             )
         }
+
+        private fun write(case: FoundCase): Map<String, Any?> = with(case) {
+            mapOf(
+                "id" to id, "title" to title, "outcome" to outcome, "sign" to sign, "state" to state, "small" to small, "large" to large,
+                "cases" to cases, "moves" to written(moves), "middle" to middle,
+            )
+        }
+
+        private fun written(moves: List<Pair<Long, Stand>>) = moves.map { listOf(it.first, it.second) }
 
         private fun write(event: Event): Map<String, Any?> = with(event) {
             mapOf(
@@ -81,7 +108,7 @@ class Found(val first: Long, val finished: Long, val links: List<FoundLink>, val
             all.text("x"), all.text("y"), all.int("lag"), all.int("sign"), Origin.valueOf(all.text("origin")),
             all["yours"] as Boolean, all["held"] as Boolean, (all["named"] as Number?)?.toLong(),
             Stand.valueOf(all.text("state")), all.double("small"), all.double("large"), all.int("days"),
-            (all["moves"] as List<*>).map { (it as List<*>).let { (date, to) -> (date as Number).toLong() to Stand.valueOf(to as String) } },
+            moves(all),
             all.part("size")?.let { Size(it.double("r"), it.double("low"), it.double("high"), it.int("days")) },
             all.part("thirds")?.let { Thirds(it.double("few"), it.double("many")) },
             all.part("rival")?.let { Rival(Other.valueOf(it.text("kind")), it["other"] as String?) },
@@ -89,6 +116,13 @@ class Found(val first: Long, val finished: Long, val links: List<FoundLink>, val
                 FoundCondition(it.text("z"), it["above"] as Boolean, Stand.valueOf(it.text("state")), it.double("sure"), it.long("named"))
             },
         )
+
+        private fun case(all: Map<*, *>) = FoundCase(
+            all.text("id"), all.text("title"), all.text("outcome"), all.int("sign"),
+            Stand.valueOf(all.text("state")), all.double("small"), all.double("large"), all.int("cases"), moves(all), (all["middle"] as Number?)?.toDouble(),
+        )
+
+        private fun moves(all: Map<*, *>) = (all["moves"] as List<*>).map { (it as List<*>).let { (date, to) -> (date as Number).toLong() to Stand.valueOf(to as String) } }
 
         private fun event(all: Map<*, *>) = Event(
             What.valueOf(all.text("kind")), all.long("lastBefore"), all.long("firstAfter"),

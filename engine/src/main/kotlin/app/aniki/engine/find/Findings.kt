@@ -4,6 +4,7 @@ import app.aniki.engine.Phases
 import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
+import app.aniki.engine.kit.middle
 
 /** A question of your own, and the date [on] which you saved it. */
 class Saved(val x: String, val y: String, val lag: Int, val sign: Int, val on: Long)
@@ -22,7 +23,7 @@ private class Asking(
 }
 
 object Findings {
-    const val FINDINGS = 1
+    const val FINDINGS = 3
 
     /**
      * Everything that is found in one version, worked out afresh from the days. Nothing that was found before goes in,
@@ -37,6 +38,7 @@ object Findings {
         events: List<Event>,
         check: Check?,
         go: () -> Unit = {},
+        cases: List<CaseAsked> = emptyList(),
     ): Found {
         val series = table.finished()
         val open = table.searched()
@@ -83,8 +85,10 @@ object Findings {
             trails.add(trail)
             asking.add(Asking(s.x, s.y, s.lag, s.sign, Origin.YOURS, s.on, trail.course))
         }
+        // They share the limit with the links.
+        val counted = cases.mapNotNull { one -> one.cases?.let { one to one.trail(it) } }
         go()
-        followAll(trails, size, idle)
+        followAll(trails + counted.map { it.second }, size, idle + cases.size - counted.size)
 
         val since = weekly?.since
         val links = asking.map { one ->
@@ -116,8 +120,15 @@ object Findings {
             )
         }
         val order = listOf(Stand.STANDS, Stand.TRIAL, Stand.FADED)
+        val about = counted.map { (one, trail) ->
+            val course = trail.course
+            FoundCase(
+                one.id, one.case.title, one.case.measure, one.sign, course.state, course.belief.small, course.belief.large, course.days,
+                course.moves.map { first + it.at to it.to }, trail.scores.values.toList().ifEmpty { null }?.let(::middle),
+            )
+        }.sortedWith(compareBy<FoundCase> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
         val sorted = links.sortedWith(compareBy<FoundLink> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
-        return Found(first, first + size - 1, sorted, events, weekly, trails.size + idle)
+        return Found(first, first + size - 1, sorted, events, weekly, trails.size + idle + cases.size, about)
     }
 
     /** The kind of phase by position, or -1. Null unless it is sure enough that there are phases. */
