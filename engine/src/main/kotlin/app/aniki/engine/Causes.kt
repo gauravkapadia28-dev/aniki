@@ -18,7 +18,7 @@ data class Held(val what: String, val back: Int)
 
 /**
  * What to [hold] still when one number is laid beside another, and what may [never] be held still, because the first brings it about. [missing] should be
- * held still too, but none of these measures is recorded. Where one of the two isn't on the map, [known] is false, and only the least is held still.
+ * held still too, but nothing of its kind is recorded: these are the measures that would do. Where one of the two isn't on the map, [known] is false, and only the least is held still.
  */
 class Hold(val known: Boolean, val hold: List<Held>, val never: List<Held> = emptyList(), val missing: List<String> = emptyList())
 
@@ -47,7 +47,7 @@ class Causes(written: String, register: Register, asked: List<Question> = emptyL
 
     private val parts: Map<Part, List<Measure>> = register.measures.mapNotNull { m -> part(m)?.let { it to m } }.groupBy({ it.first }, { it.second }) + (Part(DAY_KIND, false) to emptyList())
 
-    /** The questions that the map can't take in, because they would close a circle within one day, or say that something brings about the weather. */
+    /** The questions that the map can't take in, because they would close a circle within one day, go back in time, or say that something brings about the weather. */
     val refused: List<Question>
     val arrows: List<Arrow>
 
@@ -63,7 +63,7 @@ class Causes(written: String, register: Register, asked: List<Question> = emptyL
             val to = measures[link.y]?.let(::part) ?: return@filter false
             if (from.group == to.group) return@filter false
             val arrow = Arrow(from.group, to.group, link.origin, link.lag, from.night to to.night)
-            (to.group in OUTWARD || circle(taken + arrow) != null).also { if (!it) taken += arrow }
+            (to.group in OUTWARD || steps(arrow, -arrow.lag!!..0).isEmpty() || circle(taken + arrow) != null).also { if (!it) taken += arrow }
         }
         arrows = taken
     }
@@ -89,24 +89,33 @@ class Causes(written: String, register: Register, asked: List<Question> = emptyL
         return steps.map { it.first }.distinct().firstNotNullOfOrNull { walk(it, emptyList()) }?.map { it.part.group }
     }
 
-    /** What to hold still to see what [x] does to [y] after [lag] days. [recorded] says which measures have any days. */
+    /**
+     * What to hold still to see what [x] does to [y] after [lag] days. Two numbers of the same date can come in any order: the one that leads to the other
+     * counts as the first. [recorded] says which measures have any days, and whether any day has a kind.
+     */
     fun hold(x: String, y: String, lag: Int, recorded: (String) -> Boolean = { true }): Hold {
-        val always = listOf(Held(WEEKDAY, 0), Held(SEASON, 0), Held(y, 1))
-        val (from, to) = listOf(x, y).map { id -> measures[id]?.let(::part) ?: return Hold(false, always) }
-        val span = -maxOf(1, lag)..0
+        fun always(y: String) = listOf(Held(WEEKDAY, 0), Held(SEASON, 0), Held(y, 1))
+        val (from, to) = listOf(x, y).map { id -> measures[id]?.let(::part) ?: return Hold(false, always(y)) }
+        // What leads to the first of the two can lie a day before it, or as long as a question says.
+        val span = -(lag + maxOf(1, arrows.maxOf { it.lag ?: 0 }))..0
+        val steps = arrows.flatMap { steps(it, span) }
+        fun leads(from: Node, to: Node): Boolean {
+            val seen = linkedSetOf(from)
+            do { val before = seen.size; seen += steps.filter { it.first in seen }.map { it.second } } while (seen.size > before)
+            return to in seen
+        }
         val a = Node(from, -lag)
         val b = Node(to, 0)
-        val steps = arrows.flatMap { steps(it, span) }
+        if (lag == 0 && a != b && (b.half < a.half || !leads(a, b) && leads(b, a))) return hold(y, x, 0, recorded)
         val nodes = (steps.flatMap { it.toList() } + a + b).associateBy { it.toString() }
         val says = whatToHold(steps.map { (c, e) -> "$c" to "$e" }, "$a", "$b")
-        // What goes with one of the two in the same hours is nearly the same, and would take away what is looked for.
-        fun isBeside(node: Node) = listOf(a, b).any { it.part.group == node.part.group && abs(it.half - node.half) <= 1 }
-        val hold = says.hold.map(nodes::getValue).filterNot(::isBeside)
-        fun held(node: Node) = if (node.part.group == DAY_KIND) listOf(Held(DAY_KIND, -node.date)) else parts[node.part].orEmpty().filter { recorded(it.id) }.map { Held(it.id, -node.date) }
-        val there = hold.filter { held(it).isNotEmpty() }.mapTo(HashSet()) { it.part.group }
+        // A number of the same family in the same hours rests partly on the same readings, and would take away what is looked for.
+        fun isBeside(node: Node, m: Measure) = listOf(a to x, b to y).any { (at, id) -> abs(at.half - node.half) <= 1 && measures.getValue(id).family == m.family }
+        fun of(node: Node) = parts[node.part].orEmpty().filterNot { isBeside(node, it) }.map { Held(it.id, -node.date) }.ifEmpty { if (node.part.group == DAY_KIND) listOf(Held(DAY_KIND, -node.date)) else emptyList() }
+        val hold = says.hold.map { of(nodes.getValue(it)) }
         return Hold(
-            true, (always + hold.flatMap(::held)).distinct(), says.never.map(nodes::getValue).flatMap(::held).filter { it !in always },
-            hold.filter { it.part.group !in there }.flatMap { parts[it.part].orEmpty() }.map { it.id }.distinct(),
+            true, (always(y) + hold.flatten().filter { recorded(it.what) }).distinct(), says.never.flatMap { of(nodes.getValue(it)) }.filter { it !in always(y) },
+            hold.filter { some -> some.none { recorded(it.what) } }.flatten().map { it.what }.distinct(),
         )
     }
 

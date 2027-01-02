@@ -53,6 +53,8 @@ class CausesTest {
         assertEquals(listOf("a b", "a c", "b c"), map("a>b a>c", asked("b", "c", 0)).arrows.map { "${it.from} ${it.to}" })
         assertEquals(listOf("b a"), map("a>b", asked("b", "a", 0)).refused.map { "${it.x} ${it.y}" })
         assertEquals(emptyList<Question>(), map("a>b", asked("b", "a", 1)).refused)
+        // What a question says of three days later counts as well.
+        assertTrue("c-3" in map("a>b a>c", asked("c", "b", 3)).hold("a", "b", 0).ids())
     }
 
     /** What is measured in the night comes before the day of the same date. */
@@ -72,12 +74,38 @@ class CausesTest {
         for (m in listOf(sleep, mood)) assertEquals(emptySet<Held>(), m.hold.toSet() intersect m.never.toSet())
     }
 
+    /** What leads to a night lies on the day before it, also when something later is asked about. */
+    @Test
+    fun whatLedToTheFirstOfTheTwoIsHeldStill() {
+        for (lag in 0..7) assertTrue("$lag", own.hold("sleep_hours", "told_mood", lag).ids().containsAll(listOf("told_caffeine-${lag + 1}", "day_kind-${lag + 1}", "steps-${lag + 1}")))
+    }
+
+    /** The search names two numbers of the same date by the alphabet. */
+    @Test
+    fun theOrderOfTwoNumbersOfOneDateSaysNothing() {
+        for ((x, y) in listOf("sleep_hours" to "day_pulse", "night_pulse" to "steps", "steps" to "day_pulse", "sleep_hours" to "pickups")) {
+            val (one, other) = own.hold(x, y, 0) to own.hold(y, x, 0)
+            assertEquals("$x $y", one.hold to one.never, other.hold to other.never)
+        }
+        assertTrue(Held("steps", 0) in own.hold("day_pulse", "sleep_hours", 0).never)
+        assertTrue(Held("day_pulse", 1) in own.hold("day_pulse", "sleep_hours", 0).hold)
+    }
+
+    /** Heat at night and dust by day are both weather, and not the same thing. */
+    @Test
+    fun onlyWhatIsNearlyTheSameIsLeftOut() {
+        assertTrue("night_outside-0" in own.hold("fine_dust", "night_pulse", 1).ids())
+        assertTrue("fine_dust-1" in own.hold("night_outside", "sleep_hours", 0).ids())
+    }
+
     @Test
     fun whatIsNotRecordedIsNamed() {
         val without = own.hold("steps", "sleep_hours", 1) { own.group(it) !in listOf("calls", "food") && it != "messages" }
         assertTrue("${without.missing}", without.missing.containsAll(listOf("calls", "call_hours")))
         assertTrue("others of its group are", "messages" !in without.missing && "notifications-1" in without.ids())
         assertTrue(without.hold.none { it.what.startsWith("call") })
+        val phone = own.hold("told_caffeine", "fell_asleep", 1) { it == "night_screen" }
+        assertTrue("the night doesn't stand for the day", "night_screen-0" in phone.ids() && "screen_hours" in phone.missing && "day_kind" in phone.missing)
     }
 
     /** Of what was there before build 6, only these two have no group. */
