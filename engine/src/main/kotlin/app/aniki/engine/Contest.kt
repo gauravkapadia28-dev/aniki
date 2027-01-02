@@ -118,11 +118,11 @@ object Contest {
     /**
      * Which of the methods called [names] did better than which, by the [rows] of one question from the date [since] on (96.24): over all days, or in a season alone.
      * It takes [Forecasts.DAYS_TO_LEAD] dates on which both were scored. Two of which neither is ahead are missing, so "true, but no more than the plain usual" is
-     * said of one that is ahead of nobody it is laid beside. Each speaks by what it was scored on most often, and of two such by all days and the newest version.
+     * said of one that is ahead of nobody it is laid beside. Each speaks by its newest version with enough dates, and by the choice of days that it was scored on most often.
      */
     fun between(names: List<String>, rows: List<Row>, since: Long = Long.MIN_VALUE): List<Ahead> {
         val scored = rows.filter { it.score != null && it.date >= since && it.rival.method in names }.sortedWith(compareBy({ it.date }, { it.written })).groupBy { it.rival }.mapValues { (_, some) -> some.distinctBy { it.date }.associate { it.date to it.score!! } }
-        val speak = scored.keys.groupBy { it.method }.mapValues { (_, some) -> some.maxWith(compareBy<Rival>({ scored.getValue(it).size }, { it.choice == Forecasts.ALL }, { it.version }).thenByDescending { it.choice }) }
+        val speak = scored.keys.groupBy { it.method }.mapValues { (_, some) -> some.maxWith(compareBy<Rival>({ scored.getValue(it).size >= Forecasts.DAYS_TO_LEAD }, { it.version }, { scored.getValue(it).size }, { it.choice == Forecasts.ALL }).thenByDescending { it.choice }) }
         return names.distinct().flatMap { a ->
             names.distinct().filter { it != a }.mapNotNull { b ->
                 val mine = scored[speak[a] ?: return@mapNotNull null].orEmpty()

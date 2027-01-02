@@ -77,5 +77,9 @@ class R6a50Test {
         assertEquals(listOf("b > a"), said(Contest.between(listOf("a", "b"), rows, since = first + 150)))
         // Each speaks by the choice of days that it was scored on most often.
         assertEquals(listOf("a > b"), said(Contest.between(listOf("a", "b"), rows + rows("a", List(40) { 99.0 }, choice = "like"))))
+        // A new version speaks for its method as soon as it has enough days.
+        fun newer(days: Int) = List(days) { Contest.Row(Rival("b", 2, "all"), first + 199 - it, 5_000L, -5.0 + it % 2) }
+        assertEquals(listOf("a > b"), said(Contest.between(listOf("a", "b"), rows + newer(27))))
+        assertEquals(listOf("b > a"), said(Contest.between(listOf("a", "b"), rows + newer(28))))
     }
 }
