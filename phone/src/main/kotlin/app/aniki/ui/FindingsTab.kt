@@ -26,10 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.aniki.engine.Case
 import app.aniki.engine.Measure
 import app.aniki.engine.find.Event
 import app.aniki.engine.find.FADES
 import app.aniki.engine.find.Found
+import app.aniki.engine.find.FoundCase
 import app.aniki.engine.find.FoundLink
 import app.aniki.engine.find.Group
 import app.aniki.engine.find.Leaning
@@ -40,17 +42,27 @@ import app.aniki.engine.find.What
 import app.aniki.made.Review
 import app.aniki.made.Verdict
 
+/** Cases about the same days that are laid beside others in the same way. The surest speaks for all. */
+class CaseGroup(val first: FoundCase, val also: List<FoundCase>)
+
 /**
  * What the tab shows (S9). [found] is what the last night left, and [links] those of it that may be shown: none that is held back, and
  * none that the owner set aside. [groups] are the standing ones, and [apart] says whether other ones stand without what was entered.
- * [saved] are the questions that the owner wants tested.
+ * [saved] are the questions that the owner wants tested. [cases] are those that may be shown, and [habits] the standing ones.
  */
-class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: List<Group>, val reviews: List<Review>, val apart: Boolean, val saved: List<Saved> = emptyList()) {
+class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: List<Group>, val reviews: List<Review>, val apart: Boolean, val saved: List<Saved> = emptyList(), val cases: List<FoundCase> = emptyList(), val habits: List<CaseGroup> = emptyList()) {
     /** What is on trial and at least a little likely, the surest first, and how many more there are. */
     val trial: List<FoundLink> = links.filter { it.state == Stand.TRIAL && it.sure >= LIKELY }.sortedByDescending { it.sure }
-    val less: Int = links.count { it.state == Stand.TRIAL } - trial.size
+
+    /** The same of cases. Of one that is asked in both directions only the likelier is named, and the other says nothing new once one has come to stand. */
+    private val open: List<FoundCase> = cases.filter { it.state != Stand.TRIAL }.map { it.id.substringBefore('>') }.toSet().let { told -> cases.filter { it.id.substringBefore('>') !in told } }
+        .sortedByDescending { it.sure }.distinctBy { it.id.substringBefore('>') }
+    val tried: List<FoundCase> = open.filter { it.sure >= LIKELY }
+    val less: Int = links.count { it.state == Stand.TRIAL } - trial.size + open.size - tried.size
 
     val faded: List<FoundLink> = links.filter { it.state == Stand.FADED }.sortedByDescending { link -> link.moves.lastOrNull()?.first ?: 0 }
+
+    val past: List<FoundCase> = cases.filter { it.state == Stand.FADED }.sortedByDescending { case -> case.moves.lastOrNull()?.first ?: 0 }
 
     /** What came of each saved question. It has no link until the night after. On the same day, which of the two is named first says nothing. */
     val yours: List<Pair<Saved, FoundLink?>> = saved.map { s -> s to found?.links?.firstOrNull { it.lag == s.lag && (it.x == s.x && it.y == s.y || s.lag == 0 && it.x == s.y && it.y == s.x) } }
@@ -61,23 +73,31 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
     /** What stands in the place of the standing findings while there are none. */
     val none: String? = when {
         found == null -> "Not worked out yet. That happens while the phone is on the charger."
-        found.finished == -1L || found.links.isEmpty() -> "Nothing yet. Aniki needs at least four weeks of days before it can ask."
-        groups.isEmpty() -> "Nothing stands yet. A strong link takes about half a year, a modest one more than a year."
+        found.finished == -1L || found.links.isEmpty() && found.cases.isEmpty() -> "Nothing yet. Aniki needs at least four weeks of days before it can ask."
+        groups.isEmpty() && habits.isEmpty() -> "Nothing stands yet. A strong link takes about half a year, a modest one more than a year."
         else -> null
     }
 
     val fooled: String = fooled(found?.check?.wrong)
 
     companion object {
-        /** [alone] is what the version without entries found, [left] the names that were set aside, and [families] the family of each measure. */
-        fun of(found: Found?, alone: Found?, reviews: List<Review>, left: Set<String>, families: Map<String, String>, saved: List<Saved> = emptyList()): FindingsStory {
+        /** [entry] gives the entry of the register for a case. [alone] is what the version without entries found, [left] the names that were set aside, and [families] the family of each measure. */
+        fun of(found: Found?, alone: Found?, reviews: List<Review>, left: Set<String>, families: Map<String, String>, saved: List<Saved> = emptyList(), entry: (FoundCase) -> Case? = { null }): FindingsStory {
             fun shown(some: Found) = some.links.filter { !it.held && nameOf(it.id) !in left }
             fun standing(some: Found) = shown(some).filter { it.state == Stand.STANDS }
+            // One without its entry can't be told, and fewer than three times say nothing yet.
+            fun cases(some: Found) = some.cases.filter { nameOf(it.id) !in left && entry(it) != null && (it.state != Stand.TRIAL || it.cases >= FEW) }
+            fun habits(some: Found) = groups(cases(some).filter { it.state == Stand.STANDS }, entry)
+            fun named(some: Found) = (standing(some).map { it.id } + cases(some).filter { it.state == Stand.STANDS }.map { it.id }).toSet()
             return FindingsStory(
                 found, found?.let(::shown).orEmpty(), found?.let { Found.groups(standing(it), families) }.orEmpty(), reviews.sortedByDescending { it.date },
-                found != null && alone != null && standing(found).map { it.id }.toSet() != standing(alone).map { it.id }.toSet(), saved,
+                found != null && alone != null && named(found) != named(alone), saved, found?.let(::cases).orEmpty(), found?.let(::habits).orEmpty(),
             )
         }
+
+        /** Puts cases together that are about the same days and have the same shape, the surest first. */
+        fun groups(cases: List<FoundCase>, entry: (FoundCase) -> Case?): List<CaseGroup> =
+            cases.sortedByDescending { it.sure }.groupBy { case -> entry(case)?.let { it.mark to it.shape } }.values.map { CaseGroup(it[0], it.drop(1)) }
 
         /** The name under which the owner's words about a link are kept. */
         fun nameOf(id: String) = "link:$id"
@@ -100,8 +120,9 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
         }
 
         /** From when to when a link stood that has faded. */
-        fun stood(link: FoundLink, date: (Long) -> String): String {
-            fun last(to: Stand) = link.moves.lastOrNull { it.second == to }?.first?.let(date)
+        fun stood(link: FoundLink, date: (Long) -> String): String = stood(link.moves, date)
+        fun stood(moves: List<Pair<Long, Stand>>, date: (Long) -> String): String {
+            fun last(to: Stand) = moves.lastOrNull { it.second == to }?.first?.let(date)
             return listOfNotNull(last(Stand.STANDS)?.let { "Stood from $it" }, last(Stand.FADED)?.let { "to $it" }).joinToString(" ")
         }
 
@@ -111,7 +132,11 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
             return if (others.isEmpty()) null else "Also: ${others.joinToString(", ")}"
         }
 
+        fun also(group: CaseGroup, title: (String) -> String): String? =
+            group.also.map { title(it.outcome) }.distinct().filter { it != title(group.first.outcome) }.let { if (it.isEmpty()) null else "Also: ${it.joinToString(", ")}" }
+
         private const val LIKELY = 0.10
+        private const val FEW = 3
         private const val TOO_OFTEN = 4
         private const val YEAR = 365L
     }
@@ -148,19 +173,22 @@ internal fun FindingsPage(story: FindingsStory?, weeks: List<Long>, words: LinkW
         item { ask() }
         item { Title("Standing") }
         story.none?.let { item { Quiet(it, Modifier.padding(horizontal = EDGE, vertical = 6.dp)) } }
-        items(story.groups, key = { "stands ${it.first.id}" }) { FoundLine(sentence(it.first), it.first, FindingsStory.also(it, titled), actions) }
+        items(story.groups, key = { "stands ${it.first.id}" }) { FoundLine(sentence(it.first), it.first.id, it.first.state, it.first.sure, FindingsStory.also(it, titled), actions) }
+        items(story.habits, key = { "stands ${it.first.id}" }) { FoundLine(words.sentence(it.first), it.first.id, it.first.state, it.first.sure, FindingsStory.also(it, titled), actions) }
         if (story.events.isNotEmpty()) {
             item { Title("After something happened") }
             items(story.events, key = { "event ${it.kind} ${it.lastBefore}" }) { Into(words.title(it), words.lines(it).first()) { actions.open(Page.event(it.kind.name, it.lastBefore)) } }
         }
         val asked = story.found?.asked ?: 0
-        val trials = story.trial.size + story.less
+        val trials = story.trial.size + story.tried.size + story.less
         if (trials > 0) fold("trial", "On trial", many(trials, "question")) {
             items(story.trial, key = { "trial ${it.id}" }) { Into(sentence(it), words.soFar(it, asked)) { actions.open(Page.finding(it.id)) } }
+            items(story.tried, key = { "trial ${it.id}" }) { Into(words.sentence(it), words.soFar(it, asked)) { actions.open(Page.finding(it.id)) } }
             if (story.less > 0) item { Quiet("${story.less} more below 10%", Modifier.padding(horizontal = EDGE, vertical = 8.dp)) }
         }
-        if (story.faded.isNotEmpty()) fold("faded", "Faded", many(story.faded.size, "finding")) {
+        if (story.faded.isNotEmpty() || story.past.isNotEmpty()) fold("faded", "Faded", many(story.faded.size + story.past.size, "finding")) {
             items(story.faded, key = { "faded ${it.id}" }) { Into(sentence(it), FindingsStory.stood(it, dated)) { actions.open(Page.finding(it.id)) } }
+            items(story.past, key = { "faded ${it.id}" }) { Into(words.sentence(it), FindingsStory.stood(it.moves, dated)) { actions.open(Page.finding(it.id)) } }
         }
         if (story.yours.isNotEmpty()) fold("yours", "Questions you saved", many(story.yours.size, "question")) {
             items(story.yours, key = { (one) -> "yours ${one.x}>${one.y}>${one.lag}" }) { (one, link) ->
@@ -188,14 +216,14 @@ internal fun FindingsPage(story: FindingsStory?, weeks: List<Long>, words: LinkW
     }
 }
 
-/** A standing link: its [sentence], how sure it is, and what else says the same. One that has become doubtful says so in place of the dots. */
+/** A standing link or case: its [sentence], how sure it is, and what else says the same. One that has become doubtful says so in place of the dots. */
 @Composable
-internal fun FoundLine(sentence: String, link: FoundLink, also: String?, actions: Actions) = Column(
-    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { actions.open(Page.finding(link.id)) }.padding(horizontal = EDGE, vertical = 10.dp),
+internal fun FoundLine(sentence: String, id: String, state: Stand, sure: Double, also: String?, actions: Actions) = Column(
+    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { actions.open(Page.finding(id)) }.padding(horizontal = EDGE, vertical = 10.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
 ) {
     Text(sentence, style = MaterialTheme.typography.bodyLarge)
-    if (link.state == Stand.STANDS && link.sure < 0.6) Quiet("Losing ground") else Sure(Certainty.of(link.sure))
+    if (state == Stand.STANDS && sure < 0.6) Quiet("Losing ground") else Sure(Certainty.of(sure))
     also?.let { Quiet(it) }
 }
 
@@ -210,7 +238,7 @@ class FindingPage(
 ) {
     companion object {
         fun of(id: String, found: Found?, alone: Found?, verdicts: Map<String, Verdict>, measures: List<Measure>, words: LinkWords, review: Review? = null): FindingPage? {
-            val link = found?.links?.firstOrNull { it.id == id } ?: return null
+            val link = found?.links?.firstOrNull { it.id == id } ?: return found?.cases?.firstOrNull { it.id == id }?.let { case(it, found, alone, verdicts, measures, words) }
             fun sentence(one: FoundLink) = words.sentence(one.x, one.y, one.lag, one.sign)
             val said = sentence(link)
             val name = FindingsStory.nameOf(id)
@@ -218,13 +246,34 @@ class FindingPage(
             val shown = found.links.filter { !it.held && verdicts[FindingsStory.nameOf(it.id)]?.word != Verdict.LEAVE && it.state == Stand.STANDS }
             val group = Found.groups(shown, measures.associate { it.id to it.family }).map { listOf(it.first) + it.also }.firstOrNull { all -> all.any { it.id == id } }.orEmpty()
             return FindingPage(
-                said, state(link, words), words.facts(link, found.asked), link.moves.mapNotNull { (date, to) -> if (to == Stand.TRIAL) null else "${words.day(date)}: it ${if (to == Stand.STANDS) "came to stand" else "faded"}" },
+                said, state(link.state, link.moves, link.named, words), words.facts(link, found.asked), went(link.moves, words),
                 listOf(link.x, link.y).distinct().map { m -> Hit(Page.measure(m), measures.firstOrNull { it.id == m }?.title ?: m, "All its days") },
-                group.filter { it.id != id }.map { Hit(Page.finding(it.id), sentence(it), words.sure(it)) }, alone?.let { beside(link, it.links.firstOrNull { other -> other.id == id && !other.held }, words) }, verdict?.word, verdict?.word == Verdict.LEAVE,
+                group.filter { it.id != id }.map { Hit(Page.finding(it.id), sentence(it), words.sure(it)) }, alone?.let {
+                    val there = it.links.firstOrNull { other -> other.id == id && !other.held }
+                    beside(link.state, link.sure, there?.state, there?.sure, words)
+                }, verdict?.word, verdict?.word == Verdict.LEAVE,
                 // What the review says holds for a link that stands, and for one that goes the same way as then.
                 review?.without.orEmpty().filter { it.id == id && link.state == Stand.STANDS && review!!.standing.any { then -> then.id == id && then.sign == link.sign } },
             )
         }
+
+        private fun case(one: FoundCase, found: Found, alone: Found?, verdicts: Map<String, Verdict>, measures: List<Measure>, words: LinkWords): FindingPage {
+            val said = words.sentence(one)
+            val name = FindingsStory.nameOf(one.id)
+            val verdict = verdicts[name]?.takeIf { it.holds(name, said) }
+            val shown = found.cases.filter { verdicts[FindingsStory.nameOf(it.id)]?.word != Verdict.LEAVE && it.state == Stand.STANDS }
+            val group = FindingsStory.groups(shown, words::case).map { listOf(it.first) + it.also }.firstOrNull { all -> all.any { it.id == one.id } }.orEmpty()
+            val there = alone?.cases?.firstOrNull { it.id == one.id }
+            return FindingPage(
+                said, state(one.state, one.moves, null, words), words.facts(one, found.asked), went(one.moves, words),
+                listOf(Hit(Page.measure(one.outcome), measures.firstOrNull { it.id == one.outcome }?.title ?: one.outcome, "All its days")),
+                group.filter { it.id != one.id }.map { Hit(Page.finding(it.id), words.sentence(it), words.sure(it.sure)) },
+                if (alone == null) null else beside(one.state, one.sure, there?.state, there?.sure, words), verdict?.word, verdict?.word == Verdict.LEAVE,
+            )
+        }
+
+        private fun went(moves: List<Pair<Long, Stand>>, words: LinkWords): List<String> =
+            moves.mapNotNull { (date, to) -> if (to == Stand.TRIAL) null else "${words.day(date)}: it ${if (to == Stand.STANDS) "came to stand" else "faded"}" }
 
         /** What the link is worth without a [source], in one line. */
         fun without(less: Double, source: String): String = "Without $source: " + when {
@@ -234,19 +283,19 @@ class FindingPage(
             else -> "it can't be seen"
         }
 
-        private fun state(link: FoundLink, words: LinkWords): String {
-            val moved = link.moves.lastOrNull { it.second == link.state }?.first
-            return when (link.state) {
+        private fun state(state: Stand, moves: List<Pair<Long, Stand>>, named: Long?, words: LinkWords): String {
+            val moved = moves.lastOrNull { it.second == state }?.first
+            return when (state) {
                 Stand.STANDS -> "Standing" + moved?.let { " since ${words.day(it)}" }.orEmpty()
                 Stand.FADED -> "Faded" + moved?.let { " on ${words.day(it)}" }.orEmpty()
-                Stand.TRIAL -> "On trial" + link.named?.let { " since ${words.day(it)}" }.orEmpty()
+                Stand.TRIAL -> "On trial" + named?.let { " since ${words.day(it)}" }.orEmpty()
             }
         }
 
-        private fun beside(here: FoundLink, there: FoundLink?, words: LinkWords): String? = when {
-            there == null -> "From the devices alone it can't be seen"
-            there.state == here.state && words.sure(there) == words.sure(here) -> null
-            else -> "From the devices alone: ${when (there.state) { Stand.STANDS -> "standing"; Stand.FADED -> "faded"; Stand.TRIAL -> "on trial" }}, ${words.sure(there)}"
+        private fun beside(here: Stand, sure: Double, there: Stand?, its: Double?, words: LinkWords): String? = when {
+            there == null || its == null -> "From the devices alone it can't be seen"
+            there == here && words.sure(its) == words.sure(sure) -> null
+            else -> "From the devices alone: ${when (there) { Stand.STANDS -> "standing"; Stand.FADED -> "faded"; Stand.TRIAL -> "on trial" }}, ${words.sure(its)}"
         }
     }
 }

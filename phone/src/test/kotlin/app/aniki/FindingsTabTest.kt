@@ -108,6 +108,40 @@ class FindingsTabTest {
         assertEquals("before the first night", listOf(null), FindingsStory.of(null, null, emptyList(), emptySet(), families, saved.take(1)).yours.map { it.second })
     }
 
+    /** 6a.27: cases stand in the same lists, those about the same days in one row, and one with too few times nowhere. */
+    @Test
+    fun casesStandAmongTheLinks() {
+        val words = LinkWords(withCases, { "day $it" }) { x, _ -> "$x" }
+        val night = foundCase("since_night", "sleep_hours", sure = 0.96, moves = listOf(20_100L to Stand.STANDS))
+        val all = listOf(
+            night, foundCase("since>up", "steps", sure = 0.98), foundCase("same", "screen_hours", -1, sure = 0.99),
+            foundCase("later", "steps", state = Stand.TRIAL, sure = 0.5), foundCase("next", "steps", state = Stand.TRIAL, sure = 0.6, cases = 2), foundCase("since>down", "steps", -1, state = Stand.TRIAL, sure = 0.05),
+            foundCase("night", "sleep_hours", state = Stand.FADED, sure = 0.3, moves = listOf(20_100L to Stand.STANDS, 20_200L to Stand.FADED)),
+        )
+        val found = Found(20_000, 20_400, emptyList(), emptyList(), null, 20, all)
+        fun of(found: Found, alone: Found? = null, left: Set<String> = emptySet()) = FindingsStory.of(found, alone, emptyList(), left, families, entry = words::case)
+        val story = of(found)
+        assertNull(story.none)
+        assertEquals(listOf("same" to emptyList(), "since>up" to listOf("since_night")), story.habits.map { group -> group.first.id to group.also.map { it.id } })
+        assertEquals(listOf(null, "Also: sleep_hours"), story.habits.map { group -> FindingsStory.also(group) { it } })
+        assertEquals("one seen twice says nothing yet, and neither does the other direction of one that stands", listOf("later") to 0, story.tried.map { it.id } to story.less)
+        assertEquals(listOf("night"), story.past.map { it.id })
+        assertTrue("what was set aside is gone", of(found, left = setOf("link:same")).habits.none { it.first.id == "same" })
+        assertFalse(of(found, found).apart)
+        assertTrue("one that stands only here is said to", of(found, Found(20_000, 20_400, emptyList(), emptyList(), null, 20, all.drop(1))).apart)
+
+        fun page(id: String, alone: Found? = null, verdicts: Map<String, Verdict> = emptyMap()) = FindingPage.of(id, found, alone, verdicts, withCases.measures, words)!!
+        val page = page("since_night", Found(20_000, 20_400, emptyList(), emptyList(), null, 20))
+        assertEquals("In the days after days with a long swim, there is mostly a long night." to "Standing since day 20100", page.sentence to page.state)
+        assertEquals(listOf("day 20100: it came to stand"), page.went)
+        assertEquals(listOf("measure:sleep_hours"), page.measures.map { it.page })
+        assertEquals(listOf("finding:since>up"), page.others.map { it.page })
+        assertEquals("From the devices alone it can't be seen", page.alone)
+        assertNull(page("since_night", found).alone)
+        assertTrue(page("same", verdicts = mapOf("link:same" to Verdict("", Verdict.LEAVE))).hidden)
+        assertNull(FindingPage.of("gone", found, null, emptyMap(), withCases.measures, words))
+    }
+
     private val words = LinkWords(Register.own, { "day $it" }) { x, _ -> "$x" }
     private fun page(id: String, found: Found?, alone: Found? = null, verdicts: Map<String, Verdict> = emptyMap()) = FindingPage.of(id, found, alone, verdicts, Register.own.measures, words)
 

@@ -499,7 +499,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
 
     /** What the tab Findings shows. */
     suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
-        FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family }, saved(ledger))
+        FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family }, saved(ledger), words::case)
     }
 
     fun copied() {
