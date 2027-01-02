@@ -4,7 +4,6 @@ import app.aniki.engine.Phases
 import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
-import app.aniki.engine.kit.CaseTrail
 import app.aniki.engine.kit.middle
 
 /** A question of your own, and the date [on] which you saved it. */
@@ -87,7 +86,7 @@ object Findings {
             asking.add(Asking(s.x, s.y, s.lag, s.sign, Origin.YOURS, s.on, trail.course))
         }
         // They share the limit with the links.
-        val counted = cases.mapNotNull { one -> one.scores?.let { one to CaseTrail(it, one.sign) } }
+        val counted = cases.mapNotNull { one -> one.cases?.let { one to one.trail(it) } }
         go()
         followAll(trails + counted.map { it.second }, size, idle + cases.size - counted.size)
 

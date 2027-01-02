@@ -77,7 +77,7 @@ class PoolTest {
         val one = person(1)
         fun of(asked: Int, scores: Map<Int, Double>) = Findings.of(
             one.table, Side.ALONE, null, emptyList(), emptyList(), emptyList(), null,
-            cases = (0 until asked).map { CaseAsked(one.cases[0], "c$it", 1, if (it == 0) scores else null) },
+            cases = (0 until asked).map { CaseAsked(one.cases[0], "c$it", 1, if (it == 0) scores.mapValues { (_, score) -> Scored(score) } else null) },
         )
         val some = (0 until 9).associate { 10 * it to 1.5 }
         val (alone, among) = listOf(of(1, some), of(60, some))
@@ -86,5 +86,21 @@ class PoolTest {
         assertEquals(emptyList<Pair<Long, Stand>>(), among.cases.single().moves)
         val more = (0 until 16).associate { 10 * it to 1.5 } + (16 until 40).associate { 10 * it to -1.5 } + (40 until 60).associate { 10 * it to 1.5 }
         assertEquals(listOf(Stand.STANDS, Stand.FADED, Stand.STANDS), of(60, more).cases.single().moves.map { it.second })
+    }
+
+    /** Links hold cases back, and cases hold links back. */
+    @Test
+    fun linksAndCasesHoldEachOtherBack() {
+        val one = person(3, 0.25)
+        val some = (0 until 9).associate { 10 * it to Scored(1.5) }
+        fun of(links: List<Question>, cases: Int) = Findings.of(
+            one.table, Side.ALONE, null, links, emptyList(), emptyList(), null,
+            cases = (0 until cases).map { CaseAsked(one.cases[0], "c$it", 1, if (it == 0) some else emptyMap()) },
+        )
+        assertEquals(listOf("c0"), of(emptyList(), 1).stood())
+        assertEquals(emptyList<String>(), of(one.links.filter { it.x != "m0" }, 1).stood())
+        val link = one.links.first()
+        fun since(cases: Int) = of(listOf(link), cases).links.single().moves.firstOrNull()?.first ?: Long.MAX_VALUE
+        assertTrue("${since(0)} and ${since(200)}", since(0) < since(200))
     }
 }

@@ -19,16 +19,16 @@ class AfterDays(val position: Int, val score: Double)
 
 class BeforeStarts(val position: Int, val score: Double)
 
-/** Belief of 5c with larger sizes, because a case is a whole day or event. x is always 1. */
+/** Belief of 5c with larger sizes, because a case is a whole day or event. x is always 1. One of a smaller weight says less, whichever way it points. */
 class CaseBelief : Belief() {
-    fun case(y: Double, sign: Int) {
+    fun case(y: Double, sign: Int, weight: Double = 1.0) {
         val begins = none * ENDS * PRIOR / (1 - PRIOR)
         val ends = (small + large) * ENDS
         val n = none - begins + ends
         val s = (small * (1 - ENDS) + begins / 2) *
-            exp(sign * CASE_SIZES[0] * y - CASE_SIZES[0] * CASE_SIZES[0] / 2)
+            exp(weight * (sign * CASE_SIZES[0] * y - CASE_SIZES[0] * CASE_SIZES[0] / 2))
         val l = (large * (1 - ENDS) + begins / 2) *
-            exp(sign * CASE_SIZES[1] * y - CASE_SIZES[1] * CASE_SIZES[1] / 2)
+            exp(weight * (sign * CASE_SIZES[1] * y - CASE_SIZES[1] * CASE_SIZES[1] / 2))
         val total = n + s + l
         none = n / total
         small = s / total
@@ -37,8 +37,8 @@ class CaseBelief : Belief() {
 }
 
 /** A question about cases among the trails of 5c. scores: position -> score of the case that is finished on that day.
- *  It shares the limit with the links. */
-class CaseTrail(val scores: Map<Int, Double>, sign: Int, start: Int = 0) :
+ *  It shares the limit with the links. weights: how much each counts, by the same positions, 1 where none is given. */
+class CaseTrail(val scores: Map<Int, Double>, sign: Int, start: Int = 0, val weights: Map<Int, Double> = emptyMap()) :
     Trail(DoubleArray(0), DoubleArray(0), 0, sign, start) {
     init {
         course.belief = CaseBelief()
@@ -46,7 +46,7 @@ class CaseTrail(val scores: Map<Int, Double>, sign: Int, start: Int = 0) :
 
     override fun day(t: Int): Boolean {
         if (t < start || !scores.containsKey(t)) return false
-        (course.belief as CaseBelief).case(scores.getValue(t), sign)
+        (course.belief as CaseBelief).case(scores.getValue(t), sign, weights[t] ?: 1.0)
         course.days += 1
         return true
     }
