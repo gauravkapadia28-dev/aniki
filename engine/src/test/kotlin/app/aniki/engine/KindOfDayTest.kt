@@ -157,7 +157,7 @@ class KindOfDayTest {
             done = result
         }
         override fun last(method: String, side: Side): Result? = done
-        override fun others(method: String, side: Side, results: Map<String, Result>) {}
+        override fun other(method: String, side: Side, choice: String, result: Result?, stamp: String) {}
         override fun keep(methods: Set<String>) {}
     }
 

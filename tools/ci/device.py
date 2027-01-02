@@ -2686,13 +2686,13 @@ def reports() -> None:
 # What it reads, how it lives, and what it tells. No part needs another, so three simulated phones can share the work.
 PARTS = {
     "reads": [
-        install, nothing_allowed, with_nothing, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
+        install, nothing_allowed, everything_allowed, refused_by_the_ledger, switched_off, imports, health, exports, photos, weathers, from_guna, from_the_companion,
         nothing_goes_unlogged, pages, one_left_out, switched_from_outside, androids_diary, readable, says_nothing_aloud, reader_taken_away, companion_taken_away,
     ],
     "tells": [install, over_the_last, photos, weathers, timeline, widget],
     "reports": [install, reports],
     "lives": [
-        install, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
+        install, with_nothing, everything_allowed, with_the_companion, at_rest, on_the_move, low_battery, paused, backed_up, says_nothing_aloud, withdrawn_one_by_one, killed,
         without_battery_rights, updated, restarted, brought_back,
     ],
 }

@@ -73,7 +73,7 @@ class ChoiceKeptTest {
         for (side in Side.entries) {
             val made = both.of(side)
             made.put(result("short_nights", side, "over all"), "s")
-            made.others("short_nights", mapOf("phase" to result("short_nights", side, "of the phase", mapOf("of_days" to "since 3 March"))))
+            made.other("short_nights", "phase", result("short_nights", side, "of the phase", mapOf("of_days" to "since 3 March")), "s")
         }
         assertEquals("over all", both.with.results().getValue("short_nights").says["says"])
 
@@ -109,7 +109,7 @@ class ChoiceKeptTest {
         assertEquals("100 days, since 3 March", facts["What it rests on"])
 
         // Without the other result, all days are shown again.
-        both.with.others("short_nights", emptyMap())
+        both.with.other("short_nights", "phase", null, "s")
         assertEquals("over all", both.with.results().getValue("short_nights").says["says"])
         assertTrue(both.with.others("phase").isEmpty())
     }
@@ -125,12 +125,13 @@ class ChoiceKeptTest {
         both.begin("short_nights@1", Side.WITH)
         both.put(of(2, "now"), "s2")
         both.older(of(1, "earlier"), "short_nights@1", "s1")
-        both.others("short_nights", Side.WITH, mapOf("phase" to of(2, "now, of the phase")))
-        both.others("short_nights@1", Side.WITH, mapOf("phase" to of(1, "earlier, of the phase")))
+        both.other("short_nights", Side.WITH, "phase", of(2, "now, of the phase"), "s3")
+        both.other("short_nights@1", Side.WITH, "phase", of(1, "earlier, of the phase"), "s3")
         fun shown() = made.results().mapValues { (_, it) -> it.version to it.says["says"] }
         assertEquals(mapOf("short_nights" to (2 to "now")), shown())
         assertEquals(setOf("short_nights", "short_nights@1"), made.named("all").keys)
         assertEquals(listOf("s2", "s1"), listOf("short_nights", "short_nights@1").map { both.stamps()[it to Side.WITH] })
+        assertEquals("another choice has a stamp of its own", listOf("s3", "s3"), listOf("short_nights@phase", "short_nights@1@phase").map { both.stamps()[it to Side.WITH] })
         assertEquals("a page hears of the present one alone", setOf("short_nights"), made.begun().keys)
         assertEquals(2, both.begun().size)
 
@@ -139,15 +140,15 @@ class ChoiceKeptTest {
             made.lead(Forecasts.Contests(mapOf(question to Contest.Outcome(Rival("short_nights", version, choice), emptyList(), listOf(1, 2).associate { Rival("short_nights", it, "all") to Contest.Stand(30, 0.1, 20_000) })), choices, versions))
         lead(1, "all", mapOf(key to 1), emptyMap())
         assertEquals(mapOf("short_nights" to (1 to "earlier")), shown())
-        assertEquals(setOf("short_nights" to 1), made.leaders())
+        assertEquals("as it leads, and as it is shown", setOf(Triple("short_nights", 1, "all")), made.leaders())
         lead(1, "phase", mapOf(key to 1), mapOf(key to "phase"))
         assertEquals(mapOf("short_nights" to (1 to "earlier, of the phase")), shown())
-        both.others("short_nights@1", Side.WITH, emptyMap())
+        both.other("short_nights@1", Side.WITH, "phase", null, "s3")
         assertEquals("with nothing for that choice tonight it is still the one that leads", mapOf("short_nights" to (1 to "earlier")), shown())
-        both.others("short_nights@1", Side.WITH, mapOf("phase" to of(1, "earlier, of the phase")))
+        both.other("short_nights@1", Side.WITH, "phase", of(1, "earlier, of the phase"), "s3")
         lead(2, "phase", emptyMap(), mapOf(key to "phase"))
         assertEquals(mapOf("short_nights" to (2 to "now, of the phase")), shown())
-        assertEquals(setOf("short_nights" to 2), made.leaders())
+        assertEquals(setOf(Triple("short_nights", 2, "phase")), made.leaders())
 
         // A version that is no longer in the register goes, and the present one stays.
         both.keep(setOf("short_nights"))
