@@ -122,6 +122,7 @@ object Doors {
         listOf("android.bluetooth"), listOf("Bluetooth"),
         announced = listOf("android.bluetooth.device.action.ACL_CONNECTED", "android.bluetooth.device.action.ACL_DISCONNECTED"),
     )
+    val PAIRED = Door("paired_devices", "paired", "The list of paired Bluetooth devices", listOf("BLUETOOTH_CONNECT"), listOf("phone.paired"), listOf("android.bluetooth"), listOf("Paired"), looked = true)
     val CALLS = Door(
         "call_list", "calls", "The phone's call list", listOf("READ_CALL_LOG"), listOf("phone.calls"), listOf("android.provider.CallLog"), listOf("Calls"),
         looked = true, provider = "call_log",
@@ -213,7 +214,7 @@ object Doors {
     /** In the order in which the app shows its sources. */
     val all = listOf(
         HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, LIGHT, NEAR, PRESSURE,
-        TEMPERATURE, HUMIDITY, BLUETOOTH, NOTICES, PLAYERS, TEXTS,
+        TEMPERATURE, HUMIDITY, BLUETOOTH, PAIRED, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
         CALLS, CONTACTS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
         APP_TOTALS,
