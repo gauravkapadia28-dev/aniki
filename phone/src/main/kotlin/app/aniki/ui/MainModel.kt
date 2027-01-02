@@ -502,7 +502,12 @@ class MainModel(application: Application) : AndroidViewModel(application) {
 
     /** What the tab Findings shows. */
     suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
-        FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family }, saved(ledger), words::case)
+        FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family }, saved(ledger), changes().some, words::case)
+    }
+
+    /** What took over from what, and which findings went back on trial. */
+    suspend fun changes(): ChangesStory = withContext(Dispatchers.IO) {
+        ChangesStory.of(Side.entries.associateWith { app.made.of(it).contests() }, app.made.with.setBack(), app.made.with.found(), Verdict.left(ledger), Register.own, words) { x, unit -> worked(Side.WITH).value(x, unit) }
     }
 
     fun copied() {

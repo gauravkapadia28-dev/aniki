@@ -49,8 +49,9 @@ class CaseGroup(val first: FoundCase, val also: List<FoundCase>)
  * What the tab shows (S9). [found] is what the last night left, and [links] those of it that may be shown: none that is held back, and
  * none that the owner set aside. [groups] are the standing ones, and [apart] says whether other ones stand without what was entered.
  * [saved] are the questions that the owner wants tested. [cases] are those that may be shown, and [habits] the standing ones.
+ * [changed] says whether there is anything on the page of what changed.
  */
-class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: List<Group>, val reviews: List<Review>, val apart: Boolean, val saved: List<Saved> = emptyList(), val cases: List<FoundCase> = emptyList(), val habits: List<CaseGroup> = emptyList()) {
+class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: List<Group>, val reviews: List<Review>, val apart: Boolean, val saved: List<Saved> = emptyList(), val cases: List<FoundCase> = emptyList(), val habits: List<CaseGroup> = emptyList(), val changed: Boolean = false) {
     /** What is on trial and at least a little likely, the surest first, and how many more there are. */
     val trial: List<FoundLink> = links.filter { it.state == Stand.TRIAL && it.sure >= LIKELY }.sortedByDescending { it.sure }
 
@@ -82,7 +83,7 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
 
     companion object {
         /** [entry] gives the entry of the register for a case. [alone] is what the version without entries found, [left] the names that were set aside, and [families] the family of each measure. */
-        fun of(found: Found?, alone: Found?, reviews: List<Review>, left: Set<String>, families: Map<String, String>, saved: List<Saved> = emptyList(), entry: (FoundCase) -> Case? = { null }): FindingsStory {
+        fun of(found: Found?, alone: Found?, reviews: List<Review>, left: Set<String>, families: Map<String, String>, saved: List<Saved> = emptyList(), changed: Boolean = false, entry: (FoundCase) -> Case? = { null }): FindingsStory {
             fun shown(some: Found) = some.links.filter { !it.held && nameOf(it.id) !in left }
             fun standing(some: Found) = shown(some).filter { it.state == Stand.STANDS }
             // One without its entry can't be told, and fewer than three times say nothing yet. Setting aside one direction doesn't bring up the other, unless that stands.
@@ -92,7 +93,7 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
             fun named(some: Found) = (standing(some).map { it.id } + cases(some).filter { it.state == Stand.STANDS }.map { it.id }).toSet()
             return FindingsStory(
                 found, found?.let(::shown).orEmpty(), found?.let { Found.groups(standing(it), families) }.orEmpty(), reviews.sortedByDescending { it.date },
-                found != null && alone != null && named(found) != named(alone), saved, found?.let(::cases).orEmpty(), found?.let(::habits).orEmpty(),
+                found != null && alone != null && named(found) != named(alone), saved, found?.let(::cases).orEmpty(), found?.let(::habits).orEmpty(), changed,
             )
         }
 
@@ -208,6 +209,7 @@ internal fun FindingsPage(story: FindingsStory?, weeks: List<Long>, words: LinkW
         if (story.reviews.isNotEmpty()) fold("back", "Looking back", many(story.reviews.size, "review")) {
             items(story.reviews, key = { "review ${it.date}" }) { Into("${dated(it.from)} to ${dated(it.date)}", null) { actions.open(Page.review(it.date)) } }
         }
+        if (story.changed) item { Into("What changed, and why", null) { actions.open(Page.CHANGES) } }
         if (weeks.isNotEmpty()) fold("weeks", "Week by week", many(weeks.size, "week")) {
             items(if (allWeeks) weeks else weeks.take(12), key = { "week $it" }) { Into(WeekStory.title(it, words), null) { actions.open(Page.week(it)) } }
             if (!allWeeks && weeks.size > 12) item { TextButton(onClick = { allWeeks = true }, Modifier.padding(horizontal = 8.dp)) { Text("Show all") } }

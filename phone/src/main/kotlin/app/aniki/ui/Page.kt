@@ -69,6 +69,7 @@ object Page {
     const val LOCK = "lock:"
     const val FILES = "files:"
     const val RIGHTS = "rights:"
+    const val CHANGES = "changes:"
     const val TOMORROW = "ahead:tomorrow"
     const val WEEK = "ahead:week"
 

@@ -90,7 +90,7 @@ internal fun UsesPageOf(story: UsesStory, actions: Actions, inset: PaddingValues
 
 /** A line that leads nowhere. */
 @Composable
-private fun Still(title: String, about: String) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
+internal fun Still(title: String, about: String) = Column(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
     Text(title, style = MaterialTheme.typography.bodyLarge)
     Quiet(about)
 }

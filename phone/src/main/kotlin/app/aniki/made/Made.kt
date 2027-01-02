@@ -423,8 +423,19 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     /** When what was found was kept. */
     fun foundStamp(): String? = readableDatabase.rawQuery("SELECT stamp FROM finding WHERE name = 'found'", null).map { getString(0) }.firstOrNull()
 
-    /** Replaces what was found. */
-    fun put(found: Found, stamp: String) = writableDatabase.execSQL("INSERT OR REPLACE INTO finding(name, says, stamp) VALUES('found', ?, ?)", arrayOf(found.json(), stamp))
+    /** Replaces what was found, and notes what that set back. */
+    fun put(found: Found, stamp: String) {
+        val back = SetBack.between(found(), found)
+        writableDatabase.atomically {
+            fun write(name: String, says: String) = execSQL("INSERT OR REPLACE INTO finding(name, says, stamp) VALUES(?, ?, ?)", arrayOf(name, says, stamp))
+            back?.let { write("back", Json.obj("date" to it.date, "ids" to it.ids)) }
+            write("found", found.json())
+        }
+    }
+
+    /** Which findings were set back on trial last, or null. */
+    fun setBack(): SetBack? = readableDatabase.rawQuery("SELECT says FROM finding WHERE name = 'back'", null).map { Json.fields(getString(0)) }.firstOrNull()
+        ?.let { says -> SetBack((says["date"] as Number).toLong(), (says["ids"] as List<*>).map { "$it" }) }
 
     /**
      * Notes what the owner is looking at: some sentences by their names. Returns those that are new since the last time they

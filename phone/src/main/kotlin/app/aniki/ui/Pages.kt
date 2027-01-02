@@ -146,6 +146,7 @@ fun PageOf(page: String, board: Board, model: MainModel, actions: Actions, inset
         "listening" -> ListeningPage(board, model, actions, inset)
         "gives" -> GivesPage(model, actions, inset)
         "months" -> MonthsPage(model, actions, inset)
+        "changes" -> ChangesPage(model, actions, inset)
         "uses" -> UsesPage(id, model, actions, inset)
         else -> ReportPage(model, actions, inset)
     }
