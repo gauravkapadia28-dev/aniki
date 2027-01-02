@@ -127,6 +127,12 @@ class FindingsTabTest {
         assertEquals("one seen twice says nothing yet, and neither does the other direction of one that stands", listOf("later") to 0, story.tried.map { it.id } to story.less)
         assertEquals(listOf("night"), story.past.map { it.id })
         assertTrue("what was set aside is gone", of(found, left = setOf("link:same")).habits.none { it.first.id == "same" })
+        val one = { state: Stand, sure: Double -> foundCase("since>up", "steps", state = state, sure = sure) }
+        val two = { state: Stand -> of(Found(20_000, 20_400, emptyList(), emptyList(), null, 20, listOf(one(state, 0.4), foundCase("since>down", "steps", -1, state = Stand.TRIAL, sure = 0.9)))) }
+        assertEquals("once one direction has faded, the other may be told", listOf("since>down"), two(Stand.FADED).tried.map { it.id })
+        assertEquals("while it stands the other says nothing new", emptyList<String>() to 0, two(Stand.STANDS).let { s -> s.tried.map { it.id } to s.less })
+        val aside = of(Found(20_000, 20_400, emptyList(), emptyList(), null, 20, listOf(one(Stand.TRIAL, 0.9), foundCase("since>down", "steps", -1, state = Stand.TRIAL, sure = 0.2))), left = setOf("link:since>up"))
+        assertEquals("setting one aside doesn't bring up the other", emptyList<String>() to 0, aside.tried.map { it.id } to aside.less)
         assertFalse(of(found, found).apart)
         assertTrue("one that stands only here is said to", of(found, Found(20_000, 20_400, emptyList(), emptyList(), null, 20, all.drop(1))).apart)
 

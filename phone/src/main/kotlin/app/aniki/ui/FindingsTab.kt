@@ -55,7 +55,7 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
     val trial: List<FoundLink> = links.filter { it.state == Stand.TRIAL && it.sure >= LIKELY }.sortedByDescending { it.sure }
 
     /** The same of cases. Of one that is asked in both directions only the likelier is named, and the other says nothing new once one has come to stand. */
-    private val open: List<FoundCase> = cases.filter { it.state != Stand.TRIAL }.map { it.id.substringBefore('>') }.toSet().let { told -> cases.filter { it.id.substringBefore('>') !in told } }
+    private val open: List<FoundCase> = cases.filter { it.state == Stand.STANDS }.map { it.id.substringBefore('>') }.toSet().let { told -> cases.filter { it.state == Stand.TRIAL && it.id.substringBefore('>') !in told } }
         .sortedByDescending { it.sure }.distinctBy { it.id.substringBefore('>') }
     val tried: List<FoundCase> = open.filter { it.sure >= LIKELY }
     val less: Int = links.count { it.state == Stand.TRIAL } - trial.size + open.size - tried.size
@@ -85,8 +85,9 @@ class FindingsStory(val found: Found?, val links: List<FoundLink>, val groups: L
         fun of(found: Found?, alone: Found?, reviews: List<Review>, left: Set<String>, families: Map<String, String>, saved: List<Saved> = emptyList(), entry: (FoundCase) -> Case? = { null }): FindingsStory {
             fun shown(some: Found) = some.links.filter { !it.held && nameOf(it.id) !in left }
             fun standing(some: Found) = shown(some).filter { it.state == Stand.STANDS }
-            // One without its entry can't be told, and fewer than three times say nothing yet.
-            fun cases(some: Found) = some.cases.filter { nameOf(it.id) !in left && entry(it) != null && (it.state != Stand.TRIAL || it.cases >= FEW) }
+            // One without its entry can't be told, and fewer than three times say nothing yet. Setting aside one direction doesn't bring up the other, unless that stands.
+            val aside = left.map { it.substringBefore('>') }.toSet()
+            fun cases(some: Found) = some.cases.filter { nameOf(it.id) !in left && entry(it) != null && (it.state != Stand.TRIAL || it.cases >= FEW && nameOf(it.id).substringBefore('>') !in aside) }
             fun habits(some: Found) = groups(cases(some).filter { it.state == Stand.STANDS }, entry)
             fun named(some: Found) = (standing(some).map { it.id } + cases(some).filter { it.state == Stand.STANDS }.map { it.id }).toSet()
             return FindingsStory(
@@ -261,7 +262,7 @@ class FindingPage(
             val said = words.sentence(one)
             val name = FindingsStory.nameOf(one.id)
             val verdict = verdicts[name]?.takeIf { it.holds(name, said) }
-            val shown = found.cases.filter { verdicts[FindingsStory.nameOf(it.id)]?.word != Verdict.LEAVE && it.state == Stand.STANDS }
+            val shown = found.cases.filter { verdicts[FindingsStory.nameOf(it.id)]?.word != Verdict.LEAVE && it.state == Stand.STANDS && words.case(it) != null }
             val group = FindingsStory.groups(shown, words::case).map { listOf(it.first) + it.also }.firstOrNull { all -> all.any { it.id == one.id } }.orEmpty()
             val there = alone?.cases?.firstOrNull { it.id == one.id }
             return FindingPage(

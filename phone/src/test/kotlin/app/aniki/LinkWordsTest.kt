@@ -19,6 +19,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private val banned = Regex("(?i)\\bbecause\\b|\\bmakes\\b|\\bleads to\\b|\\beffect\\b")
+
 /** A register with cases of each shape, about invented habits. */
 internal val withCases: Register = Register.of(
     mapOf("common" to Register::class.java.getResource("/register/common.json")!!.readText()),
@@ -69,12 +71,21 @@ class LinkWordsTest {
         for ((case, sentence) in said) assertEquals(sentence, words.sentence(case))
         assertEquals("one that the register no longer has keeps its title", "A question", words.sentence(foundCase("gone", "steps")))
         assertEquals(
-            listOf("How sure" to "97% sure", "How strong" to "Modest", "Rests on" to "9 times", "What else could explain it" to "Chance, with 3%", "What would change it" to "Times on which it doesn't hold. Below 50% it counts as faded"),
+            listOf("How sure" to "97% sure", "How strong" to "Modest", "Rests on" to "9 times", "Asked since" to "Before Aniki looked, so all your days count", "What else could explain it" to "Chance, with 3%", "What would change it" to "Times on which it doesn't hold. Below 50% it counts as faded"),
             words.facts(foundCase("same", "screen_hours"), 20),
         )
-        fun strong(middle: Double?) = words.facts(foundCase("same", "screen_hours", middle = middle), 20).firstOrNull { it.first == "How strong" }?.second
-        assertEquals(listOf("Strong", "Strong", "Modest", "Weak", null), listOf(0.8, -1.2, -0.4, 0.39, null).map(::strong))
+        fun strong(middle: Double?) = words.facts(foundCase("same", "screen_hours", -1, middle = middle), 20).firstOrNull { it.first == "How strong" }?.second
+        assertEquals("the other way than the sentence says counts as weak", listOf("Strong", "Strong", "Modest", "Weak", "Weak", null), listOf(-0.8, -1.2, -0.4, -0.39, 1.2, null).map(::strong))
         assertEquals("97% sure, which isn't enough yet among 20 questions", words.facts(foundCase("same", "screen_hours", state = Stand.TRIAL), 20).first().second)
+        for (m in withCases.measures) for (sign in listOf(1, -1)) words.sentence(foundCase("since", m.id, sign)).let { assertFalse(it, banned.containsMatchIn(it)) }
+    }
+
+    /** 6a.27 */
+    @Test
+    fun severalThingsAreAndOneIs() {
+        val several = listOf("many steps", "few measures done", "slow replies", "many hours at work", "cravings for heavy food", "fewer racing thoughts", "long times awake in the night", "only short times at the phone")
+        val single = listOf("a long night", "less weakness", "less fog in the head", "much time outdoors", "a lower stress score", "one very long time at the phone")
+        assertEquals(several to emptyList<String>(), several.filter { LinkWords.several(it) } to single.filter { LinkWords.several(it) })
     }
 
     // The sentence of a link, one per row of the table
@@ -283,7 +294,6 @@ class LinkWordsTest {
 
     @Test
     fun everyTextStaysClearOfWordsThatClaimCause() {
-        val banned = Regex("(?i)\\bbecause\\b|\\bmakes\\b|\\bleads to\\b|\\beffect\\b")
         val ids = register.measures.map { it.id }
         for (x in ids) {
             for (y in ids) {

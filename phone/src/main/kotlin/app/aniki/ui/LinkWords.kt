@@ -51,7 +51,7 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
     fun sentence(found: FoundCase): String {
         val case = case(found) ?: return found.title
         val phrase = if (found.sign == 1) high(found.outcome) else low(found.outcome)
-        val mostly = "there ${if (phrase.startsWith("many ") || phrase.startsWith("few ")) "are" else "is"} mostly $phrase"
+        val mostly = "there ${if (several(phrase)) "are" else "is"} mostly $phrase"
         return when (case.shape) {
             Shape.AFTER -> "In the days after ${case.words}, $mostly."
             Shape.BEFORE -> "In the days before ${case.words}, $mostly."
@@ -63,14 +63,15 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
         }
     }
 
-    /** The facts of a case, as those of a link. */
+    /** The facts of a case, as those of a link. How strong it is counts only in the direction that the sentence names. */
     fun facts(case: FoundCase, asked: Int): List<Pair<String, String>> = listOfNotNull(
         "How sure" to "${percent(case.sure)}% sure" + if (case.state == Stand.TRIAL && case.sure >= STANDS) ", which isn't enough yet among ${questions(asked)}" else "",
         case.middle?.let { middle ->
-            val far = abs(middle)
+            val far = case.sign * middle
             "How strong" to (if (far >= 0.8) "Strong" else if (far >= 0.4) "Modest" else "Weak")
         },
         "Rests on" to if (case.cases == 1) "1 time" else "${case.cases} times",
+        "Asked since" to "Before Aniki looked, so all your days count",
         "What else could explain it" to "Chance, with ${100 - percent(case.sure)}%",
         "What would change it" to "Times on which it doesn't hold. Below 50% it counts as faded",
     )
@@ -179,6 +180,10 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
 
         private const val NIGHT_OUTSIDE = "night_outside"
         private const val WEEKEND = "weekend"
+        private val SMALL = Regex(" (of|at|in|for|from|awake|done|outdoors) ?")
         private val DAYS = listOf("", "", "Two", "Three", "Four", "Five", "Six", "Seven")
+
+        /** Whether a phrase like "many hours at work" speaks of several things: the word before the first small one ends in an s. */
+        internal fun several(phrase: String): Boolean = phrase.split(SMALL)[0].let { it.endsWith("s") && !it.endsWith("ss") }
     }
 }
