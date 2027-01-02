@@ -1,10 +1,12 @@
 package app.aniki.engine.find
 
+import app.aniki.engine.DayKind
 import app.aniki.engine.Phases
 import app.aniki.engine.Result
 import app.aniki.engine.Side
 import app.aniki.engine.Standing
 import app.aniki.engine.kit.middle
+import app.aniki.engine.six.Pieces
 
 /** A question of your own, and the date [on] which you saved it. */
 class Saved(val x: String, val y: String, val lag: Int, val sign: Int, val on: Long)
@@ -17,7 +19,7 @@ private const val CHECKED = 84
 
 private class Asking(
     val x: String, val y: String, val lag: Int, val sign: Int, val origin: Origin,
-    val named: Long?, val course: Course,
+    val named: Long?, val course: Course, /** The position from which its days count. */ val start: Int = 0,
 ) {
     var yours = origin == Origin.YOURS
 }
@@ -39,6 +41,9 @@ object Findings {
         check: Check?,
         go: () -> Unit = {},
         cases: List<CaseAsked> = emptyList(),
+        /** What was found the last time. */ before: Found? = null,
+        besides: List<Beside> = Pieces.besides,
+        days: () -> Map<Long, DayKind> = { emptyMap() },
     ): Found {
         val series = table.finished()
         val open = table.searched()
@@ -67,7 +72,7 @@ object Findings {
         for (c in search(open, first, table.families, named, go)) {
             go()
             val course = follow(series.getValue(c.x), series.getValue(c.y), c.lag, c.sign, c.at + 1, kinds)
-            asking.add(Asking(c.x, c.y, c.lag, c.sign, Origin.SEARCH, first + c.at, course))
+            asking.add(Asking(c.x, c.y, c.lag, c.sign, Origin.SEARCH, first + c.at, course, c.at + 1))
         }
 
         for (s in saved) {
@@ -83,7 +88,7 @@ object Findings {
             }
             val trail = Trail(xs, ys, s.lag, s.sign, (s.on - first + 1).toInt(), kinds)
             trails.add(trail)
-            asking.add(Asking(s.x, s.y, s.lag, s.sign, Origin.YOURS, s.on, trail.course))
+            asking.add(Asking(s.x, s.y, s.lag, s.sign, Origin.YOURS, s.on, trail.course, trail.start))
         }
         // They share the limit with the links.
         val counted = cases.mapNotNull { one -> one.cases?.let { one to one.trail(it) } }
@@ -91,6 +96,7 @@ object Findings {
         followAll(trails + counted.map { it.second }, size, idle + cases.size - counted.size)
 
         val since = weekly?.since
+        val beside = Besides(besides, before, first + size - 1, first, series, table.raw.mapValues { it.value.copyOf(size) }, days, go)
         val links = asking.map { one ->
             go()
             val course = one.course
@@ -108,27 +114,38 @@ object Findings {
             } else {
                 emptyList()
             }
+            val counts = (maxOf(one.start, one.lag) until size).filter { !xs[it - one.lag].isNaN() && !ys[it].isNaN() }.map { first + it }
+            val told = beside.of(Subject("${one.x}>${one.y}>${one.lag}", one.x, one.y, one.lag, one.sign, sure, counts))
+            val (state, moves) = held(course, first, told)
             FoundLink(
                 one.x, one.y, one.lag, one.sign, one.origin, one.yours,
                 one.origin == Origin.SEARCH && since != null && stood != null && first + stood >= since,
-                one.named, course.state, course.belief.small, course.belief.large, course.days,
-                course.moves.map { first + it.at to it.to },
+                one.named, state, course.belief.small, course.belief.large, course.days,
+                moves,
                 if (looked) together(xs, ys, one.lag) else null,
                 if (looked) thirds(xs, ys, table.raw.getValue(one.y).copyOf(size), one.lag) else null,
                 if (looked) rival(series, one.x, one.y, one.lag) else null,
-                conditional,
+                conditional, told,
             )
         }
         val order = listOf(Stand.STANDS, Stand.TRIAL, Stand.FADED)
         val about = counted.map { (one, trail) ->
             val course = trail.course
+            val told = beside.of(Subject(one.id, null, one.case.measure, one.case.lag, one.sign, course.belief.sure(), trail.scores.keys.sorted().map { first + it }, one.case))
+            val (state, moves) = held(course, first, told)
             FoundCase(
-                one.id, one.case.title, one.case.measure, one.sign, course.state, course.belief.small, course.belief.large, course.days,
-                course.moves.map { first + it.at to it.to }, trail.scores.values.toList().ifEmpty { null }?.let(::middle),
+                one.id, one.case.title, one.case.measure, one.sign, state, course.belief.small, course.belief.large, course.days,
+                moves, trail.scores.values.toList().ifEmpty { null }?.let(::middle), told,
             )
         }.sortedWith(compareBy<FoundCase> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
         val sorted = links.sortedWith(compareBy<FoundLink> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
         return Found(first, first + size - 1, sorted, events, weekly, trails.size + idle + cases.size, about)
+    }
+
+    /** The state and the moves of a question by their dates. Where something said beside it speaks against it, it is on trial and didn't come to stand. */
+    private fun held(course: Course, first: Long, told: List<Told>): Pair<Stand, List<Pair<Long, Stand>>> {
+        val moves = course.moves.map { first + it.at to it.to }
+        return if (course.state == Stand.STANDS && Besides.holds(told)) Stand.TRIAL to moves.dropLast(1) else course.state to moves
     }
 
     /** The kind of phase by position, or -1. Null unless it is sure enough that there are phases. */
