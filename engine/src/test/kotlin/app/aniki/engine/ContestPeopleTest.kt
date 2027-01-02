@@ -12,25 +12,36 @@ class ContestPeopleTest {
     private val changed = 250
     private val question = Question(Side.WITH, "day", "steps")
     private val moved = "one_spread_up"
+    private val better = "half_a_look_ahead"
     private val random = (1..10).map { "a_little_off_$it" }
 
     private fun entry(id: String, compute: String, version: Int, expects: String) = mapOf(
         "id" to id, "title" to id, "question" to "?", "reads" to listOf("steps"), "compute" to compute, "view" to "day", "days" to 14, "expects" to expects, "origin" to "a test", "version" to version,
     )
 
-    /** The usual range with all its choices of days, as the night works it out, and eleven more that are made of it. After a while it gets a new version that does the same. */
+    /**
+     * The usual range with all its choices of days, as the night works it out, and twelve more that are made of it. After a while it gets a new version that
+     * does the same. Only its `expects` is another, because an old entry that is the same in everything has no turn.
+     */
     private fun register(version: Int): Register {
         val measure = mapOf("id" to "steps", "title" to "Steps", "unit" to "number", "high" to "many", "low" to "few", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))
-        val methods = listOf(entry("usual", "usual", version, "version $version")) + (random + moved).map { entry(it, "made", 1, "something") }
+        val methods = listOf(entry(Choices.METHOD, "phases", 1, "something"), entry("usual", "usual", version, "version $version")) + (random + moved + better).map { entry(it, "made", 1, "something") }
         return Register.of(
-            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure), "methods" to methods))), Computations.all.keys + "made",
+            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure), "methods" to methods))), computes.keys + "made",
             if (version == 1) emptyMap() else mapOf("usual@1.json" to Json.write(entry("usual", "usual", 1, "version 1") + ("chapter" to "mind"))),
         ).also { assertEquals(emptyList<Refused>(), it.refused) }
     }
 
     private val registers = listOf(1, 2).map(::register)
 
-    private fun person(seed: Long): Contest.Outcome {
+    /** Phases that are 70 days long and take turns. They mean nothing here, but without any there are no days of a phase to choose. */
+    private val computes get() = Computations.all + ("phases" to Computation { w ->
+        val began = (w.first.first().day..w.today step 70).mapIndexed { i, day -> listOf(day, i % 2 + 1L) }
+        mapOf("says" to Phases.PHASES, "sure" to 0.9, "began" to began, "now" to began.last()[1])
+    })
+
+    /** With [helped] there is also one that knows half of how far the next day will lie off. */
+    private fun person(seed: Long, helped: Boolean = false): Contest.Outcome {
         val r = Random(seed)
         // More on working days than on free ones, and each day a little like the one before.
         var last = 0.0
@@ -48,14 +59,14 @@ class ContestPeopleTest {
             val known = all.subList(0, n + 1)
             val date = known.last().day
             kept.chapters = mapOf(Side.WITH to listOf(Chapter(1, 0, 1, true, days = known.map { Day(it.day, it.day * DAY, (it.day + 1) * DAY, true) }, figures = known)), Side.ALONE to emptyList())
-            val night = Night(register, kept, without = (random + moved).toSet(), leading = mapOf(Side.WITH to leading))
+            val night = Night(register, kept, computes, without = (random + moved + better).toSet(), leading = mapOf(Side.WITH to leading))
             night.work()
             val rows = night.forecasts(Side.WITH, "day", { kept.named(Side.WITH, it) }, { known })
             val usual = rows.single { it.choice == Forecasts.ALL && it.version == register.method("usual")!!.version }
             // 8 of 10 days lie within 1.28 spreads on either side.
             val spread = (usual.high!! - usual.low!!) / 2.56
             fun off(method: String, by: Double) = Forecast(usual.fields + mapOf("method" to method, "version" to 1, "low" to usual.low!! + by * spread, "high" to usual.high!! + by * spread))
-            written += NightForecasts.of(Side.WITH, "day", date + 1, date + 1, rows + off(moved, 1.0) + offs.map { (method, by) -> off(method, by) })
+            written += NightForecasts.of(Side.WITH, "day", date + 1, date + 1, rows + off(moved, 1.0) + offs.map { (method, by) -> off(method, by) } + listOfNotNull(if (helped) off(better, (all[n + 1].value!! - (usual.low!! + usual.high!!) / 2) / spread / 2) else null))
             if (n % 7 == 0) leading = contest(register)?.leader?.let { setOf(Triple(it.method, it.version, it.choice)) }.orEmpty()
         }
         return contest(registers[1])!!
@@ -74,9 +85,20 @@ class ContestPeopleTest {
         assertTrue("$lucky of $all", lucky * 10 <= all)
         assertEquals(0, daysOf { it.method == moved })
         assertTrue("$newer", newer <= 1)
-        // All of them took part: five choices of days, a new version, and eleven others.
+        // All of them took part: five choices of days, a new version, and eleven others, each on enough dates.
         for (o in outcomes) assertEquals(setOf(moved, "usual") + random, o.rivals.keys.map { it.method }.toSet())
-        assertTrue(outcomes.all { o -> o.rivals.keys.any { it.method == "usual" && it.version == 2 } && o.rivals.keys.any { it.choice == Forecasts.LAST28 } })
+        for (o in outcomes) {
+            assertEquals(Forecasts.CHOICES.toSet(), o.rivals.keys.filter { it.method == "usual" }.map { it.choice }.toSet())
+            assertEquals(setOf(1, 2), o.rivals.keys.filter { it.method == "usual" }.map { it.version }.toSet())
+            assertTrue("${o.rivals.map { "${it.key} ${it.value.days}" }}", o.rivals.values.all { it.days >= Forecasts.DAYS_TO_LEAD })
+        }
+    }
+
+    /** The same people with one that is really better: it is found, so the others above had their chance. */
+    @Test
+    fun whatIsBetterDoesLead() {
+        val outcomes = (1L..4L).toList().parallelStream().map { person(it, helped = true) }.toList()
+        assertEquals(List(4) { better }, outcomes.map { it.leader.method })
     }
 
     private companion object {
