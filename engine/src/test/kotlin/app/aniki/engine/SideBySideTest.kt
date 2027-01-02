@@ -15,7 +15,7 @@ class SideBySideTest {
             "mind" to Json.write(
                 mapOf(
                     "measures" to listOf(mapOf("id" to "numbers", "title" to "numbers", "unit" to "1", "high" to "much of it", "low" to "little of it", "ways" to listOf(mapOf("id" to "watch", "title" to "the watch", "from" to "steps", "take" to "sum", "seen" to listOf("phone"))))),
-                    "methods" to listOf("a", "b", "c", "d", "e").map { mapOf("id" to it, "title" to it, "question" to "?", "reads" to listOf("numbers"), "compute" to if (it == "a") "usual" else "other", "view" to "day", "days" to 5, "expects" to "something", "origin" to "a test") },
+                    "methods" to listOf("a", "b", "c", "d", "e").map { mapOf("id" to it, "title" to it, "question" to "?", "reads" to listOf("numbers"), "compute" to if (it == "a") "usual" else "other", "with" to if (it == "e") mapOf("on" to "weekdays") else emptyMap(), "view" to "day", "days" to 5, "expects" to "something", "origin" to "a test") },
                 ),
             ),
         ),
@@ -31,11 +31,11 @@ class SideBySideTest {
     private fun yes(method: String, p: Double) = Forecast(mapOf("method" to method, "version" to 1, "choice" to "all", "measure" to "numbers", "yes" to p, "below" to 50.0, "base" to 0.5))
 
     /** Each row was written for every day and the next one, or for those that [wrote] says. */
-    private fun answers(values: List<Double>, vararg rows: Forecast, below: Double? = null, wrote: (String, Long) -> Boolean = { _, _ -> true }): List<Pair<String, Int>> {
+    private fun answers(values: List<Double>, vararg rows: Forecast, below: Double? = null, on: Long = next, wrote: (String, Long) -> Boolean = { _, _ -> true }): List<Pair<String, Int>> {
         assertEquals(emptyList<Refused>(), register.refused)
         val entries = (first..next).map { d -> NightForecasts.of(Side.WITH, "day", d, d, rows.filter { wrote(it.method!!, d) }) }
         val figures = values.mapIndexed { i, v -> Figure("numbers", first + i, v, "watch", 1.0, emptyMap()) }
-        return SideBySide.of(Question(Side.WITH, "day", "numbers", below), next, entries, register, { _, _ -> figures }, { _, d -> d < next }).map { it.rival.method to it.sure }
+        return SideBySide.of(Question(Side.WITH, "day", "numbers", below), on, entries, register, { _, _ -> figures }, { _, d -> d < next }).map { it.rival.method to it.sure }
     }
 
     @Test
@@ -72,7 +72,24 @@ class SideBySideTest {
         fun from(day: Long) = answers(values, *rows, wrote = { who, d -> who == "a" || d >= day }).size
         assertEquals(listOf(2, 1), listOf(from(next - 28), from(next - 27)))
         assertEquals(1, answers(values, *rows, wrote = { who, d -> who == "a" || d != next }).size)
-        assertEquals(0, answers(values, *rows, wrote = { who, d -> who == "b" || d != next }).size)
+        assertEquals("the next one stands in for the leader", listOf("b" to 45), answers(values, *rows, wrote = { who, d -> who == "b" || d != next }))
+        assertEquals(0, answers(values, *rows, wrote = { _, d -> d != next }).size)
+    }
+
+    /** A number that is always the same on most days. */
+    @Test
+    fun rangesWithoutAnyWidthAreNoChances() {
+        val values = mixed(1.0 to 31, 2.0 to 19)
+        assertEquals(listOf("a" to 65, "b" to 45), answers(values, range("a", 1.0, 1.0), range("b", 2.0, 2.0)))
+        assertEquals("one lies in the other", listOf("a" to 65), answers(values, range("a", 1.0, 1.0), range("b", 0.0, 1.5)))
+    }
+
+    /** The next day is a Tuesday, and the one that speaks of working days alone is heard on it, but not on the Saturday before. */
+    @Test
+    fun whoDoesNotSpeakOfADayHasNoAnswerToIt() {
+        val values = mixed(50.0 to 31, 80.0 to 19)
+        assertEquals(1, Math.floorMod(next + 3, 7L))
+        for ((day, heard) in listOf(next to listOf("a", "e"), next - 3 to listOf("a"))) assertEquals(heard, answers(values, range("a", 40.0, 60.0), range("e", 70.0, 90.0), on = day).map { it.first })
     }
 
     /** What is played ahead carries the usual day with it, which may lead. */
