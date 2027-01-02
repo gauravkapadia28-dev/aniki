@@ -1,17 +1,20 @@
 package app.aniki
 
 import app.aniki.engine.Register
+import app.aniki.engine.find.Aside
 import app.aniki.engine.find.Changed
 import app.aniki.engine.find.Event
 import app.aniki.engine.find.FoundCondition
 import app.aniki.engine.find.FoundCase
 import app.aniki.engine.find.FoundLink
+import app.aniki.engine.find.Note
 import app.aniki.engine.find.Origin
 import app.aniki.engine.find.Other
 import app.aniki.engine.find.Rival
 import app.aniki.engine.find.Size
 import app.aniki.engine.find.Stand
 import app.aniki.engine.find.Thirds
+import app.aniki.engine.find.Told
 import app.aniki.engine.find.What
 import app.aniki.ui.LinkWords
 import org.junit.Assert.assertEquals
@@ -48,8 +51,8 @@ class LinkWordsTest {
         origin: Origin = Origin.SEARCH, yours: Boolean = false, held: Boolean = false, named: Long? = null,
         state: Stand = Stand.STANDS, sure: Double = 0.8, days: Int = 30,
         size: Size? = null, thirds: Thirds? = null, rival: Rival? = null,
-        conditions: List<FoundCondition> = emptyList(),
-    ) = FoundLink(x, y, lag, sign, origin, yours, held, named, state, sure, 0.0, days, emptyList(), size, thirds, rival, conditions)
+        conditions: List<FoundCondition> = emptyList(), aside: Aside = Aside.NONE,
+    ) = FoundLink(x, y, lag, sign, origin, yours, held, named, state, sure, 0.0, days, emptyList(), size, thirds, rival, conditions, aside)
 
     private fun factsOf(link: FoundLink, asked: Int = 20) = words.facts(link, asked)
 
@@ -239,6 +242,14 @@ class LinkWordsTest {
             "day 100",
             fact(link("sleep_hours", "screen_hours", 0, 1, origin = Origin.SEARCH, named = 100), "Asked since"),
         )
+    }
+
+    /** A tool that says it is less sure says nothing about chance. */
+    @Test
+    fun aLimitChangesHowSureItIsAndNotHowLikelyChanceIs() {
+        val link = link("sleep_hours", "screen_hours", 0, 1, state = Stand.TRIAL, sure = 0.97, rival = Rival(Other.CHANCE, null), aside = Aside(listOf(Told("a", 1, Note("no", most = 0.6)))))
+        assertEquals("60% sure", fact(link, "How sure")!!.substringBefore(','))
+        assertEquals("Chance, with 3%", fact(link, "What else could explain it"))
     }
 
     @Test

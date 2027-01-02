@@ -104,7 +104,7 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
         }
         link.rival?.let { rival ->
             val text = when (rival.kind) {
-                Other.CHANCE -> "Chance, with ${100 - percent}%"
+                Other.CHANCE -> "Chance, with ${100 - percent(link.believed)}%"
                 Other.THIRD -> rival.other?.let { "\"${register.measure(it)?.title ?: it}\", which goes with both" }
                 Other.REVERSE -> "The other way round: the second may come first"
             }

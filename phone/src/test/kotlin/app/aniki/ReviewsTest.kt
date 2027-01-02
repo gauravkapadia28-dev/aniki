@@ -142,6 +142,9 @@ class ReviewsTest {
             link("gone", Stand.FADED, moves = arrayOf(from - 90 to Stand.STANDS, date to Stand.FADED)),
             link("long", Stand.FADED, moves = arrayOf(from - 90 to Stand.STANDS, from - 30 to Stand.FADED)),
             link("unsure", Stand.TRIAL),
+            // Something beside it speaks against it since a week.
+            link("limited", Stand.TRIAL, moves = arrayOf(from - 90 to Stand.STANDS, date - 7 to Stand.TRIAL)),
+            link("free", Stand.STANDS, moves = arrayOf(from - 90 to Stand.STANDS, from - 30 to Stand.TRIAL, date - 7 to Stand.STANDS)),
         )
         val trip = Event(What.TRIP, date - 10, date - 6, emptyList(), emptyMap())
         val home = Event(What.HOME, date - 200, date - 199, emptyList(), emptyMap())
@@ -149,21 +152,21 @@ class ReviewsTest {
         val alone = Found(date - 300, date + 2, listOf(links[1]), emptyList(), null, 0)
         fun stood(vararg x: String) = x.map { Review.Standing("$it>b>1", -1, 0.97) }
         val before = Review(
-            Side.WITH, date - 28, date - 55, stood("old", "hidden", "gone", "long", "unsure", "absent"), emptyList(), emptyList(), emptyList(),
+            Side.WITH, date - 28, date - 55, stood("old", "hidden", "gone", "long", "unsure", "limited", "absent"), emptyList(), emptyList(), emptyList(),
             listOf(Review.Happened(What.HOME, date - 200, date - 199)), 0.0, null, emptyList(), emptyList(),
         )
         val review = Reviews.of(Side.WITH, date, found, alone, listOf(before), 2.5, listOf(Review.Guessing("told_mood", 7, 10, "steps", 1)))
         fun ids(some: List<Review.Named>) = some.map { it.id.substringBefore('>') }
 
         assertEquals(listOf(from, 2.5, 2), listOf(review.from, review.missed, review.check))
-        assertEquals(listOf("new>b>1", "old>b>1", "late>b>1"), review.standing.map { it.id })
+        assertEquals(listOf("new>b>1", "old>b>1", "late>b>1", "free>b>1"), review.standing.map { it.id })
         assertEquals(0.97, review.standing[0].sure, 1e-9)
-        assertEquals(listOf("new"), ids(review.found))
+        assertEquals(listOf("new", "free"), ids(review.found))
         assertEquals(listOf("gone"), ids(review.faded))
         // "gone" faded since and "hidden" is only held back. "long" had faded before, so what stood then didn't come out again.
-        assertEquals(listOf("long", "unsure", "absent"), ids(review.back))
+        assertEquals(listOf("long", "unsure", "limited", "absent"), ids(review.back))
         assertEquals(listOf(What.TRIP to date - 10), review.events.map { it.kind to it.lastBefore })
-        assertEquals(listOf("new>b>1", "late>b>1"), review.brought)
+        assertEquals(listOf("new>b>1", "late>b>1", "free>b>1"), review.brought)
         assertEquals(review.json(), Review.read(review.json()).json())
 
         val single = Reviews.of(Side.ALONE, date, found, null, emptyList(), 0.0, review.guesses)
