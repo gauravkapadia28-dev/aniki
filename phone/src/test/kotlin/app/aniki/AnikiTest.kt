@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.pm.PermissionInfo
 import android.hardware.Sensor
 import android.location.Location
 import android.location.LocationManager
@@ -34,6 +35,7 @@ import app.aniki.record.sources.HEALTH_TYPES
 import app.aniki.record.sources.Health
 import app.aniki.record.sources.SamsungExports
 import app.aniki.ui.MainModel
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,6 +48,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -406,6 +409,47 @@ class AnikiTest {
         assertEquals(PhoneNeed.entries.size, PhoneNeed.entries.map { it.title }.distinct().size)
     }
 
+    /** T5: whoever is left out by name is shown as left out by number too, and comes back as a whole. */
+    @Test
+    fun somebodyIsLeftOutAndTakenInByAllTheirNames() = runBlocking {
+        Locale.setDefault(Locale.US)
+        val t = System.currentTimeMillis() - 60_000
+        fun row(stream: String, key: String?, vararg fields: Pair<String, Any?>) = Entry.packed(stream, t, t, 570, 1, Json.obj(*fields), key)
+        app.ledger.append(
+            listOf(
+                row("phone.calls", "1", "name" to "Quokka Marlowe", "number" to "(650) 555-0109"), row("phone.texts", "2", "way" to "in", "number" to "+16505550109", "length" to 3),
+                row("phone.texts", "3", "way" to "in", "number" to "(650) 555-0101", "length" to 3), row("phone.contacts", null, "name" to "Quokka Marlowe", "numbers" to listOf("(650) 555-0109")),
+            ),
+        )
+        val model = MainModel(app)
+        suspend fun out() = model.choices(Part.PERSON).filter { it.out }.map { it.key }.toSet()
+        val all = setOf("Quokka Marlowe", "(650) 555-0109", "+16505550109")
+        assertEquals(emptySet<String>(), out())
+        model.leave(Part.PERSON, "Quokka Marlowe", true)
+        assertEquals(all, out())
+        assertEquals("one was chosen", 1, model.left(Part.PERSON))
+        for (again in 1..2) {
+            model.leave(Part.PERSON, "+16505550109", false)
+            assertEquals("by the number they come back as well", emptySet<String>(), out())
+            assertEquals(0, model.left(Part.PERSON))
+            model.leave(Part.PERSON, "Quokka Marlowe", true)
+            assertEquals("and go again", all, out())
+        }
+        // The same when nobody looked in between.
+        model.leave(Part.PERSON, "Quokka Marlowe", false)
+        model.leave(Part.PERSON, "Quokka Marlowe", true)
+        assertEquals(all, out())
+        assertEquals(setOf("Quokka Marlowe"), app.namesakes.chosen(listOf("(650) 555-0109")))
+
+        // What a page knows of them can be a number that went to somebody else, who isn't to be left out with them.
+        val known = listOf("Quokka Marlowe", "(650) 555-0109")
+        assertEquals(known, app.namesakes.theirs(known))
+        app.ledger.append(
+            listOf("Quokka Marlowe" to listOf("(650) 555-0110"), "Somebody Else" to listOf("(650) 555-0109")).map { (name, numbers) -> row("phone.contacts", null, "name" to name, "numbers" to numbers) },
+        )
+        assertEquals(listOf("Quokka Marlowe"), app.namesakes.theirs(known))
+    }
+
     @Test
     fun theReportGivesNothingAway() {
         val t = System.currentTimeMillis() - 60_000
@@ -420,9 +464,16 @@ class AnikiTest {
                 row("phone.location", "latitude" to secrets[5]),
             ),
         )
+        shadowOf(app.packageManager).installPackage(
+            PackageInfo().apply {
+                packageName = secrets[4]
+                permissions = arrayOf(PermissionInfo().apply { name = "${secrets[4]}.MEET"; packageName = secrets[4] })
+            },
+        )
         app.recorder.start("test")
         settle()
         val report = MainModel(app).report()
+        assertTrue(report, "rights that this version doesn't know" in report || "right that this version doesn't know" in report)
         assertTrue(report, "Aniki test report" in report && "Sources" in report)
         for (secret in secrets + "Dentist") assertFalse("$secret is in the report", secret in report)
     }

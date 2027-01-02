@@ -1,7 +1,6 @@
 package app.aniki.engine.find
 
 import app.aniki.engine.Known
-import app.aniki.engine.Mark
 import app.aniki.engine.Measure
 
 /** The figures of one version as arrays by position, from [first] to [last]. */
@@ -52,7 +51,7 @@ class Table(
                 val days = ArrayList<Triple<Long, Double, String>>()
                 for (figure in figures.filter { it.day >= first }.sortedBy { it.day }) {
                     val at = (figure.day - first).toInt()
-                    val text = "${figure.way} ${Mark.THIN in figure.marks} ${Mark.SPARING in figure.marks}"
+                    val text = recorded(figure)
                     rawValues[at] = figure.value!!
                     recordedValues[at] = text
                     days += Triple(figure.day, figure.value!!, text)

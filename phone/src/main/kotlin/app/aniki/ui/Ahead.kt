@@ -6,29 +6,69 @@ import app.aniki.Aniki
 import app.aniki.core.Entry
 import app.aniki.core.Json
 import app.aniki.core.Plain
+import app.aniki.engine.Forecast
+import app.aniki.engine.Forecasts
+import app.aniki.engine.NightForecasts
 import app.aniki.engine.Register
 import app.aniki.engine.Standing
 import app.aniki.engine.Usual
 import app.aniki.engine.Zones
+import app.aniki.engine.find.FoundLink
+import app.aniki.engine.find.Stand
+import app.aniki.made.Came
 import app.aniki.made.LedgerBook
+import app.aniki.made.Looked
 import app.aniki.made.Made
+import app.aniki.made.Verdict
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.Date
 import java.util.SimpleTimeZone
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /** One row of a view: a plan, a usual range, or how often something was so. */
 class AheadRow(val title: String, val value: String, val page: String)
 
-/** What the rest of today, tomorrow or the next week holds: the plans, the usual ranges and what came often. */
-class AheadStory(val title: String, val dates: LongRange, val plans: List<AheadRow>, val usual: List<AheadRow>, val often: List<AheadRow>, val line: String)
+/**
+ * What the rest of today, tomorrow or the next week holds: the plans, the usual ranges and what came often. A measure whose forecasts
+ * have been better than its usual range stands in [expected] and not in [usual] (E17). [moved] are the findings that such a forecast
+ * rests on, [came] how many ranges held the day that came, first of those nobody had seen and then of the others, and [seen] tells which
+ * forecasts are on the screen: the view, and the dates they begin with.
+ */
+class AheadStory(
+    val title: String, val dates: LongRange, val plans: List<AheadRow>, val usual: List<AheadRow>, val often: List<AheadRow>, val line: String,
+    val expected: List<AheadRow> = emptyList(), val moved: List<FoundLink> = emptyList(), val came: Pair<Came, Came>? = null, val seen: Pair<String, Set<Long>>? = null,
+    /** Whether [line] itself names a forecast. */
+    val told: Boolean = false,
+) {
+    /** How often such ranges came true, in one sentence. Null while nothing was judged. */
+    val record: String? get() {
+        val (unseen, others) = came ?: return null
+        val first = if (unseen.of > 0) "Of ${unseen.of} such forecasts that you had not seen before their day, ${unseen.right} came true." else null
+        val second = if (others.of == 0) null else if (first == null) "Of ${others.of} such forecasts that you had seen, ${others.right} came true." else "Of ${others.of} that you had seen, ${others.right} did."
+        return listOfNotNull(first, second).joinToString(" ").takeIf { it.isNotEmpty() }
+    }
+}
 
 /** Tells what the calendar has and what the days to come are usually like (S13). */
 class Aheads(private val app: Aniki, private val story: Story, private val worked: Worked) {
     private enum class Mode { TODAY, TOMORROW, WEEK }
+
+    /** A forecast that has earned its place, and the date it begins with. */
+    private class Better(val first: Long, val row: Forecast)
+
+    /** What was found the last time, and what it was found from. Going through all stored forecasts takes a while, and new ones come once a night. */
+    private val kept = ConcurrentHashMap<String, Pair<List<Any?>, Any?>>()
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> once(name: String, vararg from: Any?, work: () -> T): T {
+        val stamp = listOf(app.ledger.newest(Forecasts.STREAM)?.id, app.ledger.newest(Looked.STREAM)?.id, app.made.of(worked.side).chapters().map { it.through }, from.toList())
+        kept[name]?.takeIf { it.first == stamp }?.let { return it.second as T }
+        return work().also { kept[name] = stamp to it }
+    }
 
     private class Slot(val date: Long, val t0: Long, val allDay: Boolean, val row: AheadRow)
 
@@ -54,7 +94,22 @@ class Aheads(private val app: Aniki, private val story: Story, private val worke
         val made = app.made.of(worked.side)
         val calendarRead = app.ledger.reads("calendar", limit = 1).isNotEmpty()
         val slots = plans(now, dates, mode, zones)
-        val (usual, ranges) = usual(mode, now, made)
+        val (all, ranges) = usual(mode, now, made)
+        val view = when (mode) {
+            Mode.TODAY -> null
+            Mode.TOMORROW -> Forecasts.DAY
+            Mode.WEEK -> Forecasts.WEEK
+        }
+        val better = if (view == null) emptyMap() else once(view, dates.first, ranges.keys.toSet()) { better(view, dates.first, ranges.keys, now, zones) }
+        val expected = ArrayList<AheadRow>()
+        for ((id, title) in USUAL) {
+            val one = better[id] ?: continue
+            val range = worked.range(one.row.low!!, one.row.high!!, Register.own.measure(id)!!.unit)
+            if (mode == Mode.TOMORROW) ranges[id] = range
+            val from = if (mode == Mode.WEEK && one.first != dates.first) ", for the week from ${weekday(one.first)}" else ""
+            expected += AheadRow(if (mode == Mode.WEEK) "$title, on average" else title, range + from, Page.measure(id))
+        }
+        val usual = all.filter { row -> better.keys.none { Page.measure(it) == row.page } }
         val often = when (mode) {
             Mode.TODAY -> emptyList()
             Mode.TOMORROW -> often(made, dates.last, week = false)
@@ -69,7 +124,43 @@ class Aheads(private val app: Aniki, private val story: Story, private val worke
             Mode.TOMORROW -> tomorrowLine(slots, ranges, calendarRead, zones)
             Mode.WEEK -> weekLine(dates, slots, ranges, calendarRead, zones)
         }
-        return AheadStory(title, dates, slots.map { it.row }, usual, often, line)
+        return AheadStory(
+            title, dates, slots.map { it.row }, usual, often, line, expected, moved(better.values), if (view == null || better.isEmpty()) null else once("came $view") { app.leads.came(worked.side, view) },
+            if (view == null || better.isEmpty()) null else view to better.values.map { it.first }.toSet(), mode == Mode.TOMORROW && "sleep_hours" in better,
+        )
+    }
+
+    /** Notes which forecasts are on the screen before their time, so that they are scored apart (E17). The [card] shows no more than its line. */
+    suspend fun note(story: AheadStory, card: Boolean) = withContext(Dispatchers.IO) {
+        val (view, dates) = story.seen ?: return@withContext
+        if (!card || story.told) for (date in dates) app.looked.note(worked.side, view, date)
+    }
+
+    // What is expected
+
+    /** For each of the [measures] the newest forecast that leads. One for a week is only written every seven days, so it may have begun already. */
+    private fun better(view: String, first: Long, measures: Set<String>, now: Long, zones: Zones): Map<String, Better> {
+        val dates = if (view == Forecasts.WEEK) first downTo first - 6 else first downTo first
+        val written = app.ledger.read(Forecasts.STREAM, zones.time(dates.last - 2, 0.0), now, Int.MAX_VALUE).mapNotNull { NightForecasts.read(Entry.text(it.entry.enc, it.entry.body)) }
+            .filter { it.side == worked.side.name.lowercase() && it.view == view }.map { it.from }.toSet()
+        val out = LinkedHashMap<String, Better>()
+        for (measure in measures) for (date in dates) {
+            if (date !in written) continue
+            val row = app.leads.lead(worked.side, measure, view, date) ?: continue
+            if (row.low == null || row.high == null) continue
+            out[measure] = Better(date, row)
+            break
+        }
+        return out
+    }
+
+    /** The findings that the forecasts in [some] rest on, each once, but for those that may not be shown. */
+    private fun moved(some: Collection<Better>): List<FoundLink> {
+        val ids = some.flatMap { (it.row.fields["moved"] as? List<*>).orEmpty().map(Any?::toString) }.distinct()
+        if (ids.isEmpty()) return emptyList()
+        val left = Verdict.left(app.ledger)
+        val links = app.made.with.found()?.links.orEmpty().filter { it.state == Stand.STANDS && !it.held && FindingsStory.nameOf(it.id) !in left }.associateBy { it.id }
+        return ids.mapNotNull(links::get)
     }
 
     // What the calendar says
@@ -127,8 +218,8 @@ class Aheads(private val app: Aniki, private val story: Story, private val worke
 
     // What is usual
 
-    private fun usual(mode: Mode, now: Long, made: Made): Pair<List<AheadRow>, Map<String, String>> {
-        val last = made.dates()?.last ?: return emptyList<AheadRow>() to emptyMap()
+    private fun usual(mode: Mode, now: Long, made: Made): Pair<List<AheadRow>, HashMap<String, String>> {
+        val last = made.dates()?.last ?: return emptyList<AheadRow>() to HashMap()
         val ranges = HashMap<String, String>()
         fun range(id: String): String? {
             val unit = Register.own.measure(id)?.unit ?: return null
@@ -140,12 +231,16 @@ class Aheads(private val app: Aniki, private val story: Story, private val worke
         val rows = ArrayList<AheadRow>()
         when (mode) {
             Mode.TODAY -> {
-                range("steps")?.let { r ->
-                    ranges["steps"] = r
-                    val count = Noticed(app, story).stepsCount(LedgerBook(app.ledger, now), Noticed.midnight(now), now)
-                    val title = if (count == null) "Steps" else "Steps, ${Plain.count(Math.round(count))} so far"
-                    rows += AheadRow(title, "usually $r", Page.measure("steps"))
-                }
+                // Until the new day is worked out, the rest of the old one is no longer the rest of today.
+                val tonight = if (last == made.zones().day(now)) app.tonight.of(worked.side, now) else emptyMap()
+                fun tonight(id: String): String? = tonight[id]?.takeIf { once("tonight $id") { app.leads.tonightLeads(worked.side, id) } }?.let { worked.range(it.low, it.high, Register.own.measure(id)!!.unit) }
+                val steps = range("steps")
+                steps?.let { ranges["steps"] = it }
+                val screen = tonight("screen_hours")
+                rows += growing(
+                    Noticed(app, story).stepsCount(LedgerBook(app.ledger, now), Noticed.midnight(now), now), steps, tonight("steps"),
+                    if (screen == null) null else made.figures("screen_hours").lastOrNull { it.day == last }?.value?.let { worked.value(it, Register.own.measure("screen_hours")!!.unit) }, screen,
+                )
                 range("fell_asleep")?.let { r ->
                     ranges["fell_asleep"] = r
                     rows += AheadRow("Falling asleep", "usually $r", Page.measure("fell_asleep"))
@@ -211,7 +306,13 @@ class Aheads(private val app: Aniki, private val story: Story, private val worke
     private fun weekday(day: Long): String =
         DateUtils.formatDateRange(app, java.util.Formatter(), day * DAY, day * DAY, DateUtils.FORMAT_SHOW_WEEKDAY, "UTC").toString()
 
-    private companion object {
+    companion object {
+        /** What only grows until the night: the steps with their [usual] range or the forecast for [tonight], and the time at the screen only with its forecast. */
+        fun growing(steps: Double?, usual: String?, tonight: String?, screen: String?, screenTonight: String?): List<AheadRow> = listOfNotNull(
+            (tonight?.let { "probably $it by tonight" } ?: usual?.let { "usually $it" })?.let { AheadRow(if (steps == null) "Steps" else "Steps, ${Plain.count(Math.round(steps))} so far", it, Page.measure("steps")) },
+            if (screen == null || screenTonight == null) null else AheadRow("At the screen, $screen so far", "probably $screenTonight by tonight", Page.measure("screen_hours")),
+        )
+
         private const val MIN = 60_000L
         private const val DAY = 24 * 60 * MIN
         private const val YEAR = 366

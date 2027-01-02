@@ -31,7 +31,8 @@ class Looks(val all: List<Look>, val known: List<Span>) {
 
         fun of(book: Book, from: Long, to: Long): Looks {
             val log = book.read("phone.apps", from, to)
-            val covered = log.map { Span(it.t0, it.t1) }.merged(14 * HOUR)
+            val blank = book.blank("apps", from, to)
+            val covered = log.map { Span(it.t0, it.t1) }.merged(14 * HOUR).without(blank)
             val looks = ArrayList<Look>()
             val hand = Hand(looks)
             for (page in log) {
@@ -39,6 +40,7 @@ class Looks(val all: List<Look>, val known: List<Span>) {
                 val names = page.said["names"] as List<String>
                 for (row in page.rows("rows")) {
                     val t = page.t0 + (row[0] as Number).toLong()
+                    hand.reach(t, blank)
                     when ((row[1] as Number).toLong()) {
                         LIT -> hand.lit(t, page.id)
                         DARK -> hand.dark(t, page.id)
@@ -49,8 +51,10 @@ class Looks(val all: List<Look>, val known: List<Span>) {
                 }
             }
             hand.end()
+            val silent = book.blank("screen", from, to)
             for (page in book.read("phone.screen", from, to)) {
                 if (covered.any { page.t0 >= it.from && page.t0 <= it.to }) continue
+                hand.reach(page.t0, silent)
                 when (page.text("is")) {
                     "on" -> hand.lit(page.t0, page.id)
                     "off" -> hand.dark(page.t0, page.id)
@@ -70,6 +74,14 @@ class Looks(val all: List<Look>, val known: List<Span>) {
             private var uses = ArrayList<Pair<String, Span>>()
             private var times = LinkedHashMap<String, Long>()
             private var entries = LinkedHashSet<Long>()
+
+            /** What was going on when something erased began is known up to there and no further. */
+            fun reach(t: Long, blank: List<Span>) {
+                if (since != null) blank.firstOrNull { it.from >= last && it.from < t }?.let {
+                    back(it.from)
+                    end()
+                }
+            }
 
             fun lit(t: Long, id: Long) {
                 if (since != null && t - last > LONGEST) end()

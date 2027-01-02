@@ -19,11 +19,19 @@ android {
     sourceSets.getByName("test").kotlin.srcDir("../engine/src/invented/kotlin")
     // A tool for finding faults that comes with a library. The app has no use for it.
     packaging.resources.excludes += "DebugProbesKt.bin"
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("lists"))
     lint {
         checkOnly += listOf("NewApi", "MissingPermission", "UnspecifiedRegisterReceiverFlag", "ForegroundServiceType", "ForegroundServicePermission", "MissingClass", "MissingSuperCall")
         abortOnError = true
     }
 }
+
+// The list of rights that the build checks the apps against comes along, for the page that shows it.
+val lists = tasks.register<Copy>("lists") {
+    from(rootProject.file("tools/ci/rights.tsv"))
+    into(layout.buildDirectory.dir("lists"))
+}
+tasks.named("preBuild") { dependsOn(lists) }
 
 dependencies {
     implementation(project(":record"))

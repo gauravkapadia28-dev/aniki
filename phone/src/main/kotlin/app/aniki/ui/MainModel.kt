@@ -19,8 +19,13 @@ import app.aniki.core.SamsungExport
 import app.aniki.core.SeriesCodec
 import app.aniki.core.Streams
 import app.aniki.engine.Kind
+import app.aniki.engine.Register
 import app.aniki.engine.Side
+import app.aniki.engine.find.Saved
+import app.aniki.engine.find.What
+import app.aniki.made.Reviews
 import app.aniki.made.Verdict
+import app.aniki.made.saved
 import app.aniki.record.BackupFolder
 import app.aniki.record.Capacity
 import app.aniki.record.CostBook
@@ -102,6 +107,16 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     val story: Story = story(Side.WITH)
     val finder: Finder = finder(Side.WITH)
 
+    /** What was found, in words, for every page that tells of it. */
+    val words = LinkWords(Register.own, ::dated) { x, unit -> worked(Side.WITH).value(x, unit) }
+
+    /** A date by its number, as the pages about findings write it, and what a measure is called. */
+    fun dated(day: Long): String = story.date(day, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
+    fun titled(measure: String): String = Register.own.measure(measure)?.title ?: measure
+
+    /** What the rest of today, tomorrow and the next week hold. */
+    val aheads = Aheads(app, story, worked(Side.WITH))
+
     /** Whether anything was entered at all, so that the two versions can differ. */
     val parted = MutableStateFlow(false)
     /** What is being recorded at this moment. */
@@ -148,6 +163,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     fun guard(on: Boolean) {
         app.prefs.guarded = on
         guarded.value = on
+        app.widgets.soon()
     }
 
     /** Whether the phone has a lock at all. */
@@ -171,17 +187,17 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Leaves something out of the sources that know it, or takes it in again. */
-    fun leave(part: Part, key: String, out: Boolean) {
-        app.prefs.leave(part, key, out)
-        app.recorder.review()
-    }
+    fun leave(part: Part, key: String, out: Boolean) = leave(part, listOf(key), out)
 
     /** The same for somebody who goes by several names. */
     fun leave(part: Part, keys: List<String>, out: Boolean) {
-        for (key in keys) app.prefs.leave(part, key, out)
+        // Somebody is left out by every name and number that is theirs, so one of them alone wouldn't bring them back.
+        val all = if (part == Part.PERSON && !out) keys + app.namesakes.chosen(keys) else keys
+        for (key in all) app.prefs.leave(part, key, out)
         app.recorder.review()
     }
 
+    /** How many were chosen. Of people, that counts names and numbers, but not what the contacts add to them. */
     fun left(part: Part): Int = app.prefs.without(part).size
 
     fun isMet(need: Need): Boolean = need.met(app)
@@ -318,6 +334,9 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         List(s.size) { i -> Charge(s.times[i], s.channels[0][i], s.channels[4][i] > 0, s.channels[5][i] > 0) }
     }
 
+    /** Every right that the phone knows, and how it stands with Aniki's apps. */
+    suspend fun rights(): RightsStory = withContext(Dispatchers.IO) { RightsBook(app).story() }
+
     /** The text of the test report. It describes the devices, never what the owner did. */
     fun report(): String {
         val board = board.value
@@ -331,7 +350,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         }
         val notes = ledger.read("recorder.note", System.currentTimeMillis() - 7 * DAY, System.currentTimeMillis()).takeLast(20)
             .map { "${clock(it.entry.t0)}: ${Entry.text(it.entry.enc, it.entry.body)}" }
-        return Report.text("Aniki test report", about, answer(), listOf("Sources" to sources, "Notes" to notes, "Sensors" to SensorList.lines(app)))
+        return Report.text("Aniki test report", about, answer(), listOf("Sources" to sources, "Notes" to notes, "Rights" to listOf(Rights.line(RightsBook(app).unknown())), "Sensors" to SensorList.lines(app)))
     }
 
     fun useFolder(folder: Uri) {
@@ -444,7 +463,47 @@ class MainModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun verdict(of: String, says: String, word: String?, then: () -> Unit) {
+        viewModelScope.launch {
+            story.verdict(of, says, word)
+            then()
+        }
+    }
+
+    /** Saves a question of the owner's, to be tested on the days to come, or takes one back. */
+    fun test(look: Look) {
+        viewModelScope.launch { story.question(look.x, look.y, look.lag, look.sign) }
+    }
+
+    fun untest(one: Saved, then: () -> Unit) {
+        viewModelScope.launch {
+            story.question(one.x, one.y, one.lag, one.sign, gone = true)
+            then()
+        }
+    }
+
     suspend fun understood(): Understood = Learner(app, story, worked(Side.WITH), ::sourceName).tell()
+
+    /** One link that was found, or null when it is gone. */
+    suspend fun finding(id: String): FindingPage? = withContext(Dispatchers.IO) { FindingPage.of(id, app.made.with.found(), app.made.alone.found(), Verdict.all(ledger), Register.own.measures, words, Reviews.all(ledger, Side.WITH).firstOrNull()) }
+
+    /** What was different after something happened, or null when it is gone. */
+    suspend fun event(kind: What, lastBefore: Long): EventPage? = withContext(Dispatchers.IO) { EventPage.of(kind, lastBefore, app.made.with.found(), Register.own.measures, words) }
+
+    /** The review that was made on a date, or null when there is none. Only that of the version with everything in it is shown. */
+    suspend fun review(date: Long): ReviewStory? = withContext(Dispatchers.IO) { ReviewStory.on(ledger, date, Register.own.measures, words) }
+
+    /** The weeks that are over, and what one of them brought. */
+    suspend fun weeks(): List<Long> = withContext(Dispatchers.IO) { WeekStory.weeks(app.made.known(Side.WITH), Register.own.measures, story.names().zones.day(System.currentTimeMillis())) }
+    suspend fun week(week: Long): WeekStory = withContext(Dispatchers.IO) { WeekStory.of(week, app.made.known(Side.WITH), app.made.with.found(), Verdict.left(ledger), Register.own.measures, words) }
+
+    /** What becomes of each kind of reading that a source brings. */
+    suspend fun uses(brings: List<String>): List<StreamUse> = withContext(Dispatchers.IO) { worked(Side.WITH).uses().streams(brings, ledger.names()) }
+
+    /** What the tab Findings shows. */
+    suspend fun findings(): FindingsStory = withContext(Dispatchers.IO) {
+        FindingsStory.of(app.made.with.found(), app.made.alone.found(), Reviews.all(ledger, Side.WITH), Verdict.left(ledger), Register.own.measures.associate { it.id to it.family }, saved(ledger), words::case)
+    }
 
     fun copied() {
         app.prefs.copied = app.backup.last?.at ?: return say("There is no backup to copy yet")
@@ -455,7 +514,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     suspend fun credits(): List<String> = withContext(Dispatchers.IO) { CityWeather.credits(app) }
 
     /** What can be left out one by one. */
-    suspend fun choices(part: Part): List<Choice> = if (part == Part.PLACE) story.places() else log.choices(part)
+    suspend fun choices(part: Part, shown: List<Choice> = emptyList()): List<Choice> = if (part == Part.PLACE) story.places() else log.choices(part, shown)
 
     fun removeOpen() {
         viewModelScope.launch(Dispatchers.IO) {
