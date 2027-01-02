@@ -23,7 +23,7 @@ private class Asking(
 }
 
 object Findings {
-    const val FINDINGS = 2
+    const val FINDINGS = 3
 
     /**
      * Everything that is found in one version, worked out afresh from the days. Nothing that was found before goes in,
@@ -85,8 +85,10 @@ object Findings {
             trails.add(trail)
             asking.add(Asking(s.x, s.y, s.lag, s.sign, Origin.YOURS, s.on, trail.course))
         }
+        // They share the limit with the links.
+        val counted = cases.mapNotNull { one -> one.cases?.let { one to one.trail(it) } }
         go()
-        followAll(trails, size, idle)
+        followAll(trails + counted.map { it.second }, size, idle + cases.size - counted.size)
 
         val since = weekly?.since
         val links = asking.map { one ->
@@ -118,23 +120,15 @@ object Findings {
             )
         }
         val order = listOf(Stand.STANDS, Stand.TRIAL, Stand.FADED)
-        val about = cases.mapNotNull { one ->
-            go()
-            one.cases?.let { case(one, it, first, size) }
+        val about = counted.map { (one, trail) ->
+            val course = trail.course
+            FoundCase(
+                one.id, one.case.title, one.case.measure, one.sign, course.state, course.belief.small, course.belief.large, course.days,
+                course.moves.map { first + it.at to it.to }, trail.scores.values.toList().ifEmpty { null }?.let(::middle),
+            )
         }.sortedWith(compareBy<FoundCase> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
         val sorted = links.sortedWith(compareBy<FoundLink> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
-        return Found(first, first + size - 1, sorted, events, weekly, trails.size + idle, about)
-    }
-
-    /** One question about cases by itself. It stands as soon as it is sure enough. */
-    private fun case(one: CaseAsked, cases: Map<Int, Scored>, first: Long, size: Int): FoundCase {
-        val trail = one.trail(cases)
-        for (t in 0 until size) if (trail.day(t)) trail.judge(t, true)
-        val course = trail.course
-        return FoundCase(
-            one.id, one.case.title, one.case.measure, one.sign, course.state, course.belief.small, course.belief.large, course.days,
-            course.moves.map { first + it.at to it.to }, trail.scores.values.toList().ifEmpty { null }?.let(::middle),
-        )
+        return Found(first, first + size - 1, sorted, events, weekly, trails.size + idle + cases.size, about)
     }
 
     /** The kind of phase by position, or -1. Null unless it is sure enough that there are phases. */
