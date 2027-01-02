@@ -6,9 +6,11 @@ import app.aniki.core.Entry
 import app.aniki.core.Life
 import app.aniki.core.Streams
 import app.aniki.engine.Book
+import app.aniki.engine.Chances
 import app.aniki.engine.Choices
 import app.aniki.engine.Chronicle
 import app.aniki.engine.Figure
+import app.aniki.engine.Fit
 import app.aniki.engine.Forecast
 import app.aniki.engine.Forecasts
 import app.aniki.engine.LeftAlone
@@ -263,8 +265,13 @@ class Scribe(
                 made.of(side).run { chapters().filter { it.settled }.maxOfOrNull { it.to }?.let { zones().day(it) } ?: Long.MIN_VALUE }
             }
             val looked = Looked(ledger) { 0 }
-            val contests = Forecasts.contests(entries, register, { side, measure -> made.of(side).figures(measure) }, { side, day -> day < until.getValue(side) }, looked::dates)
-            for (side in Side.entries) made.of(side).lead(contests)
+            val chances = Chances()
+            val contests = Forecasts.contests(entries, register, { side, measure -> made.of(side).figures(measure) }, { side, day -> day < until.getValue(side) }, looked::dates, each = chances::add)
+            val steps = chances.steps()
+            for (side in Side.entries) made.of(side).run {
+                lead(contests)
+                keep(Chances.KEPT, Fit(0, "", Chances.write(steps.filterKeys { it.startsWith("${side.name} ") })))
+            }
         } catch (e: Exception) {
             failed(e)
         } catch (e: OutOfMemoryError) {
@@ -329,7 +336,7 @@ class Scribe(
                     if (view == Forecasts.WEEK && !isWeekDue(written, side, date)) continue
                     val before = some.filter { it.first.from == date }
                     val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map { it.key } }
-                    val rows = of(view, there)
+                    val rows = of(view, there).let { some -> some + Chances.rows(side, view, some, made.of(side).chances()).filterNot { it.key in there } }
                     if (rows.isEmpty()) continue
                     val entry = NightForecasts.of(side, view, date, if (view == Forecasts.DAY) date else date + WEEK - 1, rows)
                     val number = (before.maxOfOrNull { it.second } ?: 0) + 1

@@ -158,7 +158,7 @@ class Register private constructor(
     /** A working that reads what was entered would take its absence for nothing there, so the version alone doesn't run it. */
     private fun Measure.withoutWorkedFromEntries(): Measure {
         val some = ways.filterNot(::hidden)
-        return if (some.size == ways.size) this else Measure(id, title, unit, some, words, family, high, low, search, guna, idea)
+        return if (some.size == ways.size) this else Measure(id, title, unit, some, words, family, high, low, search, guna, idea, chapter)
     }
 
     /** What the version of [side] knows of it. */
@@ -252,7 +252,7 @@ class Register private constructor(
             }
             // First all measures, because a method can read those of another chapter.
             for (c in chapters) each(c.chapter, c.measures) { f ->
-                val measure = measure(f, workings, gathers, derivings)
+                val measure = measure(f, workings, gathers, derivings, c.chapter)
                 f.done()
                 require(!c.six || measure.idea != null) { "it names no \"idea\"" }
                 require(measure.id !in measures) { "another measure has this name" }
@@ -318,7 +318,7 @@ class Register private constructor(
             while (true) {
                 val more = measures.values.firstNotNullOfOrNull { m ->
                     val ways = m.ways.map { w -> if (w.from == From.DERIVED && !w.guna && w.of.any { entered(it, measures, gathers, listings) }) w.forGuna() else w }
-                    if (ways == m.ways) null else Measure(m.id, m.title, m.unit, ways, m.words, m.family, m.high, m.low, m.search, m.guna || ways.all(::hidden), m.idea)
+                    if (ways == m.ways) null else Measure(m.id, m.title, m.unit, ways, m.words, m.family, m.high, m.low, m.search, m.guna || ways.all(::hidden), m.idea, m.chapter)
                 } ?: break
                 measures[more.id] = more
             }
@@ -467,14 +467,14 @@ class Register private constructor(
             return days ?: if (heavy) 7 else null
         }
 
-        private fun measure(f: Fields, workings: Map<String, Reading>, gathers: Gathers, derivings: Map<String, Deriving>): Measure {
+        private fun measure(f: Fields, workings: Map<String, Reading>, gathers: Gathers, derivings: Map<String, Deriving>, chapter: String = ""): Measure {
             val least = f.number("least")?.toDouble() ?: 0.5
             val ways = f.objects("ways").map { entry -> Fields(entry).let { w -> way(w, least, workings, gathers, derivings).also { w.done() } } }
             require(ways.isNotEmpty()) { "it has no way" }
             require(ways.map { it.id }.distinct().size == ways.size) { "two of its ways have the same name" }
             require(ways.map { it.from == From.DERIVED }.distinct().size == 1) { "only some of its ways are derived" }
             val id = f.name()
-            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"), f.yes("search", true), f.yes("guna", false) || ways.all(::hidden), idea(f))
+            return Measure(id, f.need("title"), f.need("unit"), ways, f.list("words").map { "$it" }, f.text("family") ?: id, f.need("high"), f.need("low"), f.yes("search", true), f.yes("guna", false) || ways.all(::hidden), idea(f), chapter)
         }
 
         private fun way(f: Fields, least: Double, workings: Map<String, Reading>, gathers: Gathers, derivings: Map<String, Deriving>): Way {

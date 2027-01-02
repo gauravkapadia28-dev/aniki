@@ -84,7 +84,7 @@ class Measure(
     /** Whether the open search looks at it. */ val search: Boolean = true,
     /** Whether only the version with what is entered knows it. */ val guna: Boolean = false,
     /** The ideas it works out, as numbers with a space between them (E37). */
-    val idea: String? = null,
+    val idea: String? = null, /** Where its entry stands, one of [Register.CHAPTERS]. */ val chapter: String = "",
 ) {
     /** Whether it is made of other numbers once they are there, and not with the chapters. */
     val derived get() = ways.any { it.from == From.DERIVED }
