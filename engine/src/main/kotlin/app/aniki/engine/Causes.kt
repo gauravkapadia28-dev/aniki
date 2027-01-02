@@ -2,14 +2,16 @@ package app.aniki.engine
 
 import app.aniki.core.Json
 import app.aniki.engine.find.Around
+import app.aniki.engine.find.Asked
 import app.aniki.engine.find.Beside
 import app.aniki.engine.find.Note
+import app.aniki.engine.find.Question
 import app.aniki.engine.find.Subject
 import app.aniki.engine.kit.whatToHold
 import kotlin.math.abs
 
-/** That [from] may bring about [to], each a group of measures or one of [Causes.DAYS]. [origin] is a source, or the words "by reason". [lag] is set where a question says how many days later. */
-class Arrow(val from: String, val to: String, val origin: String, val lag: Int? = null)
+/** That [from] may bring about [to], each a group of measures or one of [Causes.DAYS]. [origin] is a source, or the words "by reason". [lag] is set where a question says how many days later, and [nights] whether each of its two is measured in the night. */
+class Arrow(val from: String, val to: String, val origin: String, val lag: Int? = null, internal val nights: Pair<Boolean, Boolean>? = null)
 
 /** Something on the day [back] days before that of the outcome: a measure, or one of [Causes.DAYS]. */
 data class Held(val what: String, val back: Int)
@@ -24,7 +26,7 @@ class Hold(val known: Boolean, val hold: List<Held>, val never: List<Held> = emp
  * The map of what may bring about what (84.11). It says what has to be held still when two numbers are compared, and is never shown as a finding. Its arrows
  * go between groups of measures and are written by hand, in `register/causes.json`, before any day is looked at. What was asked beforehand counts as well.
  */
-class Causes(written: String, register: Register) {
+class Causes(written: String, register: Register, asked: List<Question> = emptyList()) {
     private val all = Json.fields(written)
 
     @Suppress("UNCHECKED_CAST")
@@ -46,7 +48,7 @@ class Causes(written: String, register: Register) {
     private val parts: Map<Part, List<Measure>> = register.measures.mapNotNull { m -> part(m)?.let { it to m } }.groupBy({ it.first }, { it.second }) + (Part(DAY_KIND, false) to emptyList())
 
     /** The questions that the map can't take in, because they would close a circle within one day, or say that something brings about the weather. */
-    val refused: List<Link>
+    val refused: List<Question>
     val arrows: List<Arrow>
 
     init {
@@ -56,13 +58,12 @@ class Causes(written: String, register: Register) {
         }
         circle(byHand)?.let { throw IllegalArgumentException("within one day it goes round in a circle: ${it.joinToString(", ")}") }
         val taken = ArrayList(byHand)
-        refused = register.questions.filter { link ->
-            val from = group(link.x) ?: return@filter false
-            val to = group(link.y) ?: return@filter false
-            val arrow = Arrow(from, to, link.origin, link.lag)
-            if (to in OUTWARD || from != to && circle(taken + arrow) != null) return@filter true
-            if (from != to) taken += arrow
-            false
+        refused = asked.filter { link ->
+            val from = measures[link.x]?.let(::part) ?: return@filter false
+            val to = measures[link.y]?.let(::part) ?: return@filter false
+            if (from.group == to.group) return@filter false
+            val arrow = Arrow(from.group, to.group, link.origin, link.lag, from.night to to.night)
+            (to.group in OUTWARD || circle(taken + arrow) != null).also { if (!it) taken += arrow }
         }
         arrows = taken
     }
@@ -73,8 +74,8 @@ class Causes(written: String, register: Register) {
     private fun part(m: Measure): Part? = group(m.id)?.let { Part(it, it == SLEEP || m.id.startsWith("night_") || m.ways.all { way -> way.during == During.NIGHT }) }
 
     /** Where an [arrow] goes on the dates in [span]: within a day where time allows it, and otherwise from one day to the next. */
-    private fun steps(arrow: Arrow, span: IntRange): List<Pair<Node, Node>> = parts.keys.filter { it.group == arrow.from }.flatMap { from ->
-        parts.keys.filter { it.group == arrow.to }.flatMap { to ->
+    private fun steps(arrow: Arrow, span: IntRange): List<Pair<Node, Node>> = parts.keys.filter { it.group == arrow.from && (arrow.nights == null || it.night == arrow.nights.first) }.flatMap { from ->
+        parts.keys.filter { it.group == arrow.to && (arrow.nights == null || it.night == arrow.nights.second) }.flatMap { to ->
             // Of two that lead to each other, such as sleep and a look at the phone in the night, sleep goes on to the next one.
             val waits = from.group == SLEEP && byHand.any { it.from == to.group && it.to == SLEEP }
             val later = arrow.lag ?: if (to.night && (!from.night || waits)) 1 else 0
@@ -125,8 +126,7 @@ class Causes(written: String, register: Register) {
         /** These have arrows out and none in. */
         private val OUTWARD = setOf("weather", WEEKDAY, SEASON)
 
-        fun own(register: Register) = Causes(checkNotNull(Causes::class.java.getResource("/register/causes.json")).readText(), register)
-        val own: Causes by lazy { own(Register.own) }
+        val own: Causes by lazy { Causes(checkNotNull(Causes::class.java.getResource("/register/causes.json")).readText(), Register.own, Asked.own + Register.own.questions.map { Question(it.x, it.y, it.lag, it.sign, it.origin) }) }
     }
 }
 

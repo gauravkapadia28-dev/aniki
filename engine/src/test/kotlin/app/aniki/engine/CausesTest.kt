@@ -3,6 +3,7 @@ package app.aniki.engine
 import app.aniki.core.Json
 import app.aniki.engine.find.Around
 import app.aniki.engine.find.Draws
+import app.aniki.engine.find.Question
 import app.aniki.engine.find.Subject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -14,7 +15,7 @@ import org.junit.Test
 class CausesTest {
     private val own = Causes.own
 
-    private fun register(measures: List<String>, questions: List<Triple<String, String, Int>> = emptyList()) = Register.of(
+    private fun register(measures: List<String>) = Register.of(
         mapOf(
             "mind" to Json.write(
                 mapOf(
@@ -22,13 +23,13 @@ class CausesTest {
                     "methods" to emptyList<Any>(),
                 ),
             ),
-            "questions" to Json.write(mapOf("questions" to questions.map { (x, y, lag) -> mapOf("x" to x, "y" to y, "lag" to lag, "sign" to 1, "origin" to "invented") })),
         ),
         emptySet(),
     )
 
-    private fun map(arrows: String, register: Register = register(listOf("w", "a", "m", "b", "c")), origin: String = "by reason") =
-        Causes(Json.write(mapOf("arrows" to arrows.split(' ').map { mapOf("from" to it.substringBefore('>'), "to" to it.substringAfter('>'), "origin" to origin) }, "groups" to emptyMap<String, String>())), register)
+    private fun map(arrows: String, vararg asked: Question, origin: String = "by reason") = Causes(
+        Json.write(mapOf("arrows" to arrows.split(' ').map { mapOf("from" to it.substringBefore('>'), "to" to it.substringAfter('>'), "origin" to origin) }, "groups" to emptyMap<String, String>())), register(listOf("w", "a", "m", "b", "c")), asked.toList(),
+    )
 
     private fun Hold.ids() = hold.map { "${it.what}-${it.back}" }
 
@@ -48,10 +49,10 @@ class CausesTest {
         for (to in listOf("weekday", "season", "weather")) assertThrows(IllegalArgumentException::class.java) { map("a>$to") }
         assertThrows(IllegalArgumentException::class.java) { map("a>b", origin = " ") }
         // A question counts as an arrow, unless it would close a circle. From one day to the next there is none.
-        val some = listOf("a", "b", "c")
-        assertEquals(listOf("a b", "a c", "b c"), map("a>b a>c", register(some, listOf(Triple("b", "c", 0)))).arrows.map { "${it.from} ${it.to}" })
-        assertEquals(listOf("b a"), map("a>b", register(some, listOf(Triple("b", "a", 0)))).refused.map { "${it.x} ${it.y}" })
-        assertEquals(emptyList<Link>(), map("a>b", register(some, listOf(Triple("b", "a", 1)))).refused)
+        fun asked(x: String, y: String, lag: Int) = Question(x, y, lag, 1, "invented")
+        assertEquals(listOf("a b", "a c", "b c"), map("a>b a>c", asked("b", "c", 0)).arrows.map { "${it.from} ${it.to}" })
+        assertEquals(listOf("b a"), map("a>b", asked("b", "a", 0)).refused.map { "${it.x} ${it.y}" })
+        assertEquals(emptyList<Question>(), map("a>b", asked("b", "a", 1)).refused)
     }
 
     /** What is measured in the night comes before the day of the same date. */
@@ -85,6 +86,7 @@ class CausesTest {
         val off = Register.own.measures.filter { own.group(it.id) == null }
         println("not on the map: ${off.map { it.id }}")
         assertEquals(listOf("height", "told_ac"), off.filter { !it.family.matches(Regex("r6[a-d]\\d\\d")) }.map { it.id }.sorted())
+        assertTrue("a question of 5c's that the table lacks", own.arrows.any { it.from == "messages" && it.to == "heart" && it.lag == 1 })
         println("questions that the map can't take in: ${own.refused.map { "${it.x} ${it.y}" }}")
         val hold = own.hold("told_ac", "sleep_hours", 0)
         assertEquals(false to listOf("weekday-0", "season-0", "sleep_hours-1"), hold.known to hold.ids())
