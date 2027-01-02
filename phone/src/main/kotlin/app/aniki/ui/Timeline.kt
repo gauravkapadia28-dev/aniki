@@ -458,7 +458,7 @@ internal fun LazyListScope.hitsOf(all: List<Hits>, actions: Actions) {
 @Composable
 internal fun HitLine(hit: Hit, actions: Actions) = Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.open(hit.page) }.padding(horizontal = EDGE, vertical = 7.dp), verticalArrangement = Arrangement.Center) {
     Text(hit.title, style = MaterialTheme.typography.bodyLarge)
-    Quiet(hit.about)
+    if (hit.about.isNotEmpty()) Quiet(hit.about)
 }
 
 /** Columns of one colour, that of a [part] of life or the app's own. Those that aren't meant have half the strength. Where nothing is known there is no ground to stand on either. */

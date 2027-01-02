@@ -44,7 +44,7 @@ class ChangesPageTest {
     fun whoTookOverFromWhom() {
         val some = of(mapOf(steps() to outcome(change(usual, Rival(OUTLOOK, 2, Forecasts.ALL)), change(Rival(OUTLOOK, 2, Forecasts.ALL), usual, 20_170, 30, 1))))
         assertEquals("the newest first", listOf(20_170L, 20_100L), some.leads.map { it.date })
-        assertEquals(listOf("Your usual steps took over from what your findings say. It came closer over 30 days. Nothing else was tried. With your entries.", "What your findings say took over from your usual steps. It came closer over 61 days. 5 others were tried. With your entries."), some.leads.map { it.says })
+        assertEquals(listOf("\"Your usual steps\" took over from what your findings say. It came closer over 30 days. Nothing else was tried. With your entries.", "What your findings say took over from \"Your usual steps\". It came closer over 61 days. 4 others were tried. With your entries."), some.leads.map { it.says })
         assertEquals("only what the register has can be opened", listOf(Page.method("steps_usual"), null), some.leads.map { it.page })
         assertEquals(2, some.tried)
         assertTrue(some.some)
@@ -52,17 +52,17 @@ class ChangesPageTest {
 
     @Test
     fun theSameMethodIsToldByItsDays() {
-        assertEquals("Your usual steps goes by the last 28 days now, and not by all days. It came closer over 61 days. 5 others were tried.", says(change(usual, usual.copy(choice = Forecasts.LAST28))))
-        val days = listOf(Forecasts.ALL, Forecasts.PHASE, Forecasts.LIKE, Forecasts.STRETCH).map { says(change(usual.copy(choice = Forecasts.LAST28), usual.copy(choice = it))).substringAfter("goes by ").substringBefore(" now, ") }
+        assertEquals("\"Your usual steps\" now goes by the last 28 days instead of all days. It came closer over 61 days. 4 others were tried.", says(change(usual, usual.copy(choice = Forecasts.LAST28))))
+        val days = listOf(Forecasts.ALL, Forecasts.PHASE, Forecasts.LIKE, Forecasts.STRETCH).map { says(change(usual.copy(choice = Forecasts.LAST28), usual.copy(choice = it))).substringAfter("goes by ").substringBefore(" instead of ") }
         assertEquals(listOf("all days", "this phase", "days like now", "the last few months"), days)
-        assertTrue(says(change(usual, usual.copy(version = 2))).startsWith("Your usual steps is worked out in a newer way. "))
-        assertTrue(says(change(usual.copy(version = 2), usual)).startsWith("Your usual steps is worked out in an earlier way. "))
+        assertTrue(says(change(usual, usual.copy(version = 2))).startsWith("\"Your usual steps\" is worked out in a newer way. "))
+        assertTrue(says(change(usual.copy(version = 2), usual)).startsWith("\"Your usual steps\" is worked out in an earlier way. "))
     }
 
     @Test
     fun oneThatIsGoneIsAnEarlierMethod() {
         val gone = Rival("gone", 1, Forecasts.ALL)
-        assertTrue(says(change(gone, usual)).startsWith("Your usual steps took over from an earlier method. "))
+        assertTrue(says(change(gone, usual)).startsWith("\"Your usual steps\" took over from an earlier method. "))
         assertTrue(says(change(gone, gone.copy(version = 2))).startsWith("An earlier method took over from an earlier method. "))
         assertEquals("An earlier method had foretold nothing for four weeks, so how the day has gone so far stands in for it.", says(change(gone, Rival(TONIGHT, 1, Forecasts.ALL), days = 0)))
     }
@@ -75,6 +75,14 @@ class ChangesPageTest {
         val both = of(mapOf(steps() to outcome(change)), mapOf(steps(Side.ALONE) to outcome(change)))
         assertEquals("what happened in both is told once", 1, both.leads.size)
         assertTrue(of(emptyMap(), mapOf(steps(Side.ALONE) to outcome(change(Rival(OUTLOOK, 2, Forecasts.ALL), usual)))).leads.single().let { it.says.endsWith(" Devices alone.") && it.page == Page.both(Page.method("steps_usual")) })
+    }
+
+    @Test
+    fun aWeekIsForetoldOnceInSevenDays() {
+        val change = change(Rival("usual", 0, Forecasts.ALL), Rival(OUTLOOK, 2, Forecasts.ALL), days = 30, attempts = 2)
+        fun says(view: String) = of(mapOf(steps(view = view) to outcome(change))).leads.single().says
+        assertEquals("What your findings say took over from your usual week. It came closer over 30 weeks. One other was tried. With your entries.", says(Forecasts.WEEK))
+        assertEquals("What your findings say took over from your usual day. It came closer over 30 days. One other was tried. With your entries.", says(Forecasts.DAY))
     }
 
     @Test

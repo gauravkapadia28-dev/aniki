@@ -689,16 +689,16 @@ class MadeTest {
     /** 6a.30: what more questions set back on trial is kept until the next time. */
     @Test
     fun whatWentBackOnTrialIsKept() {
-        fun link(state: Stand, y: String = "sleep_hours", held: Boolean = false) = FoundLink("steps", y, 1, 1, Origin.ADVANCE, false, held, null, state, 0.9, 0.05, 90, emptyList(), null, null, null, emptyList())
+        fun link(state: Stand, y: String = "sleep_hours", origin: Origin = Origin.ADVANCE, sign: Int = 1) = FoundLink("steps", y, 1, sign, origin, false, false, null, state, 0.9, 0.05, 90, emptyList(), null, null, null, emptyList())
         fun found(asked: Int, vararg links: FoundLink) = Found(20_000, 20_100, links.toList(), emptyList(), null, asked, listOf(foundCase("swim>up", "steps", state = links[0].state)))
         val one = Both(app, null).with
-        one.put(found(5, link(Stand.STANDS), link(Stand.STANDS, "woke", held = true)), "a")
+        one.put(found(5, link(Stand.STANDS), link(Stand.STANDS, "woke", Origin.SEARCH), link(Stand.STANDS, "pickups", sign = -1)), "a")
         assertNull("nothing was there before", one.setBack())
         one.put(found(5, link(Stand.TRIAL)), "b")
         assertNull("as many questions as before, so that isn't why", one.setBack())
-        one.put(found(5, link(Stand.STANDS), link(Stand.STANDS, "woke", held = true)), "c")
-        one.put(found(9, link(Stand.TRIAL), link(Stand.TRIAL, "woke")), "d")
-        assertEquals(20_101L to listOf("steps>sleep_hours>1", "swim>up"), one.setBack()!!.let { it.date to it.ids })
+        one.put(found(5, link(Stand.STANDS), link(Stand.STANDS, "woke", Origin.SEARCH), link(Stand.STANDS, "pickups", sign = -1)), "c")
+        one.put(found(9, link(Stand.TRIAL), link(Stand.TRIAL, "woke", Origin.SEARCH), link(Stand.TRIAL, "pickups")), "d")
+        assertEquals("neither what the search found by itself, nor one that goes the other way by now", 20_101L to listOf("steps>sleep_hours>1", "swim>up"), one.setBack()!!.let { it.date to it.ids })
         one.put(found(12, link(Stand.FADED)), "e")
         assertEquals("it stays until something else goes back", 20_101L, one.setBack()!!.date)
         assertEquals(12, one.found()!!.asked)
