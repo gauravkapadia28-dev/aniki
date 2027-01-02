@@ -396,7 +396,7 @@ class Night(
     }
 
     private fun computed(method: Method, side: Side, known: Known, inputs: List<List<Figure>>, may: () -> Boolean, more: Map<String, Any?> = emptyMap()): Result {
-        val work = Work(method, inputs, Named(known, method.of), may)
+        val work = Work(method, inputs, OnlyNamed(known, method.of), may)
         val says = try {
             computations.getValue(method.compute).of(work)
         } catch (e: NotYet) {
@@ -474,17 +474,6 @@ class Night(
         const val SILENT = 28
     }
 
-    /** What a method sees of what is known. Rows, spells and texts that its entry doesn't name are an error, or nobody would gather them. */
-    private class Named(private val all: Known, of: List<String>) : Known by all {
-        private val of = of.toSet()
-        private fun named(what: String) = require(what in of) { "its entry doesn't name \"$what\"" }
-        override fun rows(name: String) = named("rows:$name").let { all.rows(name) }
-        override fun stateAt(name: String, at: Long) = named("rows:$name").let { all.stateAt(name, at) }
-        override fun spells(name: String) = named("spells:$name").let { all.spells(name) }
-        override fun texts(name: String, from: Long, to: Long) = named("texts:$name").let { all.texts(name, from, to) }
-        override val foretold get() = all.foretold
-    }
-
     /** What an entry names of single readings, if not one of it was ever recorded. */
     private fun nothing(method: Method, known: Known): List<String> {
         val some = method.of.mapNotNull { one ->
@@ -500,7 +489,7 @@ class Night(
     }
 
     /** Many methods read the same figures. They are fetched once a night. */
-    private class Remembered(private val known: Known, private val stretch: Map<String, (Known) -> List<Spell>>, private val asked: Set<String>, private val tell: (Known) -> List<Foretold>) : Known {
+    internal class Remembered(private val known: Known, private val stretch: Map<String, (Known) -> List<Spell>>, private val asked: Set<String>, private val tell: (Known) -> List<Foretold>) : Known {
         private val figures = HashMap<String, List<Figure>>()
         private val hours = HashMap<String, Map<Long, DoubleArray>>()
         private val episodes = HashMap<Kind, List<Episode>>()
@@ -545,4 +534,15 @@ class Night(
         // Asked anew each time: the usual ones may have run since the last one asked.
         override val foretold: List<Foretold> get() = tell(this)
     }
+}
+
+/** What an entry sees of what is known. Rows, spells and texts that its entry doesn't name are an error, or nobody would gather them. */
+internal class OnlyNamed(private val all: Known, of: List<String>) : Known by all {
+    private val of = of.toSet()
+    private fun named(what: String) = require(what in of) { "its entry doesn't name \"$what\"" }
+    override fun rows(name: String) = named("rows:$name").let { all.rows(name) }
+    override fun stateAt(name: String, at: Long) = named("rows:$name").let { all.stateAt(name, at) }
+    override fun spells(name: String) = named("spells:$name").let { all.spells(name) }
+    override fun texts(name: String, from: Long, to: Long) = named("texts:$name").let { all.texts(name, from, to) }
+    override val foretold get() = all.foretold
 }
