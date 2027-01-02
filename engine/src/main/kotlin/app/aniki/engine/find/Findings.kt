@@ -97,7 +97,8 @@ object Findings {
 
         val since = weekly?.since
         val beside = Besides(besides, before, first + size - 1, first, series, table.raw.mapValues { it.value.copyOf(size) }, days, go)
-        val links = asking.map { one ->
+        // What was found is kept also if the time is up while the tools are asked, so that comes last.
+        val linked = asking.map { one ->
             go()
             val course = one.course
             val stood = course.moves.firstOrNull { it.to == Stand.STANDS }?.at
@@ -114,38 +115,38 @@ object Findings {
             } else {
                 emptyList()
             }
+            val together = if (looked) together(xs, ys, one.lag) else null
+            val thirds = if (looked) thirds(xs, ys, table.raw.getValue(one.y).copyOf(size), one.lag) else null
+            val rival = if (looked) rival(series, one.x, one.y, one.lag) else null
             val counts = (maxOf(one.start, one.lag) until size).filter { !xs[it - one.lag].isNaN() && !ys[it].isNaN() }.map { first + it }
-            val told = beside.of(Subject("${one.x}>${one.y}>${one.lag}", one.x, one.y, one.lag, one.sign, sure, counts))
-            val (state, moves) = held(course, first, told)
-            FoundLink(
+            Subject("${one.x}>${one.y}>${one.lag}", one.x, one.y, one.lag, one.sign, sure, counts) to { aside: Aside, state: Stand, moves: List<Pair<Long, Stand>> -> FoundLink(
                 one.x, one.y, one.lag, one.sign, one.origin, one.yours,
                 one.origin == Origin.SEARCH && since != null && stood != null && first + stood >= since,
                 one.named, state, course.belief.small, course.belief.large, course.days,
                 moves,
-                if (looked) together(xs, ys, one.lag) else null,
-                if (looked) thirds(xs, ys, table.raw.getValue(one.y).copyOf(size), one.lag) else null,
-                if (looked) rival(series, one.x, one.y, one.lag) else null,
-                conditional, told,
-            )
+                together, thirds, rival, conditional, aside,
+            ) }
         }
+        go()
+        val links = linked.mapIndexed { i, (subject, link) -> shown(asking[i].course, first, beside, subject, link) }
         val order = listOf(Stand.STANDS, Stand.TRIAL, Stand.FADED)
         val about = counted.map { (one, trail) ->
             val course = trail.course
-            val told = beside.of(Subject(one.id, null, one.case.measure, one.case.lag, one.sign, course.belief.sure(), trail.scores.keys.sorted().map { first + it }, one.case))
-            val (state, moves) = held(course, first, told)
-            FoundCase(
+            val subject = Subject(one.id, null, one.case.measure, one.case.lag, one.sign, course.belief.sure(), trail.scores.keys.sorted().map { first + it }, one.case)
+            shown(course, first, beside, subject) { aside, state, moves -> FoundCase(
                 one.id, one.case.title, one.case.measure, one.sign, state, course.belief.small, course.belief.large, course.days,
-                moves, trail.scores.values.toList().ifEmpty { null }?.let(::middle), told,
-            )
+                moves, trail.scores.values.toList().ifEmpty { null }?.let(::middle), aside,
+            ) }
         }.sortedWith(compareBy<FoundCase> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
         val sorted = links.sortedWith(compareBy<FoundLink> { order.indexOf(it.state) }.thenByDescending { it.sure }.thenBy { it.id })
         return Found(first, first + size - 1, sorted, events, weekly, trails.size + idle + cases.size, about)
     }
 
-    /** The state and the moves of a question by their dates. Where something said beside it speaks against it, it is on trial and didn't come to stand. */
-    private fun held(course: Course, first: Long, told: List<Told>): Pair<Stand, List<Pair<Long, Stand>>> {
-        val moves = course.moves.map { first + it.at to it.to }
-        return if (course.state == Stand.STANDS && Besides.holds(told)) Stand.TRIAL to moves.dropLast(1) else course.state to moves
+    /** Makes what is found of a question, with the state and the moves that it may be shown with. */
+    private fun <T> shown(course: Course, first: Long, beside: Besides, subject: Subject, make: (Aside, Stand, List<Pair<Long, Stand>>) -> T): T {
+        val aside = beside.of(subject, course.state == Stand.STANDS)
+        val moves = aside.moves(course.moves.map { first + it.at to it.to })
+        return make(aside, moves.lastOrNull()?.second ?: Stand.TRIAL, moves)
     }
 
     /** The kind of phase by position, or -1. Null unless it is sure enough that there are phases. */

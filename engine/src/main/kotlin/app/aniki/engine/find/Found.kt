@@ -16,12 +16,12 @@ class FoundLink(
     val moves: List<Pair<Long, Stand>>,
     val size: Size?, val thirds: Thirds?, val rival: Rival?,
     val conditions: List<FoundCondition>,
-    /** What the tools say beside it, see [Beside]. */ val told: List<Told> = emptyList(),
+    /** What the tools say beside it, see [Beside]. */ val aside: Aside = Aside.NONE,
 ) {
     val id get() = "$x>$y>$lag"
 
     /** How sure it may be shown, and [believed] is how sure it is by itself. */
-    val sure get() = Besides.shown(believed, told)
+    val sure get() = aside.shown(believed)
     val believed get() = small + large
 }
 
@@ -32,9 +32,9 @@ class FoundLink(
 class FoundCase(
     val id: String, val title: String, val outcome: String, val sign: Int,
     val state: Stand, val small: Double, val large: Double, val cases: Int,
-    val moves: List<Pair<Long, Stand>>, val middle: Double?, val told: List<Told> = emptyList(),
+    val moves: List<Pair<Long, Stand>>, val middle: Double?, val aside: Aside = Aside.NONE,
 ) {
-    val sure get() = Besides.shown(believed, told)
+    val sure get() = aside.shown(believed)
     val believed get() = small + large
 }
 
@@ -87,22 +87,24 @@ class Found(
                 "conditions" to conditions.map {
                     mapOf("z" to it.z, "above" to it.above, "state" to it.state, "sure" to it.sure, "named" to it.named)
                 },
-                "told" to told(told),
+                "told" to told(aside.told), "limits" to limits(aside.limits),
             )
         }
 
         private fun write(case: FoundCase): Map<String, Any?> = with(case) {
             mapOf(
                 "id" to id, "title" to title, "outcome" to outcome, "sign" to sign, "state" to state, "small" to small, "large" to large,
-                "cases" to cases, "moves" to written(moves), "middle" to middle, "told" to told(told),
+                "cases" to cases, "moves" to written(moves), "middle" to middle, "told" to told(aside.told), "limits" to limits(aside.limits),
             )
         }
 
-        private fun told(told: List<Told>) = told.map { mapOf("tool" to it.tool, "on" to it.on, "line" to it.note?.line, "most" to it.note?.most, "half" to (it.note?.half == true)) }
+        private fun told(told: List<Told>) = told.map { mapOf("tool" to it.tool, "on" to it.on, "version" to it.version, "line" to it.note?.line, "most" to it.note?.most, "half" to (it.note?.half == true)) }
+        private fun limits(limits: List<Limit>) = limits.map { listOf(it.from, it.to) }
 
-        private fun told(all: Map<*, *>): List<Told> = if (all["told"] == null) emptyList() else all.each("told") {
-            Told(it.text("tool"), it.long("on"), (it["line"] as String?)?.let { line -> Note(line, (it["most"] as Number?)?.toDouble(), it["half"] as Boolean) })
-        }
+        private fun aside(all: Map<*, *>): Aside = if (all["told"] == null) Aside.NONE else Aside(
+            all.each("told") { Told(it.text("tool"), it.long("on"), (it["line"] as String?)?.let { line -> Note(line, (it["most"] as Number?)?.toDouble(), it["half"] as Boolean) }, it.int("version")) },
+            (all["limits"] as List<*>).map { (it as List<*>).let { (from, to) -> Limit((from as Number).toLong(), (to as Number?)?.toLong()) } },
+        )
 
         private fun written(moves: List<Pair<Long, Stand>>) = moves.map { listOf(it.first, it.second) }
 
@@ -127,12 +129,12 @@ class Found(
             all.each("conditions") {
                 FoundCondition(it.text("z"), it["above"] as Boolean, Stand.valueOf(it.text("state")), it.double("sure"), it.long("named"))
             },
-            told(all),
+            aside(all),
         )
 
         private fun case(all: Map<*, *>) = FoundCase(
             all.text("id"), all.text("title"), all.text("outcome"), all.int("sign"),
-            Stand.valueOf(all.text("state")), all.double("small"), all.double("large"), all.int("cases"), moves(all), (all["middle"] as Number?)?.toDouble(), told(all),
+            Stand.valueOf(all.text("state")), all.double("small"), all.double("large"), all.int("cases"), moves(all), (all["middle"] as Number?)?.toDouble(), aside(all),
         )
 
         private fun moves(all: Map<*, *>) = (all["moves"] as List<*>).map { (it as List<*>).let { (date, to) -> (date as Number).toLong() to Stand.valueOf(to as String) } }

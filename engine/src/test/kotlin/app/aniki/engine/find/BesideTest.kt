@@ -29,7 +29,8 @@ class BesideTest {
     private val case = Case("habit", "A habit", Shape.MATCHED, "mark", "m2", 0, null, null, 1, "a habit", emptyList(), null, "made up", false)
     private val scores = (0 until 30).associate { 10 * it to Scored(1.5) }
 
-    private fun tool(id: String, after: Double = 0.6, what: (Subject, Around) -> Note?) = object : Beside {
+    private fun tool(id: String, after: Double = 0.6, version: Int = 1, what: (Subject, Around) -> Note?) = object : Beside {
+        override val version = version
         override val id = id
         override val after = after
         override fun of(subject: Subject, around: Around) = what(subject, around)
@@ -39,17 +40,17 @@ class BesideTest {
         table, Side.ALONE, null, listOf(question, Question("m3", "m4", 0, 1, "invented")), emptyList(), emptyList(), null, go, listOf(CaseAsked(case, "habit", 1, scores)), before, tools.toList(), { mapOf(first to DayKind.FREE) },
     )
     private fun Found.link() = links.single { it.id == "m0>m1>1" }
-    private fun Found.lines() = link().told.mapNotNull { it.note?.line }
+    private fun Found.lines() = link().aside.told.mapNotNull { it.note?.line }
 
     @Test
     fun aToolShowsItsLineInTheOrderOfItsName() {
         val found = find(tool("b") { it, _ -> Note("${it.x} and ${it.y}") }, tool("a") { it, _ -> Note("sure to ${(it.sure * 100).toInt()}%") }, tool("quiet") { _, _ -> null })
         assertEquals(listOf("sure to 99%", "m0 and m1"), found.lines())
-        assertEquals(listOf("a", "b", "quiet"), found.link().told.map { it.tool })
+        assertEquals(listOf("a", "b", "quiet"), found.link().aside.told.map { it.tool })
         assertEquals(Stand.STANDS, found.link().state)
         assertEquals(found.link().believed, found.link().sure, 0.0)
-        assertEquals("a question about cases is asked as well", "null and m2", found.cases.single().told.single { it.tool == "b" }.note!!.line)
-        assertEquals("one that is hardly sure is left alone", emptyList<Told>(), found.links.single { it.id == "m3>m4>0" }.told)
+        assertEquals("a question about cases is asked as well", "null and m2", found.cases.single().aside.told.single { it.tool == "b" }.note!!.line)
+        assertEquals("one that is hardly sure is left alone", emptyList<Told>(), found.links.single { it.id == "m3>m4>0" }.aside.told)
     }
 
     /** Of several limits the lowest counts, and half is taken once. The belief stays as it was. */
@@ -78,26 +79,84 @@ class BesideTest {
         assertEquals(listOf("here"), found.lines())
         assertEquals(Stand.STANDS, found.link().state)
         assertEquals(find().links.map { it.id to it.believed }, found.links.map { it.id to it.believed })
-        // But what ends the night isn't taken for a mistake.
-        assertThrows(TimeUp::class.java) { find(tool("a") { _, around -> around.go(); null }, go = { if (Throwable().stackTrace.any { it.className.contains("BesideTest\$tool") }) throw TimeUp() }) }
+    }
+
+    /** If the time is up while the tools are asked, what was found is kept, and the rest is asked the next time. */
+    @Test
+    fun aToolThatTakesTooLongCostsNoFinding() {
+        var up = false
+        val asked = ArrayList<String>()
+        val quick = tool("a") { _, _ -> asked += "a"; Note("quick") }
+        val slow = tool("b") { _, around -> asked += "b"; up = true; around.go(); Note("slow") }
+        val found = find(quick, slow, go = { if (up) throw TimeUp() })
+        assertEquals(find(quick).links.map { it.id to it.state }, found.links.map { it.id to it.state })
+        assertEquals(listOf("quick"), found.lines())
+        up = false
+        asked.clear()
+        val next = find(quick, tool("b") { _, _ -> Note("slow") }, before = found)
+        assertEquals(listOf("quick", "slow"), next.lines())
+        assertEquals("the one of the question about cases alone", listOf("a"), asked)
     }
 
     @Test
     fun eachIsAskedOnceAWeek() {
-        var asked = 0
-        val tool = tool("a") { _, _ -> Note("${++asked}") }
+        val nights = ArrayList<Pair<String, Int>>()
         var found: Found? = null
-        val said = (480..495).map { finished ->
+        for (finished in 470..500) {
             // As the phone keeps it: written and read again.
-            found = Found.of(find(tool, before = found, table = table(finished)).json())
-            found!!.lines().single().toInt()
+            found = Found.of(find(tool("a") { it, _ -> nights += it.id to finished; Note("on $finished") }, before = found, table = table(finished)).json())
+            assertEquals("on ${nights.last { it.first == "m0>m1>1" }.second}", found.lines().single())
         }
-        // Two findings are asked about each time.
-        assertEquals(List(7) { 0 } + List(7) { 1 } + List(2) { 2 }, said.map { (it - 1) / 2 })
-        assertEquals(6, asked)
-        // One that wasn't there the last time doesn't wait for the others.
-        assertEquals(2, find(tool, tool("new") { _, _ -> Note("new") }, before = found, table = table(495)).link().told.size)
-        assertEquals("one that is gone says nothing any more", 0, find(before = found, table = table(495)).link().told.size)
+        for (id in listOf("m0>m1>1", "habit")) {
+            val own = nights.filter { it.first == id }.map { it.second }
+            assertEquals(470, own.first())
+            assertTrue("$own", own.zipWithNext().let { some -> some.first().run { second - first } <= 7 && some.drop(1).all { (a, b) -> b - a == 7 } })
+        }
+        // One that wasn't there the last time doesn't wait for the others, and one that was put right is asked again.
+        assertEquals(listOf("new"), find(tool("new") { _, _ -> Note("new") }, before = found).lines())
+        assertEquals(listOf("better"), find(tool("a", version = 2) { _, _ -> Note("better") }, before = found).lines())
+        assertEquals("one that is gone says nothing any more", 0, find(before = found).link().aside.told.size)
+    }
+
+    /** One link night after night, sure by itself for 20 nights and then less and less, with a tool that says [note] on a night. */
+    private fun nights(after: Double, before: Found? = null, scores: List<Double>, note: (Int) -> Note?): List<Found> {
+        val out = ArrayList<Found>()
+        for (n in scores.indices) {
+            val table = Table(first, first + 400 + n, whole.raw.mapValues { it.value.copyOf(401 + n) }, whole.clean.mapValues { it.value.copyOf(401 + n) }, emptyMap(), emptyMap(), whole.families, whole.closed)
+            val some = scores.take(n + 1).withIndex().associate { (i, score) -> 399 + i to Scored(score) }
+            out += Findings.of(table, Side.ALONE, null, emptyList(), emptyList(), emptyList(), null, cases = listOf(CaseAsked(case, "habit", 1, some)), before = out.lastOrNull() ?: before, besides = listOf(tool("a", after, version = n) { _, _ -> note(n) }))
+        }
+        return out
+    }
+
+    private val day = { n: Int -> first + 399 + n }
+
+    /** A limit doesn't go because a finding is less sure, and what never stood can't fade. */
+    @Test
+    fun aLimitLastsWhileTheFindingWouldStand() {
+        val scores = List(12) { 1.5 } + List(40) { -0.6 }
+        for (after in listOf(0.6, 0.95)) {
+            val plain = nights(after, scores = scores) { null }.map { it.cases.single() }
+            assertEquals(listOf(Stand.STANDS, Stand.FADED), plain.last().moves.map { it.second })
+            assertTrue("it stands for a while with less than 95%", plain.any { it.state == Stand.STANDS && it.believed < 0.9 })
+            val limited = nights(after, scores = scores) { Note("no", most = 0.6) }.map { it.cases.single() }
+            assertTrue("$after", limited.all { it.state == Stand.TRIAL && it.moves.isEmpty() && it.sure <= if (it.aside.told.isEmpty()) 0.95 else 0.6 })
+        }
+    }
+
+    /** It stands from the day on which the limit went, and is on trial again from the day on which one came. */
+    @Test
+    fun aLimitThatComesOrGoesHasItsDate() {
+        val scores = List(30) { 1.5 }
+        val plain = nights(0.6, scores = scores) { null }.last().cases.single()
+        val (stood) = plain.moves.single()
+        val lifted = nights(0.6, scores = scores) { if (it < 20) Note("no", most = 0.6) else null }.last().cases.single()
+        assertEquals(listOf(day(20) to Stand.STANDS), lifted.moves)
+        val late = nights(0.6, scores = scores) { if (it in 15..24) Note("no", half = true) else null }.map { it.cases.single() }
+        assertEquals(listOf(stood to Stand.STANDS, day(15) to Stand.TRIAL), late[20].moves)
+        assertEquals(Stand.TRIAL, late[20].state)
+        assertEquals(listOf(stood to Stand.STANDS, day(15) to Stand.TRIAL, day(25) to Stand.STANDS), late.last().moves)
+        assertEquals(Stand.STANDS, late.last().state)
     }
 
     @Test
@@ -128,7 +187,7 @@ class BesideTest {
         val found = find(tool("a") { _, _ -> Note("A \"line\"", 0.7, true) }, tool("b") { _, _ -> null })
         val read = Found.of(found.json())
         assertEquals(found.json(), read.json())
-        for (told in listOf(read.link().told, read.cases.single().told)) assertEquals(listOf(listOf("a", first + 499, "A \"line\"", 0.7, true), listOf("b", first + 499, null, null, null)), told.map { listOf(it.tool, it.on, it.note?.line, it.note?.most, it.note?.half) })
-        assertEquals("what was written before there were any", 0, Found.of(found.json().replace(Regex("\"told\":\\[[^\\]]*\\]"), "\"old\":0")).link().told.size)
+        for (told in listOf(read.link().aside.told, read.cases.single().aside.told)) assertEquals(listOf(listOf("a", first + 499, "A \"line\"", 0.7, true), listOf("b", first + 499, null, null, null)), told.map { listOf(it.tool, it.on, it.note?.line, it.note?.most, it.note?.half) })
+        assertEquals("what was written before there were any", 0, Found.of(found.json().replace(Regex("\"told\":\\[[^\\]]*\\]"), "\"old\":0")).link().aside.told.size)
     }
 }

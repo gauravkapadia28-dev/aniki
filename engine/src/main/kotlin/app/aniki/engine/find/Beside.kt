@@ -13,6 +13,9 @@ interface Beside {
     /** How sure a finding has to be before it is looked at, such as 0.6 or 0.95. */
     val after: Double
 
+    /** Goes up when it would say something else of the same days. It is then asked again at once. */
+    val version: Int get() = 1
+
     /** What there is to say, or null. */
     fun of(subject: Subject, around: Around): Note?
 }
@@ -24,52 +27,109 @@ class Note(val line: String, val most: Double? = null, val half: Boolean = false
 class Subject(val id: String, val x: String?, val y: String, val lag: Int, val sign: Int, val sure: Double, val days: List<Long>, val case: Case? = null)
 
 /** What a tool can look at: [clean] and [raw] values by position, from the date [first] to the last one that is over, and what kinds of days these were. [draws] are the same each time for one finding. */
-class Around(val first: Long, val clean: Map<String, DoubleArray>, val raw: Map<String, DoubleArray>, kinds: () -> Map<Long, DayKind>, val draws: Draws, /** Ends a tool that takes long when the time is up. */ val go: () -> Unit) {
-    val kinds by lazy(kinds)
+class Around(val first: Long, val clean: Map<String, DoubleArray>, val raw: Map<String, DoubleArray>, private val day: Lazy<Map<Long, DayKind>>, val draws: Draws, /** Ends a tool that takes long when the time is up. */ val go: () -> Unit) {
+    val kinds get() = day.value
 }
 
-/** What a [tool] said on the date [on]. [note] is null where it had nothing to say, or broke. */
-class Told(val tool: String, val on: Long, val note: Note?)
+/** What a [tool] said on the date [on], in its [version]. [note] is null where it had nothing to say, or broke. */
+class Told(val tool: String, val on: Long, val note: Note?, val version: Int = 1)
 
-/** Asks the tools, each once a week for each finding. [before] is what was found the last time, with what they said then. */
-internal class Besides(
-    private val all: List<Beside>, before: Found?, private val today: Long, private val first: Long, private val clean: Map<String, DoubleArray>, private val raw: Map<String, DoubleArray>,
-    private val kinds: () -> Map<Long, DayKind>, private val go: () -> Unit,
-) {
-    private val told = before?.let { found -> (found.links.map { key(it.id, it.sign) to it.told } + found.cases.map { key(it.id, it.sign) to it.told }).toMap() }.orEmpty()
+/** The dates on which what was said kept a finding from standing. It still does where [to] is null. */
+class Limit(val from: Long, val to: Long?) {
+    operator fun contains(date: Long) = date >= from && (to == null || date <= to)
+}
 
-    fun of(subject: Subject): List<Told> {
-        val last = told[key(subject.id, subject.sign)].orEmpty().associateBy { it.tool }
-        return all.filter { subject.sure >= it.after }.sortedBy { it.id }.map { tool ->
-            last[tool.id]?.takeIf { today - it.on in 0 until WEEK } ?: Told(tool.id, today, guarded { tool.of(subject, Around(first, clean, raw, kinds, Draws(seed("${subject.id} ${subject.sign} ${tool.id}")), go)) })
+/** What stands beside one finding: what was [told], and since when that limits it. */
+class Aside(val told: List<Told> = emptyList(), val limits: List<Limit> = emptyList()) {
+    /** How sure a finding may be shown that is [sure] by itself. Of several limits the lowest counts, and it is halved once at the most. */
+    fun shown(sure: Double): Double = minOf(if (told.any { it.note?.half == true }) sure / 2 else sure, told.mapNotNull { it.note?.most }.minOrNull() ?: 1.0)
+
+    /** Whether it keeps a finding from standing, however sure that is by itself. */
+    internal val holds get() = shown(1.0) < STANDS
+
+    /**
+     * The [moves] of a finding as they can be told. It stands only while nothing limits it, and is on trial again once something does. One that never
+     * stood in that sense can't fade either.
+     */
+    internal fun moves(moves: List<Pair<Long, Stand>>): List<Pair<Long, Stand>> {
+        if (limits.isEmpty()) return moves
+        val out = ArrayList<Pair<Long, Stand>>()
+        for (date in (moves.map { it.first } + limits.flatMap { listOfNotNull(it.from, it.to?.plus(1)) }).distinct().sorted()) {
+            val own = moves.lastOrNull { it.first <= date }?.second ?: Stand.TRIAL
+            val now = out.lastOrNull()?.second ?: Stand.TRIAL
+            val next = when {
+                own == Stand.STANDS && limits.none { date in it } -> Stand.STANDS
+                now != Stand.STANDS -> now
+                own == Stand.STANDS -> Stand.TRIAL
+                else -> own
+            }
+            if (next != now) out += date to next
         }
-    }
-
-    /** One that breaks is left out. */
-    private fun guarded(what: () -> Note?): Note? = try {
-        go()
-        what()
-    } catch (e: InterruptedException) {
-        throw e
-    } catch (e: TimeUp) {
-        throw e
-    } catch (e: Exception) {
-        null
-    } catch (e: StackOverflowError) {
-        null
-    } catch (e: OutOfMemoryError) {
-        null
+        return out
     }
 
     companion object {
-        private const val WEEK = 7
-        private fun key(id: String, sign: Int) = "$id $sign"
-        private fun seed(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(8).fold(0L) { a, b -> a shl 8 or (b.toLong() and 0xff) }
+        val NONE = Aside()
+    }
+}
 
-        /** How sure a finding may be shown that is [sure] by itself. Of several limits the lowest counts, and it is halved once at the most. */
-        fun shown(sure: Double, told: List<Told>): Double = minOf(if (told.any { it.note?.half == true }) sure / 2 else sure, told.mapNotNull { it.note?.most }.minOrNull() ?: 1.0)
+/**
+ * Asks the tools, each once a week for each finding, and on a day of the week that follows from both, so that they don't all come on one night. [before] is
+ * what was found the last time, with what they said then. If the time is up, what wasn't asked is asked the next night, and what was found is kept.
+ */
+internal class Besides(
+    private val all: List<Beside>, before: Found?, private val today: Long, private val first: Long, private val clean: Map<String, DoubleArray>, private val raw: Map<String, DoubleArray>,
+    kinds: () -> Map<Long, DayKind>, private val go: () -> Unit,
+) {
+    private val last = before?.let { found -> (found.links.map { key(it.id, it.sign) to (it.aside to it.state) } + found.cases.map { key(it.id, it.sign) to (it.aside to it.state) }).toMap() }.orEmpty()
+    private val kinds = lazy(kinds)
+    private var up = false
 
-        /** Whether what was said keeps a finding from standing, however sure it is by itself. */
-        fun holds(told: List<Told>): Boolean = shown(1.0, told) < STANDS
+    /** What stands beside the [subject]. One that [stands] by itself keeps its tools also when it is less sure than they ask for, or a limit would go with them. */
+    fun of(subject: Subject, stands: Boolean): Aside {
+        val (aside, state) = last[key(subject.id, subject.sign)] ?: (null to null)
+        val before = aside?.told.orEmpty().associateBy { it.tool }
+        val told = all.filter { subject.sure >= it.after || stands && it.id in before }.sortedBy { it.id }.mapNotNull { tool ->
+            val seed = seed("${subject.id} ${subject.sign} ${tool.id}")
+            val old = before[tool.id]
+            if (old != null && old.version == tool.version && !due(old.on, Math.floorMod(seed, 7L))) old else ask(tool, subject, seed) ?: old
+        }
+        val limits = aside?.limits.orEmpty()
+        val holds = Aside(told).holds
+        val open = limits.lastOrNull()?.takeIf { it.to == null }
+        return Aside(told, when {
+            // One that wasn't shown as standing never was, whatever its days say.
+            holds && open == null -> limits + Limit(if (limits.isEmpty() && state != Stand.STANDS) 0 else today, null)
+            !holds && open != null -> limits.dropLast(1) + listOfNotNull(if (open.from < today) Limit(open.from, today - 1) else null)
+            else -> limits
+        })
+    }
+
+    private fun due(on: Long, weekday: Long) = today < on || today - on >= 7 || today > on && Math.floorMod(today, 7L) == weekday
+
+    /** Null if the time is up. One that breaks has nothing to say. */
+    private fun ask(tool: Beside, subject: Subject, seed: Long): Told? {
+        if (up) return null
+        val note = try {
+            go()
+            tool.of(subject, Around(first, clean, raw, kinds, Draws(seed), go))
+        } catch (e: InterruptedException) {
+            throw e
+        } catch (e: TimeUp) {
+            up = true
+            return null
+        } catch (e: Exception) {
+            null
+        } catch (e: StackOverflowError) {
+            null
+        } catch (e: OutOfMemoryError) {
+            null
+        }
+        return Told(tool.id, today, note, tool.version)
+    }
+
+    private companion object {
+        fun key(id: String, sign: Int) = "$id $sign"
+        fun seed(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(8).fold(0L) { a, b -> a shl 8 or (b.toLong() and 0xff) }
     }
 }
