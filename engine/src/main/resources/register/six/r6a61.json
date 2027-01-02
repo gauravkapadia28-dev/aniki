@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "what_to_hold_still", "title": "What has to be held still", "question": "Which other things must be taken out, and which must not, to see the effect of one?", "of": [], "idea": "97.16"
+    }
+  ]
 }
