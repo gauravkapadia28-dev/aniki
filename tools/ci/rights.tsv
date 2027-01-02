@@ -28,7 +28,7 @@ android.permission.MANAGE_EXTERNAL_STORAGE	used	app.aniki	The list of your files
 android.permission.READ_MEDIA_IMAGES	used	app.aniki	When and where you took photos and videos
 android.permission.READ_MEDIA_VIDEO	used	app.aniki	When and where you took photos and videos
 android.permission.ACCESS_MEDIA_LOCATION	used	app.aniki	When and where you took photos and videos
-android.permission.READ_EXTERNAL_STORAGE	used	app.aniki	When and where you took photos, on Android 12
+android.permission.READ_EXTERNAL_STORAGE	used	app.aniki	When and where you took photos, and how long your sound recordings are, on Android 12
 android.permission.READ_MEDIA_AUDIO	used	app.aniki	How long your sound recordings are
 android.permission.READ_MEDIA_VISUAL_USER_SELECTED	not	-	Aniki has the whole list
 android.permission.WRITE_EXTERNAL_STORAGE	not	-	They change files

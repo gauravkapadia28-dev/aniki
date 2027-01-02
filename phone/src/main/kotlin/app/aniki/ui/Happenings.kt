@@ -544,7 +544,7 @@ internal class Happenings(private val app: Aniki, side: Side, private val number
         /** They stand behind the message or the visit they belong to, one tap further. */
         private val WORDS = setOf("phone.notice_words", "phone.text_words", "file.chat_words", "screen.text")
 
-        private val RARE = mapOf("phone.operator" to Sort.DEVICES, "phone.paired" to Sort.DEVICES, "phone.app_sizes" to Sort.ITSELF, "phone.wallpaper" to Sort.ITSELF, "phone.alarm" to Sort.ITSELF, "phone.car" to Sort.PLACES)
+        private val RARE = mapOf("phone.operator" to Sort.DEVICES, "phone.paired" to Sort.DEVICES, "phone.app_sizes" to Sort.ITSELF, "phone.wallpaper" to Sort.ITSELF, "phone.alarm" to Sort.ITSELF, "phone.car" to Sort.PLACES, "phone.recordings" to Sort.PEOPLE)
 
         private val BLOCKS = listOf(
             Triple("Steps", Sort.BODY, listOf("phone.steps", "phone.walk")), Triple("Where the phone was", Sort.PLACES, listOf("phone.location", "phone.moves", "phone.cells")),

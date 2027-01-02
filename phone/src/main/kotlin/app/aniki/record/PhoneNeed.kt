@@ -33,6 +33,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
     CALLS("Read the call list", "Who called, when and for how long."),
     CALENDAR("Read the calendar", "For meetings, busy hours and free days."),
     PHOTOS("See when and where you took photos", "It tells of days before Aniki, too. If Android asks which photos, choose all of them. The pictures themselves aren't looked at."),
+    RECORDINGS("See when you recorded something", "How long a voice note is and with which app you made it. Android has one right for all sound files. Aniki asks only for recordings, and nobody listens to them."),
     BLUETOOTH("See Bluetooth devices", "Which earbuds, watches and cars belong to the phone, and when they connect and disconnect."),
     HEALTH("Read Health Connect", "Sleep, heart rate and the rest, as your health apps share them on the phone."),
     CONTACTS("Know names for numbers", "To see that a caller and a sender are the same person. Only for people you had contact with."),
@@ -67,6 +68,7 @@ enum class PhoneNeed(override val title: String, override val why: String) : Nee
             CALENDAR -> listOf(permission.READ_CALENDAR)
             WARNINGS -> listOf(READ_CELL_BROADCASTS)
             PHOTOS -> (if (Build.VERSION.SDK_INT >= 33) listOf(permission.READ_MEDIA_IMAGES, permission.READ_MEDIA_VIDEO) else listOf(permission.READ_EXTERNAL_STORAGE)) + permission.ACCESS_MEDIA_LOCATION
+            RECORDINGS -> listOf(if (Build.VERSION.SDK_INT >= 33) permission.READ_MEDIA_AUDIO else permission.READ_EXTERNAL_STORAGE)
             BLUETOOTH -> listOf(permission.BLUETOOTH_CONNECT)
         }
 

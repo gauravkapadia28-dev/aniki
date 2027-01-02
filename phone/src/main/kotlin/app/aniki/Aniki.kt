@@ -57,6 +57,7 @@ import app.aniki.record.sources.Paired
 import app.aniki.record.sources.PhoneSettings
 import app.aniki.record.sources.Photos
 import app.aniki.record.sources.Places
+import app.aniki.record.sources.Recordings
 import app.aniki.record.sources.SamsungExports
 import app.aniki.record.sources.Screen
 import app.aniki.record.sources.ScreenTotals
@@ -170,6 +171,7 @@ class Aniki : Application(), Host {
             Contacts(namesakes),
             CalendarEvents(),
             Photos(),
+            Recordings(),
             CityWeather(),
             Battery("phone.battery", "phone.power", "phone.capacity"),
             Clock(),

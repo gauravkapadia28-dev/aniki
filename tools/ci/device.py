@@ -535,8 +535,8 @@ def everything_allowed() -> None:
             notes.append(f"  {s}: {e['state']}, {e.get('detail') or e.get('need')}")
     expect("No source breaks with everything allowed", not failing(), failing())
     waiting = {s: e.get("need") for s, e in now.items() if e["state"] == "waiting"}
-    # For photos the app asks by itself. The script leaves them alone, because they reach back so far.
-    expect("Nothing waits but for the folder of the export and for the photos", waiting == {"export": "export", "photos": "photos"}, waiting)
+    # For photos and sound recordings the app asks by itself. The script leaves them alone, because they reach back so far.
+    expect("Nothing waits but for the folder of the export, the photos and the recordings", waiting == {"export": "export", "photos": "photos", "recordings": "recordings"}, waiting)
     expect("No crash with everything allowed", not crashes(), crashes()[:1500])
     picture("everything-allowed")
     scroll(2)
@@ -611,7 +611,7 @@ PLACE = {"location", "connection", "cells", "wifi_stays"}
 BEHIND = {
     "COARSE_LOCATION": PLACE, "FINE_LOCATION": PLACE, "MONITOR_LOCATION": PLACE, "MONITOR_HIGH_POWER_LOCATION": PLACE, "GPS": PLACE, "WIFI_SCAN": PLACE, "NEIGHBORING_CELLS": PLACE, "READ_CELL_INFO": PLACE,
     # Up to Android 12 one right stands for pictures, films and sound, and whoever asks for the first is noted for all three.
-    "READ_EXTERNAL_STORAGE": {"photos"}, "READ_MEDIA_AUDIO": {"photos"},
+    "READ_EXTERNAL_STORAGE": {"photos", "recordings"}, "READ_MEDIA_AUDIO": {"photos", "recordings"},
     "READ_MEDIA_IMAGES": {"photos"}, "READ_MEDIA_VIDEO": {"photos"}, "ACCESS_MEDIA_LOCATION": {"photos"}, "READ_MEDIA_VISUAL_USER_SELECTED": {"photos"},
     "READ_CALENDAR": {"calendar"}, "READ_CALL_LOG": {"call_list"}, "READ_CONTACTS": {"contacts"}, "GET_USAGE_STATS": {"usage_log", "usage_totals", "screen_totals", "data_use", "app_storage", "battery_diary"},
     "ACTIVITY_RECOGNITION": {"step_counter"}, "BLUETOOTH_CONNECT": {"bluetooth", "paired_devices"}, "READ_SMS": {"text_messages"}, "ACCESS_NOTIFICATIONS": {"notifications", "players"}, "RECEIVE_SENSITIVE_NOTIFICATIONS": {"notifications"},
