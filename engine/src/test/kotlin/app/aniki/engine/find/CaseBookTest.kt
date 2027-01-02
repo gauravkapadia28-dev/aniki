@@ -13,6 +13,7 @@ import app.aniki.engine.Shape
 import app.aniki.engine.Side
 import app.aniki.engine.kit.CaseBelief
 import app.aniki.engine.kit.matchedDays
+import app.aniki.engine.kit.matches
 import app.aniki.engine.six.Marking
 import app.aniki.engine.six.Pieces
 import org.junit.Assert.assertEquals
@@ -21,6 +22,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 class CaseBookTest {
     private val first = 19_000L
@@ -118,7 +120,7 @@ class CaseBookTest {
         for ((id, one) in early) assertEquals(id, late.getValue(id).moves.filter { it.first <= finished }, one.moves)
     }
 
-    /** They are worked out in another way than in the kit, because that would take too long with many days. */
+    /** They are worked out in another way than in the kit, because that would take too long with many days, and weigh less where cases share their days. */
     @Test
     fun matchedDaysAreThoseOfTheKit() {
         val planted = Planted(4, 260)
@@ -135,7 +137,13 @@ class CaseBookTest {
             val kit = (0 until 259 - lag).filter { yes[it] == true }.mapNotNull { t -> matchedDays(moved, yes, kind, t).lastOrNull()?.takeIf { it.position == t } }
             assertEquals(kit.map { it.position + lag }, scores.keys.sorted())
             assertTrue(kit.size > 20)
-            for (one in kit) assertEquals(one.score, scores.getValue(one.position + lag), 1e-9)
+            val beside = IntArray(259)
+            for (one in kit) {
+                val own = matches(one.position, yes, kind, moved, one.position + 1)
+                val shared = own.sumOf { beside[it] }
+                assertEquals(one.score / sqrt(1 + 2 * 0.298 / 4 / 1.298 * shared), scores.getValue(one.position + lag), 1e-9)
+                for (u in own) beside[u] += 1
+            }
         }
     }
 
@@ -288,5 +296,19 @@ class CaseBookTest {
         // One of an earlier version of Aniki names none.
         assertEquals(0, Found.of(text.replace(Regex(",\"cases\":.*"), "}")).cases.size)
         assertTrue(abs(read.cases[0].sure - 0.3) < 1e-9)
+    }
+
+    /** Cases that are laid beside the same days lean on the same luck. Counted in full, 11 to 17 of 100 such questions came to stand. */
+    @Test
+    fun aHabitOfEveryOtherDayIsNotTakenForMoreThanItIs() {
+        val stood = (1L..40L).sumOf { seed ->
+            val planted = Planted(5000 + seed, 1200)
+            val habit = planted.habit(2)
+            found(known(planted, planted.noise()), listOf(case("one", Shape.MATCHED, 0)), marked(habit)).count { it.moves.isNotEmpty() }
+        }
+        assertTrue("$stood of 80", stood <= 3)
+        val planted = Planted(12)
+        val habit = planted.habit(2)
+        assertEquals(Stand.STANDS, found(known(planted, planted.onDays(habit, planted.noise(), 0, 0.6)), listOf(case("one", Shape.MATCHED, 1)), marked(habit)).single().state)
     }
 }

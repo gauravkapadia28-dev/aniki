@@ -27,6 +27,12 @@ class CaseAsked(val case: Case, val id: String, val sign: Int, val scores: Map<I
 /** Days with something against days without it, the days after an event, and those before a start. */
 object CaseBook {
     /**
+     * What two cases have in common when they are laid beside the same day, twice over, as a share of the spread of each. The
+     * median of four days has a variance of 0.298 beside the 1 of the day itself, and each of the four bears a quarter of it.
+     */
+    private const val SHARED = 2 * 0.298 / 4 / 1.298
+
+    /**
      * Every row of [cases] with the scores of its cases. Each score is worked out from the days up to the one on which its case
      * was finished, so no later day changes one. [go] throws when the time is up.
      */
@@ -75,30 +81,33 @@ object CaseBook {
      * What `matchedDays` gives for each case when nothing after it is there yet. It would look at every day again for each of
      * them, and after some years that takes minutes. How far a day without it lies from its like is settled after 45 days.
      * A day of which nobody knows what kind it was is like none.
+     *
+     * Cases that lie close together are laid beside the same days, so the luck of those days is in all of them. Each weighs less
+     * by what it shares with those before it, or a habit of every other day would soon be found to matter where nothing does.
      */
     private fun matched(clean: DoubleArray, yes: Map<Int, Boolean>, kinds: IntArray, lag: Int): Map<Int, Double> {
         val y = DoubleArray(clean.size) { if (it + lag < clean.size) clean[it + lag] else Double.NaN }
         val days = List(y.size) { if (kinds[it] < 0) null else yes[it] }
-        fun off(t: Int, until: Int): Double? {
-            if (y[t].isNaN()) return null
-            val some = matches(t, days, kinds, y, until + 1)
-            return if (some.size < MATCHES) null else y[t] - middle(some.map { y[it] })
-        }
+        fun like(t: Int, until: Int) = if (y[t].isNaN()) null else matches(t, days, kinds, y, until + 1).takeIf { it.size == MATCHES }
+        fun off(t: Int, some: List<Int>) = y[t] - middle(some.map { y[it] })
+        val used = IntArray(y.size)
         val out = HashMap<Int, Double>()
         var settled = 0
         var squares = 0.0
         var count = 0
         for (t in 0 until y.size - lag) {
             while (settled + REACH_DAYS <= t) {
-                if (days[settled] == false) off(settled, t)?.let { squares += it * it; count += 1 }
+                if (days[settled] == false) like(settled, t)?.let { some -> off(settled, some).let { squares += it * it; count += 1 } }
                 settled += 1
             }
             if (days[t] != true) continue
-            val own = off(t, t) ?: continue
+            val own = like(t, t) ?: continue
             var all = squares
             var n = count
-            for (u in settled..t) if (days[u] == false) off(u, t)?.let { all += it * it; n += 1 }
-            if (n >= PLACEBOS && all > 0) out[t + lag] = own / sqrt(all / n)
+            for (u in settled..t) if (days[u] == false) like(u, t)?.let { some -> off(u, some).let { all += it * it; n += 1 } }
+            if (n < PLACEBOS || all <= 0) continue
+            out[t + lag] = off(t, own) / sqrt(all / n * (1 + SHARED * own.sumOf { used[it] }))
+            for (u in own) used[u] += 1
         }
         return out
     }
