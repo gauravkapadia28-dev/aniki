@@ -2,6 +2,7 @@ package app.aniki.engine
 
 import app.aniki.core.Json
 import app.aniki.engine.find.OUTLOOK
+import app.aniki.engine.kit.logScore
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -66,6 +67,7 @@ class Scored(
     val side: Side, val view: String, val from: Long, val method: String, val version: Int, val choice: String, val score: Double, val base: Double,
     val measure: String = "",
     /** The limits of a yes or no. A range has none. */ val below: Double? = null, val above: Double? = null,
+    /** How a yes or no fared by the other score, which punishes being surely wrong (95.4). It is only ever shown, and never decides who leads. */ val log: Double? = null,
 ) {
     /** What the forecast was about. Two scores can only be held against each other where this is the same. */
     val question get() = Question(side, view, measure, below, above)
@@ -335,8 +337,11 @@ object Forecasts {
         val all = figures()
         val came = (entry.from..entry.to).filter { method == null || counts(method, it) }.mapNotNull { all[it]?.value }
         if (came.isEmpty()) return null
-        val (score, base) = fared(row, method?.compute == "trend", came) ?: return null
-        return Scored(side, view, entry.from, row.method!!, row.version!!, row.choice!!, score, base, row.measure!!, row.below, row.above)
+        val trend = method?.compute == "trend"
+        val (score, base) = fared(row, trend, came) ?: return null
+        // A week of as many days on one side as on the other is half of each.
+        val log = row.yes?.let { p -> outcome(row, trend, came).let { it * logScore(p, true) + (1 - it) * logScore(p, false) } }
+        return Scored(side, view, entry.from, row.method!!, row.version!!, row.choice!!, score, base, row.measure!!, row.below, row.above, log)
     }
 
     /**
@@ -423,7 +428,7 @@ object Forecasts {
             p != null && low == null && high == null -> {
                 if (row.below == null && row.above == null) return null
                 val usual = (base as? Number)?.toDouble() ?: return null
-                val outcome = most(came.sumOf { yes(it, row.below, row.above, trend) } / came.size)
+                val outcome = outcome(row, trend, came)
                 brier(p, outcome) to brier(usual, outcome)
             }
             p == null && low != null && high != null -> {
@@ -434,6 +439,8 @@ object Forecasts {
             else -> null
         }
     }
+
+    private fun outcome(row: Forecast, trend: Boolean, came: List<Double>) = most(came.sumOf { yes(it, row.below, row.above, trend) } / came.size)
 
     /** The squared distance. */
     internal fun brier(said: Double, came: Double) = (said - came) * (said - came)
