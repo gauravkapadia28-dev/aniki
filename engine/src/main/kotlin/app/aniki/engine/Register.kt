@@ -118,6 +118,9 @@ class Register private constructor(
         )
     }
 
+    /** What the rows called [name] are made of, where they are worked out from the weeks before, or null. */
+    internal fun listed(name: String): Set<String>? = listings[name]?.of
+
     /**
      * The gatherings that an entry asks for. No other one is ever made. In the version alone there is none that rests on
      * what was entered: a day without entries would look like one on which nothing happened.
