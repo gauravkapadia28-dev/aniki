@@ -3,6 +3,7 @@ package app.aniki.ui
 import app.aniki.engine.During
 import app.aniki.engine.Register
 import app.aniki.engine.find.Event
+import app.aniki.engine.find.FoundCase
 import app.aniki.engine.find.FoundLink
 import app.aniki.engine.find.Origin
 import app.aniki.engine.find.Other
@@ -90,10 +91,15 @@ class LinkWords(private val register: Register, private val date: (Long) -> Stri
     }
 
     /** How a link on trial stands so far, and whether the shared limit still holds it back. */
-    fun soFar(link: FoundLink, asked: Int): String = when {
-        waits(link) -> "${percent(link.sure)}% so far, which isn't enough yet among ${questions(asked)}"
-        link.state == Stand.TRIAL -> "${percent(link.sure)}% so far"
-        else -> ""
+    fun soFar(link: FoundLink, asked: Int): String = soFar(link.state, link.sure, waits(link), asked)
+
+    /** The same of a question about cases. All of these share the limit. */
+    fun soFar(case: FoundCase, asked: Int): String = soFar(case.state, case.sure, case.sure >= STANDS, asked)
+
+    private fun soFar(state: Stand, sure: Double, waits: Boolean, asked: Int): String = when {
+        state != Stand.TRIAL -> ""
+        waits -> "${percent(sure)}% so far, which isn't enough yet among ${questions(asked)}"
+        else -> "${percent(sure)}% so far"
     }
 
     /** The title of an event that happened on a date. */

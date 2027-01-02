@@ -24,6 +24,7 @@ import app.aniki.engine.TimeUp
 import app.aniki.engine.Wrong
 import app.aniki.engine.Zones
 import app.aniki.engine.find.Asked
+import app.aniki.engine.find.CaseBook
 import app.aniki.engine.find.Change
 import app.aniki.engine.find.Check
 import app.aniki.engine.find.Dated
@@ -214,7 +215,8 @@ class Scribe(
         // Too few days: that is kept too, so that it isn't tried again before something changes.
         val table = Table.of(known, register.on(side).measures) ?: return Found(0, -1, emptyList(), emptyList(), null, 0)
         val events = Dated.of(known, table, changes(kept.zones()))
-        return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, if (side == Side.WITH) saved(ledger) else emptyList(), events, check, go)
+        val cases = CaseBook.of(table, known, register.on(side).cases, go = go)
+        return Findings.of(table, side, kept.all(Choices.METHOD)[Choices.METHOD], Asked.own, if (side == Side.WITH) saved(ledger) else emptyList(), events, check, go, cases)
     }
 
     /** New devices and updates, each on the date from which the ledger has it (E16). A security patch alone is none. */
