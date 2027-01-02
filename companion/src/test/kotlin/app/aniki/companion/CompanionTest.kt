@@ -171,6 +171,18 @@ class CompanionTest {
         assertTrue("$said", said.any { "Afterwards" in it } && said.none { "While it was off" in it })
     }
 
+    /** T1 */
+    @Test
+    fun aLookAtTheScreenIsLoggedEvenIfItBringsNothing() {
+        want("notifications")
+        val before = System.currentTimeMillis()
+        ears.onListenerConnected()
+        val row = heard().single()
+        assertEquals(null to 0, row.stream to row.n)
+        assertTrue(row.t0 >= before && row.t1 == row.t0)
+        assertEquals("once", 0, heard(stored = row.id).size)
+    }
+
     @Test
     fun whatAnikiHasStoredIsTakenOut() {
         want("notifications")
@@ -244,7 +256,8 @@ class CompanionTest {
         assertNull(Ears.current)
         assertFalse(Aide.of(context).wants.listening)
         Aide.of(context).notices.close()
-        assertEquals("what came then was not kept", 0, Aide.of(context).outbox.beyond(app.aniki.core.Doors.NOTICES, 0, 10).size)
+        val rows = Aide.of(context).outbox.beyond(app.aniki.core.Doors.NOTICES, 0, 10)
+        assertEquals("what came then was neither kept nor counted", listOf(null to 0), rows.map { it.entry to it.seen })
     }
 
     @Test

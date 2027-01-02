@@ -24,8 +24,11 @@ class Ears : NotificationListenerService() {
     override fun onListenerConnected() {
         current = this
         follow()
-        // What is on the screen already may have come while nobody listened.
-        if (wanted()) for (one in activeNotifications.orEmpty()) runCatching { onNotificationPosted(one, currentRanking) }
+        if (!wanted()) return
+        // Android hands over what is on the screen and keeps a record of that, so it is logged even if none of it is new.
+        aide.notices.looked()
+        // Some of it may have come while nobody listened.
+        for (one in activeNotifications.orEmpty()) runCatching { onNotificationPosted(one, currentRanking) }
     }
 
     override fun onListenerDisconnected() {
