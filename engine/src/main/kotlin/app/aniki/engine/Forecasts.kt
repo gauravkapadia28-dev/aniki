@@ -95,13 +95,13 @@ object Forecasts {
     val CHOICES = setOf(ALL, PHASE, LIKE, STRETCH, LAST28)
 
     /** Methods that speak of every measure, so the register has no entry for them. */
-    private val OWN = setOf("outlook", "tonight")
+    internal val OWN = setOf("outlook", "tonight")
 
     /** The computations whose ranges say what is usual. */
     val USUALS = setOf("usual", "usual_week")
 
     /** The usual day or week that a row carries with it, where no method has written it. */
-    private val USUAL = Rival("usual", 0, ALL)
+    internal val USUAL = Rival("usual", 0, ALL)
 
     /** So many scored forecasts, before another method, version or choice of days can lead (E36). */
     const val DAYS_TO_LEAD = 28
@@ -347,12 +347,13 @@ object Forecasts {
      */
     fun contests(
         entries: Iterable<NightForecasts>, register: Register, figures: (Side, String) -> List<Figure>, finished: (Side, Long) -> Boolean, looked: (Side, String) -> Set<Long> = { _, _ -> emptySet() },
-    ): Contests = led(register, looked) { take -> told(entries, register, figures, finished, take) }
+        /** Gets what each question was decided from. */ rows: (Question, List<Contest.Row>) -> Unit = { _, _ -> },
+    ): Contests = led(register, looked, rows) { take -> told(entries, register, figures, finished, take) }
 
     /** The same from scores alone. */
-    fun contests(scored: List<Scored>, register: Register): Contests = led(register, { _, _ -> emptySet() }) { take -> for (it in scored) take(it.question, it.rival, it.from, it) }
+    fun contests(scored: List<Scored>, register: Register): Contests = led(register, { _, _ -> emptySet() }, { _, _ -> }) { take -> for (it in scored) take(it.question, it.rival, it.from, it) }
 
-    private fun led(register: Register, looked: (Side, String) -> Set<Long>, all: ((Question, Rival, Long, Scored?) -> Unit) -> Unit): Contests {
+    private fun led(register: Register, looked: (Side, String) -> Set<Long>, hand: (Question, List<Contest.Row>) -> Unit, all: ((Question, Rival, Long, Scored?) -> Unit) -> Unit): Contests {
         val runs = (register.methods + register.rivals).toSet()
         val kept = LinkedHashMap<Question, Rows>()
         val newest = HashMap<String, Int>()
@@ -375,6 +376,7 @@ object Forecasts {
             val some = rows.which { !fresh || rows.date(it) !in dates }
             // The usual one comes second, so that a method that has written one for the same night goes before it.
             val told = some.map { rows.row(it) } + some.filter { rows.own(it) }.map { Contest.Row(USUAL, rows.date(it), 2L * rows.order(it) + 1, rows.base(it)) }
+            hand(question, told)
             Contest.of(told, usual = ::usual)?.let { question to it }
         }.toMap()
 
