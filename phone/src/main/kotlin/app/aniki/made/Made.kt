@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteStatement
 import app.aniki.core.Json
 import app.aniki.engine.Atlas
 import app.aniki.engine.Bond
+import app.aniki.engine.CameTrue
 import app.aniki.engine.Chances
 import app.aniki.engine.Chapter
 import app.aniki.engine.Chronicle
@@ -38,7 +39,6 @@ import app.aniki.engine.Tie
 import app.aniki.engine.Touch
 import app.aniki.engine.Zones
 import app.aniki.engine.find.Found
-import app.aniki.engine.kit.Honest
 import java.nio.ByteBuffer
 import java.util.TreeMap
 
@@ -339,7 +339,7 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
 
 
     /** What came of the chances that each method gave (95.5), by [Chances.name]. Only those with enough of them are there. */
-    fun chances(): Map<String, Honest> = fit(Chances.KEPT)?.let { runCatching { Chances.read(it.says) }.getOrNull() }.orEmpty()
+    fun chances(): Map<String, CameTrue> = fit(Chances.KEPT)?.let { runCatching { Chances.read(it.says) }.getOrNull() }.orEmpty()
     fun keep(name: String, fit: Fit) = writableDatabase.execSQL("INSERT OR REPLACE INTO fit(name, date, print, says) VALUES(?,?,?,?)", arrayOf<Any>(name, fit.date, fit.print, fit.says))
 
     /**

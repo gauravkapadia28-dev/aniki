@@ -92,6 +92,18 @@ class SideBySideTest {
         for ((day, heard) in listOf(next to listOf("a", "e"), next - 3 to listOf("a"))) assertEquals(heard, answers(values, range("a", 40.0, 60.0), range("e", 70.0, 90.0), on = day).map { it.first })
     }
 
+    /** The second version of a method's chances isn't another answer, and the first stands in for it. */
+    @Test
+    fun aMethodAnswersOnce() {
+        val values = mixed(40.0 to 27, 60.0 to 23)
+        fun row(choice: String, p: Double) = Forecast(yes("b", p).fields + ("choice" to choice))
+        val rows = arrayOf(row("phase", 0.93), row("phase~", 0.55), row("all", 0.15))
+        assertEquals(listOf("b" to 55, "b" to 85), answers(values, *rows, below = 50.0))
+        val entries = (first..next).map { d -> NightForecasts.of(Side.WITH, "day", d, d, rows.filter { d < next || it.choice != "phase~" }) }
+        val figures = values.mapIndexed { i, v -> Figure("numbers", first + i, v, "watch", 1.0, emptyMap()) }
+        assertEquals(listOf("phase", "all"), SideBySide.of(Question(Side.WITH, "day", "numbers", 50.0), next, entries, register, { _, _ -> figures }, { _, d -> d < next }).map { it.rival.choice })
+    }
+
     /** What is played ahead carries the usual day with it, which may lead. */
     @Test
     fun theUsualDayCanBeAnAnswer() {

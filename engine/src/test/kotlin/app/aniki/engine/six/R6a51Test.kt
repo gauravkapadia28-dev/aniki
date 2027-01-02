@@ -37,10 +37,10 @@ class R6a51Test {
         Forecast(mapOf("method" to method, "version" to Register.own.method(method)!!.version, "choice" to choice, "measure" to "sleep_hours", "yes" to p, "below" to 7.0, "base" to 0.5))
 
     /** What became of [said] on as many days, each of which came true by chance with [true]. */
-    private fun chances(said: List<Double>, seed: Long = 3, comes: (Double) -> Double): Chances {
+    private fun chances(said: List<Double>, seed: Long = 3, second: Boolean = true, comes: (Double) -> Double): Chances {
         val r = Random(seed)
         val hours = said.map { if (r.nextDouble() < comes(it)) 6.0 else 8.0 }
-        val entries = said.mapIndexed { i, p -> NightForecasts.of(Side.WITH, "day", first + i, first + i, listOf(row(p), row(0.9, choice = "all~"))) }
+        val entries = said.mapIndexed { i, p -> NightForecasts.of(Side.WITH, "day", first + i, first + i, listOfNotNull(row(p), row(0.9, choice = "all~").takeIf { second })) }
         return Chances().also { all -> Forecasts.score(entries, Register.own, { _, _ -> hours.mapIndexed { i, v -> Figure("sleep_hours", first + i, v, "watch", 1.0, emptyMap()) } }, { _, _ -> true }).forEach(all::add) }
     }
 
@@ -51,9 +51,10 @@ class R6a51Test {
     fun aMethodThatSaysTooMuchHasASecondVersion() {
         val r = Random(1)
         val said = List(400) { if (r.nextBoolean()) 0.9 else 0.1 }
-        val steps = Chances.read(Chances.write(chances(said) { if (it > 0.5) 0.5 else 0.3 }.steps()))
-        assertEquals("the second version isn't corrected again", setOf(name), steps.keys)
-        assertTrue("${steps[name]!!.off}", steps[name]!!.off in 0.2..0.4)
+        val steps = Chances.read(Chances.write(chances(said, second = false) { if (it > 0.5) 0.5 else 0.3 }.steps()))
+        assertEquals("the second version isn't corrected again", setOf(name), chances(said) { 0.5 }.steps().keys)
+        assertTrue(steps.getValue(name).joins)
+        assertTrue("${steps[name]!!.honest.off}", steps[name]!!.honest.off in 0.2..0.4)
         val more = Chances.rows(Side.WITH, "day", listOf(row(0.9), row(0.5), row(0.9, choice = "like")), steps)
         assertEquals("one with too few days has none", listOf("all~", "all~"), more.map { it.choice })
         assertEquals(0.5, more[0].yes!!, 0.08)
@@ -69,12 +70,32 @@ class R6a51Test {
     fun oneThatIsHonestHasNone() {
         for (seed in 1..5L) {
             val r = Random(100 + seed)
-            val steps = chances(List(400) { 0.05 + 0.1 * r.nextInt(10) }, seed) { it }.steps()
-            assertTrue("${steps[name]!!.off}", steps[name]!!.off < Chances.OFF)
+            val steps = chances(List(400) { 0.05 + 0.1 * r.nextInt(10) }, seed, second = false) { it }.steps()
+            assertTrue("${steps[name]!!.honest.off}", steps[name]!!.honest.off < Chances.OFF)
             assertEquals(0, Chances.rows(Side.WITH, "day", listOf(row(0.9)), steps).size)
         }
         assertEquals("59 are too few", 0, chances(List(59) { 0.9 }) { 0.1 }.steps().size)
         assertEquals(1, chances(List(60) { 0.9 }) { 0.1 }.steps().size)
+    }
+
+    /** With so few forecasts the steps lie far off by luck alone. */
+    @Test
+    fun luckGivesHardlyAnyASecondVersion() {
+        for (n in listOf(60, 120)) {
+            val joined = (1..60L).count { seed ->
+                val r = Random(1_000 + seed)
+                chances(List(n) { 0.05 + 0.1 * r.nextInt(10) }, seed, second = false) { it }.steps().getValue(name).joins
+            }
+            assertTrue("$n: $joined of 60", joined <= 7)
+        }
+    }
+
+    /** One that has begun goes on when the method gets better, so that a lead isn't lost to silence. */
+    @Test
+    fun aSecondVersionThatHasBegunGoesOn() {
+        val r = Random(4)
+        val said = List(400) { 0.05 + 0.1 * r.nextInt(10) }
+        assertEquals(listOf(true, false), listOf(true, false).map { chances(said, second = it) { p -> p }.steps().getValue(name).joins })
     }
 
     /** By hand: of ten that were called 90% five came, and of ten that were called 20% one. */
@@ -85,8 +106,8 @@ class R6a51Test {
         val all = Chances()
         Forecasts.score(entries, Register.own, { _, _ -> hours.mapIndexed { i, v -> Figure("sleep_hours", first + i, v, "watch", 1.0, emptyMap()) } }, { _, _ -> true }).forEach(all::add)
         val steps = all.steps().getValue(name)
-        assertEquals(listOf(0.2 to 0.1, 0.9 to 0.5), steps.steps.map { it.t to it.value })
-        assertEquals((0.1 + 0.4) / 2, steps.off, 1e-9)
+        assertEquals(listOf(0.2 to 0.1, 0.9 to 0.5), steps.honest.steps.map { it.t to it.value })
+        assertEquals((0.1 + 0.4) / 2, steps.honest.off, 1e-9)
     }
 
     /** 90.26: how many questions each chapter asked. */

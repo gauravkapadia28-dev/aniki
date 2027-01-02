@@ -37,7 +37,8 @@ object SideBySide {
         val others = scores.filterValues { it.size >= Forecasts.DAYS_TO_LEAD }.map { (rival, some) ->
             rival to some.filterKeys { it in leads }.map { (date, score) -> score - leads.getValue(date) }.ifEmpty { listOf(Double.MAX_VALUE) }.average()
         }.sortedWith(compareBy({ it.second }, { it.first })).map { it.first }
-        val all = (listOf(outcome.leader, outcome.leader.copy(choice = Forecasts.ALL)).filter { written[it to first] != null }.take(1) + others).distinct()
+        // A second version of the same chances says nothing that the first doesn't, see [Chances].
+        val all = (listOf(outcome.leader, outcome.leader.copy(choice = Chances.plain(outcome.leader.choice)), outcome.leader.copy(choice = Forecasts.ALL)).filter { written[it to first] != null }.take(1) + others).distinctBy { it.copy(choice = Chances.plain(it.choice)) }
             .mapNotNull { rival -> written[rival to first]?.let { Triple(rival, it, sure(rival, it)) } }
         if (all.isEmpty()) return emptyList()
         val kept = shown(all.mapIndexed { i, (_, row, sure) -> "$i" to (row.yes?.let { doubleArrayOf(sure, 100 * it, 100 * it) } ?: doubleArrayOf(sure, row.low!!, wide(row.low!!, row.high!!))) })
