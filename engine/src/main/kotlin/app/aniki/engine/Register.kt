@@ -38,6 +38,8 @@ class Method(
     /** The ideas it works out, as numbers with a space between them (E37). */
     val idea: String? = null,
     /** Changes with everything in the entry but its version. */ internal val same: String = print,
+    /** How many days go by between two runs, or null where nothing says so. For one that foretells something it is its fit alone that waits so long. */
+    val every: Int? = null,
 ) {
     /** A number of its own, or [other] when the entry doesn't say. */
     fun number(name: String, other: Double): Double = (with[name] as? Number)?.toDouble() ?: other
@@ -61,8 +63,11 @@ class Case(
     val idea: String?, val origin: String, val guna: Boolean,
 )
 
-/** Something that others use, and that has no result of its own to show. */
-class Tool(val id: String, val title: String, val question: String?, val of: List<String>, val idea: String?)
+/**
+ * Something that others use, and that has no result of its own to show. One that says [every] how many days it runs is run by the
+ * night itself, and the others find what it said in [Known.kept].
+ */
+class Tool(val id: String, val title: String, val question: String?, val of: List<String>, val idea: String?, val every: Int? = null, internal val print: String = id)
 
 /** An entry that can't be used, and why. The others go on without it. */
 class Refused(val chapter: String, val id: String, val why: String) {
@@ -113,6 +118,9 @@ class Register private constructor(
         )
     }
 
+    /** What the rows called [name] are made of, where they are worked out from the weeks before, or null. */
+    internal fun listed(name: String): Set<String>? = listings[name]?.of
+
     /**
      * The gatherings that an entry asks for. No other one is ever made. In the version alone there is none that rests on
      * what was entered: a day without entries would look like one on which nothing happened.
@@ -154,6 +162,9 @@ class Register private constructor(
     }
 
     /** What the version of [side] knows of it. */
+    /** How many days go by between two runs of a method or tool, by its name. */
+    internal fun every(id: String): Int = maxOf(7, byId[id]?.every ?: tools.firstOrNull { it.id == id }?.every ?: 7)
+
     fun on(side: Side): Register = if (side == Side.ALONE) alone else this
 
     /** The streams that its measures rest on. */
@@ -207,7 +218,7 @@ class Register private constructor(
          * read is among these as `<id>.json`, the entry as it was.
          * [computes] are the computations that a method can ask for. The files of [six], by their names, say themselves which chapter they belong to.
          */
-        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap(), six: Map<String, String> = emptyMap(), workings: Map<String, Reading> = Pieces.workings, gathers: Gathers = Gathers(), spells: Map<String, (Known) -> List<Spell>> = Pieces.spells, derivings: Map<String, Deriving> = Pieces.derivings, listings: Map<String, Listing> = Pieces.listings): Register {
+        fun of(files: Map<String, String>, computes: Set<String> = Computations.all.keys, old: Map<String, String> = emptyMap(), six: Map<String, String> = emptyMap(), workings: Map<String, Reading> = Pieces.workings, gathers: Gathers = Gathers(), spells: Map<String, (Known) -> List<Spell>> = Pieces.spells, derivings: Map<String, Deriving> = Pieces.derivings, listings: Map<String, Listing> = Pieces.listings, running: Set<String> = Pieces.tools.keys): Register {
             val refused = ArrayList<Refused>()
             val measures = LinkedHashMap<String, Measure>()
             val methods = LinkedHashMap<String, Method>()
@@ -339,8 +350,9 @@ class Register private constructor(
                     cases[case.id] = case
                 }
                 each(c.chapter, c.tools) { f ->
-                    val tool = Tool(f.name(), f.need("title"), f.text("question"), f.words("of"), idea(f))
+                    val tool = Tool(f.name(), f.need("title"), f.text("question"), f.words("of"), idea(f), every(f), print(Json.write(f.all)))
                     f.done()
+                    require(tool.every == null || tool.id in running) { "nothing runs it, yet it says how often" }
                     require(!c.six || tool.idea != null) { "it names no \"idea\"" }
                     reads(tool.of)
                     require(tool.id !in tools) { "another tool has this name" }
@@ -382,7 +394,7 @@ class Register private constructor(
         /** What of [Known] an entry can name. */
         internal val KNOWN = setOf(
             "days", "zones", "figures", "hours", "episodes", "stays", "places", "ties", "sources", "without", "foretold", "kinds", "holidays", "workingHours", "endOfWork",
-            "rows", "spells", "texts", "stateAt", "apps", "nameOf",
+            "rows", "spells", "texts", "stateAt", "apps", "nameOf", "kept",
         )
 
         private fun oldMethod(fileName: String, text: String): Method {
@@ -443,8 +455,16 @@ class Register private constructor(
             require(days != null && days >= 1) { "it doesn't say how many days it needs" }
             return Method(
                 f.name(), chapter, f.need("title"), f.need("question"), reads, f.need("compute"), f.one<View>("view"), f.map("with"), days, yardstick, f.need("expects"), f.need("origin"), f.number("version")?.toInt() ?: 1, print(Json.write(f.all)),
-                f.yes("guna", false), f.text("says"), f.words("foretells"), of, f.texts("units"), f.texts("sentences"), idea(f), print(Json.write(f.all - "version")),
+                f.yes("guna", false), f.text("says"), f.words("foretells"), of, f.texts("units"), f.texts("sentences"), idea(f), print(Json.write(f.all - "version")), every(f),
             )
+        }
+
+        /** What is heavy and doesn't say how often it runs goes once a week. */
+        private fun every(f: Fields): Int? {
+            val heavy = f.yes("heavy", false)
+            val days = if ("every" in f.all) f.whole("every") else null
+            require(days == null || days >= 1) { "\"every\" is a number of days" }
+            return days ?: if (heavy) 7 else null
         }
 
         private fun measure(f: Fields, workings: Map<String, Reading>, gathers: Gathers, derivings: Map<String, Deriving>): Measure {

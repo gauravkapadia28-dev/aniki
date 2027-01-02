@@ -202,7 +202,9 @@ internal class Deriver(private val side: Side, private val register: Register, p
         @Suppress("UNCHECKED_CAST")
         override fun <T> weekly(name: String, make: (Known) -> T): T {
             // Day 3 after the first of January 1970 was a Sunday. On a Sunday it is the one a week ago.
-            val sunday = day - 1 - Math.floorMod(day - 1 - 3, 7L)
+            // What runs more seldom than once a week is told as it was on every second, fourth or thirteenth Sunday, and always on the same ones.
+            val weeks = (register.every(name) + 6) / 7
+            val sunday = day - 1 - Math.floorMod(day - 1 - 3, 7L * weeks)
             val week = ground.week(name, sunday) {
                 var sure = 1.0
                 val marks = HashSet<Mark>()

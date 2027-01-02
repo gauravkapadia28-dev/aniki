@@ -52,7 +52,9 @@ class NextTest {
             stamps[result.method to result.side] = stamp
         }
         override fun last(method: String, side: Side) = results[method to side]
-        override fun others(method: String, side: Side, results: Map<String, Result>) = Unit
+        override fun other(method: String, side: Side, choice: String, result: Result?, stamp: String) {
+            stamps[Night.nameOf(method, choice) to side] = stamp
+        }
         override fun keep(methods: Set<String>) = Unit
     }
 

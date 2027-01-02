@@ -42,6 +42,7 @@ Everything else stands on these, so nobody else starts before they are merged in
 | A method | An entry under `methods`. `compute` names a computation, and `with` has its numbers and words | `sleep.json`, tested by `register/SleepTest.kt` |
 | A task of build 6 | `register/six/r6b07.json` with a `chapter` and the lists `measures`, `methods`, `questions`, `cases` and `tools`, named in `six/files.txt`, and beside it `six/R6b07.kt`, named in `Pieces` | `RegisterTest.kt` |
 | Something for the version with what is entered alone | `"guna": true` at a measure, method, question or case. `register.on(side)` is what a version knows | `NightTest.kt` |
+| A method or tool that takes long | `"heavy": true` for once a week, or `"every": 28` in days. A method that foretells something puts what takes long into `work.fit { … }`; a tool needs its function in `Piece.tools`, and others read it with `known.kept("its_name")` | `NightTest.kt` |
 | A measure that the open search leaves alone | `"search": false` | `TableTest.kt` |
 | A method that rests on something else than daily numbers | An empty `reads`, and `of` with what it reads. Its computation calls `work.over(from, to)`, and throws `Lacking` if something isn't there | `NightTest.kt` |
 | A comparison with others | A `yardstick` with source, people, year, where the number stands, and the numbers | `averages.json`, `Formulas.kt` |

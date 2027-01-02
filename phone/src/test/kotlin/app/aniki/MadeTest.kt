@@ -10,6 +10,7 @@ import app.aniki.engine.Chronicle
 import app.aniki.engine.Day
 import app.aniki.engine.Episode
 import app.aniki.engine.Figure
+import app.aniki.engine.Fit
 import app.aniki.engine.Hours
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
@@ -632,5 +633,25 @@ class MadeTest {
             Entry.packed("phone.screen_totals", from, from, 120, 1, Json.obj("span" to "month", "until" to from + 30 * DAY, "on" to 2_700, "on_ms" to 30 * 252 * 60_000L, "unlocked" to 1_890, "unlocked_ms" to 30 * 231 * 60_000L), "month:$from")
         }
         return listOf(total("year", 400, 365, 242)) + months + data + screen
+    }
+
+    /** What holds for a while is kept with its date, and a method that never came to its end is known by how often it was begun. */
+    @Test
+    fun aFitAndATryAreKeptAndReadBack() {
+        val both = Both(app, null)
+        assertNull(both.fit("slow", Side.WITH))
+        both.keep("slow", Side.WITH, Fit(20_000, "p", "{\"a\":[1,2.5]}"))
+        assertEquals(listOf(20_000L, "p", "{\"a\":[1,2.5]}"), both.fit("slow", Side.WITH)!!.let { listOf(it.date, it.print, it.says) })
+        assertNull(both.fit("slow", Side.ALONE))
+        repeat(2) { both.begin("slow", Side.WITH) }
+        assertEquals(mapOf(("slow" to Side.WITH) to 2), both.tries())
+        both.end("slow", Side.WITH)
+        assertEquals(emptyMap<Any, Any>(), both.tries())
+        assertEquals(1, both.begun().size)
+        assertNull(both.with.turns())
+        both.with.turns(7, 9)
+        assertEquals(7 to 9, both.with.turns())
+        both.keep(emptySet())
+        assertNull(both.fit("slow", Side.WITH))
     }
 }

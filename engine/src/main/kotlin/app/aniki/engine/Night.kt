@@ -1,6 +1,8 @@
 package app.aniki.engine
 
+import app.aniki.core.Json
 import app.aniki.engine.six.Pieces
+import app.aniki.engine.six.Running
 
 /** What a method can look at: one version of everything that was worked out so far, the oldest first. */
 interface Known {
@@ -59,6 +61,9 @@ interface Known {
     /** The name behind a [number] in the rows of a [stream], for a page that shows it, or null when the ledger has it no longer. */
     fun nameOf(stream: String, field: String, number: Double): String? = null
 
+    /** What a [tool] said that the night runs by itself every so many days, or null before the first time. */
+    fun kept(tool: String): Map<String, Any?>? = null
+
     /** The dates that are whole-day entries of the calendar for a holiday. */
     val holidays: Set<Long> get() = emptySet()
 
@@ -74,7 +79,7 @@ interface Known {
  * in for it. One that takes only some of them says so with [only], so that the result names the days it rests on. One
  * that takes long calls [go] now and then.
  */
-class Work(val method: Method, val inputs: List<List<Figure>>, val known: Known, private val may: () -> Boolean = { true }) {
+class Work(val method: Method, val inputs: List<List<Figure>>, val known: Known, private val fits: (() -> Map<String, Any?>) -> Map<String, Any?> = { it() }, private val may: () -> Boolean = { true }) {
     val first get() = inputs.first()
 
     /** The date of the newest day there is, with figures or without. What speaks of the last days has to look from here, or it would tell of last spring once a watch is put away. */
@@ -99,6 +104,12 @@ class Work(val method: Method, val inputs: List<List<Figure>>, val known: Known,
     fun over(from: Long, to: Long) {
         over = from..to
     }
+
+    /**
+     * What takes long to [make] and holds for a while. A method whose entry says `heavy` or `every` gets the same back until so many
+     * days have gone by, and puts only the values of today into it. It may hold numbers, words, and lists and maps of them.
+     */
+    fun fit(make: () -> Map<String, Any?>): Map<String, Any?> = fits(make)
 
     /** Throws when the time for tonight is up. The method is then tried again another night. */
     fun go() {
@@ -162,6 +173,9 @@ class Result(
     val used: Map<String, Map<String, Int>> = emptyMap(), val more: Int = 0, val lacks: List<String> = emptyList(), val trouble: String? = null,
 )
 
+/** What took long to work out and holds for a while: on which [date], from an entry with which [print], and what it [says] as JSON. */
+class Fit(val date: Long, val print: String, val says: String)
+
 /**
  * Where the results of the nights are kept, beside the chapters. A method is called by its id here, and an old version of one by its id and
  * version, as [Register.nameOf] has it.
@@ -172,7 +186,7 @@ interface Results {
     /** Says something else whenever the chapters of a [side] have changed. */
     fun stamp(side: Side): String
 
-    /** The stamp of the last result of each method, by the method and the side. */
+    /** The stamp of the last result of each method, by the method and the side. That of another choice of days stands under [Night.nameOf]. */
     fun stamps(): Map<Pair<String, Side>, String>
 
     /** When each was last begun, in numbers that go up. */
@@ -180,6 +194,18 @@ interface Results {
 
     /** Notes that a method is begun, so that one which never ends goes last the next time. */
     fun begin(method: String, side: Side)
+
+    /** Notes that it came to its end, whatever came of it. */
+    fun end(method: String, side: Side) {}
+
+    /** How often each was begun since it last came to its end. */
+    fun tries(): Map<Pair<String, Side>, Int> = emptyMap()
+
+    /** Those whose forecasts weren't written since they were last begun, because the night ended before that. */
+    fun untold(): Set<Pair<String, Side>> = emptySet()
+
+    /** Notes that the forecasts of these [methods] are written. */
+    fun told(methods: Collection<String>, side: Side) {}
     fun put(result: Result, stamp: String)
 
     /** The same for what came of an old version (E34). */
@@ -191,8 +217,12 @@ interface Results {
     /** The last result of a method over all days, or null. */
     fun last(method: String, side: Side): Result?
 
-    /** Puts what came of a method with other choices of days in the place of what was there before. */
-    fun others(method: String, side: Side, results: Map<String, Result>)
+    /** Puts what came of a method with one other [choice] of days in the place of what was there before. Null is nothing. */
+    fun other(method: String, side: Side, choice: String, result: Result?, stamp: String)
+
+    /** What was last fitted under a [name], or null. */
+    fun fit(name: String, side: Side): Fit? = null
+    fun keep(name: String, side: Side, fit: Fit) {}
 
     /** Drops the results of methods that aren't among [methods]. */
     fun keep(methods: Set<String>)
@@ -214,16 +244,20 @@ interface Results {
 }
 
 /**
- * The work of a night: every method whose readings have changed, each guarded by itself (E18), for as long as there is
- * time (E19). What was left goes first the next time, so nothing waits for ever.
+ * The work of a night, each part guarded by itself (E18), for as long as there is time (E19). Every night, where the readings have
+ * changed, each method has its turn as it is shown, and so has whatever leads a question, and what was never worked out before. Everything
+ * else has one day of the week: old versions, and the choices of days that don't lead (E35). What was left goes first the next time, so
+ * nothing waits for ever. What didn't come to its end goes behind the others, and behind all there is once that has happened twice. It may only
+ * have been cut short, so once a week it goes first.
  *
  * Ahead of those that waited go the methods in [first], on the side with what the owner enters: there the owner called
  * their sentence wrong (V9). Only the order changes.
  */
 class Night(
     private val register: Register, private val results: Results, private val computations: Map<String, Computation> = Computations.all, without: Set<String> = emptySet(),
-    private val first: Set<String> = emptySet(), /** Which methods lead a question on each side, each with its version. */ private val leading: Map<Side, Set<Pair<String, Int>>> = emptyMap(),
+    private val first: Set<String> = emptySet(), /** What leads a question on each side: the method, its version and the choice of days. */ private val leading: Map<Side, Set<Triple<String, Int, String>>> = emptyMap(),
     /** The sides for which a week is foretold tonight. */ private val weekly: Set<Side> = Side.entries.toSet(),
+    private val tools: Map<String, Running> = Pieces.tools,
 ) {
     /** Those that the owner doesn't want to be looked into aren't begun, and what came of them goes. Old versions that can lead again have their turn once a week (E34). */
     private val methods = (register.methods + register.rivals).filter { it.id !in without }
@@ -249,73 +283,164 @@ class Night(
         return derivers.all { it.work(may) }.also { trouble = derivers.flatMap { it.trouble }.distinct() }
     }
 
-    /** Returns how many methods are left. */
-    fun work(may: () -> Boolean = { true }): Int {
-        results.keep(methods.map { it.name }.toSet())
+    /** One way of working something out: a [method] on a [side], with a [choice] of days. */
+    private inner class Way(val method: Method, val side: Side, val choice: String) {
+        val name = nameOf(method.name, choice)
+        val key get() = name to side
+        val all get() = choice == Forecasts.ALL
+        val leads = leading[side].orEmpty().any { it.first == method.id && it.second == method.version && (all || it.third == choice) }
+        val shown get() = leads || !method.old && all
+        override fun equals(other: Any?) = other is Way && other.key == key
+        override fun hashCode() = key.hashCode()
+    }
+
+    private val ways = Side.entries.flatMap { side ->
+        mine.getValue(side).flatMap { m -> (if (m.compute in Forecasts.FORMS) Forecasts.CHOICES else listOf(Forecasts.ALL)).map { Way(m, side, it) } }
+    }
+
+    private val done = HashSet<Way>()
+
+    /** How many had their turn. */
+    val ran get() = done.size
+
+    /** Notes that the forecasts of a [side] are written. Without that, what had its turn has it again the next night. */
+    fun told(side: Side) = results.told(done.filter { it.side == side }.map { it.name }, side)
+
+    /** Does what is due, and returns how much is left. */
+    fun work(may: () -> Boolean = { true }): Int = work(false, may)
+
+    /** Does only what has its turn every night, so that something else can go on before the rest does. Returns how much of it is left. */
+    fun workShown(may: () -> Boolean = { true }): Int = work(true, may)
+
+    private fun work(shown: Boolean, may: () -> Boolean): Int {
+        val own = register.tools.filter { it.every != null }
+        results.keep((ways.map { it.name } + own.map { toolName(it.id) }).toSet())
         // A method may read any of these, so none of them runs before all are there.
         val there = derive(may)
         val stamps = results.stamps()
         val begun = results.begun()
+        val tries = results.tries()
         val dates = results.dates()
         val now = Side.entries.associateWith(results::stamp)
-        val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side), register.spells, register.rows) { foretold(side, it) } } }
+        val known = Side.entries.associateWith { side -> lazy { Remembered(results.known(side), register.spells, register.rows, { tool -> results.last(toolName(tool), side)?.says }) { foretold(side, it) } } }
         val choices = HashMap<Side, Choices?>()
         fun choices(side: Side) = if (side in choices) choices[side] else choices(side, known.getValue(side).value).also { choices[side] = it }
-        val done = HashSet<Pair<Method, Side>>()
+        val untold = results.untold()
         val today = Side.entries.associateWith { side -> lazy { known.getValue(side).value.days.lastOrNull()?.number } }
 
+        /** Whether it was never worked out from the entry as it is now. */
+        fun fresh(way: Way) = stamps[way.key]?.startsWith("${way.method.print} ") != true
+
         /**
-         * An old version goes again once its day of the week has come. What is said of a week is written once a week for all, so one that looks so far
-         * ahead goes on that night, or it could never be held against another. One that leads is asked every night.
+         * What is said of a week is written once a week for all, so what looks so far ahead goes on that night, or it could never be held
+         * against another. Anything else goes again once its day of the week has come. What doesn't foretell anything can run more seldom.
          */
-        fun turn(method: Method, side: Side): Boolean {
-            if (!method.old || (method.id to method.version) in leading[side].orEmpty()) return true
-            val last = dates[method.name to side] ?: return true
+        fun turn(way: Way): Boolean {
+            val (method, side) = way.method to way.side
+            if (fresh(way)) return true
+            val last = dates[way.key]
+            val date = today.getValue(side).value
+            if (last == null || date == null) return true
+            // A clock that was ahead for a while may have left a date that is still to come.
+            if (last > date) return true
+            val every = method.every.takeUnless { method.ahead }
+            if (every != null && date - last < every && results.last(way.name, side)?.standing == Standing.RUNS) return false
+            if (way.shown || way.key in untold) return true
             if (method.view == View.WEEK) return side in weekly
-            return Turns.last(method, today.getValue(side).value ?: return true) > last
+            return Turns.last(method, date, way.choice) > last
         }
-        fun due() = Side.entries.flatMap { side -> mine.getValue(side).map { it to side } }
-            .filter { (m, side) -> m to side !in done && stamps[m.name to side] != stamp(m, now.getValue(side)) { choices(side) } && turn(m, side) }
-            .sortedWith(compareBy({ (m, side) -> side != Side.WITH || m.old || m.id !in first }, { (m, side) -> begun[m.name to side] ?: -1L }))
+
+        /** One that didn't end waits behind the others, or it would stand in their way every night. */
+        fun place(way: Way): Int {
+            val failed = tries[way.key] ?: 0
+            return if (failed > 0 && Math.floorMod(today.getValue(way.side).value ?: 1, 7L) == 0L) -1 else if (failed > 1) 4 else (if (way.shown) 0 else 2) + failed
+        }
+        val newest = ways.filter { it.shown }.groupBy { it.side }.mapValues { (_, some) -> some.mapNotNull { dates[it.key] }.maxOrNull() ?: Long.MIN_VALUE }
+
+        /** Whether others that are shown had their turn the last time and this one hadn't. */
+        fun missed(way: Way) = way.shown && dates[way.key]?.let { it < newest.getValue(way.side) } ?: (newest.getValue(way.side) != Long.MIN_VALUE)
+        fun due() = ways.filter { way -> way !in done && (!shown || way.shown) && stamps[way.key] != stamp(way, now.getValue(way.side)) { choices(way.side) } && turn(way) }
+            .sortedWith(compareBy({ it.side != Side.WITH || it.method.old || it.method.id !in first }, ::place, { !missed(it) }, { it.shown && !it.leads }, { begun[it.key] ?: -1L }))
+
         /** Returns false when the time is up. */
-        fun run(method: Method, side: Side): Boolean {
+        fun run(way: Way): Boolean {
             if (!may()) return false
-            results.begin(method.name, side)
+            val (method, side) = way.method to way.side
+            results.begin(way.name, side)
             // Out of time isn't out of order: what it had before stays, and it is due again.
-            val result = one(method, side, { known.getValue(side).value }, may) ?: return false
-            val scored = method.compute in Forecasts.FORMS && result.standing == Standing.RUNS
-            val others = if (!scored) emptyMap() else others(method, side, known.getValue(side).value, choices(side), may) ?: return false
-            results.others(method.name, side, others)
-            stamp(method, now.getValue(side)) { choices(side) }.let { if (method.old) results.older(result, method.name, it) else results.put(result, it) }
-            done += method to side
+            if (way.all) {
+                val result = guarded(method, side) { run(method, side, known.getValue(side).value, may, way.name) } ?: return false
+                stamp(way, now.getValue(side)) { null }.let { if (method.old) results.older(result, way.name, it) else results.put(result, it) }
+            } else {
+                val some = choices(side)
+                val result = guarded(method, side) { other(method, side, known.getValue(side).value, some, way.choice, may, way.name) ?: Result(method.id, method.version, side, Standing.WAITS) } ?: return false
+                results.other(method.name, side, way.choice, result.takeIf { it.standing == Standing.RUNS }, stamp(way, now.getValue(side)) { some })
+            }
+            results.end(way.name, side)
+            done += way
             // It may have found other phases.
             if (method == phases) choices.remove(side)
             return true
         }
         if (!there) return maxOf(1, due().size)
-        // One that didn't end the last time it was begun waits its turn like the others, or it would stand in their way every night.
-        val early = Side.entries.filter { side ->
-            val turn = phases?.let { begun[it.id to side] }
-            phases != null && (turn == null || begun.any { (key, other) -> key.second == side && other > turn })
-        }.toMutableSet()
+        // The methods may read what these say.
+        fun tools(late: Boolean) = Side.entries.all { side -> own.filter { (tries[toolName(it.id) to side] ?: 0) > 0 == late }.all { run(it, side, known.getValue(side).value, now.getValue(side), dates, may) } }
+        if (!tools(late = false)) return maxOf(1, due().size)
+        // One that didn't end the last time it was begun waits its turn like the others.
+        val early = Side.entries.filter { side -> phases != null && (tries[phases.id to side] ?: 0) == 0 }.toMutableSet()
         while (true) {
-            val (next, side) = due().firstOrNull() ?: return 0
+            val next = due().firstOrNull() ?: return if (shown || tools(late = true)) 0 else 1
+            val side = next.side
             // A rival tells of what the usual ones foretell, so those of its side go before it.
-            val method = if (!next.rival) next else due().firstOrNull { (m, s) -> s == side && !m.old && m.compute in Forecasts.USUALS }?.first ?: next
-            val before = method.compute in Forecasts.FORMS && early.remove(side) && stamps[phases!!.id to side] != stamp(phases, now.getValue(side)) { null } && phases to side !in done
-            if (!if (before) run(phases!!, side) else run(method, side)) return due().size
+            val way = if (!next.method.rival) next else due().firstOrNull { it.side == side && it.all && !it.method.old && it.method.compute in Forecasts.USUALS } ?: next
+            val before = if (way.method.compute in Forecasts.FORMS && early.remove(side)) due().firstOrNull { it.side == side && it.method == phases } else null
+            if (!run(before ?: way)) return due().size
         }
+    }
+
+    /** Runs a tool by itself if its days have gone by, or if it came to nothing the last time. Returns false when the time is up. */
+    private fun run(tool: Tool, side: Side, known: Known, chapters: String, dates: Map<Pair<String, Side>, Long>, may: () -> Boolean): Boolean {
+        val name = toolName(tool.id)
+        val before = results.last(name, side)
+        val last = dates[name to side]
+        val date = known.days.lastOrNull()?.number ?: return true
+        val stamp = results.stamps()[name to side]
+        if (stamp == "${tool.print} $chapters") return true
+        if (stamp?.startsWith("${tool.print} ") == true && before?.standing == Standing.RUNS && last != null && date - last in 0 until tool.every!!) return true
+        if (!may()) return false
+        results.begin(name, side)
+        val result = guarded(tool.id, 1, side) {
+            try {
+                Result(tool.id, 1, side, Standing.RUNS, tools.getValue(tool.id).of(OnlyNamed(known, tool.of)) { if (!may()) throw TimeUp() })
+            } catch (e: NotYet) {
+                Result(tool.id, 1, side, Standing.WAITS, more = e.days)
+            } catch (e: Lacking) {
+                Result(tool.id, 1, side, Standing.LACKS, lacks = e.what)
+            }
+        } ?: return false
+        results.older(result, name, "${tool.print} $chapters")
+        results.end(name, side)
+        return true
     }
 
     /**
      * The methods whose result for [side] was worked out from the chapters as they are now. One that had no time, or
      * hasn't had its turn, still has an older one, or none.
      */
-    fun current(side: Side): List<Method> {
+    fun current(side: Side): List<Method> = current(side, Forecasts.DAY).filter { it.all }.map { it.method }
+
+    /** What is new enough for a [view]. A week is foretold on one night for all, so what had its turn on another day in the last seven tells of it as well. */
+    private fun current(side: Side, view: String): List<Way> {
         val stamps = results.stamps()
+        val dates = results.dates()
         val chapters = results.stamp(side)
+        val today = results.known(side).days.lastOrNull()?.number
         val choices by lazy { choices(side) }
-        return mine.getValue(side).filter { stamps[it.name to side] == stamp(it, chapters) { choices } }
+        return ways.filter { way ->
+            val last = dates[way.key]
+            way.side == side && (stamps[way.key] == stamp(way, chapters) { choices } ||
+                view == Forecasts.WEEK && last != null && today != null && today - last in 0..6 && stamps[way.key]?.startsWith("${way.method.print} ") == true)
+        }
     }
 
     /**
@@ -326,11 +451,14 @@ class Night(
     fun forecasts(side: Side, view: String, results: (String) -> Map<String, Result>, figures: (String) -> List<Figure>): List<Forecast> {
         val known = this.results.known(side)
         val today = known.days.lastOrNull()?.number
-        val current = current(side).filter { m -> today == null || !silent(m, results(Forecasts.ALL)[m.name], today, known, figures) }
+        val silent = HashMap<Method, Boolean>()
+        val current = current(side, view).filterNot { way -> today != null && silent.getOrPut(way.method) { silent(way.method, results(Forecasts.ALL)[way.method.name], today, known, figures) } }
         val choices = choices(side)
         return Forecasts.CHOICES.flatMap { choice ->
             val some = results(choice)
-            current.flatMap { m -> some[m.name]?.let { r -> Forecasts.rows(m, r, view, { name -> figures(name).filter { choices == null || choices.has(choice, it.day) } }, choice) }.orEmpty() }
+            current.filter { it.choice == choice }.flatMap { way ->
+                some[way.method.name]?.let { r -> Forecasts.rows(way.method, r, view, { name -> figures(name).filter { choices == null || choices.has(choice, it.day) } }, choice) }.orEmpty()
+            }
         }
     }
 
@@ -342,6 +470,7 @@ class Night(
     }
 
     private val Method.rival get() = "*" in foretells
+    private val Method.ahead get() = compute in Forecasts.FORMS || foretells.isNotEmpty()
 
     private fun foretold(side: Side, known: Known): List<Foretold> = mine.getValue(side).filter { it.compute in Forecasts.USUALS && !it.old }.flatMap { method ->
         val last = results.last(method.id, side) ?: return@flatMap emptyList()
@@ -353,25 +482,28 @@ class Night(
 
     private fun choices(side: Side, known: Known): Choices? = phases?.let { Choices.of(results.last(it.id, side), it, known.days.lastOrNull()?.number) }
 
-    /** Only what has a forecast can be worked out in more than one way, so only its stamp changes with the choices. */
-    private fun stamp(method: Method, chapters: String, choices: () -> Choices?) =
-        "${method.print} $chapters" + if (method.compute in Forecasts.FORMS) " ${choices()?.key.orEmpty()}" else ""
+    /** What is worked out from the days of a phase changes with the phases. */
+    private fun stamp(way: Way, chapters: String, choices: () -> Choices?) =
+        "${way.method.print} $chapters" + if (way.choice == Forecasts.PHASE || way.choice == Forecasts.LIKE) " ${choices()?.key.orEmpty()}" else ""
 
-    private fun one(method: Method, side: Side, known: () -> Known, may: () -> Boolean): Result? = try {
-        run(method, side, known(), may)
+    private fun guarded(method: Method, side: Side, what: () -> Result) = guarded(method.id, method.version, side, what)
+
+    /** What comes of it, whatever goes wrong, or null when the time is up. */
+    private fun guarded(id: String, version: Int, side: Side, what: () -> Result): Result? = try {
+        what()
     } catch (e: InterruptedException) {
         throw e
     } catch (e: TimeUp) {
         null
     } catch (e: Exception) {
-        Result(method.id, method.version, side, Standing.BROKE, trouble = e.message ?: e.javaClass.simpleName)
+        Result(id, version, side, Standing.BROKE, trouble = e.message ?: e.javaClass.simpleName)
     } catch (e: StackOverflowError) {
-        Result(method.id, method.version, side, Standing.BROKE, trouble = "it went round in circles")
+        Result(id, version, side, Standing.BROKE, trouble = "it went round in circles")
     } catch (e: OutOfMemoryError) {
-        Result(method.id, method.version, side, Standing.BROKE, trouble = "it needs more memory than the phone has free")
+        Result(id, version, side, Standing.BROKE, trouble = "it needs more memory than the phone has free")
     }
 
-    private fun run(method: Method, side: Side, known: Known, may: () -> Boolean): Result {
+    private fun run(method: Method, side: Side, known: Known, may: () -> Boolean, name: String): Result {
         fun other(standing: Standing, more: Int = 0, lacks: List<String> = emptyList()) = Result(method.id, method.version, side, standing, more = more, lacks = lacks)
         val inputs = inputs(method, known)
         val lacks = inputs.filter { it.second.isEmpty() }.map { it.first }
@@ -379,7 +511,17 @@ class Night(
         if (inputs.isEmpty()) nothing(method, known).let { if (it.isNotEmpty()) return other(Standing.LACKS, lacks = it) }
         val fewest = inputs.minOfOrNull { it.second.size }
         if (fewest != null && fewest < method.days) return other(Standing.WAITS, more = method.days - fewest)
-        return computed(method, side, known, inputs.map { it.second }, may)
+        return computed(method, side, known, inputs.map { it.second }, may, name)
+    }
+
+    /** The last fit under this [name], until its days have gone by or its entry is another. What is made tonight is read back as it will be read later. */
+    private fun fitted(method: Method, side: Side, name: String, today: Long?, days: String, make: () -> Map<String, Any?>): Map<String, Any?> {
+        val every = method.every
+        val print = method.print + days
+        if (every == null || today == null) return make()
+        val last = results.fit(name, side)
+        if (last != null && last.print == print && today - last.date in 0 until every) return Json.fields(last.says)
+        return Json.write(make()).also { results.keep(name, side, Fit(today, print, it)) }.let(Json::fields)
     }
 
     /**
@@ -395,8 +537,8 @@ class Night(
         }
     }
 
-    private fun computed(method: Method, side: Side, known: Known, inputs: List<List<Figure>>, may: () -> Boolean, more: Map<String, Any?> = emptyMap()): Result {
-        val work = Work(method, inputs, OnlyNamed(known, method.of), may)
+    private fun computed(method: Method, side: Side, known: Known, inputs: List<List<Figure>>, may: () -> Boolean, name: String, days: String = "", more: Map<String, Any?> = emptyMap()): Result {
+        val work = Work(method, inputs, OnlyNamed(known, method.of), { make -> fitted(method, side, name, known.days.lastOrNull()?.number, days, make) }, may)
         val says = try {
             computations.getValue(method.compute).of(work)
         } catch (e: NotYet) {
@@ -422,56 +564,36 @@ class Night(
     }
 
     /**
-     * What comes of [method] with the other choices of days, by their names, or null when the time is up. It reads the same
-     * measures as over all days, or their forecasts couldn't be compared. A choice with all days, or with
-     * too few, has nothing, one with the same days as another has the same, and one that breaks takes nothing from the rest.
+     * What comes of [method] with another [choice] of days. It reads the same measures as over all days, or their forecasts couldn't be
+     * compared. One with all days, or with too few, has nothing.
      */
-    private fun others(method: Method, side: Side, known: Known, choices: Choices?, may: () -> Boolean): Map<String, Result>? {
+    private fun other(method: Method, side: Side, known: Known, choices: Choices?, choice: String, may: () -> Boolean, name: String): Result? {
         val inputs = inputs(method, known).map { it.second }
-        val seen = HashMap<List<List<Long>>, Result?>().apply { put(inputs.map { some -> some.map { it.day } }, null) }
-        val out = LinkedHashMap<String, Result>()
-        class Days(val name: String, val has: (Long) -> Boolean, val words: (List<Long>) -> String)
-        val all = ArrayList<Days>()
-        if (choices != null) for (name in listOf(Forecasts.PHASE, Forecasts.LIKE)) all += Days(name, { choices.has(name, it) }) { choices.words(name, it) }
-        val today = known.days.lastOrNull()?.number
-        // The measure that the method is about says how long a stretch is.
-        if (today != null) Stretches.length(inputs.first(), today)?.let { n -> all += Days(Forecasts.STRETCH, { it > today - n }) { Stretches.words(n) } }
-        if (method.days <= Stretches.FEW) Stretches.last(inputs.map { some -> some.filter { Forecasts.counts(method, it.day) } })?.let { from -> all += Days(Forecasts.LAST28, { it >= from }) { Stretches.LAST } }
-        for (choice in all) {
-            val name = choice.name
-            val some = inputs.map { days -> days.filter { choice.has(it.day) } }
-            val days = some.map { figures -> figures.map { it.day } }
-            if (some.any { it.size < method.days || it.isEmpty() }) continue
-            val words = choice.words(days.first())
-            if (days in seen) {
-                seen[days]?.let { out[name] = Result(it.method, it.version, it.side, it.standing, it.says + ("of_days" to words), it.from, it.to, it.used, it.more, it.lacks, it.trouble) }
-                continue
+        if (inputs.any { it.size < method.days || it.isEmpty() }) return null
+        val today = known.days.lastOrNull()?.number ?: return null
+        val (has, words) = when (choice) {
+            Forecasts.PHASE, Forecasts.LIKE -> {
+                if (choices == null) return null
+                Pair({ day: Long -> choices.has(choice, day) }, { days: List<Long> -> choices.words(choice, days) })
             }
-            seen[days] = null
-            try {
-                val result = computed(method, side, Chosen(known, choice.has), some, may, mapOf("of_days" to words))
-                if (result.standing == Standing.RUNS) {
-                    out[name] = result
-                    seen[days] = result
-                }
-            } catch (e: InterruptedException) {
-                throw e
-            } catch (e: TimeUp) {
-                return null
-            } catch (e: Exception) {
-                continue
-            } catch (e: StackOverflowError) {
-                continue
-            } catch (e: OutOfMemoryError) {
-                continue
-            }
-        }
-        return out
+            // The measure that the method is about says how long a stretch is.
+            Forecasts.STRETCH -> Stretches.length(inputs.first(), today)?.let { n -> Pair({ day: Long -> day > today - n }, { _: List<Long> -> Stretches.words(n) }) }
+            else -> if (method.days > Stretches.FEW) null else Stretches.last(inputs.map { some -> some.filter { Forecasts.counts(method, it.day) } })?.let { from -> Pair({ day: Long -> day >= from }, { _: List<Long> -> Stretches.LAST }) }
+        } ?: return null
+        val some = inputs.map { days -> days.filter { has(it.day) } }
+        if (some.any { it.size < method.days || it.isEmpty() } || some.indices.all { some[it].size == inputs[it].size }) return null
+        return computed(method, side, Chosen(known, has), some, may, name, if (choice == Forecasts.PHASE || choice == Forecasts.LIKE) " ${choices?.key}" else "", mapOf("of_days" to words(some.first().map { it.day })))
     }
 
-    private companion object {
+    companion object {
+        /** What a method is called with another [choice] of days, for its stamp and its turn. */
+        fun nameOf(method: String, choice: String) = if (choice == Forecasts.ALL) method else "$method@$choice"
+
+        /** What a tool that runs by itself is kept under. */
+        fun toolName(id: String) = "$id@tool"
+
         /** So many days without a figure, and a measure is taken to have stopped. */
-        const val SILENT = 28
+        private const val SILENT = 28
     }
 
     /** What an entry names of single readings, if not one of it was ever recorded. */
@@ -489,7 +611,7 @@ class Night(
     }
 
     /** Many methods read the same figures. They are fetched once a night. */
-    internal class Remembered(private val known: Known, private val stretch: Map<String, (Known) -> List<Spell>>, private val asked: Set<String>, private val tell: (Known) -> List<Foretold>) : Known {
+    internal class Remembered(private val known: Known, private val stretch: Map<String, (Known) -> List<Spell>>, private val asked: Set<String>, private val say: (String) -> Map<String, Any?>? = { null }, private val tell: (Known) -> List<Foretold>) : Known {
         private val figures = HashMap<String, List<Figure>>()
         private val hours = HashMap<String, Map<Long, DoubleArray>>()
         private val episodes = HashMap<Kind, List<Episode>>()
@@ -521,6 +643,8 @@ class Night(
         override fun texts(name: String, from: Long, to: Long) = known.texts(name, from, to)
         override val apps by lazy { known.apps }
         override fun nameOf(stream: String, field: String, number: Double) = known.nameOf(stream, field, number)
+
+        override fun kept(tool: String) = say(tool)
 
         /** What works out spells reads rows as well. If nobody asks for them they are never made, and it would seem that there are none. */
         private val gathered: Known = object : Known by this {

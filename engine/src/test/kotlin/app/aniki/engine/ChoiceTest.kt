@@ -132,14 +132,20 @@ class ChoiceTest {
             7 + level + r.nextGaussian()
         }).map { Figure(measure, it.day, it.value, it.way, 1.0, emptyMap()) }
         val others = Register.own.methods.map { it.id }.toSet() - "sleep_usual"
-        val written = (13 until all.size - 1).map { n ->
+        val kept = Kept(emptyList())
+        val written = ArrayList<NightForecasts>()
+        fun contests() = Forecasts.contests(written, Register.own, { _, _ -> all }, { _, _ -> true })
+        // What leads is asked every night, and the others once a week, as on the phone.
+        var leading = emptySet<Triple<String, Int, String>>()
+        for (n in 13 until all.size - 1) {
             val known = all.subList(0, n + 1)
-            val kept = Kept(mapOf(Side.WITH to listOf(Chapter(1, 0, 1, true, days = known.map { Day(it.day, it.day * DAY, (it.day + 1) * DAY, true) }, figures = known)), Side.ALONE to emptyList()))
-            val night = Night(Register.own, kept, without = others)
+            kept.chapters = mapOf(Side.WITH to listOf(Chapter(1, 0, 1, true, days = known.map { Day(it.day, it.day * DAY, (it.day + 1) * DAY, true) }, figures = known)), Side.ALONE to emptyList())
+            val night = Night(Register.own, kept, without = others, leading = mapOf(Side.WITH to leading))
             night.work()
-            NightForecasts.of(Side.WITH, "day", first + n + 1, first + n + 1, night.forecasts(Side.WITH, "day", { kept.named(Side.WITH, it) }, { known }))
+            written += NightForecasts.of(Side.WITH, "day", first + n + 1, first + n + 1, night.forecasts(Side.WITH, "day", { kept.named(Side.WITH, it) }, { known }))
+            if (n % 28 == 0) leading = contests().outcomes.values.map { it.leader.run { Triple(method, version, choice) } }.toSet()
         }
-        return Forecasts.contests(written, Register.own, { _, _ -> all }, { _, _ -> true }).outcomes.getValue(Question(Side.WITH, "day", measure))
+        return contests().outcomes.getValue(Question(Side.WITH, "day", measure))
     }
 
     @Test
