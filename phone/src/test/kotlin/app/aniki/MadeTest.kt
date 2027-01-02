@@ -14,7 +14,10 @@ import app.aniki.engine.Fit
 import app.aniki.engine.Hours
 import app.aniki.engine.Invented
 import app.aniki.engine.Kind
+import app.aniki.engine.Known
 import app.aniki.engine.Less
+import app.aniki.engine.Night
+import app.aniki.engine.NumberFact
 import app.aniki.engine.Register
 import app.aniki.engine.Side
 import app.aniki.engine.Small
@@ -377,6 +380,23 @@ class MadeTest {
         both.with.clear()
         assertNull(both.with.found())
         assertNull(both.with.foundStamp())
+    }
+
+    /** S9: what stands on the page of a number is kept with the results, and no method is taken for it. */
+    @Test
+    fun whatIsSaidAboutANumberIsKept() {
+        val both = Both(app, null)
+        both.with.days(some(40))
+        fun fact(name: String, what: (List<Figure>) -> String?) = object : NumberFact {
+            override val id = name
+            override fun of(figures: List<Figure>, known: Known) = what(figures)
+        }
+        val facts = listOf(fact("b_second") { "Of ${it.size} days." }, fact("a_first") { "First." }, fact("quiet") { null })
+        Night(Register.own, both, emptyMap(), without = Register.own.methods.mapTo(HashSet()) { it.id }, facts = facts).work()
+        val valid = both.with.figures("steps").count { it.valid }
+        assertEquals(listOf("a_first" to "First.", "b_second" to "Of $valid days."), both.with.about("steps"))
+        assertEquals(emptyList<Pair<String, String>>(), both.with.about("no_such"))
+        assertTrue(both.with.all().keys.none { it == "a_first" } && both.with.results().keys.none { it == "a_first" })
     }
 
     /** Puts days into a version as if the chapters had been written, [values] giving the figures of each measure by position. */

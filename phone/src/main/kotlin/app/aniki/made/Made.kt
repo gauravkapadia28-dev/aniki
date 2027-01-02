@@ -13,6 +13,7 @@ import app.aniki.engine.Chronicle
 import app.aniki.engine.Contest
 import app.aniki.engine.Day
 import app.aniki.engine.Episode
+import app.aniki.engine.Facts
 import app.aniki.engine.Figure
 import app.aniki.engine.Fit
 import app.aniki.engine.Forecasts
@@ -307,6 +308,10 @@ class Made(context: Context, name: String?, val side: Side) : SQLiteOpenHelper(c
     fun named(choice: String): Map<String, Result> =
         (if (choice == Forecasts.ALL) readableDatabase.rawQuery("SELECT $RESULT, name FROM result", null) else readableDatabase.rawQuery("SELECT $RESULT, name FROM other WHERE choice = ?", arrayOf(choice)))
             .map { getString(10) to result() }.toMap()
+
+    /** What stands about a [measure] on its page: the id of each tool that has something to say, with its sentence. */
+    fun about(measure: String): List<Pair<String, String>> = readableDatabase.rawQuery("SELECT method, says FROM result WHERE name = method || ? ORDER BY method", arrayOf(Facts.MARK))
+        .mapNotNull { Facts.on(measure, Json.fields(getString(1)))?.let { line -> getString(0) to line } }
 
     private fun Cursor.result(): Result {
         @Suppress("UNCHECKED_CAST")

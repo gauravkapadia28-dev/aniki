@@ -257,7 +257,7 @@ class Night(
     private val register: Register, private val results: Results, private val computations: Map<String, Computation> = Computations.all, without: Set<String> = emptySet(),
     private val first: Set<String> = emptySet(), /** What leads a question on each side: the method, its version and the choice of days. */ private val leading: Map<Side, Set<Triple<String, Int, String>>> = emptyMap(),
     /** The sides for which a week is foretold tonight. */ private val weekly: Set<Side> = Side.entries.toSet(),
-    private val tools: Map<String, Running> = Pieces.tools,
+    private val tools: Map<String, Running> = Pieces.tools, facts: List<NumberFact> = Pieces.facts,
 ) {
     /** Those that the owner doesn't want to be looked into aren't begun, and what came of them goes. Old versions that can lead again have their turn once a week (E34). */
     private val methods = (register.methods + register.rivals).filter { it.id !in without }
@@ -299,6 +299,7 @@ class Night(
     }
 
     private val done = HashSet<Way>()
+    private val facts = Facts(facts, register, results)
 
     /** How many had their turn. */
     val ran get() = done.size
@@ -314,7 +315,7 @@ class Night(
 
     private fun work(shown: Boolean, may: () -> Boolean): Int {
         val own = register.tools.filter { it.every != null }
-        results.keep((ways.map { it.name } + own.map { toolName(it.id) }).toSet())
+        results.keep((ways.map { it.name } + own.map { toolName(it.id) } + facts.names).toSet())
         // A method may read any of these, so none of them runs before all are there.
         val there = derive(may)
         val stamps = results.stamps()
@@ -385,11 +386,12 @@ class Night(
         if (!there) return maxOf(1, due().size)
         // The methods may read what these say.
         fun tools(late: Boolean) = Side.entries.all { side -> own.filter { (tries[toolName(it.id) to side] ?: 0) > 0 == late }.all { run(it, side, known.getValue(side).value, now.getValue(side), dates, may) } }
-        if (!tools(late = false)) return maxOf(1, due().size)
+        fun facts(late: Boolean) = facts.work(late, { known.getValue(it).value }, tries, may)
+        if (!tools(late = false) || !shown && !facts(late = false)) return maxOf(1, due().size)
         // One that didn't end the last time it was begun waits its turn like the others.
         val early = Side.entries.filter { side -> phases != null && (tries[phases.id to side] ?: 0) == 0 }.toMutableSet()
         while (true) {
-            val next = due().firstOrNull() ?: return if (shown || tools(late = true)) 0 else 1
+            val next = due().firstOrNull() ?: return if (shown || tools(late = true) && facts(late = true)) 0 else 1
             val side = next.side
             // A rival tells of what the usual ones foretell, so those of its side go before it.
             val way = if (!next.method.rival) next else due().firstOrNull { it.side == side && it.all && !it.method.old && it.method.compute in Forecasts.USUALS } ?: next

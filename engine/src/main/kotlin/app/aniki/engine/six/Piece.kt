@@ -8,6 +8,7 @@ import app.aniki.engine.Episode
 import app.aniki.engine.Gathering
 import app.aniki.engine.Kind
 import app.aniki.engine.Known
+import app.aniki.engine.NumberFact
 import app.aniki.engine.Reading
 import app.aniki.engine.Row
 import app.aniki.engine.Spell
@@ -87,6 +88,9 @@ interface Piece {
     /** What its tools say beside a finding. */
     val besides: List<Beside> get() = emptyList()
 
+    /** What its tools say on the page of a number. */
+    val facts: List<NumberFact> get() = emptyList()
+
     /** Times that have a beginning and an end, worked out from everything that is known. An entry that names one names what it reads as well. */
     val spells: Map<String, (Known) -> List<Spell>> get() = emptyMap()
 }
@@ -125,5 +129,6 @@ object Pieces {
     val listings: Map<String, Listing> get() = all.fold(emptyMap()) { some, it -> some + it.listings }
     val tools: Map<String, Running> get() = all.fold(emptyMap()) { some, it -> some + it.tools }
     val besides: List<Beside> get() = all.flatMap { it.besides }
+    val facts: List<NumberFact> get() = all.flatMap { it.facts }
     val spells: Map<String, (Known) -> List<Spell>> get() = all.fold(emptyMap()) { some, it -> some + it.spells }
 }
