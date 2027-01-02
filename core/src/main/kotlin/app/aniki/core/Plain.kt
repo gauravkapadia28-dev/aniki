@@ -80,7 +80,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             )
             "phone.audio" -> sound(o).let { all -> Worded(all.firstOrNull() ?: spec.title, all.drop(1)) }
             "phone.network" -> Worded(network(o), listOfNotNull(if (yes("metered")) "Counts towards a data limit" else null))
-            "phone.bluetooth" -> Worded("${text("name") ?: "A Bluetooth device"} ${if (yes("connected")) "connected" else "disconnected"}")
+            "phone.bluetooth" -> Worded("${text("name") ?: "A Bluetooth device"} ${if (yes("connected")) "connected" else "disconnected"}", listOfNotNull(long("charge")?.let { "$it% charged" }))
             "phone.paired" -> (o["devices"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.let { all ->
                 Worded(if (all.isEmpty()) "No device is paired" else if (all.size == 1) "One device is paired" else "${all.size} devices are paired", all.map { "${it["name"] ?: "A device without a name"}" })
             }
@@ -96,6 +96,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "phone.settings" -> settings(o).let { Worded("The phone's settings", it) }
             "phone.wallpaper" -> Worded("A new wallpaper", listOfNotNull((o["colours"] as? List<*>)?.takeIf { it.isNotEmpty() }?.let { "Its main colours: ${it.joinToString(", ")}" }))
             "phone.alarm" -> Worded(long("at")?.let { "The next alarm is set for ${clock(it)}" } ?: "No alarm is set", listOfNotNull(text("by")?.let { "Set in ${app(it)}" }))
+            "phone.light_day" -> lit(o) ?: Worded(spec.title)
             "phone.car" -> Worded(
                 when (text("is")) {
                     "screen" -> "The phone was on the car's screen"
@@ -128,7 +129,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
                 "A notification of ${text("app")?.let(app) ?: "an app"} ${GONE[text("how")] ?: "went away"}", listOfNotNull(long("after_s")?.let { "${Checks.span(it * 1000)} after it came" }),
             )
             "phone.playing" -> Worded(piece(o) ?: "Something in ${text("app")?.let(app) ?: "a player"}", listOfNotNull(
-                PLAYS[text("state")]?.let { "$it in ${text("app")?.let(app) ?: "a player"}" }, text("album"), long("length_s")?.let { "${Checks.span(it * 1000)} long" }, long("at_s")?.takeIf { it > 0 }?.let { "${Checks.span(it * 1000)} into it" },
+                PLAYS[text("state")]?.let { "$it in ${text("app")?.let(app) ?: "a player"}" }, if (o["elsewhere"] == true) "On another device" else null, text("album"), long("length_s")?.let { "${Checks.span(it * 1000)} long" }, long("at_s")?.takeIf { it > 0 }?.let { "${Checks.span(it * 1000)} into it" },
             ))
             "phone.texts" -> Worded((if (text("way") == "out") "A text message to " else "A text message from ") + (text("number") ?: "a hidden number"), listOfNotNull(long("length")?.let { "$it letters long" }))
             "phone.text_words", "file.chat_words" -> Worded("What a message said", listOfNotNull(text("text")))
@@ -152,6 +153,7 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
             "screen.reader" -> reader(text("what"), text("app")?.let(app), long("seconds"), spec.title)
             "phone.calendar" -> plan(o, e.t0).let { Worded(text("title") ?: "A plan without a name", it) }
             "phone.photos" -> Worded("A ${text("kind") ?: "photo"}", listOfNotNull(if ("latitude" in o) "The camera noted where" else null, (e.t1 - e.t0).takeIf { it > 0 }?.let { "${Checks.span(it)} long" }))
+            "phone.recordings" -> Worded(long("length_s")?.let { "You recorded ${Checks.span(it * 1000)} of sound" } ?: "You made a sound recording", listOfNotNull(text("app")?.let { "With ${app(it)}" }))
             "phone.apps" -> Worded("Apps in front of you", listOf((o["names"] as? List<*>).orEmpty().map { app("$it".substringBefore('/')) }.distinct().joinToString(", ")))
             "phone.screen_totals" -> Worded(
                 PERIODS[text("span")]?.let { "Android's total of the screen for $it" } ?: spec.title,
@@ -300,6 +302,19 @@ class Plain(private val clock: (Long) -> String, private val app: (String) -> St
         val kind = OUTPUTS[one.substringBefore(':').toIntOrNull()]
         if (kind != null && one.substringBefore(':').toIntOrNull() in PLUGS || name.isEmpty()) kind ?: "a device" else name
     }.distinct()
+
+    /** For how long the screen was lit, and the step of light in which half of that time was over. */
+    private fun lit(o: Map<String, Any?>): Worded? {
+        val seconds = (o["seconds"] as? List<*>).orEmpty().map { (it as? Number)?.toLong() ?: 0 }
+        val bounds = (o["bounds"] as? List<*>).orEmpty().map { (it as? Number)?.toDouble() ?: 0.0 }
+        val all = seconds.sum()
+        if (all <= 0) return null
+        var so = 0L
+        val middle = seconds.indexOfFirst { so += it; so * 2 >= all }
+        fun lux(x: Double) = "${if (x < 10) short(x) else count(x.toLong())} lux"
+        val half = bounds.getOrNull(middle + 1)?.let { "Half of that time it was darker than ${lux(it)} around it" } ?: bounds.getOrNull(middle)?.let { "Half of that time it was brighter than ${lux(it)} around it" }
+        return Worded("The screen was lit for ${Checks.span(all * 1000)}", listOfNotNull(half, "Counted by Android, while its automatic brightness was on"))
+    }
 
     fun network(o: Map<String, Any?>): String = when (o["over"]) {
         "wifi" -> (o["wifi"] as? String)?.let { "On the Wi-Fi $it" } ?: "On Wi-Fi"

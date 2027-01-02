@@ -239,6 +239,164 @@ class NightTest {
         fiveYears(register)
     }
 
+    // Old versions (E34)
+
+    /** What it computes lies in the middle of what comes, or beside it. */
+    private val guesses = mapOf("fair" to guess(0.0), "as_fair" to guess(0.0), "beside" to guess(1.5))
+    private fun guess(off: Double) = Computation { w ->
+        val (middle, spread) = w.first.map { it.value!! }.let { all -> all.average().let { m -> m to kotlin.math.sqrt(all.sumOf { (it - m) * (it - m) } / all.size) } }
+        mapOf(Next.KEY to listOf(Next.range("numbers", middle + (off - 1.28) * spread, middle + (off + 1.28) * spread)))
+    }
+
+    private fun guessing(compute: String, version: Int, view: String = "day") = entry("guess", compute, days = 14) + mapOf("version" to version, "foretells" to listOf("numbers"), "view" to view)
+
+    private fun replaced(now: Map<String, Any?>, vararg old: Map<String, Any?>) = Register.of(
+        mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers"), measure("others")), "methods" to listOf(now)))), guesses.keys,
+        old.associate { "${it["id"]}@${it["version"]}.json" to Json.write(it + ("chapter" to "mind")) },
+    ).also { assertEquals(emptyList<Refused>(), it.refused) }
+
+    /** One day after the other of somebody invented: each night works, and writes down what it expects of the next date. */
+    private inner class Life(seed: Long, private val view: String = Forecasts.DAY, private val computes: Map<String, Computation> = guesses, private val time: () -> (() -> Boolean) = { { true } }) {
+        private val random = java.util.Random(seed)
+        private val values = ArrayList<Double?>()
+        val rows = ArrayList<NightForecasts>()
+        val kept = Kept(emptyList())
+        var contests = Forecasts.Contests(emptyMap(), emptyMap())
+            private set
+        val today get() = 20_000L + values.size - 1
+
+        fun day(register: Register, silent: Boolean = false) {
+            values += if (silent) null else 50 + 10 * random.nextGaussian()
+            val days = values.indices.map { Day(20_000L + it, (20_000L + it) * DAY, (20_001L + it) * DAY, true) }
+            val some = figures(values).map { Figure("numbers", it.day, it.value, it.way, it.share, it.seen) }
+            kept.chapters = Side.entries.associateWith { listOf(Chapter(1, days.first().from, days.last().to, true, days = days, figures = some)) }
+            val leading = contests.outcomes.entries.groupBy({ it.key.side }, { it.value.leader.method to it.value.leader.version }).mapValues { it.value.toSet() }
+            val next = today + 1
+            // What is said of a week is written once a week.
+            val due = view == Forecasts.DAY || rows.isEmpty() || next - rows.last().from >= 7
+            val night = Night(register, kept, computes, leading = leading, weekly = if (due) Side.entries.toSet() else emptySet())
+            night.work(time())
+            if (due) night.forecasts(Side.WITH, view, { kept.named(Side.WITH, it) }, { some }).takeIf { it.isNotEmpty() }?.let { rows += NightForecasts.of(Side.WITH, view, next, if (view == Forecasts.DAY) next else next + 6, it) }
+            if (values.size % 7 == 0) contests = Forecasts.contests(rows, register, { _, _ -> some }, { _, day -> day <= today })
+        }
+
+        fun written(version: Int) = rows.filter { night -> night.all.any { it.version == version } }.map { it.from - 1 }
+        val versions get() = contests.outcomes.values.single().let { o -> o.leader.version to o.changes.map { it.from.version to it.to.version } }
+    }
+
+    @Test
+    fun anOldVersionThatDidBetterTakesTheLeadBack() {
+        val register = replaced(guessing("beside", 2), guessing("fair", 1))
+        for (seed in 1L..5L) {
+            val life = Life(seed)
+            repeat(365) { life.day(register) }
+            assertEquals("version 2 began, and lost it within the year", 1 to listOf(2 to 1), life.versions)
+            val (change) = life.contests.outcomes.values.single().changes
+            assertTrue("$change", change.days >= Forecasts.DAYS_TO_LEAD)
+            assertEquals(mapOf((Side.WITH to "guess") to 1), life.contests.versions)
+
+            // Once a week on its own day, and every night as soon as it leads.
+            val nights = life.written(1)
+            val (before, after) = nights.partition { it <= change.date - 7 }
+            val own = Turns.of("guess", 1)
+            assertTrue("$before", before.drop(1).all { Math.floorMod(it, 7L).toInt() == own } && before.size in 25..53)
+            assertTrue(after.drop(14).zipWithNext().all { (a, b) -> b == a + 1 })
+            assertEquals("the present one writes every night", 365 - 13, life.written(2).size)
+            assertEquals(1, life.kept.named(Side.WITH, Forecasts.ALL).getValue("guess@1").version)
+            assertEquals(2, life.kept.result("guess").version)
+        }
+    }
+
+    /** E36: a new version leads only once it has done better on 28 dates, and so never if it is worse. */
+    @Test
+    fun aNewVersionHasToEarnTheLead() {
+        val before = replaced(guessing("fair", 1))
+        for ((compute, leads) in listOf("beside" to 1, "as_fair" to 1)) {
+            val life = Life(6)
+            repeat(60) { life.day(before) }
+            assertEquals(1 to emptyList<Any>(), life.versions)
+            val register = replaced(guessing(compute, 2), guessing("fair", 1))
+            repeat(200) { life.day(register) }
+            assertEquals(compute, leads to emptyList<Any>(), life.versions)
+        }
+        val worse = Life(7)
+        repeat(60) { worse.day(replaced(guessing("beside", 1))) }
+        repeat(200) { worse.day(replaced(guessing("fair", 2), guessing("beside", 1))) }
+        assertEquals(2 to listOf(1 to 2), worse.versions)
+        assertEquals("the one of now is no old version", emptyMap<Any, Any>(), worse.contests.versions)
+        assertEquals("and the one before it has its turn once a week again", 7L, worse.written(1).takeLast(2).let { (a, b) -> b - a })
+    }
+
+    /** A week is foretold by all on the same night, or they could never be held against each other. */
+    @Test
+    fun anOldVersionForetellsTheSameWeeks() {
+        val life = Life(9, Forecasts.WEEK)
+        val register = replaced(guessing("beside", 2, "week"), guessing("fair", 1, "week"))
+        repeat(500) { life.day(register) }
+        assertTrue(life.written(2).size > 60)
+        assertEquals(life.written(2), life.written(1))
+        assertEquals(1, life.versions.first)
+    }
+
+    /** One that uses up every night keeps neither a leader nor an old version from its turn. */
+    @Test
+    fun oneThatNeverEndsKeepsNoOldVersionFromItsTurn() {
+        var left = 0
+        val computes = guesses + ("endless" to Computation { w ->
+            left = 0
+            w.go()
+            emptyMap()
+        })
+        val register = Register.of(
+            mapOf("mind" to Json.write(mapOf("measures" to listOf(measure("numbers"), measure("others")), "methods" to listOf(guessing("beside", 2), entry("endless", "endless"))))), computes.keys,
+            mapOf("guess@1.json" to Json.write(guessing("fair", 1) + ("chapter" to "mind"))),
+        )
+        assertEquals(emptyList<Refused>(), register.refused)
+        val life = Life(10, computes = computes) { left = 1_000; { left-- > 0 } }
+        // Each has its turn every other night or so, and only the nights count on which both had it.
+        repeat(700) { life.day(register) }
+        assertEquals(1 to listOf(2 to 1), life.versions)
+        assertTrue("${life.written(1).takeLast(40)}", life.written(1).takeLast(40).let { it.last() - it.first() } < 120)
+    }
+
+    @Test
+    fun aTurnFallsOnADayThatCounts() {
+        fun method(on: String?) = replaced(guessing("fair", 1) + ("with" to if (on == null) emptyMap() else mapOf("on" to on))).methods.single()
+        fun turn(on: String?) = Turns.last(method(on), 20_000).also { assertTrue(it in 19_994L..20_000L) }
+        assertEquals(Turns.of("guess", 1), Math.floorMod(turn(null), 7L).toInt())
+        assertTrue("before a day of the weekend", Rhythms.weekday(turn("weekends") + 1) >= 5)
+        assertTrue(Rhythms.weekday(turn("weekdays") + 1) < 5)
+        assertEquals("of 700 methods each day has its part", true, (0 until 700).groupingBy { Turns.of("m$it", 1) }.eachCount().let { all -> all.size == 7 && all.values.all { it in 70..130 } })
+    }
+
+    /** Whoever has nothing new to go by says nothing, and begins again by itself. */
+    @Test
+    fun aSourceThatFellSilentWritesNoMoreRows() {
+        val register = replaced(guessing("fair", 1))
+        val life = Life(8)
+        repeat(50) { life.day(register) }
+        val last = life.today
+        repeat(60) { life.day(register, silent = true) }
+        assertEquals("for 28 days it may be away", last + 27, life.written(1).last())
+        life.day(register)
+        assertEquals(life.today, life.written(1).last())
+    }
+
+    /** The same for one that goes by single readings. Days on which somebody listened in vain aren't silent. */
+    @Test
+    fun aSourceOfRowsThatFellSilentWritesNoMoreRows() {
+        val computes = mapOf("rows" to Computation { w -> w.over(w.today - 59, w.today); mapOf(Next.KEY to listOf(Next.range("numbers", 1.0, 5.0))) })
+        val register = register(entry("rows", "rows", reads = emptyList()) + mapOf("of" to listOf("rows:phone.screen"), "foretells" to listOf("numbers")), computes = computes.keys)
+        for ((ago, writes) in listOf(27 to true, 28 to false)) {
+            val days = List(60) { Day(20_000L + it, (20_000L + it) * DAY, (20_001L + it) * DAY, true) }
+            val some = figures(List(60) { 3.0 + it % 3 }).map { Figure("numbers", it.day, it.value, it.way, it.share, it.seen) }
+            val rows = days.dropLast(ago).map { Packed("phone.screen", it.number, true, RowCodec.write(if (it.number < 20_010) listOf(Row(it.from)) else emptyList())) }
+            val kept = Kept(listOf(Chapter(1, 0, days.last().to, true, days = days, figures = some, rows = rows)))
+            val night = Night(register, kept, computes).also { it.work() }
+            assertEquals("$ago", writes, night.forecasts(Side.WITH, Forecasts.DAY, { kept.named(Side.WITH, it) }, { some }).isNotEmpty())
+        }
+    }
+
     private fun fiveYears(register: Register) {
         val r = java.util.Random(613)
         val dates = 20_000L until 20_000L + 5 * 365

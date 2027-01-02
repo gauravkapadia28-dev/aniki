@@ -20,7 +20,8 @@ import app.aniki.record.Part
 object Mate {
     private val APP = App.COMPANION.id
     private val EARS = ComponentName(APP, "$APP.Ears")
-    private const val FORM = 1
+    /** Before the second one, a player didn't say where it plays. */
+    private val FORMS = 1..2
     const val MANY = 500
 
     fun missing(context: Context): String? =
@@ -49,7 +50,7 @@ object Mate {
             putStringArrayList("people", ArrayList(without(Part.PERSON)))
         }
         val answer = context.contentResolver.call(address(), "want", door.id, order) ?: error("the companion gave no answer")
-        check(answer.getInt("form") == FORM) { "the companion is of another version. Run the install script once more" }
+        check(answer.getInt("form") in FORMS) { "the companion is of another version. Run the install script once more" }
         return Told(checkNotNull(answer.getString("box")), answer.getLong("busy_ms"))
     }
 

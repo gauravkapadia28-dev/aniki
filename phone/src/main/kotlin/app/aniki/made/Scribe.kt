@@ -67,10 +67,10 @@ class Scribe(
     private val context: Context, private val ledger: Ledger, val made: Both, private val register: Register = Register.own, private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val gathers = register.gathers
-    private val reads = Chronicle.reads(register.measures, gathers)
+    private val reads = Chronicle.reads(register.worked, gathers)
 
     /** The measures that the version alone doesn't know, and the rows. */
-    private val hidden = register.measures.filter { it.guna }.map { it.id }.toSet()
+    private val hidden = register.worked.filter { it.guna }.map { it.id }.toSet()
     private val hiddenRows = gathers.asked - register.on(Side.ALONE).gathers.asked
 
     private val busy = AtomicBoolean()
@@ -133,7 +133,8 @@ class Scribe(
             val verdicts = Verdict.all(ledger)
             val night = Night(
                 register, made, without = verdicts.filterValues { it.word == Verdict.LEAVE }.keys,
-                first = Verdict.wrong(verdicts, made.with.results(), register),
+                first = Verdict.wrong(verdicts, made.with.results(), register), leading = Side.entries.associateWith { made.of(it).leaders() },
+                weekly = ahead().let { written -> Side.entries.filterTo(HashSet()) { side -> ahead(side)?.let { isWeekDue(written, side, it) } == true } },
             )
             val left = night.work(may)
             night.trouble.firstOrNull()?.let { trouble = it }
@@ -258,11 +259,36 @@ class Scribe(
         val figures = HashMap<String, List<Figure>>()
         val rows = { view: String, there: Set<List<Any?>> ->
             night.forecasts(
-                side, view, { choice -> results.getOrPut(choice) { if (choice == Forecasts.ALL) kept.all() else kept.others(choice) } }, { measure -> figures.getOrPut(measure) { kept.figures(measure) } },
+                side, view, { choice -> results.getOrPut(choice) { kept.named(choice) } }, { measure -> figures.getOrPut(measure) { kept.figures(measure) } },
             ).filterNot { it.key in there }
         }
         rows
     }
+
+    /** The forecasts that can still matter, each with its number: none is about a date more than a week after the day it was written. */
+    private fun ahead(): List<Pair<NightForecasts, Int>> = now().let { t ->
+        ledger.read(Forecasts.STREAM, t - 9 * DAY, t + 2 * DAY, Int.MAX_VALUE).mapNotNull { s ->
+            NightForecasts.read(Entry.text(s.entry.enc, s.entry.body))?.let { it to (s.entry.key?.substringAfterLast('/')?.toIntOrNull() ?: 0) }
+        }
+    }
+
+    /** The date that is foretold tonight, or null where there is none. */
+    private fun ahead(side: Side): Long? {
+        val t = now()
+        val kept = made.of(side)
+        val newest = kept.dates()?.last ?: return null
+        // Dates are those of the chapters, by the clock that they go by. The night belongs to the date to come
+        // until four in its morning, unless the chapters hold that day already.
+        val zones = kept.zones()
+        val date = max(zones.day(t) + if (zones.hour(t) < MORNING) 0 else 1, newest + 1)
+        // What a result calls tomorrow is the date after the newest day it knew. That is [newest] for one that was
+        // worked out from the chapters as they are now.
+        return date.takeIf { it == newest + 1 }
+    }
+
+    /** Whether a week is foretold again that begins on [date]. It is once every seven days. */
+    private fun isWeekDue(written: List<Pair<NightForecasts, Int>>, side: Side, date: Long): Boolean =
+        written.filter { (it, _) -> it.side == side.name.lowercase() && it.view == Forecasts.WEEK }.maxOfOrNull { it.first.from }.let { it == null || it == date || date - it >= WEEK }
 
     /**
      * Writes down what is expected (E17): for one date to come, and once a week for seven of them. For each version
@@ -272,26 +298,15 @@ class Scribe(
     private fun foresee(expected: (Side) -> (String, Set<List<Any?>>) -> List<Forecast>) {
         try {
             val t = now()
-            // The entries that can still matter: none is about a date more than a week after the day it was written.
-            val written = ledger.read(Forecasts.STREAM, t - 9 * DAY, t + 2 * DAY, Int.MAX_VALUE).mapNotNull { s ->
-                NightForecasts.read(Entry.text(s.entry.enc, s.entry.body))?.let { it to (s.entry.key?.substringAfterLast('/')?.toIntOrNull() ?: 0) }
-            }
+            val written = ahead()
             for (side in Side.entries) {
-                val kept = made.of(side)
-                val newest = kept.dates()?.last ?: continue
-                // Dates are those of the chapters, by the clock that they go by. The night belongs to the date to come
-                // until four in its morning, unless the chapters hold that day already.
-                val zones = kept.zones()
-                val date = max(zones.day(t) + if (zones.hour(t) < MORNING) 0 else 1, newest + 1)
-                // What a result calls tomorrow is the date after the newest day it knew. That is [newest] for one that was
-                // worked out from the chapters as they are now.
-                if (date != newest + 1) continue
+                val zones = made.of(side).zones()
+                val date = ahead(side) ?: continue
                 val of = expected(side)
                 val same = written.filter { it.first.side == side.name.lowercase() }
                 for (view in listOf(Forecasts.DAY, Forecasts.WEEK)) {
                     val some = same.filter { it.first.view == view }
-                    val last = if (view == Forecasts.WEEK) some.maxOfOrNull { it.first.from } else null
-                    if (last != null && last != date && date - last < WEEK) continue
+                    if (view == Forecasts.WEEK && !isWeekDue(written, side, date)) continue
                     val before = some.filter { it.first.from == date }
                     val there = before.flatMapTo(HashSet()) { (entry, _) -> entry.all.map { it.key } }
                     val rows = of(view, there)
@@ -319,7 +334,7 @@ class Scribe(
         try {
             val t = now()
             val book = LedgerBook(ledger, t)
-            val sources = Less.sources(register.measures)
+            val sources = Less.sources(register.worked)
             val began = Side.entries.associateWith(::began)
             val said = said()
             val open = Side.entries.associateWith { made.of(it).whole().toSet() }
@@ -328,10 +343,10 @@ class Scribe(
                 fun differing(side: Side): Map<String, List<Figure>>? = made.of(side).within(number).let { all ->
                     sources.associateWith { source ->
                         if (!may()) return null
-                        Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.on(side).measures, register.on(side).gathers).write(number, t, rows = false).figures)
+                        Less.differing(all, Chronicle(side.of(Less(book, source)), began.getValue(side)!!, register.on(side).worked, register.on(side).gathers).write(number, t, rows = false).figures)
                     }
                 }
-                val shared = if (sides.size > 1 && alike(Chronicle.reach(number, register.measures, gathers), said, began.values.filterNotNull())) differing(Side.WITH) ?: return else null
+                val shared = if (sides.size > 1 && alike(Chronicle.reach(number, register.worked, gathers), said, began.values.filterNotNull())) differing(Side.WITH) ?: return else null
                 fun mine(side: Side, all: Map<String, List<Figure>>) = if (side == Side.WITH || hidden.isEmpty()) all else all.mapValues { (_, some) -> some.filter { it.measure !in hidden } }
                 for (side in sides) made.of(side).lessen(number, shared?.let { mine(side, it) } ?: differing(side) ?: return)
             }
@@ -357,14 +372,14 @@ class Scribe(
             val whole = kept.within(chapter)
             val compared = LeftAlone.compared(whole)
             if (compared.isEmpty()) return kept.alone(chapter, emptyList())
-            val sources = Less.sources(register.measures)
-            val clocks = register.measures.filter { it.unit == "clock" }.mapTo(HashSet()) { it.id }
+            val sources = Less.sources(register.worked)
+            val clocks = register.worked.filter { it.unit == "clock" }.mapTo(HashSet()) { it.id }
             val t = now()
             val book = LedgerBook(ledger, t)
             val began = began(Side.WITH) ?: return
             for (source in sources - done) {
                 if (!may()) return
-                val known = LeftAlone.known(whole, Chronicle(Less.only(book, source, sources), began, register.measures, gathers).write(chapter, t, rows = false).figures, clocks)
+                val known = LeftAlone.known(whole, Chronicle(Less.only(book, source, sources), began, register.worked, gathers).write(chapter, t, rows = false).figures, clocks)
                 val without = LeftAlone.known(whole, kept.less(source, chapter), clocks)
                 kept.alone(chapter, compared.map { Lone(source, it, chapter, it in known, it !in without) })
             }
@@ -379,7 +394,7 @@ class Scribe(
 
     /** What a version sees of the ledger, and since when. */
     private inner class View(val side: Side, val book: Book, val began: Long) {
-        val chronicle = Chronicle(side.of(book), began, register.on(side).measures, register.on(side).gathers)
+        val chronicle = Chronicle(side.of(book), began, register.on(side).worked, register.on(side).gathers)
         val written = made.of(side).chapters().associateBy { it.number }
 
         /** What was called wrong is said on another day than the one it is about, so that is looked at by itself. */
@@ -445,7 +460,7 @@ class Scribe(
             learnMoves()
             for (number in (Chronicle.number(views.minOf { it.began })..Chronicle.number(t)).reversed()) {
                 if (!may()) return changed
-                val reach = Chronicle.reach(number, register.measures, gathers)
+                val reach = Chronicle.reach(number, register.worked, gathers)
                 val due = views.filter { it.isDue(number, reach, said.about(reach), t, maxAge) }
                 if (due.isEmpty()) continue
                 val through = ledger.newestId

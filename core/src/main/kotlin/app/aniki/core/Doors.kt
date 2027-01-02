@@ -131,13 +131,17 @@ object Doors {
         announced = listOf("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"), provider = "androidx.car.app.connection",
     )
     val LIGHT = Door("light", "light", "The light sensor", brings = listOf("phone.light"), sensor = 5)
+    val LIGHT_DAY = Door(
+        "light_by_day", "light_day", "Android's own count of the light around the lit screen, for the last seven days", listOf("ACCESS_AMBIENT_LIGHT_STATS"), listOf("phone.light_day"),
+        listOf("android.hardware.display.DisplayManager", "java.lang.Class.getMethod", "java.lang.reflect"), listOf("LightDay"), looked = true,
+    )
     val NEAR = Door("near", "near", "The sensor for something close to the screen", brings = listOf("phone.near"), sensor = 8)
     val PRESSURE = Door("pressure", "pressure", "The barometer", brings = listOf("phone.pressure"), sensor = 6)
     val TEMPERATURE = Door("temperature", "temperature", "The thermometer", brings = listOf("phone.temperature"), sensor = 13)
     val HUMIDITY = Door("humidity", "humidity", "The humidity sensor", brings = listOf("phone.humidity"), sensor = 12)
     val BLUETOOTH = Door(
-        "bluetooth", "bluetooth", "Bluetooth devices, as Android calls them out", listOf("BLUETOOTH_CONNECT"), listOf("phone.bluetooth"),
-        listOf("android.bluetooth"), listOf("Bluetooth"),
+        "bluetooth", "bluetooth", "Bluetooth devices, as Android calls them out, and how full they are", listOf("BLUETOOTH_CONNECT"), listOf("phone.bluetooth"),
+        listOf("android.bluetooth", "java.lang.Class.getMethod", "java.lang.reflect"), listOf("Bluetooth"),
         announced = listOf("android.bluetooth.device.action.ACL_CONNECTED", "android.bluetooth.device.action.ACL_DISCONNECTED"),
     )
     val PAIRED = Door("paired_devices", "paired", "The list of paired Bluetooth devices", listOf("BLUETOOTH_CONNECT"), listOf("phone.paired"), listOf("android.bluetooth"), listOf("Paired"), looked = true)
@@ -157,6 +161,11 @@ object Doors {
         "photos", "photos", "The phone's list of photos and videos, and in each photo the lines about where it was taken",
         listOf("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_EXTERNAL_STORAGE", "ACCESS_MEDIA_LOCATION"), listOf("phone.photos"),
         listOf("android.provider.MediaStore", "android.media.ExifInterface", "android.content.ContentResolver.openFileDescriptor", "android.os.ParcelFileDescriptor"), listOf("Photos"),
+        looked = true, provider = "media",
+    )
+    val RECORDINGS = Door(
+        "recordings", "recordings", "The phone's list of sound recordings, and the length of one from its file where the list has none", listOf("READ_MEDIA_AUDIO", "READ_EXTERNAL_STORAGE"), listOf("phone.recordings"),
+        listOf("android.provider.MediaStore", "android.media.MediaMetadataRetriever", "android.content.ContentResolver.openFileDescriptor", "android.os.ParcelFileDescriptor"), listOf("Recordings"),
         looked = true, provider = "media",
     )
     val WEATHER = Door(
@@ -231,10 +240,10 @@ object Doors {
 
     /** In the order in which the app shows its sources. */
     val all = listOf(
-        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, ALARM, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, CAR, LIGHT, NEAR, PRESSURE,
+        HEALTH, EXPORT, STEPS, WALK, SCREEN, APPS, AUDIO, HOLD, SETTINGS, WALLPAPER, ALARM, LOCATION, MOTION, ANCHOR, NETWORK, CELLS, OPERATOR, CAR, LIGHT, LIGHT_DAY, NEAR, PRESSURE,
         TEMPERATURE, HUMIDITY, BLUETOOTH, PAIRED, NOTICES, PLAYERS, TEXTS,
         SCREEN_PAGES, SCREEN_TYPED, READER_STATE,
-        CALLS, CONTACTS, CALENDAR, PHOTOS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
+        CALLS, CONTACTS, CALENDAR, PHOTOS, RECORDINGS, WEATHER, BATTERY, DIARY, CLOCK, INSTALLED, SENSORS, DEVICE, GUNA, FILES,
         APP_TOTALS,
         SCREEN_TOTALS,
         APP_DATA,

@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "light_day", "title": "Light around the screen, by day", "question": "In how much light does the phone live, hour for hour of its use?", "of": ["rows:phone.light_day"], "idea": "75.2"
+    }
+  ]
 }

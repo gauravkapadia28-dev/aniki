@@ -46,6 +46,7 @@ import app.aniki.record.sources.Guna
 import app.aniki.record.sources.Health
 import app.aniki.record.sources.Hold
 import app.aniki.record.sources.Installed
+import app.aniki.record.sources.LightDay
 import app.aniki.record.sources.Listening
 import app.aniki.record.sources.Namesakes
 import app.aniki.record.sources.NetworkState
@@ -57,6 +58,7 @@ import app.aniki.record.sources.Paired
 import app.aniki.record.sources.PhoneSettings
 import app.aniki.record.sources.Photos
 import app.aniki.record.sources.Places
+import app.aniki.record.sources.Recordings
 import app.aniki.record.sources.SamsungExports
 import app.aniki.record.sources.Screen
 import app.aniki.record.sources.ScreenTotals
@@ -158,6 +160,7 @@ class Aniki : Application(), Host {
             Cells(whereabout),
             Operator(),
             CarScreen(),
+            LightDay(),
             Glance(Doors.LIGHT, "Light", "How bright it is around the phone.", "phone.light") {
                 Thinner(step = 50.0, share = 0.25, minGapMs = 10_000, maxGapMs = 10 * 60_000L)
             },
@@ -174,6 +177,7 @@ class Aniki : Application(), Host {
             Contacts(namesakes),
             CalendarEvents(),
             Photos(),
+            Recordings(),
             CityWeather(),
             Battery("phone.battery", "phone.power", "phone.capacity"),
             Clock(),

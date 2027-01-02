@@ -4,5 +4,9 @@
   "methods": [],
   "questions": [],
   "cases": [],
-  "tools": []
+  "tools": [
+    {
+      "id": "charge", "title": "Earbuds: worn, and how full", "question": "How full are the earbuds when you take them out, and how long do they last?", "of": ["rows:phone.bluetooth"], "idea": "78.13"
+    }
+  ]
 }
