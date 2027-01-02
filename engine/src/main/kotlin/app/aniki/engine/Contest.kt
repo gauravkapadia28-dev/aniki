@@ -86,7 +86,7 @@ object Contest {
             // What is foretold for a date was written the day before.
             val there = written.filterValues { it.first() <= sunday + 1 }.keys
             val attempts = maxOf(1, there.count { it != leader })
-            fun speaks(rival: Rival) = written.getValue(rival).let { dates -> dates.upTo(sunday) > dates.upTo(sunday - SILENT) }
+            fun speaks(rival: Rival) = written.getValue(rival).let { dates -> dates.upTo(sunday + 1) > dates.upTo(sunday - SILENT) }
             if (leader in there && !speaks(leader)) {
                 val others = there.filter(::speaks)
                 if (others.isNotEmpty()) {
