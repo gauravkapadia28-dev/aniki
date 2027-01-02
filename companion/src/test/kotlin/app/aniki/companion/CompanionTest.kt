@@ -91,6 +91,12 @@ class CompanionTest {
         }
     }
 
+    /** Connects the listener and takes out the line about its first look, so that only what comes afterwards is there. */
+    private fun connect() {
+        ears.onListenerConnected()
+        heard(stored = heard().single().id)
+    }
+
     private fun post(title: String, text: String, app: String = "com.example.mail", id: Int = 1, kind: String? = Notification.CATEGORY_EMAIL, style: Notification.Style? = null) =
         letter(title, text, app, id, kind, style).also { ears.onNotificationPosted(it, null) }
 
@@ -181,12 +187,14 @@ class CompanionTest {
         assertEquals(null to 0, row.stream to row.n)
         assertTrue(row.t0 >= before && row.t1 == row.t0)
         assertEquals("once", 0, heard(stored = row.id).size)
+        want("players")
+        assertEquals("players as well", listOf(null to 0), heard(door = "players").map { it.stream to it.n })
     }
 
     @Test
     fun whatAnikiHasStoredIsTakenOut() {
         want("notifications")
-        ears.onListenerConnected()
+        connect()
         val one = post("Robin", "The minutes")
         post("Robin", "The minutes")
         ears.onNotificationRemoved(one, null, 1)
@@ -236,7 +244,7 @@ class CompanionTest {
     @Test
     fun whoIsLeftOutLeavesNoTrace() {
         want("notifications", apps = listOf("com.example.private"), people = listOf("Sam"))
-        ears.onListenerConnected()
+        connect()
         val one = post("Robin", "Hello", app = "com.example.private")
         val other = post("Sam", "Hello", id = 2)
         ears.onNotificationRemoved(one, null, 2)
@@ -263,7 +271,7 @@ class CompanionTest {
     @Test
     fun whatWasLeftOpenIsClosedAfterwards() {
         want("notifications")
-        ears.onListenerConnected()
+        connect()
         post("Robin", "Hello")
         // The companion is ended before anyone fetches, and starts again.
         val again = Outbox(context)

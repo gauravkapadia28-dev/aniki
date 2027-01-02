@@ -29,6 +29,8 @@ class Ears : NotificationListenerService() {
         aide.notices.looked()
         // Some of it may have come while nobody listened.
         for (one in activeNotifications.orEmpty()) runCatching { onNotificationPosted(one, currentRanking) }
+        // At once, or an end of the companion before Aniki asks would take the line along.
+        aide.notices.close()
     }
 
     override fun onListenerDisconnected() {
