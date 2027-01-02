@@ -94,11 +94,13 @@ class Widgets(
         val letters = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LETTERS, metrics) / (LETTERS * metrics.density)
         // About how wide the sentence is, without drawing it.
         val lines = if (high && says.line.length * LETTER * letters > wide - TIME * letters) 2 else 1
-        val room = (height - ABOVE - if (says.band == null) 0f else tall(high)).coerceAtLeast(1f)
+        // On the lowest heights the strip gives way first, so that the sentence isn't cut.
+        val strip = if (high) tall(true) else (height - ABOVE - LEAST).coerceIn(tall(false) / 2, tall(false))
+        val room = (height - ABOVE - if (says.band == null) 0f else strip).coerceAtLeast(1f)
         val row = (LINE * lines * letters).coerceAtMost(room)
         setViewLayoutHeight(R.id.row, row, TypedValue.COMPLEX_UNIT_DIP)
         setViewLayoutMargin(R.id.row, RemoteViews.MARGIN_TOP, if (says.band == null) 0f else (room - row).coerceIn(0f, GAP), TypedValue.COMPLEX_UNIT_DIP)
-        setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+        setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 0, Intent(TO_NOW, null, context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
         setTextViewText(R.id.line, says.line)
         setInt(R.id.line, "setMaxLines", lines)
         val band = says.band
@@ -107,7 +109,7 @@ class Widgets(
         setTextViewTextSize(R.id.at, if (high) TypedValue.COMPLEX_UNIT_SP else TypedValue.COMPLEX_UNIT_DIP, 12f)
         setViewVisibility(R.id.band, if (band == null) View.GONE else View.VISIBLE)
         if (band != null) {
-            setViewLayoutHeight(R.id.band, tall(high), TypedValue.COMPLEX_UNIT_DIP)
+            setViewLayoutHeight(R.id.band, strip, TypedValue.COMPLEX_UNIT_DIP)
             // Both go along, so that it changes with the phone between light and dark without being drawn again.
             setIcon(R.id.band, "setImageIcon", Icon.createWithBitmap(picture(band, wide, high, dark = false)), Icon.createWithBitmap(picture(band, wide, high, dark = true)))
             setContentDescription(R.id.band, band.says)
@@ -190,6 +192,9 @@ class Widgets(
         /** The letters of the sentence, one line of it, one letter, and the time beside it, with letters of the usual size. */
         private const val LETTERS = 14f
         private const val LINE = 19f
+
+        /** What the smallest letters of the sentence need, which is 11 dp high. */
+        private const val LEAST = 14f
         private const val LETTER = 7f
         private const val TIME = 60f
         private const val LARGEST = 1_000_000f

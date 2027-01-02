@@ -62,6 +62,7 @@ import app.aniki.ui.PortraitScreen
 import app.aniki.ui.RecorderScreen
 import app.aniki.ui.TimelineScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** A folder on the phone itself. Folders of online services aren't offered, and [BackupFolder] refuses them as well. */
 private class LocalFolder : ActivityResultContracts.OpenDocumentTree() {
@@ -78,8 +79,14 @@ private class LocalText : ActivityResultContracts.OpenDocument() {
 
 private fun onPhone(path: String): Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$path")
 
+/** Asks the screens for Now, whatever was open last. */
+internal const val TO_NOW = "app.aniki.NOW"
+
 class MainActivity : ComponentActivity() {
     private val model by viewModels<MainModel>()
+
+    /** How often the widget was tapped while the screens were there. Each time leads to Now, whatever was open. */
+    private val toNow = MutableStateFlow(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,6 +105,7 @@ class MainActivity : ComponentActivity() {
 
     /** Files that the owner has shared with Aniki or opened with it. Nothing of them is stored before they say so. */
     private fun handed(intent: Intent) {
+        if (intent.action == TO_NOW) toNow.value++
         model.hand(
             when (intent.action) {
                 Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
@@ -131,6 +139,14 @@ class MainActivity : ComponentActivity() {
     private fun Screens() {
         var tab by rememberSaveable { mutableIntStateOf(NOW) }
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        val asked by toNow.collectAsState()
+        LaunchedEffect(asked) {
+            if (asked > 0) {
+                tab = NOW
+                pages = emptyList()
+                toNow.value = 0
+            }
+        }
         val board by model.board.collectAsState()
         val numbers by model.numbers.collectAsState()
         val said by model.said.collectAsState()

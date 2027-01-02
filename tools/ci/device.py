@@ -1257,7 +1257,7 @@ def whole(name: str) -> None:
 def findings() -> None:
     """The tab says what stands, or why nothing does yet (S9)."""
     opened = show("Findings") and until(lambda: shows("Standing"), 20)
-    says_so = any(map(shows, ("Aniki needs at least four weeks of days", "Nothing stands yet.", "That happens while the phone is on the charger."))) or find("Quite sure") or find("Losing ground")
+    says_so = any(map(shows, ("Aniki needs at least four weeks of days", "Nothing stands yet.", "That happens while the phone is on the charger."))) or any(find(w) is not None for w in ("Quite sure", "Fairly sure", "Losing ground"))
     expect("Findings says what stands, or why nothing does (S9)", opened and says_so, [n.get("text") for n in nodes()][:30])
     line = next((n for n in nodes() if n.get("clickable") == "true" and any(w in described(n) for w in ("Quite sure", "Fairly sure", "Losing ground"))), None)
     if line is not None:
@@ -1420,9 +1420,10 @@ def two_versions() -> None:
     """Two versions of everything, side by side in one place, and a mark elsewhere (V6). By now a mark, a table and a conversation were entered."""
     to_timeline()
     tap("Day", 5)
-    tap("The day before", 5)
     apart = "≠ Your entries change something here"
-    told = until(lambda: shows(apart), 90) and tap(apart, 5) and until(lambda: shows("The two versions differ here in"), 15)
+    # What was entered is of today by the clock. Whether that is the day on top or the one before depends on when the invented life got up.
+    told = until(lambda: shows(apart), 60) or tap("The day before", 5) and until(lambda: shows(apart), 90)
+    told = told and tap(apart, 5) and until(lambda: shows("The two versions differ here in"), 15)
     expect("A day says that the two versions differ, and then in what (V6)", told, [n.get("text") for n in nodes()][:30])
     picture("versions-of-a-day")
     to_timeline()

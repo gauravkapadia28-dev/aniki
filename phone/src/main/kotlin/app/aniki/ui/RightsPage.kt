@@ -137,7 +137,7 @@ fun RightsPage(model: MainModel, inset: PaddingValues) {
             item { Quiet("Looking…", edge) }
             return@ListPage
         }
-        if (story.unknown.isNotEmpty()) item { AmountLine(Rights.line(story.unknown.size), story.unknown.joinToString(", "), "") }
+        if (story.unknown.isNotEmpty()) item { AmountLine(Rights.line(story.unknown.size), "No app of Aniki's asks for them. Their names stand at the end of this page.", "") }
         item { Title("What Aniki's apps have") }
         for (app in story.used) {
             item(key = app.app) { Text(NAMES.getValue(app.app), edge, style = MaterialTheme.typography.titleMedium) }
@@ -151,6 +151,10 @@ fun RightsPage(model: MainModel, inset: PaddingValues) {
             val key = "$i ${app.app}"
             item(key = key) { Fold(app.app, counted(app), open == key) { open = if (open == key) "" else key } }
             if (open == key) items(app.lines) { AmountLine(it.why, it.names.joinToString(", "), "") }
+        }
+        if (story.unknown.isNotEmpty()) {
+            item { Title("Rights that this version doesn't know") }
+            item { Quiet(story.unknown.joinToString(", "), edge) }
         }
     }
 }

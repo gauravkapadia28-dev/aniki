@@ -143,12 +143,12 @@ class WidgetTest {
     @Test
     fun theSentenceHasRoomInEverySize() {
         val long = WidgetSays("You sleep longer on the night after a day on which you have walked for an hour.", "14:30", band())
-        for ((height, lines) in listOf(40f to 1, 72f to 1, 100f to 2, 140f to 2)) {
+        for ((height, lines) in listOf(32f to 1, 40f to 1, 72f to 1, 100f to 2, 140f to 2)) {
             val view = shown(widgets.one(long, 230, height))
             val row = view.findViewById<View>(R.id.row).layoutParams as android.view.ViewGroup.MarginLayoutParams
             val strip = view.findViewById<View>(R.id.band).layoutParams.height
             assertEquals("$height", lines, view.findViewById<TextView>(R.id.line).maxLines)
-            assertTrue("$height: ${row.height} and ${row.topMargin} below $strip", row.height >= 17 && row.height + row.topMargin + strip <= height)
+            assertTrue("$height: ${row.height} and ${row.topMargin} below $strip", row.height >= (if (height < 40) 14 else 17) && row.height + row.topMargin + strip <= height)
         }
     }
 
